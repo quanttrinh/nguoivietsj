@@ -5967,10 +5967,10 @@
         }
       }
     },
-    "@quanttrinh/qui@npm:0.9.3": {
+    "@quanttrinh/qui@https://npm.pkg.github.com/download/@quanttrinh/qui/0.9.3/92c21db74ce6d7c380bec7498b9b569765101281": {
       "checksum": "d3cb7ab67701cb258ea76fc1b3fa810e9c9b9562ee39e56a84d5cc72e21b7bf0188f02a5006bea95e657f2181fcd0b186f4b10be8e1364d97f90d8dfa9c9191d",
       "resolution": {
-        "resolution": "@quanttrinh/qui@npm:@quanttrinh/qui@0.9.3#https://npm.pkg.github.com/download/@quanttrinh/qui/0.9.3/92c21db74ce6d7c380bec7498b9b569765101281",
+        "resolution": "@quanttrinh/qui@https://npm.pkg.github.com/download/@quanttrinh/qui/0.9.3/92c21db74ce6d7c380bec7498b9b569765101281",
         "version": "0.9.3",
         "dependencies": {
           "@maskito/core": "^5.6.1",
@@ -5985,10 +5985,10 @@
         }
       }
     },
-    "@quanttrinh/qui-unplugin@npm:0.4.2": {
+    "@quanttrinh/qui-unplugin@https://npm.pkg.github.com/download/@quanttrinh/qui-unplugin/0.4.2/14dbd4f8d47ec74a896280627e1cbf48f9b0b3ee": {
       "checksum": "cfc0ee428f88e56e35f6dd4ebdd8dd7d2feee6dfe7446cf0d4e5fc6e402b4e66c24a61c62fa445d6cf5aadb6ed9380a2ee3fbfe122fc1ff9e6e0be916312ea6a",
       "resolution": {
-        "resolution": "@quanttrinh/qui-unplugin@npm:@quanttrinh/qui-unplugin@0.4.2#https://npm.pkg.github.com/download/@quanttrinh/qui-unplugin/0.4.2/14dbd4f8d47ec74a896280627e1cbf48f9b0b3ee",
+        "resolution": "@quanttrinh/qui-unplugin@https://npm.pkg.github.com/download/@quanttrinh/qui-unplugin/0.4.2/14dbd4f8d47ec74a896280627e1cbf48f9b0b3ee",
         "version": "0.4.2",
         "dependencies": {
           "gray-matter": "^4.0.3",
@@ -9913,8 +9913,8 @@
           "@pandacss/preset-base": "2.6.0",
           "@pandacss/preset-panda": "2.6.0",
           "@pandacss/vite": "2.6.0",
-          "@quanttrinh/qui": "0.9.3",
-          "@quanttrinh/qui-unplugin": "0.4.2",
+          "@quanttrinh/qui": "https://npm.pkg.github.com/download/@quanttrinh/qui/0.9.3/92c21db74ce6d7c380bec7498b9b569765101281",
+          "@quanttrinh/qui-unplugin": "https://npm.pkg.github.com/download/@quanttrinh/qui-unplugin/0.4.2/14dbd4f8d47ec74a896280627e1cbf48f9b0b3ee",
           "@types/node": "26.6.6",
           "@vitest/browser": "5.1.1",
           "@vitest/browser-playwright": "5.1.1",
