@@ -41,6 +41,18 @@ runs:
         restore-keys: |
           yarn-packages-${{ runner.os }}-${{ runner.arch }}-
 
+    - name: Check GitHub Packages token
+      if: inputs.install-dependencies == 'true'
+      shell: bash
+      run: |
+        doppler run -- bash -c '
+          code=$(curl -sL -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer $NODE_AUTH_TOKEN" \
+            "https://npm.pkg.github.com/download/@quanttrinh/qui/0.9.3/92c21db74ce6d7c380bec7498b9b569765101281")
+          echo "GitHub Packages tarball status: $code"
+          test "$code" = "200"
+        '
+
     - name: Install project dependencies
       if: inputs.install-dependencies == 'true'
       shell: bash
