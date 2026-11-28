@@ -187,6 +187,32 @@ const countStatementCache = statementCache((orm: EngineOrm) =>
     .prepare(),
 );
 
+const publicListStatementCache = statementCache((orm: EngineOrm) =>
+  orm
+    .select({
+      id: events.id,
+      slug: events.slug,
+      defaultLocale: events.defaultLocale,
+      status: events.status,
+      registrationOpen: events.registrationOpen,
+      startsAt: events.startsAt,
+      endsAt: events.endsAt,
+      timezone: events.timezone,
+      title: events.titleJson,
+      summary: events.summaryJson,
+    })
+    .from(events)
+    .where(
+      and(
+        eq(events.enabled, true),
+        inArray(events.status, [EVENT_STATUS.upcoming, EVENT_STATUS.active]),
+        or(isNull(events.endsAt), gt(events.endsAt, sql.placeholder("now"))),
+      ),
+    )
+    .orderBy(isNull(events.startsAt), asc(events.startsAt), asc(events.id))
+    .prepare(),
+);
+
 function createEventRepository(orm: EngineOrm): EventRepository {
   const listStatement = listStatementCache(orm);
   const countStatement = countStatementCache(orm);
@@ -231,34 +257,7 @@ function createEventRepository(orm: EngineOrm): EventRepository {
     },
 
     async listPublicSummaries(now) {
-      const rows = await orm
-        .select({
-          id: events.id,
-          slug: events.slug,
-          defaultLocale: events.defaultLocale,
-          status: events.status,
-          registrationOpen: events.registrationOpen,
-          startsAt: events.startsAt,
-          endsAt: events.endsAt,
-          timezone: events.timezone,
-          title: events.titleJson,
-          summary: events.summaryJson,
-        })
-        .from(events)
-        .where(
-          and(
-            eq(events.enabled, true),
-            inArray(events.status, [EVENT_STATUS.upcoming, EVENT_STATUS.active]),
-            or(isNull(events.endsAt), gt(events.endsAt, now)),
-          ),
-        )
-        .orderBy(
-          // Events with a start time first, then chronological order.
-          isNull(events.startsAt),
-          asc(events.startsAt),
-          asc(events.id),
-        )
-        .all();
+      const rows = await publicListStatementCache(orm).all({ now });
 
       return rows.map((row) => ({
         id: row.id,

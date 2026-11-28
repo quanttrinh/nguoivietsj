@@ -13,45 +13,53 @@ export interface EmailDeliveryLedger {
 function createEmailDeliveryLedger(db: D1Database): EmailDeliveryLedger {
   const orm = drizzle(db);
 
+  // The queue consumer is a short-lived invocation with a tight CPU budget:
+  // prepare each statement once per binding rather than on every job.
+  const claimStatement = orm
+    .insert(emailDeliveries)
+    .values({
+      idempotencyKey: sql.placeholder("key"),
+      jobType: sql.placeholder("job"),
+      status: "processing",
+      attempts: 1,
+    })
+    .onConflictDoUpdate({
+      target: emailDeliveries.idempotencyKey,
+      set: {
+        status: "processing",
+        attempts: sql`${emailDeliveries.attempts} + 1`,
+        lastError: null,
+      },
+      setWhere: ne(emailDeliveries.status, "sent"),
+    })
+    .returning({ idempotencyKey: emailDeliveries.idempotencyKey })
+    .prepare();
+
+  const sentStatement = orm
+    .update(emailDeliveries)
+    .set({ status: "sent", lastError: null })
+    .where(eq(emailDeliveries.idempotencyKey, sql.placeholder("key")))
+    .prepare();
+
+  const failedStatement = orm
+    .update(emailDeliveries)
+    .set({ status: "failed", lastError: sql.placeholder("error") })
+    .where(eq(emailDeliveries.idempotencyKey, sql.placeholder("key")))
+    .prepare();
+
   return {
     async claim(idempotencyKey, jobType) {
-      const rows = await orm
-        .insert(emailDeliveries)
-        .values({
-          idempotencyKey,
-          jobType,
-          status: "processing",
-          attempts: 1,
-        })
-        .onConflictDoUpdate({
-          target: emailDeliveries.idempotencyKey,
-          set: {
-            status: "processing",
-            attempts: sql`${emailDeliveries.attempts} + 1`,
-            lastError: null,
-          },
-          setWhere: ne(emailDeliveries.status, "sent"),
-        })
-        .returning({ idempotencyKey: emailDeliveries.idempotencyKey });
+      const rows = await claimStatement.execute({ key: idempotencyKey, job: jobType });
 
       return rows.length > 0;
     },
 
     async markSent(idempotencyKey) {
-      await orm
-        .update(emailDeliveries)
-        .set({ status: "sent", lastError: null })
-        .where(eq(emailDeliveries.idempotencyKey, idempotencyKey));
+      await sentStatement.execute({ key: idempotencyKey });
     },
 
     async markFailed(idempotencyKey, error) {
-      await orm
-        .update(emailDeliveries)
-        .set({
-          status: "failed",
-          lastError: error.slice(0, 500),
-        })
-        .where(eq(emailDeliveries.idempotencyKey, idempotencyKey));
+      await failedStatement.execute({ key: idempotencyKey, error: error.slice(0, 500) });
     },
   };
 }

@@ -33,6 +33,8 @@ interface CapturedCalls {
   conflict?: unknown;
   selection?: unknown;
   set?: unknown;
+  setCalls: unknown[];
+  executeCalls: Record<string, unknown>[];
 }
 
 interface FakeOrm {
@@ -47,10 +49,17 @@ interface FakeOrm {
 }
 
 function fakeOrm(claimRows: { idempotencyKey: string }[] = []): FakeOrm {
-  const captured: CapturedCalls = {};
+  const captured: CapturedCalls = { setCalls: [], executeCalls: [] };
   const returning = vi.fn((selection: unknown) => {
     captured.selection = selection;
-    return Promise.resolve(claimRows);
+    return {
+      prepare: () => ({
+        execute: async (params: Record<string, unknown>) => {
+          captured.executeCalls.push(params);
+          return claimRows;
+        },
+      }),
+    };
   });
   const onConflictDoUpdate = vi.fn((conflict: unknown) => {
     captured.conflict = conflict;
@@ -61,9 +70,16 @@ function fakeOrm(claimRows: { idempotencyKey: string }[] = []): FakeOrm {
     return { onConflictDoUpdate };
   });
   const insert = vi.fn(() => ({ values }));
-  const where = vi.fn(() => Promise.resolve(undefined));
+  const where = vi.fn(() => ({
+    prepare: () => ({
+      execute: async (params: Record<string, unknown>) => {
+        captured.executeCalls.push(params);
+      },
+    }),
+  }));
   const set = vi.fn((value: unknown) => {
     captured.set = value;
+    captured.setCalls.push(value);
     return { where };
   });
   const update = vi.fn(() => ({ set }));
@@ -85,11 +101,9 @@ describe("email delivery ledger", () => {
     await expect(ledger.claim("key-1", "auth.two_factor.code")).resolves.toBe(true);
 
     expect(orm.insert).toHaveBeenCalledOnce();
-    expect(orm.captured.values).toEqual({
-      idempotencyKey: "key-1",
-      jobType: "auth.two_factor.code",
-      status: "processing",
-      attempts: 1,
+    expect(orm.captured.executeCalls[0]).toEqual({
+      key: "key-1",
+      job: "auth.two_factor.code",
     });
     expect(orm.onConflictDoUpdate).toHaveBeenCalledOnce();
     expect(orm.captured.conflict).toMatchObject({
@@ -115,9 +129,10 @@ describe("email delivery ledger", () => {
 
     await ledger.markSent("key-1");
 
-    expect(orm.update).toHaveBeenCalledOnce();
-    expect(orm.captured.set).toEqual({ status: "sent", lastError: null });
-    expect(orm.where).toHaveBeenCalledOnce();
+    expect(orm.update).toHaveBeenCalledTimes(2);
+    expect(orm.captured.setCalls).toContainEqual({ status: "sent", lastError: null });
+    expect(orm.where).toHaveBeenCalledTimes(2);
+    expect(orm.captured.executeCalls[0]).toEqual({ key: "key-1" });
   });
 
   test.for([
@@ -129,8 +144,9 @@ describe("email delivery ledger", () => {
 
     await ledger.markFailed("key-1", error);
 
-    expect(orm.captured.set).toEqual({ status: "failed", lastError: expected });
-    expect(orm.where).toHaveBeenCalledOnce();
+    expect(orm.captured.setCalls.some((value) => (value as { status?: unknown }).status === "failed")).toBe(true);
+    expect(orm.where).toHaveBeenCalledTimes(2);
+    expect(orm.captured.executeCalls[0]).toEqual({ key: "key-1", error: expected });
   });
 
   test("caches one ledger per database binding", () => {
