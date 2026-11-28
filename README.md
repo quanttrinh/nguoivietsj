@@ -6,36 +6,36 @@ forms, manual payments, QR check-in, and staff tools.
 
 ## Quick start
 
-Requirements: Node.js 26, Yarn 6, Doppler CLI, and Wrangler. Node.js, Yarn,
+Requirements: Node.js 26, aube, Doppler CLI, and Wrangler. Node.js, aube,
 Doppler, and OpenTofu are pinned with [aqua](https://aquaproj.github.io/) in
 `aqua/aqua.yaml` and used by CI and the devcontainer.
 
 ```sh
 doppler login
 doppler setup
-doppler run -- yarn install
-yarn db:migrate
-yarn db:seed
-yarn dev
+doppler run -- aube install
+aubr db:migrate
+aubr db:seed
+aubr dev
 ```
 
 Seeded local accounts: `admin@example.com`, `staff@example.com`. Sign in by
 requesting a one-time code sent to your email. Event list:
 `http://localhost:4321/en/events/`.
 
-`yarn install` generates Panda CSS, Wrangler types, and the i18n modules from
-`plugins/i18n.ts`; `doppler run -- yarn install` also supplies the GitHub Packages
+`aube install` generates Panda CSS, Wrangler types, and the i18n modules from
+`plugins/i18n.ts`; `doppler run -- aube install` also supplies the GitHub Packages
 token for the private Qui packages.
 
 ## Common commands
 
 | Command                                                   | Purpose                              |
 | --------------------------------------------------------- | ------------------------------------ |
-| `yarn dev`                                                | Local dev server (Astro via Doppler) |
-| `yarn check`                                              | Astro/TypeScript diagnostics         |
-| `yarn lint` / `yarn fmt:check`                            | Lint / format check                  |
-| `yarn test`                                               | Unit, integration, and browser tests |
-| `yarn db:migrate` / `yarn db:seed`                        | Local database setup                 |
+| `aubr dev`                                                | Local dev server (Astro via Doppler) |
+| `aubr check`                                              | Astro/TypeScript diagnostics         |
+| `aubr lint` / `aubr fmt:check`                            | Lint / format check                  |
+| `aubr test`                                               | Unit, integration, and browser tests |
+| `aubr db:migrate` / `aubr db:seed`                        | Local database setup                 |
 | `node --import ./scripts/register-node.ts manage.ts list` | Operational backfills                |
 
 Mailtrap email templates are managed by the [Mailtrap OpenTofu root](./infra/mailtrap/README.md)

@@ -53,9 +53,14 @@ export async function wranglerCommand(): Promise<string[]> {
   }
 
   const runners = await Promise.all(
-    ["yarn", "npx"].map(async (runner) => {
+    ["aube", "npx"].map(async (runner) => {
       const executable = await findExecutable(runner);
-      return executable === null ? null : [executable, "wrangler"];
+
+      if (executable === null) {
+        return null;
+      }
+
+      return runner === "aube" ? [executable, "exec", "wrangler"] : [executable, "wrangler"];
     }),
   );
   const runner = runners.find((candidate): candidate is string[] => candidate !== null);
@@ -64,7 +69,7 @@ export async function wranglerCommand(): Promise<string[]> {
     return runner;
   }
 
-  throw new Error("Wrangler is not installed. Run `yarn install` first.");
+  throw new Error("Wrangler is not installed. Run `aube install` first.");
 }
 
 function spawnChild(command: string[], stdio: "inherit" | "pipe"): ReturnType<typeof spawn> {

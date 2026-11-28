@@ -24,9 +24,9 @@
       "matchUpdateTypes": ["pin"]
     },
     {
-      "description": "Group Yarn and Node updates across package.json and aqua.",
+      "description": "Group aube and Node updates across package.json and aqua.",
       "groupName": "Node toolchain",
-      "matchPackageNames": ["node", "nodejs/node", "yarn", "yarnpkg/zpm"]
+      "matchPackageNames": ["node", "nodejs/node", "aubepkg/aube"]
     },
     {
       "description": "Keep ArkType and its AOT compiler on the same version.",

@@ -10,7 +10,6 @@
 
 # Installed dependencies and generated build output
 node_modules/
-.yarn/cache/
 dist/
 .astro/
 .wrangler/
