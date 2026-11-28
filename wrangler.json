@@ -161,7 +161,7 @@
       "vars": {
         "TURNSTILE_SCRIPT_URL": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
         "TURNSTILE_SITEVERIFY_URL": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-        "MAILTRAP_API_URL": "https://sandbox.api.mailtrap.io/api/send",
+        "MAILTRAP_API_URL": "https://sandbox.api.mailtrap.io/api/send/4982008",
         "MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED": "",
         "MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED": "",
         "MAILTRAP_TEMPLATE_STATUS_OTP": "",
