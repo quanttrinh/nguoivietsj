@@ -5982,7 +5982,13 @@
           "@types/react": ">=19",
           "preact": ">=10.28.0",
           "solid-js": ">=1"
-        }
+        },
+        "optionalPeerDependencies": [
+          "@pandacss/dev",
+          "@types/react",
+          "preact",
+          "solid-js"
+        ]
       }
     },
     "@quanttrinh/qui-unplugin@https://npm.pkg.github.com/download/@quanttrinh/qui-unplugin/0.4.2/14dbd4f8d47ec74a896280627e1cbf48f9b0b3ee": {
