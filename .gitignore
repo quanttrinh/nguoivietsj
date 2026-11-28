@@ -44,3 +44,5 @@ test-results/
 playwright-report/
 __screenshots__/
 __traces__/
+
+*.cpuprofile
