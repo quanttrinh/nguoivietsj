@@ -219,13 +219,18 @@ function walk(
     return;
   }
 
-  visit(value, parent);
+  // Oxc also emits plain wrapper objects; only typed AST nodes are visited,
+  // and children inherit the nearest typed ancestor as their parent.
+  const node = "type" in value && typeof value.type === "string" ? value : null;
+  if (node !== null) {
+    visit(node, parent);
+  }
   for (const [key, child] of Object.entries(value)) {
     if (key === "type" || key === "start" || key === "end") {
       continue;
     }
     const next: AstChild = child;
-    walk(next, visit, value);
+    walk(next, visit, node ?? parent);
   }
 }
 

@@ -167,9 +167,10 @@ export async function expectApiEnvelope(response: Response, body: unknown): Prom
       typeof body.error === "object" &&
       body.error !== null &&
       "code" in body.error &&
-      typeof body.error.code === "string"
+      "code" in body.error
     ) {
-      expect(body.error.code.length).toBeGreaterThan(0);
+      expect(typeof body.error.code).toBe("string");
+      expect(String(body.error.code).length).toBeGreaterThan(0);
     }
   }
 }
