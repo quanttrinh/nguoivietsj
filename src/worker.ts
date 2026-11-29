@@ -1,6 +1,4 @@
 // @boundary server
-import { handle } from "@astrojs/cloudflare/handler";
-
 import { runAppMaintenance } from "~/features/auth/server/maintenance";
 import { runEventMaintenance } from "~/features/events/server/services/maintenance";
 import { runMaintenance, type MaintenanceTask } from "~/maintenance";
@@ -9,7 +7,7 @@ import { appEmailQueue } from "~/platform/server/email/app-queue";
 import { isEmailQueue, processEmailBatch } from "~/platform/server/email/queue";
 
 export default {
-  fetch(request: Request, env: Env, ctx: ExecutionContext): Response | Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = URL.parse(request.url);
 
     if (url === null) {
@@ -19,6 +17,8 @@ export default {
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       return api.fetch(request, env, ctx);
     }
+
+    const { handle } = await import("@astrojs/cloudflare/handler");
 
     return handle(request, env, ctx);
   },
