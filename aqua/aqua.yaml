@@ -13,6 +13,6 @@ packages:
   - name: aubepkg/aube@v2.11.0
     registry: local
   - name: nodejs/node@v26.13.1
-  - name: opentofu/opentofu@v1.13.9
+  - name: opentofu/opentofu@v1.13.10
   - name: DopplerHQ/cli@3.77.1
     registry: local
