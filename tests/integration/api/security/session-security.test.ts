@@ -1,4 +1,4 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion -- API and KV bodies are parsed and asserted in tests. */
+/* oxlint-disable typescript/no-unsafe-type-assertion -- API bodies are parsed and asserted in tests. */
 import { describe, expect, onTestFinished } from "vitest";
 
 import { JSON_HEADERS, PASSWORD } from "../../helpers/constants";
@@ -19,11 +19,6 @@ interface UserDto {
 interface AppUserRow {
   role: string;
   banned: number;
-}
-
-interface SessionRecord {
-  session?: { userId?: string; token?: string };
-  user?: { email?: string; role?: string };
 }
 
 interface SessionBody {
@@ -53,7 +48,7 @@ function cookieHeader(response: Response) {
     .join("; ");
 }
 
-/** The KV key is the random token before the HMAC signature in the signed cookie. */
+/** The session token is the random id before the HMAC signature in the signed cookie. */
 function sessionToken(cookie: string) {
   const nameValue = expectRow(cookie.split(";")[0]);
   const signedValue = expectRow(nameValue.slice(nameValue.indexOf("=") + 1));
@@ -116,6 +111,13 @@ async function userRowFor(api: ApiHarness, id: string): Promise<AppUserRow> {
   );
 }
 
+async function sessionRowFor(api: ApiHarness, token: string) {
+  return api.db.app
+    .prepare("SELECT token, user_id FROM session WHERE token = ?")
+    .bind(token)
+    .first<{ token: string; user_id: string }>();
+}
+
 async function createUser(admin: SessionClient, email: string, role: Role): Promise<UserDto> {
   const response = await admin("/api/admin/users", {
     method: "POST",
@@ -128,36 +130,8 @@ async function createUser(admin: SessionClient, email: string, role: Role): Prom
   return expectRow(body.data?.user);
 }
 
-function parseSessionRecord(raw: unknown): SessionRecord | null {
-  if (typeof raw !== "string") {
-    return null;
-  }
-
-  try {
-    const parsed = JSON.parse(raw) as SessionRecord;
-    return parsed.session === undefined ? null : parsed;
-  } catch {
-    return null;
-  }
-}
-
-/** Remove every KV artifact for a user, then delete the user through the admin API. */
-async function cleanupUser(api: ApiHarness, id: string, email: string) {
-  const { keys } = await api.db.kv.list();
-  const doomed = await Promise.all(
-    keys.map(async ({ name }) => {
-      if (name === `active-sessions-${id}` || name === `revoked-sessions-before-${id}`) {
-        return name;
-      }
-
-      const record = parseSessionRecord(await api.db.kv.get(name));
-      return record?.session?.userId === id || record?.user?.email === email ? name : null;
-    }),
-  );
-
-  await Promise.all(
-    doomed.filter((name): name is string => name !== null).map((name) => api.db.kv.delete(name)),
-  );
+/** Delete the user through the admin API; D1 sessions cascade on delete. */
+async function cleanupUser(api: ApiHarness, id: string) {
   await clientFor(api, adminCookie)(`/api/admin/users/${id}`, { method: "DELETE" });
 }
 
@@ -191,13 +165,13 @@ describe("session cookie is the only client credential", () => {
     // On an https baseURL the same cookie would be `__Secure-` prefixed and Secure.
     expect(sessionCookie).not.toMatch(/;\s*Secure(?:;|$)/iu);
 
-    // The compact cookie cache is short-lived; KV remains the authoritative
+    // The compact cookie cache is short-lived; D1 remains the authoritative
     // session store and admin reads explicitly bypass the cache.
     const sessionDataCookie = expectRow(
       setCookies.find((value) => value.startsWith("better-auth.session_data=")),
     );
     expect(sessionDataCookie).toMatch(/;\s*Max-Age=60(?:;|$)/iu);
-    expect(await api.db.kv.get(signIn.token)).not.toBeNull();
+    expect(await sessionRowFor(api, signIn.token)).not.toBeNull();
 
     expect(signIn.token).toMatch(/^[A-Za-z0-9_-]{32,}$/u);
     expect(signIn.cookie).toContain(`${SESSION_COOKIE}=${signIn.token}.`);
@@ -217,11 +191,11 @@ describe("session cookie is the only client credential", () => {
     expect(second.token).not.toBe(first.token);
     expect(second.cookie).not.toContain("attacker-fixed-value");
 
-    // Both sessions stay valid: each sign-in creates a fresh KV record rather
+    // Both sessions stay valid: each sign-in creates a fresh D1 row rather
     // than reusing a client-chosen id. Fixation is prevented by server-side
     // generation of an unpredictable token, not by invalidating the older one.
-    expect(await api.db.kv.get(first.token)).not.toBeNull();
-    expect(await api.db.kv.get(second.token)).not.toBeNull();
+    expect(await sessionRowFor(api, first.token)).not.toBeNull();
+    expect(await sessionRowFor(api, second.token)).not.toBeNull();
     const firstSession = await parseJson<SessionBody>(
       await clientFor(api, first.cookie)("/api/auth/get-session"),
     );
@@ -233,21 +207,17 @@ describe("session cookie is the only client credential", () => {
     expect(secondSession.session).toMatchObject({ token: second.token });
   });
 
-  test("sign-out deletes the KV session and the stale cookie is rejected", async ({ api }) => {
+  test("sign-out deletes the D1 session and the stale cookie is rejected", async ({ api }) => {
     const signIn = await signInRaw(api, STAFF_EMAIL);
-    const staffId = await userIdFor(api, STAFF_EMAIL);
 
-    expect(await api.db.kv.get(signIn.token)).not.toBeNull();
-    expect(await api.db.kv.get(`active-sessions-${staffId}`)).not.toBeNull();
+    expect(await sessionRowFor(api, signIn.token)).not.toBeNull();
 
     const asStaff = clientFor(api, signIn.cookie);
     const signOut = await asStaff("/api/auth/sign-out", { method: "POST" });
     expect(signOut.status).toBe(200);
     await expect(signOut.json()).resolves.toMatchObject({ success: true });
 
-    expect(await api.db.kv.get(signIn.token)).toBeNull();
-    // Other staff sessions from earlier tests keep the index, but this token is gone.
-    expect((await api.db.kv.get(`active-sessions-${staffId}`)) ?? "").not.toContain(signIn.token);
+    expect(await sessionRowFor(api, signIn.token)).toBeNull();
 
     // The harness cookie variable is not auto-cleared; replay it explicitly.
     const stale = await asStaff("/api/admin/users");
@@ -261,7 +231,7 @@ describe("role changes are authoritative on the next request", () => {
     const admin = clientFor(api, adminCookie);
     const email = `sec-demote-${crypto.randomUUID()}@example.com`;
     const created = await createUser(admin, email, "admin");
-    onTestFinished(() => cleanupUser(api, created.id, email));
+    onTestFinished(() => cleanupUser(api, created.id));
 
     const signed = await signInRaw(api, email);
     expect(signed.response.status).toBe(200);
@@ -277,11 +247,11 @@ describe("role changes are authoritative on the next request", () => {
     });
     expect(demote.status).toBe(200);
 
-    // The role change revokes the session in KV, but the client's compact
+    // The role change revokes the session in D1, but the client's compact
     // cookie cache is still valid for up to 60 seconds.
-    expect(await api.db.kv.get(signed.token)).toBeNull();
+    expect(await sessionRowFor(api, signed.token)).toBeNull();
 
-    // `requireAuth` reads through KV, so the cached admin role cannot authorize.
+    // `requireAuth` reads through D1, so the cached admin role cannot authorize.
     const after = await asAdmin("/api/admin/users");
     expect(after.status).toBe(401);
     await expect(after.json()).resolves.toMatchObject({ error: { code: "unauthorized" } });
@@ -300,7 +270,7 @@ describe("role changes are authoritative on the next request", () => {
     const admin = clientFor(api, adminCookie);
     const email = `sec-promote-${crypto.randomUUID()}@example.com`;
     const created = await createUser(admin, email, "user");
-    onTestFinished(() => cleanupUser(api, created.id, email));
+    onTestFinished(() => cleanupUser(api, created.id));
 
     const signed = await signInRaw(api, email);
     expect(signed.response.status).toBe(200);
@@ -315,7 +285,7 @@ describe("role changes are authoritative on the next request", () => {
     });
     expect(promote.status).toBe(200);
 
-    expect(await api.db.kv.get(signed.token)).toBeNull();
+    expect(await sessionRowFor(api, signed.token)).toBeNull();
     const after = await asUser("/api/admin/users");
     expect(after.status).toBe(401);
     expect(await userRowFor(api, created.id)).toMatchObject({ role: "admin" });

@@ -48,12 +48,7 @@ export function isOtpEmailJob(job: { type: string }): job is OtpEmailJob {
   return job.type === OTP_EMAIL_JOB;
 }
 
-/**
- * Deliver a queued email one-time sign-in code.
- *
- * Uses the shared email delivery ledger so a queue retry after a successful
- * send does not email the same code again.
- */
+// Deliver a queued code, deduplicated via the delivery ledger.
 export async function handleOtpEmail(job: OtpEmailJob, env: Env): Promise<void> {
   const deliveries = getEmailDeliveryLedger(env.APP_DB);
   const claimed = await deliveries.claim(job.idempotencyKey, job.type);
@@ -93,10 +88,7 @@ export async function handleOtpEmail(job: OtpEmailJob, env: Env): Promise<void> 
   });
 }
 
-/**
- * Queue an email one-time sign-in code. Each send gets its own idempotency key
- * so a retried sign-in request is not deduplicated against an earlier code.
- */
+// Each send gets a fresh idempotency key so retries are not deduplicated.
 export async function enqueueOtpCodeEmail(
   env: Env,
   input: { email: string; code: string; expiresMinutes: number },

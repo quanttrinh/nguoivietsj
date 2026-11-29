@@ -1,11 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-interface SessionStorage {
-  get: (key: string) => Promise<string | null>;
-  set: (key: string, value: string, ttl?: number) => Promise<void>;
-  delete: (key: string) => Promise<void>;
-}
-
 interface SentOtp {
   email: string;
   otp: string;
@@ -19,7 +13,6 @@ interface CapturedOptions {
     id: string;
     options?: { sendVerificationOTP?: SendOTP };
   }[];
-  secondaryStorage?: SessionStorage;
   secret: string;
   baseURL: unknown;
   basePath: string;
@@ -31,10 +24,6 @@ const mocks = vi.hoisted(() => ({
   drizzle: vi.fn<(db: unknown, config: unknown) => unknown>(),
   drizzleAdapter: vi.fn<(db: unknown, config: unknown) => unknown>(),
   enqueueOtpCodeEmail: vi.fn<(env: unknown, input: unknown) => Promise<boolean>>(),
-  kvGet: vi.fn<(key: string) => Promise<string | null>>(),
-  kvPut:
-    vi.fn<(key: string, value: string, options?: { expirationTtl: number }) => Promise<void>>(),
-  kvDelete: vi.fn<(key: string) => Promise<void>>(),
 }));
 
 vi.mock("better-auth/minimal", () => ({ betterAuth: mocks.betterAuth }));
@@ -50,23 +39,13 @@ const { auth } = await import("~/features/auth/server/auth");
 
 interface TestEnv {
   APP_DB: { name: string };
-  AUTH_SESSION_KV?:
-    | {
-        get: typeof mocks.kvGet;
-        put: typeof mocks.kvPut;
-        delete: typeof mocks.kvDelete;
-      }
-    | undefined;
   BETTER_AUTH_SECRET: string;
   AUTH_PASSWORD_CONFIG: string;
 }
 
-function makeEnv(withKv = true): TestEnv {
+function makeEnv(): TestEnv {
   return {
     APP_DB: { name: "app-db" },
-    AUTH_SESSION_KV: withKv
-      ? { get: mocks.kvGet, put: mocks.kvPut, delete: mocks.kvDelete }
-      : undefined,
     BETTER_AUTH_SECRET: "test-secret",
     AUTH_PASSWORD_CONFIG:
       '{"iterations":1000,"saltBytes":8,"keyBits":128,"prefix":"pbkdf2_test","pepper":"cGVwcGVyLXZhbHVlLTEyMzQ"}',
@@ -85,13 +64,6 @@ function lastOptions(): CapturedOptions {
   return options;
 }
 
-function storageFrom(options: CapturedOptions): SessionStorage {
-  if (options.secondaryStorage === undefined) {
-    throw new Error("secondary storage was not configured");
-  }
-  return options.secondaryStorage;
-}
-
 function sendOtpFrom(options: CapturedOptions): SendOTP {
   const plugin = options.plugins.find((candidate) => candidate.id === "email-otp");
   const sendOTP = plugin?.options?.sendVerificationOTP;
@@ -104,9 +76,6 @@ function sendOtpFrom(options: CapturedOptions): SendOTP {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("__WORKER_ORIGIN__", "https://example.com");
-  mocks.kvGet.mockResolvedValue(null);
-  mocks.kvPut.mockResolvedValue(undefined);
-  mocks.kvDelete.mockResolvedValue(undefined);
   mocks.drizzle.mockReturnValue({ fakeDb: true });
   mocks.drizzleAdapter.mockReturnValue({ fakeAdapter: true });
   mocks.betterAuth.mockImplementation((options) => ({ options, marker: "auth-instance" }));
@@ -145,46 +114,6 @@ describe("auth", () => {
     expect(options.baseURL).toBe("https://example.com");
     expect(options.basePath).toBe("/api/auth");
     expect(options.plugins.map((plugin) => plugin.id)).toContain("email-otp");
-    expect(options.secondaryStorage).toBeDefined();
-  });
-
-  test("reads and deletes session values through the KV binding", async () => {
-    mocks.kvGet.mockResolvedValueOnce("stored-session");
-    createAuthFor(makeEnv());
-    const storage = storageFrom(lastOptions());
-
-    await expect(storage.get("session:1")).resolves.toBe("stored-session");
-    await storage.delete("session:1");
-
-    expect(mocks.kvGet).toHaveBeenCalledExactlyOnceWith("session:1");
-    expect(mocks.kvDelete).toHaveBeenCalledExactlyOnceWith("session:1");
-  });
-
-  test("writes KV values without an expiry when no TTL is provided", async () => {
-    createAuthFor(makeEnv());
-    const storage = storageFrom(lastOptions());
-
-    await storage.set("session:1", "value");
-
-    expect(mocks.kvPut).toHaveBeenCalledExactlyOnceWith("session:1", "value");
-  });
-
-  test("clamps short KV TTLs to Cloudflare's 60-second minimum", async () => {
-    createAuthFor(makeEnv());
-    const storage = storageFrom(lastOptions());
-
-    await storage.set("short", "value", 10);
-    await storage.set("long", "value", 300);
-
-    expect(mocks.kvPut).toHaveBeenNthCalledWith(1, "short", "value", { expirationTtl: 60 });
-    expect(mocks.kvPut).toHaveBeenNthCalledWith(2, "long", "value", { expirationTtl: 300 });
-  });
-
-  test("omits secondary storage when the KV binding is absent", () => {
-    createAuthFor(makeEnv(false));
-
-    expect(lastOptions().secondaryStorage).toBeUndefined();
-    expect(mocks.kvGet).not.toHaveBeenCalled();
   });
 
   test("queues a sign-in code email from the plugin callback", async () => {

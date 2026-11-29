@@ -7,11 +7,7 @@ import { emailDeliveries } from "~/platform/server/db/app/schemas/email-deliveri
 
 const EMAIL_DELIVERY_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
-/**
- * Prune Better Auth tables and the shared email ledger in the application database.
- *
- * Sessions and email one-time sign-in codes are deleted once expired.
- */
+// Prune expired auth rows and email-delivery records.
 export async function runAppMaintenance(db: D1Database, now: Date = new Date()): Promise<void> {
   const orm = drizzle(db);
   const nowMs = now.getTime();

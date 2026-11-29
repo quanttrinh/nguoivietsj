@@ -50,6 +50,16 @@ describe("auth locale resolution", () => {
     ).toBe("fr");
   });
 
+  test("orders Accept-Language by q value", () => {
+    expect(
+      resolveAuthLocale(
+        request("https://example.com/api/auth/sign-in", {
+          "accept-language": "en;q=0.9, fr;q=1",
+        }),
+      ),
+    ).toBe("fr");
+  });
+
   test("defaults to the configured default locale", () => {
     expect(resolveAuthLocale(request("https://example.com/api/auth/sign-in"))).toBe("en");
   });
@@ -68,6 +78,18 @@ describe("localizeAuthResponse", () => {
       message: "Email hoặc mật khẩu không đúng.",
     });
     expect(response.headers.get("vary")).toContain("Accept-Language");
+  });
+
+  test("localizes an OTP error code", async () => {
+    const response = await localizeAuthResponse(
+      jsonResponse({ code: "INVALID_OTP", message: "Invalid OTP" }, 400),
+      request("https://example.com/api/auth/sign-in/email-otp", { "x-locale": "vi" }),
+    );
+
+    await expect(response.json()).resolves.toEqual({
+      code: "INVALID_OTP",
+      message: "Mã không hợp lệ. Vui lòng thử lại.",
+    });
   });
 
   test("localizes a bare 429 body", async () => {
@@ -120,6 +142,9 @@ describe("generated API message catalog", () => {
       expect(authMessage("INVALID_EMAIL_OR_PASSWORD", locale)).toBe(
         expected.INVALID_EMAIL_OR_PASSWORD,
       );
+      expect(authMessage("INVALID_OTP", locale)).toBe(expected.INVALID_OTP);
+      expect(authMessage("OTP_EXPIRED", locale)).toBe(expected.OTP_EXPIRED);
+      expect(authMessage("TOO_MANY_ATTEMPTS", locale)).toBe(expected.TOO_MANY_ATTEMPTS);
     }
   });
 });

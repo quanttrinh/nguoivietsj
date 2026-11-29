@@ -3,7 +3,6 @@ import { Miniflare } from "miniflare";
 import { seedEventSql, seedUsersSql } from "~/platform/jobs/backfills/seed";
 
 type D1 = Awaited<ReturnType<Miniflare["getD1Database"]>>;
-type KV = Awaited<ReturnType<Miniflare["getKVNamespace"]>>;
 
 /** Import the SQL so Vitest's dependency graph includes migrations. */
 export const APP_MIGRATIONS = import.meta.glob<string>("../../../drizzle/app/*/migration.sql", {
@@ -73,7 +72,6 @@ export async function seedDatabase(app: D1, events: D1): Promise<void> {
 export interface TestDatabase {
   app: D1;
   events: D1;
-  kv: KV;
   dispose: () => Promise<void>;
 }
 
@@ -83,16 +81,14 @@ export async function startDatabase(): Promise<TestDatabase> {
     script: "export default { fetch() { return new Response('ok') } }",
     compatibilityDate: "2026-08-06",
     d1Databases: { APP_DB: "app", EVENT_ENGINE_DB: "events" },
-    kvNamespaces: ["AUTH_SESSION_KV"],
   });
 
   const app = await mf.getD1Database("APP_DB");
   const events = await mf.getD1Database("EVENT_ENGINE_DB");
-  const kv = await mf.getKVNamespace("AUTH_SESSION_KV");
 
   await applyMigrations(app, APP_MIGRATIONS);
   await applyMigrations(events, EVENT_MIGRATIONS);
   await seedDatabase(app, events);
 
-  return { app, events, kv, dispose: () => mf.dispose() };
+  return { app, events, dispose: () => mf.dispose() };
 }

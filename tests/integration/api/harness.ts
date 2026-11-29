@@ -59,7 +59,6 @@ export async function createApiHarness(): Promise<ApiHarness> {
   const env = {
     APP_DB: db.app,
     EVENT_ENGINE_DB: db.events,
-    AUTH_SESSION_KV: db.kv,
     EMAIL_QUEUE: queue,
     BETTER_AUTH_SECRET: AUTH_SECRET,
     AUTH_PASSWORD_CONFIG:

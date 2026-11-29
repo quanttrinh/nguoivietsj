@@ -6,10 +6,7 @@ import { emailOTP, type EmailOTPOptions } from "better-auth/plugins/email-otp";
 import { ac, roles } from "~/features/auth/permissions";
 import { USER_ROLE } from "~/features/auth/roles";
 
-/**
- * Better Auth plugins. `sendVerificationOTP` needs Worker bindings, so
- * `src/features/auth/server/auth.ts` supplies it at runtime; the CLI only needs the schema.
- */
+// The Worker supplies the OTP sender; the CLI only needs the schema.
 export function authPlugins(
   sendVerificationOTP?: EmailOTPOptions["sendVerificationOTP"],
   generateOTP?: EmailOTPOptions["generateOTP"],
@@ -27,31 +24,19 @@ export function authPlugins(
     disableSignUp: true,
     ...(generateOTP === undefined ? {} : { generateOTP }),
   });
-  // A mutable tuple keeps each plugin's inferred API and session fields.
+  // Tuple preserves each plugin's inferred API/session fields.
   const plugins: [typeof adminPlugin, typeof emailOtpPlugin] = [adminPlugin, emailOtpPlugin];
 
   return plugins;
 }
 
-/**
- * Environment-independent Better Auth configuration.
- *
- * Runtime bindings, secrets, and the database adapter are added in
- * `src/features/auth/server/auth.ts`. Keeping this object env-free lets the Better Auth CLI
- * reuse the same plugins and role definitions when generating the schema.
- */
 export const baseAuthConfig = {
   session: {
-    // KV is the session store; session checks should not read or write D1.
-    storeSessionInDatabase: false,
-    // Short-lived compact cookie cache skips the KV/D1 round trip on most
-    // getSession calls. Better Auth disables `refreshCache` for stateful
-    // deployments (ours has D1 + KV), so do not set it here.
+    storeSessionInDatabase: true,
     cookieCache: { enabled: true, maxAge: 60, strategy: "compact", version: "1" },
   },
 
   verification: {
-    // KV cannot atomically consume one-time values; keep them in D1.
     storeInDatabase: true,
   },
 

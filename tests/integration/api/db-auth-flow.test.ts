@@ -1,4 +1,4 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion -- API and KV bodies are parsed and asserted in tests. */
+/* oxlint-disable typescript/no-unsafe-type-assertion -- API bodies are parsed and asserted in tests. */
 import { describe, expect, onTestFinished } from "vitest";
 
 import { JSON_HEADERS, PASSWORD } from "../helpers/constants";
@@ -38,39 +38,34 @@ interface AccountRow {
   password: string;
 }
 
-/** Better Auth caches the user together with the session in every KV record. */
 interface SessionRecord {
-  session?: { userId?: string; token?: string; expiresAt?: string };
-  user?: { id?: string; email?: string; role?: string };
-}
-
-function parseSessionRecord(raw: unknown): SessionRecord | null {
-  if (typeof raw !== "string") {
-    return null;
-  }
-
-  try {
-    const parsed = JSON.parse(raw) as SessionRecord;
-    return parsed.session === undefined ? null : parsed;
-  } catch {
-    return null;
-  }
+  session: { userId: string; token: string };
+  user: { email: string; role: string };
 }
 
 async function sessionKeysForEmail(api: ApiHarness, email: string): Promise<string[]> {
-  const { keys } = await api.db.kv.list();
-  const records = await Promise.all(
-    keys.map(async ({ name }) => ({
-      name,
-      record: parseSessionRecord(await api.db.kv.get(name)),
-    })),
-  );
+  const rows = await api.db.app
+    .prepare("SELECT s.token FROM session s JOIN user u ON u.id = s.user_id WHERE u.email = ?")
+    .bind(email)
+    .all<{ token: string }>();
 
-  return records.filter(({ record }) => record?.user?.email === email).map(({ name }) => name);
+  return rows.results.map((row) => row.token);
 }
 
-async function sessionRecordFor(api: ApiHarness, key: string): Promise<SessionRecord> {
-  return expectRow(parseSessionRecord(await api.db.kv.get(key)));
+async function sessionRecordFor(api: ApiHarness, token: string): Promise<SessionRecord | null> {
+  const row = await api.db.app
+    .prepare(
+      "SELECT s.token, s.user_id, u.email, u.role FROM session s JOIN user u ON u.id = s.user_id WHERE s.token = ?",
+    )
+    .bind(token)
+    .first<{ token: string; user_id: string; email: string; role: string }>();
+
+  return row === null
+    ? null
+    : {
+        session: { userId: row.user_id, token: row.token },
+        user: { email: row.email, role: row.role },
+      };
 }
 
 async function userIdFor(api: ApiHarness, email: string) {
@@ -206,8 +201,8 @@ describe("admin user management writes through to the app database", () => {
   });
 });
 
-describe("seeded admin session is cached in KV", () => {
-  test("the seeded admin enrollment is stored in D1 and cached in KV", async ({ api }) => {
+describe("seeded admin session is stored in D1", () => {
+  test("the seeded admin enrollment and session are stored in D1", async ({ api }) => {
     const adminId = await userIdFor(api, "admin@example.com");
     const adminRow = await userRowFor(api, adminId);
     expect(adminRow.role).toBe("admin");
@@ -224,19 +219,14 @@ describe("seeded admin session is cached in KV", () => {
   });
 });
 
-describe("session lifecycle is persisted in the KV session namespace", () => {
-  test("signing out removes the KV session and later requests see no session", async ({ api }) => {
+describe("session lifecycle is persisted in the D1 session table", () => {
+  test("signing out removes the D1 session and later requests see no session", async ({ api }) => {
     onTestFinished(() => {
       api.clearSession();
     });
 
     const email = "staff@example.com";
     await api.signIn(email);
-
-    // Sessions are stored only in KV (storeSessionInDatabase = false), so a
-    // freshly signed-in user still has no row in the D1 session table.
-    const d1Sessions = await api.db.app.prepare("SELECT id FROM session").all<{ id: string }>();
-    expect(d1Sessions.results).toHaveLength(0);
 
     const staffId = await userIdFor(api, email);
     const staffRow = await userRowFor(api, staffId);
@@ -251,15 +241,11 @@ describe("session lifecycle is persisted in the KV session namespace", () => {
       user: { email, role: "event_staff" },
     });
 
-    const activeSessionsKey = `active-sessions-${staffId}`;
-    expect(await api.db.kv.get(activeSessionsKey)).not.toBeNull();
-
     const signOut = await api.request("/api/auth/sign-out", { method: "POST" });
     expect(signOut.status).toBe(200);
     await expect(signOut.json()).resolves.toMatchObject({ success: true });
 
-    expect(await api.db.kv.get(sessionKey)).toBeNull();
-    expect(await api.db.kv.get(activeSessionsKey)).toBeNull();
+    expect(await sessionRecordFor(api, sessionKey)).toBeNull();
     expect(await sessionKeysForEmail(api, email)).toHaveLength(0);
 
     // The harness still holds the signed-out cookie; the API must reject it.

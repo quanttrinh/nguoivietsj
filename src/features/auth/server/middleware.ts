@@ -20,14 +20,12 @@ export const requireAuth = createMiddleware<AuthEnv>(async (ctx, next) => {
   const task = () =>
     auth(ctx.env).api.getSession({
       headers: ctx.req.raw.headers,
-      // Admin reads must be authoritative: a cached role or a session
-      // revoked inside the 60s cookieCache window must not authorize.
+      // Authoritative read: cached/revoked sessions must not authorize.
       query: { disableCookieCache: true },
     });
   const tracing = getTracing(ctx);
 
-  // Keep the span for diagnostics, but only compute route attributes when
-  // tracing is available — otherwise unsampled requests pay for routePath.
+  // Only compute route attributes when tracing is active.
   const result =
     tracing === undefined
       ? await task()

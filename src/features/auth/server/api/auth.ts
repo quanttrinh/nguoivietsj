@@ -98,8 +98,7 @@ async function callWithBody(ctx: Context<HonoEnv>, endpoint: AuthApiCall): Promi
     });
   const tracing = getTracing(ctx);
 
-  // Route attributes are only needed for a live span; computing them when
-  // tracing is unavailable would spend CPU on every unsampled auth request.
+  // Only compute route attributes when a span is live.
   const response =
     tracing === undefined
       ? await task()

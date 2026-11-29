@@ -1,4 +1,4 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion -- API and KV bodies are asserted in tests. */
+/* oxlint-disable typescript/no-unsafe-type-assertion -- API bodies are asserted in tests. */
 import { Hono } from "hono";
 import { describe, expect, test as unitTest, vi } from "vitest";
 
@@ -18,46 +18,20 @@ import {
 } from "~/platform/server/api/helpers/responses/common-responses";
 import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
 
+import { expectRow } from "../helpers/http";
 import { test, type ApiHarness } from "./harness";
 
-interface SessionUser {
-  email?: string;
-  role?: string;
+async function userRoleFor(api: ApiHarness, email: string): Promise<string | null> {
+  const row = await api.db.app
+    .prepare("SELECT role FROM user WHERE email = ?")
+    .bind(email)
+    .first<{ role: string | null }>();
+
+  return expectRow(row).role;
 }
 
-interface SessionRecord {
-  user?: SessionUser;
-}
-
-async function mutateSessionUsers(
-  api: ApiHarness,
-  email: string,
-  mutate: (user: SessionUser) => void,
-) {
-  const sessions = await api.db.kv.list();
-
-  await Promise.all(
-    sessions.keys.map(async ({ name }) => {
-      const raw = await api.db.kv.get(name);
-
-      if (typeof raw !== "string") {
-        return;
-      }
-
-      let parsed: SessionRecord;
-
-      try {
-        parsed = JSON.parse(raw) as SessionRecord;
-      } catch {
-        return;
-      }
-
-      if (parsed.user?.email === email) {
-        mutate(parsed.user);
-        await api.db.kv.put(name, JSON.stringify(parsed));
-      }
-    }),
-  );
+async function setUserRole(api: ApiHarness, email: string, role: string | null): Promise<void> {
+  await api.db.app.prepare("UPDATE user SET role = ? WHERE email = ?").bind(role, email).run();
 }
 
 describe("api app wiring", () => {
@@ -124,25 +98,18 @@ describe("auth middleware", () => {
 
   test("handles a session whose user has no role", async ({ api }) => {
     await api.signIn("admin@example.com");
-    let originalRole: string | undefined;
+    const originalRole = await userRoleFor(api, "admin@example.com");
 
-    await mutateSessionUsers(api, "admin@example.com", (user) => {
-      originalRole = user.role;
-      delete user.role;
-    });
+    // D1 is the authoritative user store, so removing the role there makes
+    // Better Auth's getSession return a user without a role.
+    await setUserRole(api, "admin@example.com", null);
 
     try {
       const response = await api.request("/api/admin/users");
 
       expect(response.status).toBe(403);
     } finally {
-      await mutateSessionUsers(api, "admin@example.com", (user) => {
-        if (originalRole === undefined) {
-          delete user.role;
-        } else {
-          user.role = originalRole;
-        }
-      });
+      await setUserRole(api, "admin@example.com", originalRole);
     }
   });
 

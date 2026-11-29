@@ -1,12 +1,7 @@
 // @boundary shared
 import { defineFeaturePermissions } from "~/features/auth/feature-permissions";
 
-/**
- * Event-engine permissions.
- *
- * Keep resource names and actions close to the routes they protect so the
- * permission matrix can grow with the feature without touching the auth setup.
- */
+/** Event-engine permissions and the routes they protect. */
 export const eventsPermissions = defineFeaturePermissions("event")({
   statement: {
     event: ["list", "read", "create", "update"],

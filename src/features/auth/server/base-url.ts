@@ -7,13 +7,7 @@ export type AuthBaseUrl =
       fallback?: string;
     };
 
-/**
- * Derive Better Auth's base URL from the injected Worker origin.
- *
- * Production origins pass through unchanged. Loopback origins produce a
- * host-agnostic config so local sign-in works on localhost, 127.0.0.1, or IPv6,
- * with the injected origin retained as the non-local fallback.
- */
+/** Derive the Better Auth base URL from the injected Worker origin. */
 export function resolveAuthBaseUrl(origin: string): AuthBaseUrl {
   let url: URL;
 

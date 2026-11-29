@@ -22,13 +22,7 @@ export interface FeaturePermissions<
   roles: Partial<Record<UserRole, RoleGrantFor<TStatement>>>;
 }
 
-/**
- * Define permissions for a namespaced feature.
- *
- * Every resource key must start with the supplied prefix, so a feature cannot
- * override core resources such as `user` or `session`, or collide with another
- * feature namespace.
- */
+/** Define namespaced permissions; resource keys must use the prefix. */
 export function defineFeaturePermissions<const TPrefix extends string>(_prefix: TPrefix) {
   return <const TStatement extends Statements>(
     feature: FeaturePermissions<TStatement, TPrefix>,

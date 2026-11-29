@@ -76,8 +76,7 @@ function normalizeSession(raw: unknown): SharedSessionResult {
     return { data: null, error: null };
   }
 
-  // Better Auth's HTTP endpoint returns `{ session, user }`; its JS client
-  // wraps the same body in `{ data: ... }`.
+  // HTTP returns `{ session, user }`; the JS client wraps it in `{ data }`.
   const data = isRecord(raw.data) ? raw.data : raw;
   const user = isRecord(data.user) ? data.user : null;
 
@@ -93,12 +92,7 @@ function normalizeSession(raw: unknown): SharedSessionResult {
   };
 }
 
-/**
- * Share the current session across admin islands and client navigations.
- *
- * Without this, the auth gate, logout button, and admin home cards each issue
- * a separate `/api/auth/get-session` request.
- */
+/** Share one session fetch across admin islands and navigations. */
 export async function getSharedSession(): Promise<SharedSessionResult> {
   if (cached !== null && Date.now() - cached.at < SESSION_TTL_MS) {
     return cached.result;
@@ -186,6 +180,5 @@ export async function signOut(): Promise<string | null> {
   return null;
 }
 
-// A 401 only invalidates the session hint; clearing queries here would make an
-// unauthorized page refetch in a loop, so auth transitions use resetSharedSession().
+// Keep queries on 401 to avoid refetch loops; transitions use resetSharedSession().
 setUnauthorizedHandler(clearSharedSession);
