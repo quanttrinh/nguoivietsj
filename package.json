@@ -84,7 +84,7 @@
     "vite": "8.4.0",
     "vitest": "5.1.2",
     "vitest-browser-preact": "2.0.0",
-    "wrangler": "4.168.0"
+    "wrangler": "4.169.1"
   },
   "engines": {
     "node": "v26.13.1"
