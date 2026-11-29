@@ -43,12 +43,11 @@
     "@nanostores/preact": "1.1.1",
     "@nanostores/query": "0.3.4",
     "@quanttrinh/qui": "0.9.3",
-    "arktype": "3.0.0-rc.9",
+    "arktype": "3.0.0-rc.12",
     "astro": "7.4.13",
     "auth": "1.7.27",
     "better-auth": "1.7.27",
     "drizzle-orm": "1.0.0-rc.6",
-    "effect": "4.1.4",
     "hono": "4.13.19",
     "jose": "6.2.18",
     "nanostores": "1.5.5",
@@ -57,7 +56,7 @@
     "uuid": "14.0.3"
   },
   "devDependencies": {
-    "@ark/aot": "3.0.0-rc.9",
+    "@ark/aot": "3.0.0-rc.12",
     "@astrojs/check": "0.9.12",
     "@astrojs/compiler-rs": "0.5.3",
     "@cloudflare/workers-types": "5.20261120.1",
@@ -73,7 +72,7 @@
     "@vitest/browser-playwright": "5.1.1",
     "@vitest/coverage-v8": "5.1.1",
     "drizzle-kit": "1.0.0-rc.6",
-    "fast-check": "4.10.3",
+    "fast-check": "4.11.0",
     "miniflare": "4.20260730.0",
     "oxc-parser": "0.159.0",
     "oxfmt": "0.79.0",
@@ -86,9 +85,6 @@
     "vitest": "5.1.1",
     "vitest-browser-preact": "2.0.0",
     "wrangler": "4.168.0"
-  },
-  "resolutions": {
-    "fast-check": "4.10.3"
   },
   "devEngines": {
     "runtime": {

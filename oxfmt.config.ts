@@ -50,7 +50,7 @@ export default defineConfig({
     "playwright-report/",
     "worker-configuration.d.ts",
     "wrangler.json",
-    "aube-lock.yaml",
+    "pnpm-lock.yaml",
     // Drizzle Kit generates these files; formatting them causes churn.
     "drizzle/**/snapshot.json",
     "drizzle/**/migration.sql",
