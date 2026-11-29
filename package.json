@@ -67,7 +67,7 @@
     "@pandacss/preset-panda": "2.6.0",
     "@pandacss/vite": "2.6.0",
     "@quanttrinh/qui-unplugin": "0.4.2",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "@vitest/browser": "5.1.2",
     "@vitest/browser-playwright": "5.1.2",
     "@vitest/coverage-v8": "5.1.2",
