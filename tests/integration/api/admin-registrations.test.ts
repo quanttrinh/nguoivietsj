@@ -1,7 +1,6 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion, eslint/max-lines -- API bodies are asserted in tests and route groups stay together. */
 import { describe, expect, onTestFinished, vi } from "vitest";
 
-import { getRegistrationRepository } from "../../../src/db/events";
 import type { TestDatabase } from "../helpers/d1";
 import { test } from "./harness";
 
@@ -158,58 +157,6 @@ function configureMail(api: { env: Record<string, unknown> }) {
 
 test.beforeAll(async ({ api }) => {
   await api.signIn("admin@example.com");
-  await api.enableTwoFactor("admin@example.com");
-});
-
-describe("admin registration list API", () => {
-  test("lists seeded registrations for an event", async ({ api }) => {
-    const { eventId } = await seededRegistration(api.db, "Ada Lovelace");
-    const response = await api.request(`/api/admin/events/${eventId}/registrations`);
-    const body = await success<{
-      registrations: { id: string; fullName: string; eventId: string }[];
-    }>(response);
-
-    expect(response.status).toBe(200);
-    expect(body.data.registrations.length).toBeGreaterThan(0);
-    expect(body.data.registrations.map(({ fullName }) => fullName)).toContain("Ada Lovelace");
-    expect(body.data.registrations[0]).toMatchObject({ eventId });
-  });
-
-  test("caps the registration list with the limit query", async ({ api }) => {
-    const { eventId } = await seededRegistration(api.db, "Ada Lovelace");
-    const response = await api.request(`/api/admin/events/${eventId}/registrations?limit=1`);
-    const body = await success<{ registrations: unknown[] }>(response);
-
-    expect(response.status).toBe(200);
-    expect(body.data.registrations).toHaveLength(1);
-  });
-
-  test.for([
-    { label: "zero", query: "?limit=0" },
-    { label: "above maximum", query: "?limit=101" },
-    { label: "non-integer", query: "?limit=many" },
-  ])("rejects an invalid registration limit ($label)", async ({ query }, { api }) => {
-    const { eventId } = await seededRegistration(api.db, "Ada Lovelace");
-    const response = await api.request(`/api/admin/events/${eventId}/registrations${query}`);
-    const body = await failure(response);
-
-    expect(response.status).toBe(400);
-    expect(body.error.code).toBe("bad_request");
-  });
-
-  test("returns 404 when listing registrations of an unknown event", async ({ api }) => {
-    const response = await api.request(`/api/admin/events/${UNKNOWN_EVENT_ID}/registrations`);
-    const body = await failure(response);
-
-    expect(response.status).toBe(404);
-    expect(body.error.code).toBe("event_not_found");
-  });
-
-  test("rejects a malformed event id when listing registrations", async ({ api }) => {
-    const response = await api.request(`/api/admin/events/${MALFORMED_ID}/registrations`);
-
-    expect(response.status).toBe(400);
-  });
 });
 
 describe("admin manual registration API", () => {
@@ -224,13 +171,12 @@ describe("admin manual registration API", () => {
       ),
     );
     const body = await success<{
-      registration: { id: string; statusUrl: string; amountMinor: number };
+      registration: { id: string; statusUrl: string };
       emailQueued: boolean;
     }>(response);
 
     expect(response.status).toBe(201);
     expect(body.data.registration).toMatchObject({
-      amountMinor: 800,
       statusUrl: expect.stringContaining("/api/events/status/link") as string,
     });
     expect(body.data.emailQueued).toBe(false);
@@ -289,6 +235,31 @@ describe("admin manual registration API", () => {
 
     expect(response.status).toBe(400);
     expect(body.error).toMatchObject({ code: "event_invalid_payload", fields });
+  });
+
+  // The route validator runs manualRegistrationSchema once; the service keeps
+  // only the narrower D1 byte-length checks and their original error code.
+  test.for([
+    {
+      label: "oversized metadata",
+      overrides: { metadata: { blob: "x".repeat(17 * 1024) } },
+      field: "metadata",
+    },
+    {
+      label: "oversized answers",
+      overrides: { formVersion: 1, answers: { company: "x".repeat(5 * 1024) } },
+      field: "answers",
+    },
+  ])("rejects a manual registration with $label", async ({ overrides, field }, { api }) => {
+    const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
+    const response = await api.request(
+      `/api/admin/events/${eventId}/registrations/manual`,
+      postJson(manualBody("Oversize Payload", `${field}-oversize@example.com`, overrides)),
+    );
+    const body = await failure(response);
+
+    expect(response.status).toBe(400);
+    expect(body.error).toMatchObject({ code: "event_invalid_payload", fields: [field] });
   });
 
   test("rejects two mail contacts with an invalid-payload error", async ({ api }) => {
@@ -483,16 +454,16 @@ describe("admin check-in API", () => {
     const checkinResponse = await api.request(checkinPath, { method: "POST" });
     const checkinBody = await success<{
       registration: { id: string };
-      checkin: { id: string; registrationId: string };
+      checkin: { checkedInAt: string };
       alreadyCheckedIn: boolean;
     }>(checkinResponse);
 
     expect(checkinResponse.status).toBe(201);
     expect(checkinBody.data).toMatchObject({
       registration: { id: registrationId },
-      checkin: { registrationId },
       alreadyCheckedIn: false,
     });
+    expect(checkinBody.data.checkin.checkedInAt).toBeTruthy();
 
     const removeResponse = await api.request(checkinPath, { method: "DELETE" });
     const removeBody = await success<{ removed: boolean }>(removeResponse);
@@ -606,8 +577,6 @@ describe("admin registration QR API", () => {
     const body = await success<{
       event: { id: string };
       registration: { id: string };
-      payment: { amountMinor: number } | null;
-      due: { amountMinor: number; currency: string };
       qrAvailable: boolean;
       qrSvg: string | null;
     }>(response);
@@ -616,8 +585,6 @@ describe("admin registration QR API", () => {
     expect(body.data).toMatchObject({
       event: { id: eventId },
       registration: { id: registrationId },
-      payment: { amountMinor: 3000 },
-      due: { amountMinor: 3000, currency: "CAD" },
       qrAvailable: true,
     });
     expect(body.data.qrSvg).toContain("<svg");
@@ -628,20 +595,10 @@ describe("admin registration QR API", () => {
     const response = await api.request(
       `/api/admin/events/${eventId}/registrations/${registrationId}/qr`,
     );
-    const body = await success<{
-      payment: null;
-      due: { amountMinor: number };
-      qrAvailable: boolean;
-      qrSvg: string | null;
-    }>(response);
+    const body = await success<{ qrAvailable: boolean; qrSvg: string | null }>(response);
 
     expect(response.status).toBe(200);
-    expect(body.data).toMatchObject({
-      payment: null,
-      due: { amountMinor: 2000 },
-      qrAvailable: false,
-      qrSvg: null,
-    });
+    expect(body.data).toMatchObject({ qrAvailable: false, qrSvg: null });
   });
 
   test("treats a zero balance as QR-available without a payment", async ({ api }) => {
@@ -649,14 +606,9 @@ describe("admin registration QR API", () => {
     const response = await api.request(
       `/api/admin/events/${eventId}/registrations/${registrationId}/qr`,
     );
-    const body = await success<{
-      due: { amountMinor: number };
-      qrAvailable: boolean;
-      qrSvg: string | null;
-    }>(response);
+    const body = await success<{ qrAvailable: boolean; qrSvg: string | null }>(response);
 
     expect(response.status).toBe(200);
-    expect(body.data.due.amountMinor).toBe(0);
     expect(body.data.qrAvailable).toBe(true);
     expect(body.data.qrSvg).toContain("<svg");
   });
@@ -670,19 +622,13 @@ describe("admin registration QR API", () => {
     const createdBody = await success<{ registration: { id: string } }>(created);
     expect.assert(created.status === 201);
 
-    const response = await api.request(
-      `/api/admin/events/${eventId}/registrations/${createdBody.data.registration.id}/qr`,
+    const detail = await api.request(
+      `/api/admin/events/${eventId}/registrations/${createdBody.data.registration.id}`,
     );
-    const body = await success<{
-      due: { amountMinor: number; currency: string };
-      qrAvailable: boolean;
-    }>(response);
+    const body = await success<{ amountDue: number; currency: string }>(detail);
 
-    expect(response.status).toBe(200);
-    expect(body.data).toMatchObject({
-      due: { amountMinor: 0, currency: "CAD" },
-      qrAvailable: true,
-    });
+    expect(detail.status).toBe(200);
+    expect(body.data).toMatchObject({ amountDue: 0, currency: "CAD" });
   });
 
   test.for([
@@ -781,6 +727,69 @@ describe("admin payment recording API", () => {
       .bind(registrationId)
       .all<{ id: string }>();
     expect(rows.results).toHaveLength(1);
+  });
+
+  test("throttles payment toggles when the limiter rejects", async ({ api }) => {
+    const { eventId, registrationId } = await seededRegistration(api.db, "Dorothy Vaughan");
+    const path = `/api/admin/events/${eventId}/registrations/${registrationId}/payment`;
+
+    await api.db.events
+      .prepare("DELETE FROM payments WHERE registration_id = ?")
+      .bind(registrationId)
+      .run();
+    api.limiters.payment.allow = false;
+
+    try {
+      const post = await api.request(path, postJson({ method: "cash" }));
+      expect(post.status).toBe(429);
+
+      const del = await api.request(path, { method: "DELETE" });
+      expect(del.status).toBe(429);
+
+      const rows = await api.db.events
+        .prepare("SELECT id FROM payments WHERE registration_id = ?")
+        .bind(registrationId)
+        .all<{ id: string }>();
+      expect(rows.results).toHaveLength(0);
+    } finally {
+      api.limiters.payment.allow = true;
+    }
+  });
+
+  test("uses a stable payment idempotency key across undo and re-record", async ({ api }) => {
+    const { eventId, registrationId } = await seededRegistration(api.db, "Dorothy Vaughan");
+    const path = `/api/admin/events/${eventId}/registrations/${registrationId}/payment`;
+
+    await api.db.events
+      .prepare("DELETE FROM payments WHERE registration_id = ?")
+      .bind(registrationId)
+      .run();
+    configureMail(api);
+
+    const first = await success<{ payment: { amountMinor: number } }>(
+      await api.request(path, postJson({ method: "cash" })),
+    );
+    const latestKey = () => {
+      const call = api.queue.send.mock.calls.at(-1);
+
+      if (call === undefined) {
+        throw new Error("expected a queued payment email");
+      }
+
+      return (call[0] as { idempotencyKey: string }).idempotencyKey;
+    };
+    const expected = `event.payment.confirmed:${registrationId}:${first.data.payment.amountMinor}:cash`;
+
+    expect(latestKey()).toBe(expected);
+
+    await api.request(path, { method: "DELETE" });
+    await api.request(path, postJson({ method: "cash" }));
+    expect(latestKey()).toBe(expected);
+
+    await api.request(path, { method: "DELETE" });
+    await api.request(path, postJson({ method: "etransfer" }));
+    expect(latestKey()).not.toBe(expected);
+    expect(latestKey()).toContain(":etransfer");
   });
 
   test("queues the payment email and uses the event currency when mail is configured", async ({
@@ -918,98 +927,5 @@ describe("admin payment recording API", () => {
     );
 
     expect(response.status).toBe(400);
-  });
-});
-
-async function registrationEventId(db: TestDatabase) {
-  const row = await db.events
-    .prepare("SELECT id FROM events WHERE slug = ?")
-    .bind("test-event-2027")
-    .first<{ id: string }>();
-  expect.assert(row !== null, "missing seeded registration event");
-
-  return row.id;
-}
-
-function createBody(
-  email: string,
-  overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
-  return {
-    fullName: "Admin Created Attendee",
-    contacts: [{ kind: "email", email, isConfirmation: true }],
-    tickets: [{ key: "general", quantity: 1 }],
-    consent: true,
-    formVersion: 1,
-    ...overrides,
-  };
-}
-
-describe("admin registration creation API", () => {
-  test("creates a registration for an event", async ({ api }) => {
-    const eventId = await registrationEventId(api.db);
-    const response = await api.request(
-      `/api/admin/events/${eventId}/registrations`,
-      postJson(createBody("admin-created@example.com")),
-    );
-    const body = await success<{ registration?: { id?: string }; emailQueued?: boolean }>(response);
-
-    expect(response.status).toBe(201);
-    expect(body.data.registration?.id).toBeTruthy();
-    expect(typeof body.data.emailQueued).toBe("boolean");
-  });
-
-  test("returns 404 for an unknown event", async ({ api }) => {
-    const response = await api.request(
-      `/api/admin/events/${UNKNOWN_EVENT_ID}/registrations`,
-      postJson(createBody("unknown-event@example.com")),
-    );
-
-    expect(response.status).toBe(404);
-  });
-
-  test("rejects a malformed registration body", async ({ api }) => {
-    const eventId = await registrationEventId(api.db);
-    const response = await api.request(
-      `/api/admin/events/${eventId}/registrations`,
-      postJson({ contacts: [] }),
-    );
-
-    expect(response.status).toBe(400);
-  });
-
-  test("maps registration service failures to an error response", async ({ api }) => {
-    const eventId = await registrationEventId(api.db);
-    const response = await api.request(
-      `/api/admin/events/${eventId}/registrations`,
-      postJson(
-        createBody("unavailable-ticket@example.com", {
-          tickets: [{ key: "vip", quantity: 1 }],
-        }),
-      ),
-    );
-
-    expect(response.status).toBeGreaterThanOrEqual(400);
-    expect(response.status).toBeLessThan(500);
-    const body = await failure(response);
-    expect(body.error.code).toBeTruthy();
-  });
-
-  test("propagates an unexpected repository error", async ({ api }) => {
-    const eventId = await registrationEventId(api.db);
-    const repository = getRegistrationRepository(api.db.events);
-    const findCreateContext = vi
-      .spyOn(repository, "findCreateContext")
-      .mockRejectedValueOnce(new Error("unexpected repository failure"));
-    onTestFinished(() => {
-      findCreateContext.mockRestore();
-    });
-
-    const response = await api.request(
-      `/api/admin/events/${eventId}/registrations`,
-      postJson(createBody("repository-error@example.com")),
-    );
-
-    expect(response.status).toBe(500);
   });
 });

@@ -3,8 +3,9 @@ import { createHash } from "node:crypto";
 
 import { describe, expect, vi } from "vitest";
 
-import { getRegistrationStatusRepository } from "../../../src/db/events";
-import { issueStatusOtp } from "../../../src/events/services/status";
+import { issueStatusOtp } from "~/features/events/server/services/status";
+
+import { getRegistrationStatusRepository } from "../../../src/platform/server/db/events";
 import type { TestDatabase } from "../helpers/d1";
 import { eventIdBySlug } from "../helpers/events";
 import { statusSessionToken } from "../helpers/status-session";
@@ -95,7 +96,6 @@ test.beforeAll(async ({ api }) => {
   // Authenticate once. Enabling 2FA means signIn() would return a challenge
   // from this point on, so admin calls below reuse this single session.
   await api.signIn("admin@example.com");
-  await api.enableTwoFactor("admin@example.com");
 
   eventId = await eventIdBySlug(api.db, REGISTRATION_SLUG);
 
@@ -236,44 +236,6 @@ describe("registration creation persists D1 rows", () => {
   });
 });
 
-describe("admin registration list reads persisted state", () => {
-  test("lists the new registration with fields matching its D1 row", async ({ api }) => {
-    const stored = await requireRow<{
-      id: string;
-      event_id: string;
-      form_version: number;
-      full_name: string;
-    }>(
-      api.db,
-      "SELECT id, event_id, form_version, full_name FROM registrations WHERE id = ?",
-      registrationId,
-    );
-    const response = await api.request(`/api/admin/events/${eventId}/registrations`);
-    const data = await responseData<{
-      registrations: {
-        id: string;
-        eventId: string;
-        formVersion: number;
-        fullName: string;
-        contacts: { emailAddress?: string }[];
-        tickets: { key: string; quantity: number }[];
-      }[];
-    }>(response);
-
-    expect(response.status).toBe(200);
-    const listed = data.registrations.find((entry) => entry.id === registrationId);
-    expect.assert(listed !== undefined, "expected the new registration in the admin list");
-    expect(listed).toMatchObject({
-      id: stored.id,
-      eventId: stored.event_id,
-      formVersion: stored.form_version,
-      fullName: stored.full_name,
-    });
-    expect(listed.contacts).toContainEqual(expect.objectContaining({ emailAddress: EMAIL }));
-    expect(listed.tickets).toContainEqual(expect.objectContaining({ key: "general", quantity: 1 }));
-  });
-});
-
 describe("payment and QR reflect persisted state", () => {
   test("records a payment row and reflects the paid state through the QR endpoint", async ({
     api,
@@ -352,8 +314,6 @@ describe("payment and QR reflect persisted state", () => {
     const qr = await api.request(`/api/admin/events/${eventId}/registrations/${registrationId}/qr`);
     const qrData = await responseData<{
       registration: { id: string };
-      payment: { amountMinor: number } | null;
-      due: { amountMinor: number; currency: string };
       qrAvailable: boolean;
       qrSvg: string | null;
     }>(qr);
@@ -361,8 +321,6 @@ describe("payment and QR reflect persisted state", () => {
     expect(qr.status).toBe(200);
     expect(qrData).toMatchObject({
       registration: { id: registrationId },
-      payment: { amountMinor: due.amount_minor },
-      due: { amountMinor: due.amount_minor, currency: due.currency },
       qrAvailable: true,
     });
     expect(qrData.qrSvg).toContain("<svg");
@@ -383,16 +341,16 @@ describe("check-in lifecycle persists and removes rows", () => {
     const response = await api.request(path, { method: "POST" });
     const data = await responseData<{
       registration: { id: string };
-      checkin: { id: string; registrationId: string };
+      checkin: { checkedInAt: string };
       alreadyCheckedIn: boolean;
     }>(response);
 
     expect(response.status).toBe(201);
     expect(data).toMatchObject({
       registration: { id: registrationId },
-      checkin: { registrationId },
       alreadyCheckedIn: false,
     });
+    expect(data.checkin.checkedInAt).toBeTruthy();
 
     const stored = await requireRow<{
       id: string;
@@ -405,11 +363,11 @@ describe("check-in lifecycle persists and removes rows", () => {
       registrationId,
     );
     expect(stored).toMatchObject({
-      id: data.checkin.id,
       event_id: eventId,
       registration_id: registrationId,
     });
-    expect(stored.checked_in_at).toBeTruthy();
+    expect(stored.id).toBeTruthy();
+    expect(stored.checked_in_at).toBe(data.checkin.checkedInAt);
   });
 
   test.for([2, 3])("keeps a single check-in row on repeat %i", async (_attempt, { api }) => {
@@ -417,9 +375,10 @@ describe("check-in lifecycle persists and removes rows", () => {
       `/api/admin/events/${eventId}/registrations/${registrationId}/checkin`,
       { method: "POST" },
     );
-    const data = await responseData<{ checkin: { id: string }; alreadyCheckedIn: boolean }>(
-      response,
-    );
+    const data = await responseData<{
+      checkin: { checkedInAt: string };
+      alreadyCheckedIn: boolean;
+    }>(response);
 
     expect(response.status).toBe(200);
     expect(data.alreadyCheckedIn).toBe(true);
@@ -431,12 +390,13 @@ describe("check-in lifecycle persists and removes rows", () => {
       ),
     ).toBe(1);
 
-    const stored = await requireRow<{ id: string }>(
+    const stored = await requireRow<{ id: string; checked_in_at: string }>(
       api.db,
-      "SELECT id FROM checkins WHERE registration_id = ?",
+      "SELECT id, checked_in_at FROM checkins WHERE registration_id = ?",
       registrationId,
     );
-    expect(stored.id).toBe(data.checkin.id);
+    expect(stored).toMatchObject({ id: expect.any(String) });
+    expect(stored.checked_in_at).toBe(data.checkin.checkedInAt);
   });
 
   test("removes the check-in row when the check-in is deleted", async ({ api }) => {
@@ -531,14 +491,12 @@ describe("status flow persists OTP and session rows", () => {
       headers: { "x-status-token": token },
     });
     const document = await responseData<{
-      event: { id: string };
       registration: { id: string; fullName: string };
       paid: boolean;
       qrSvg: string | null;
     }>(status);
 
     expect(status.status).toBe(200);
-    expect(document.event).toMatchObject({ id: eventId });
     expect(document.registration).toMatchObject({ id: registrationId, fullName: FULL_NAME });
     expect(document.paid).toBe(true);
     expect(document.qrSvg).toContain("<svg");

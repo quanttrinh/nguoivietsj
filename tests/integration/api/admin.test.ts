@@ -21,7 +21,6 @@ async function seededRegistrationId(db: TestDatabase, eventId: string) {
 
 test.beforeAll(async ({ api }) => {
   await api.signIn("admin@example.com");
-  await api.enableTwoFactor("admin@example.com");
 });
 
 describe("admin events API", () => {
@@ -43,15 +42,6 @@ describe("admin events API", () => {
 
     expect(response.status).toBe(200);
     expect(body.data?.event?.id).toBe(eventId);
-  });
-
-  test("lists registrations for an event", async ({ api }) => {
-    const eventId = await seededEventId(api.db);
-    const response = await api.request(`/api/admin/events/${eventId}/registrations`);
-    const body = (await response.json()) as { data?: { registrations?: { id: string }[] } };
-
-    expect(response.status).toBe(200);
-    expect(body.data?.registrations?.length).toBeGreaterThan(0);
   });
 
   test("returns the registration QR document", async ({ api }) => {
@@ -81,7 +71,6 @@ describe("admin events API", () => {
 
   test("denies event creation to staff", async ({ api }) => {
     await api.signIn("staff@example.com");
-    await api.enableTwoFactor("staff@example.com");
     const response = await api.request("/api/admin/events", {
       method: "POST",
       headers: { "content-type": "application/json" },

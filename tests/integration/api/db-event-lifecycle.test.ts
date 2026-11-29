@@ -1,7 +1,8 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion -- API response bodies and raw D1 JSON columns are asserted in tests. */
 import { describe, expect, onTestFinished } from "vitest";
 
-import { seedFormSchema } from "../../../src/backfills/seed";
+import { seedFormSchema } from "~/platform/jobs/backfills/seed";
+
 import { eventIdBySlug } from "../helpers/events";
 import { test, type ApiHarness } from "./harness";
 
@@ -123,23 +124,18 @@ async function countRows(api: ApiHarness, table: string) {
 
 interface PublicDetailBody {
   data?: {
-    event?: {
-      id?: string;
-      slug?: string;
-      status?: string;
-      title?: Record<string, string>;
-      aliases?: string[];
-      remainingTotal?: number | null;
-    };
-    ticketTypes?: {
-      key: string;
-      priceMinor: number;
-      capacity: number | null;
-      remaining: number | null;
-    }[];
     form?: {
+      event?: { id?: string; slug?: string; title?: string; status?: string };
       formVersion?: number;
       customFields?: { key: string }[];
+      client?: { remainingTotal?: number | null };
+      tickets?: {
+        key: string;
+        label: string;
+        priceMinor: number;
+        capacity: number | null;
+        remaining: number | null;
+      }[];
     } | null;
   };
 }
@@ -153,7 +149,6 @@ async function publicDetail(api: ApiHarness, slug: string): Promise<PublicDetail
 
 test.beforeAll(async ({ api }) => {
   await api.signIn("admin@example.com");
-  await api.enableTwoFactor("admin@example.com");
 });
 
 describe("admin create writes every child row to D1", () => {
@@ -342,11 +337,12 @@ describe("public endpoints read the committed D1 state", () => {
     );
     const body = await publicDetail(api, NEW_SLUG);
 
-    expect(body.data?.event?.id).toBe(eventId);
-    expect(body.data?.event?.slug).toBe(NEW_SLUG);
-    expect(body.data?.event?.title).toEqual(JSON.parse(row.title_json));
-    expect(body.data?.event?.aliases).toEqual([...NEW_ALIASES].toSorted());
-    expect(body.data?.event?.remainingTotal).toBe(500);
+    expect(body.data?.form?.event?.id).toBe(eventId);
+    expect(body.data?.form?.event?.slug).toBe(NEW_SLUG);
+    expect(body.data?.form?.event?.title).toEqual(
+      (JSON.parse(row.title_json) as Record<string, string>).en,
+    );
+    expect(body.data?.form?.client?.remainingTotal).toBe(500);
     expect(body.data?.form?.formVersion).toBe(formRow.version);
     expect(body.data?.form?.customFields?.map((field) => field.key)).toContain("company");
   });
@@ -369,12 +365,12 @@ describe("public endpoints read the committed D1 state", () => {
         key,
       );
       const detail = await publicDetail(api, NEW_SLUG);
-      const publicTicket = detail.data?.ticketTypes?.find((type) => type.key === key);
+      const publicTicket = detail.data?.form?.tickets?.find((type) => type.key === key);
 
       expect(JSON.parse(row.label_json)).toEqual(expected.label);
       expect(publicTicket).toMatchObject({
         key,
-        label: expected.label,
+        label: expected.label.en,
         priceMinor: row.price_minor,
         capacity: row.capacity,
         remaining: row.capacity,
@@ -387,8 +383,8 @@ describe("public endpoints read the committed D1 state", () => {
     const eventId = await eventIdBySlug(api.db, NEW_SLUG);
     const body = await publicDetail(api, alias);
 
-    expect(body.data?.event?.id).toBe(eventId);
-    expect(body.data?.event?.slug).toBe(NEW_SLUG);
+    expect(body.data?.form?.event?.id).toBe(eventId);
+    expect(body.data?.form?.event?.slug).toBe(NEW_SLUG);
   });
 });
 
@@ -419,8 +415,8 @@ describe("admin patch changes the events row and public detail", () => {
     expect(after.updated_at).not.toBe(before.updated_at);
 
     const detail = await publicDetail(api, NEW_SLUG);
-    expect(detail.data?.event?.title).toEqual(newTitle);
-    expect(detail.data?.event?.status).toBe("active");
+    expect(detail.data?.form?.event?.title).toEqual(newTitle.en);
+    expect(detail.data?.form?.event?.status).toBe("active");
   });
 });
 
@@ -521,7 +517,7 @@ describe("ticket capacity updates are committed and reflected publicly", () => {
     expect(row.capacity).toBe(70);
 
     const detail = await publicDetail(api, NEW_SLUG);
-    expect(detail.data?.ticketTypes?.find((type) => type.key === "general")).toMatchObject({
+    expect(detail.data?.form?.tickets?.find((type) => type.key === "general")).toMatchObject({
       capacity: 70,
       remaining: 70,
     });

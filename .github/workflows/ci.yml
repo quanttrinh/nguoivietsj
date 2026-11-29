@@ -18,6 +18,8 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      AQUA_CONFIG: ${{ github.workspace }}/aqua/aqua.yaml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -29,26 +31,36 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
             playwright-${{ runner.os }}-
       - name: Install Playwright Chromium
-        run: bunx playwright install --with-deps chromium
+        run: aube exec playwright install --with-deps chromium
+      - name: Generated drift
+        run: |
+          aubr codegen
+          git diff --exit-code -- src/generated
+          test -z "$(git status --porcelain --untracked-files=all -- src/generated)"
+      - name: Build
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_READ_TOKEN }}
+        run: doppler run -- aubr astro build
       - name: Schema drift
         run: |
-          bun run auth:schema
-          bun run db:migrations:app
-          bun run db:migrations:events
+          aubr auth:schema
+          aubr db:migrations:app
+          aubr db:migrations:events
           git diff --exit-code -- drizzle
-          git diff --exit-code -- src/db/app/schemas/auth-schema.ts
-          bun x drizzle-kit check --config=drizzle.events.config.ts
-          bun x drizzle-kit check --config=drizzle.app.config.ts
+          test -z "$(git status --porcelain --untracked-files=all -- drizzle)"
+          git diff --exit-code -- src/platform/server/db/app/schemas/auth-schema.ts
+          aube exec drizzle-kit check --config=drizzle.events.config.ts
+          aube exec drizzle-kit check --config=drizzle.app.config.ts
       - name: Test
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            bunx vitest run --changed "${{ github.event.pull_request.base.sha }}"
+            aube exec vitest run --changed "${{ github.event.pull_request.base.sha }}"
           else
-            bun run test
+            aubr test
           fi
       - name: Upload test reports
         if: always()
@@ -74,11 +86,13 @@ jobs:
             echo "- Download the **vitest-reports** artifact and open \`html/index.html\` for the HTML report."
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Check
-        run: bun run check
+        run: aubr check
+      - name: ArkType AOT check
+        run: aubr ark:check
       - name: Lint
-        run: bun run lint
+        run: aubr lint
       - name: Format check
-        run: bun run fmt:check
+        run: aubr fmt:check
       - name: OpenTofu format check
         run: tofu fmt -check -recursive infra
       - name: OpenTofu validate (Cloudflare)

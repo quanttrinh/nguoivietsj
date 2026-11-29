@@ -20,14 +20,14 @@ locals {
 
   d1_bindings = merge([
     for environment, config in local.wrangler_environments : {
-      for database in config.d1_databases :
+      for database in try(config.d1_databases, []) :
       "${environment}/${database.binding}" => merge(database, { environment = environment })
     }
   ]...)
 
   kv_bindings = merge([
     for environment, config in local.wrangler_environments : {
-      for namespace in config.kv_namespaces :
+      for namespace in try(config.kv_namespaces, []) :
       "${environment}/${namespace.binding}" => merge(namespace, {
         environment = environment
         title       = "${config.name}-${lower(replace(namespace.binding, "_", "-"))}"

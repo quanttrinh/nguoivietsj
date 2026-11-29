@@ -1,9 +1,47 @@
 packages:
+  # aqua registry v4.589.0 has a stale aube entry (asset names lack the v prefix).
+  - type: github_release
+    repo_owner: aubepkg
+    repo_name: aube
+    description: A fast Node.js package manager
+    version_constraint: "false"
+
+    asset: aube-{{.Version}}-{{.Arch}}-{{.OS}}.tar.gz
+    format: tar.gz
+    supported_envs:
+      - linux/amd64
+      - linux/arm64
+      - darwin/arm64
+    files:
+      - name: aube
+      - name: aubr
+      - name: aubx
+    replacements:
+      amd64: x86_64
+      arm64: aarch64
+      darwin: apple-darwin
+      linux: unknown-linux-gnu
+    overrides:
+      - goos: linux
+        variants:
+          - key: libc
+            value: musl
+        replacements:
+          linux: unknown-linux-musl
+      - goos: darwin
+        replacements:
+          amd64: amd64
+      - goos: windows
+        format: zip
   - type: github_release
     repo_owner: DopplerHQ
     repo_name: cli
     description: Doppler CLI
     version_constraint: "false"
+    overrides:
+      - goos: darwin
+        replacements:
+          darwin: macOS
     version_overrides:
       - version_constraint: "true"
         asset: doppler_{{.Version}}_{{.OS}}_{{.Arch}}.tar.gz

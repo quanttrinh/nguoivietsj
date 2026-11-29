@@ -1,7 +1,7 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion -- API response bodies are asserted in tests. */
 import { describe, expect, vi } from "vitest";
 
-import { getTicketTypeRepository } from "~/db/events";
+import { getTicketTypeRepository } from "~/platform/server/db/events";
 
 import { test, type ApiHarness } from "./harness";
 
@@ -92,28 +92,9 @@ async function setPublishedFormSchema(api: ApiHarness, eventId: string, fields: 
 
 test.beforeAll(async ({ api }) => {
   await api.signIn("admin@example.com");
-  await api.enableTwoFactor("admin@example.com");
 });
 
 describe("admin ticket types API", () => {
-  test("lists the seeded event's ticket types", async ({ api }) => {
-    const eventId = await seededEventId(api);
-    const response = await api.request(`/api/admin/events/${eventId}/ticket-types`);
-    const body = (await response.json()) as SuccessEnvelope<{ ticketTypes: TicketTypeRecord[] }>;
-
-    expect(response.status).toBe(200);
-    expect(body.data.ticketTypes.map((ticket) => ticket.key)).toContain("general");
-    expect(body.data.ticketTypes.every((ticket) => ticket.active)).toBe(true);
-  });
-
-  test("returns 404 when listing ticket types for an unknown event", async ({ api }) => {
-    const response = await api.request(`/api/admin/events/${MISSING_EVENT_ID}/ticket-types`);
-    const body = (await response.json()) as ErrorEnvelope;
-
-    expect(response.status).toBe(404);
-    expect(body.error.code).toBe("event_not_found");
-  });
-
   test("creates a ticket type and normalizes omitted optionals", async ({ api }) => {
     const eventId = await seededEventId(api);
     const response = await postTicketType(api, eventId, {
@@ -192,8 +173,10 @@ describe("admin ticket types API", () => {
 
   test("returns 404 when creating a ticket type for an unknown event", async ({ api }) => {
     const response = await postTicketType(api, MISSING_EVENT_ID, ticketPayload("orphan"));
+    const body = (await response.json()) as ErrorEnvelope;
 
     expect(response.status).toBe(404);
+    expect(body.error.code).toBe("event_not_found");
   });
 
   test("returns 500 when ticket type creation fails unexpectedly", async ({ api }) => {
@@ -329,8 +312,10 @@ describe("admin ticket type updates", () => {
       key: "general",
       payload: { active: false },
     });
+    const body = (await response.json()) as ErrorEnvelope;
 
     expect(response.status).toBe(404);
+    expect(body.error.code).toBe("event_not_found");
   });
 
   test("returns 404 when patching an unknown ticket type", async ({ api }) => {

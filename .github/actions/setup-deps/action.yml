@@ -1,13 +1,13 @@
 name: Setup dependencies
-description: Install aqua-managed CLIs and, when needed, project dependencies.
+description: Install the aqua-managed CLIs and, when needed, project dependencies.
 
 inputs:
   install-tools:
-    description: Install the aqua-managed CLIs (tofu, doppler, bun, ...).
+    description: Install the aqua-managed CLIs (tofu, doppler, node, aube, ...).
     required: false
     default: "true"
   install-dependencies:
-    description: Restore the Bun package cache and run bun install.
+    description: Run a clean, frozen aube install from the committed lockfile.
     required: false
     default: "true"
 
@@ -32,16 +32,11 @@ runs:
         policy_allow: aqua-policy.yaml
         aqua_opts: ""
 
-    - name: Restore Bun package cache
-      if: inputs.install-dependencies == 'true'
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-      with:
-        path: ~/.bun/install/cache
-        key: bun-packages-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
-        restore-keys: |
-          bun-packages-${{ runner.os }}-${{ runner.arch }}-
-
     - name: Install project dependencies
       if: inputs.install-dependencies == 'true'
       shell: bash
-      run: doppler run -- bun install --frozen-lockfile
+      run: |
+        doppler run -- bash -c '
+          env "npm_config_//npm.pkg.github.com/:_authToken=$NODE_AUTH_TOKEN" \
+            aube ci
+        '

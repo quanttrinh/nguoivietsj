@@ -13,7 +13,6 @@ node_modules/
 dist/
 .astro/
 .wrangler/
-.intlayer/
 styled-system/
 *.tsbuildinfo
 
@@ -30,7 +29,7 @@ __traces__/
 .env
 .env.*
 .dev.vars*
-wrangler.generated.json
+wrangler.deploy.json
 
 # Infrastructure state and local backups
 .terraform/

@@ -138,7 +138,6 @@ function manualRegistrationBody(fullName: string, email: string): Record<string,
 
 test.beforeAll(async ({ api }) => {
   await api.signIn("admin@example.com");
-  await api.enableTwoFactor("admin@example.com");
 });
 
 describe("SQL injection through query parameters and identifiers", () => {
@@ -230,11 +229,11 @@ describe("SQL injection through query parameters and identifiers", () => {
   );
 
   test.for(SQL_PAYLOADS)(
-    "admin registration listing rejects a hostile event id %s",
+    "admin event overview rejects a hostile event id %s",
     async (payload, { api }) => {
       const before = await countSnapshot(api);
       const response = await api.request(
-        `/api/admin/events/${encodeURIComponent(payload)}/registrations`,
+        `/api/admin/events/${encodeURIComponent(payload)}/overview`,
         { headers: { accept: "application/json" } },
       );
 
