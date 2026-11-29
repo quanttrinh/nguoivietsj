@@ -1,9 +1,9 @@
-/* oxlint-disable no-unsafe-assignment, no-unnecessary-condition, no-non-null-assertion, no-map-spread, no-nested-ternary, max-params, prefer-at, no-continue, max-depth, prefer-named-capture-group, curly, no-array-callback-reference, typescript/no-unsafe-type-assertion -- Build-time generator: oxc's AST is walked structurally and every translation JSON shape is validated before use. */
+/* oxlint-disable no-unsafe-assignment, no-unnecessary-condition, no-non-null-assertion, no-map-spread, no-nested-ternary, max-params, prefer-at, no-continue, max-depth, prefer-named-capture-group, curly, no-array-callback-reference -- Build-time generator with validated lookups. */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import type { AstroIntegration } from "astro";
-import { parseSync } from "oxc-parser";
+import { parseSync, type Node } from "oxc-parser";
 
 export interface I18nOptions {
   locales: readonly string[];
@@ -21,7 +21,10 @@ export interface I18nOptions {
 // JSON loading and validation
 // ---------------------------------------------------------------------------
 
-type JsonObject = Record<string, unknown>;
+interface JsonObject {
+  [key: string]: JsonValue;
+}
+type JsonValue = string | number | boolean | null | JsonObject | JsonValue[];
 
 const LABELS_ROOT = "labels";
 const SERVER_NAMESPACE_SUFFIX = "ApiMessages";
@@ -30,7 +33,7 @@ function isRecord(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function leafKind(value: unknown): "string" | "array" | "object" | "invalid" {
+function leafKind(value: JsonValue): "string" | "array" | "object" | "invalid" {
   if (typeof value === "string") {
     return "string";
   }
@@ -43,7 +46,7 @@ function leafKind(value: unknown): "string" | "array" | "object" | "invalid" {
   return "invalid";
 }
 
-function assertValueTree(value: unknown, where: string): void {
+function assertValueTree(value: JsonValue, where: string): void {
   const kind = leafKind(value);
   if (kind === "invalid") {
     throw new Error(`i18n: invalid value at "${where}" (expected string, string[] or object)`);
@@ -51,13 +54,16 @@ function assertValueTree(value: unknown, where: string): void {
   if (kind !== "object") {
     return;
   }
-  for (const [key, child] of Object.entries(value as JsonObject)) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return;
+  }
+  for (const [key, child] of Object.entries(value)) {
     assertValueTree(child, `${where}.${key}`);
   }
 }
 
 /** Assert that `value` has exactly the structure and leaf shapes of `reference`. */
-function assertSameShape(reference: unknown, value: unknown, where: string): void {
+function assertSameShape(reference: JsonValue, value: JsonValue, where: string): void {
   const expected = leafKind(reference);
   const actual = leafKind(value);
 
@@ -75,18 +81,21 @@ function assertSameShape(reference: unknown, value: unknown, where: string): voi
   if (expected !== "object") {
     return;
   }
+  if (typeof reference !== "object" || reference === null || Array.isArray(reference)) {
+    return;
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return;
+  }
 
-  const referenceObject = reference as JsonObject;
-  const valueObject = value as JsonObject;
-
-  for (const key of Object.keys(referenceObject)) {
-    if (!(key in valueObject)) {
+  for (const key of Object.keys(reference)) {
+    if (!(key in value)) {
       throw new Error(`i18n: missing key "${where}.${key}"`);
     }
-    assertSameShape(referenceObject[key], valueObject[key], `${where}.${key}`);
+    assertSameShape(reference[key] ?? null, value[key] ?? null, `${where}.${key}`);
   }
-  for (const key of Object.keys(valueObject)) {
-    if (!(key in referenceObject)) {
+  for (const key of Object.keys(value)) {
+    if (!(key in reference)) {
       throw new Error(`i18n: unexpected key "${where}.${key}" (absent from default locale)`);
     }
   }
@@ -132,7 +141,7 @@ function loadMessages(options: I18nOptions): Record<string, JsonObject> {
     if (locale === options.defaultLocale) {
       continue;
     }
-    assertSameShape(reference, messages[locale], "translations");
+    assertSameShape(reference, messages[locale] ?? {}, "translations");
   }
 
   return messages;
@@ -151,13 +160,13 @@ function leafPaths(object: JsonObject, prefix: string): string[] {
   return result;
 }
 
-function valueAt(messages: JsonObject, dottedPath: string): unknown {
-  let current: unknown = messages;
+function valueAt(messages: JsonObject, dottedPath: string): JsonValue {
+  let current: JsonValue = messages;
   for (const segment of dottedPath.split(".")) {
     if (!isRecord(current) || !(segment in current)) {
       throw new Error(`i18n: unknown label path "${dottedPath}"`);
     }
-    current = current[segment];
+    current = current[segment] ?? null;
   }
   return current;
 }
@@ -173,7 +182,7 @@ const JS_MEMBERS: ReadonlySet<string> = new Set([
 // Source tracking (oxc)
 // ---------------------------------------------------------------------------
 
-type AstNode = Record<string, unknown> & { type?: string };
+type AstChild = Node | Node[] | string | number | boolean | null | undefined;
 
 interface AnalyzeContext {
   /** Identifiers that hold a labels object. */
@@ -196,9 +205,9 @@ interface FileUsage {
 }
 
 function walk(
-  value: unknown,
-  visit: (node: AstNode, parent: AstNode | null) => void,
-  parent: AstNode | null = null,
+  value: AstChild,
+  visit: (node: Node, parent: Node | null) => void,
+  parent: Node | null = null,
 ): void {
   if (Array.isArray(value)) {
     for (const item of value) {
@@ -210,72 +219,65 @@ function walk(
     return;
   }
 
-  const node = value as AstNode;
-  if (typeof node.type === "string") {
-    visit(node, parent);
-  }
-  for (const [key, child] of Object.entries(node)) {
+  visit(value, parent);
+  for (const [key, child] of Object.entries(value)) {
     if (key === "type" || key === "start" || key === "end") {
       continue;
     }
-    walk(child, visit, typeof node.type === "string" ? node : parent);
+    const next: AstChild = child;
+    walk(next, visit, value);
   }
 }
 
-function nameOf(node: unknown): string | null {
-  if (typeof node !== "object" || node === null) {
+function nameOf(node: AstChild): string | null {
+  if (typeof node !== "object" || node === null || !("name" in node)) {
     return null;
   }
-  const value = node as AstNode;
-  return typeof value.name === "string" ? value.name : null;
+  return typeof node.name === "string" ? node.name : null;
 }
 
-function unwrap(node: unknown): AstNode | undefined {
-  if (typeof node !== "object" || node === null) {
+function unwrap(node: AstChild): Node | undefined {
+  if (Array.isArray(node) || typeof node !== "object" || node === null) {
     return undefined;
   }
-  const value = node as AstNode;
   if (
-    value.type === "TSAsExpression" ||
-    value.type === "TSSatisfiesExpression" ||
-    value.type === "TSNonNullExpression" ||
-    value.type === "ParenthesizedExpression"
+    node.type === "TSAsExpression" ||
+    node.type === "TSSatisfiesExpression" ||
+    node.type === "TSNonNullExpression" ||
+    node.type === "ParenthesizedExpression"
   ) {
-    return unwrap(value.expression);
+    return unwrap(node.expression);
   }
-  return value;
+  return node;
 }
 
-function constValues(node: unknown): string[] {
+function constValues(node: AstChild): string[] {
   if (Array.isArray(node)) {
     return node.flatMap((item) => constValues(item));
   }
   if (typeof node !== "object" || node === null) {
     return [];
   }
-  const value = node as AstNode;
-  if (value.type === "Literal" && typeof value.value === "string") {
-    return [value.value];
+  if (node.type === "Literal" && typeof node.value === "string") {
+    return [node.value];
   }
-  if (value.type === "ObjectExpression") {
-    return Array.isArray(value.properties)
-      ? value.properties.flatMap((property) => constValues((property as AstNode).value))
-      : [];
+  if (node.type === "ObjectExpression") {
+    return node.properties.flatMap((property) =>
+      "value" in property ? constValues(property.value) : [],
+    );
   }
-  if (value.type === "ArrayExpression") {
-    return Array.isArray(value.elements)
-      ? value.elements.flatMap((element) => constValues(element))
-      : [];
+  if (node.type === "ArrayExpression") {
+    return node.elements.flatMap((element) => constValues(element));
   }
   return [];
 }
 
 /** Matches `<anything>.labels` (including computed `["labels"]`). */
-function isLabelsMember(node: AstNode): boolean {
+function isLabelsMember(node: Node): boolean {
   if (node.type !== "MemberExpression") {
     return false;
   }
-  if (node.computed === true) {
+  if (node.computed) {
     const property = unwrap(node.property);
     return property?.type === "Literal" && property.value === LABELS_ROOT;
   }
@@ -283,7 +285,7 @@ function isLabelsMember(node: AstNode): boolean {
 }
 
 function propertySegments(
-  property: unknown,
+  property: AstChild,
   computed: boolean | undefined,
   context: AnalyzeContext,
 ): { values: string[]; dynamic: boolean } {
@@ -312,7 +314,7 @@ interface LabelPath {
 }
 
 /** Resolve a member-expression chain to its path(s) *after* the labels root. */
-function labelPath(node: AstNode, context: AnalyzeContext): LabelPath | null {
+function labelPath(node: Node, context: AnalyzeContext): LabelPath | null {
   if (node.type === "Identifier") {
     const name = nameOf(node);
     if (name === null) {
@@ -339,11 +341,11 @@ function labelPath(node: AstNode, context: AnalyzeContext): LabelPath | null {
     return { paths: [[]], dynamic: false };
   }
 
-  const base = labelPath(node.object as AstNode, context);
+  const base = labelPath(node.object, context);
   if (base === null) {
     return null;
   }
-  const property = propertySegments(node.property, node.computed as boolean | undefined, context);
+  const property = propertySegments(node.property, node.computed, context);
   if (property.dynamic) {
     return { paths: base.paths, dynamic: true };
   }
@@ -353,7 +355,7 @@ function labelPath(node: AstNode, context: AnalyzeContext): LabelPath | null {
   };
 }
 
-function isLabelExpression(node: unknown, context: AnalyzeContext): boolean {
+function isLabelExpression(node: AstChild, context: AnalyzeContext): boolean {
   const value = unwrap(node);
   if (value === undefined) {
     return false;
@@ -365,15 +367,21 @@ function isLabelExpression(node: unknown, context: AnalyzeContext): boolean {
   return name !== null && (context.aliases.has(name) || context.namespaceRoots.has(name));
 }
 
-function paramIdentifier(param: unknown): string | null {
+function paramIdentifier(param: AstChild): string | null {
   const value = unwrap(param);
   if (value === undefined) {
     return null;
   }
-  return nameOf(value) ?? nameOf(value.id) ?? nameOf(value.parameter) ?? nameOf(value.left) ?? null;
+  return (
+    nameOf(value) ??
+    ("id" in value ? nameOf(value.id) : null) ??
+    ("parameter" in value ? nameOf(value.parameter) : null) ??
+    ("left" in value ? nameOf(value.left) : null) ??
+    null
+  );
 }
 
-function collectParamAliases(node: AstNode, context: AnalyzeContext): void {
+function collectParamAliases(node: Node, context: AnalyzeContext): void {
   if (
     node.type !== "FunctionDeclaration" &&
     node.type !== "FunctionExpression" &&
@@ -381,7 +389,7 @@ function collectParamAliases(node: AstNode, context: AnalyzeContext): void {
   ) {
     return;
   }
-  for (const rawParam of Array.isArray(node.params) ? node.params : []) {
+  for (const rawParam of node.params) {
     const param = unwrap(rawParam);
 
     if (param === undefined) {
@@ -393,15 +401,19 @@ function collectParamAliases(node: AstNode, context: AnalyzeContext): void {
       if (candidate.type !== "TSTypeReference") {
         return;
       }
-      const typeName = nameOf(candidate.typeName) ?? nameOf((candidate.typeName as AstNode)?.right);
+      const typeNameNode = candidate.typeName;
+      const typeName =
+        nameOf(typeNameNode) ??
+        (typeNameNode.type === "TSQualifiedName" ? nameOf(typeNameNode.right) : null);
       if (typeName === "Labels" || typeName?.endsWith("Labels") === true) {
         typedAsLabels = true;
       }
     });
     const name = typedAsLabels ? paramIdentifier(param) : null;
     if (name !== null) {
-      const annotation = unwrap(param.typeAnnotation);
-      const inner = unwrap(annotation?.typeAnnotation);
+      const annotation = "typeAnnotation" in param ? unwrap(param.typeAnnotation) : undefined;
+      const inner =
+        annotation?.type === "TSTypeAnnotation" ? unwrap(annotation.typeAnnotation) : undefined;
 
       if (annotation?.type === "TSTypeAnnotation" && inner?.type === "TSTypeReference") {
         context.aliases.add(name);
@@ -413,11 +425,14 @@ function collectParamAliases(node: AstNode, context: AnalyzeContext): void {
 }
 
 function collectDestructuredRoots(
-  id: unknown,
-  init: AstNode | undefined,
+  id: AstChild,
+  init: Node | undefined,
   context: AnalyzeContext,
 ): void {
-  if (typeof id !== "object" || id === null || (id as AstNode).type !== "ObjectPattern") {
+  if (Array.isArray(id) || typeof id !== "object" || id === null) {
+    return;
+  }
+  if (id.type !== "ObjectPattern") {
     return;
   }
   if (init === undefined) {
@@ -434,20 +449,16 @@ function collectDestructuredRoots(
   const segments = base.paths[0]!;
   const fromLabelsRoot = segments.length === 0;
 
-  for (const property of Array.isArray((id as AstNode).properties)
-    ? ((id as AstNode).properties as unknown[])
-    : []) {
-    const prop = property as AstNode;
-    if (prop?.type !== "Property") {
+  for (const prop of id.properties) {
+    if (prop.type !== "Property") {
       continue;
     }
     const keyNode = unwrap(prop.key);
-    const key =
-      prop.computed === true
-        ? keyNode?.type === "Literal" && typeof keyNode.value === "string"
-          ? keyNode.value
-          : null
-        : nameOf(prop.key);
+    const key = prop.computed
+      ? keyNode?.type === "Literal" && typeof keyNode.value === "string"
+        ? keyNode.value
+        : null
+      : nameOf(prop.key);
     const local = nameOf(prop.value);
     // Only the labels property of a mixed options object is a label root;
     // mapping every destructured field produces bogus label paths.
@@ -482,20 +493,19 @@ function analyze(sourceText: string, filename: string): FileUsage {
   walk(parsed.program, (node) => {
     if (isIsland && node.type === "ExportDefaultDeclaration") {
       const declaration = node.declaration;
-      if (typeof declaration === "object" && declaration !== null) {
-        const value = declaration as AstNode;
-        const name =
-          value.type === "FunctionDeclaration" || value.type === "ClassDeclaration"
-            ? nameOf(value.id)
-            : nameOf(value);
-        if (name !== null) {
-          ids.add(name);
-        }
+      const name =
+        declaration.type === "FunctionDeclaration" || declaration.type === "ClassDeclaration"
+          ? "id" in declaration
+            ? nameOf(declaration.id)
+            : null
+          : nameOf(declaration);
+      if (name !== null) {
+        ids.add(name);
       }
     }
 
     if (node.type === "ImportDeclaration") {
-      const source = (node.source as AstNode | undefined)?.value;
+      const source = node.source.value;
       if (typeof source === "string") {
         imports.push(source);
       }
@@ -802,7 +812,11 @@ function buildTree(paths: Set<string>): JsonObject {
       if (!isRecord(existing)) {
         node[segment] = {};
       }
-      node = node[segment] as JsonObject;
+      const child = node[segment];
+      if (!isRecord(child)) {
+        break;
+      }
+      node = child;
     }
     node[segments[segments.length - 1]!] = true;
   }
@@ -821,7 +835,11 @@ function buildValues(paths: Set<string>, messages: JsonObject): JsonObject {
       if (!isRecord(existing)) {
         node[segment] = {};
       }
-      node = node[segment] as JsonObject;
+      const child = node[segment];
+      if (!isRecord(child)) {
+        break;
+      }
+      node = child;
     }
     node[segments[segments.length - 1]!] = Array.isArray(value) ? [...value] : value;
   }
