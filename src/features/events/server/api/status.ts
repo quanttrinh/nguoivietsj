@@ -274,17 +274,15 @@ export const eventStatus = new Hono<HonoEnv>()
       ctx,
       {
         event: {
-          id: event.id,
           slug: event.slug,
           defaultLocale: event.defaultLocale,
           timezone: event.timezone,
           title: event.title,
           payments: event.payments,
-          limits: event.limits,
         },
         registration,
         payment,
-        checkin,
+        checkin: checkin === null ? null : { checkedInAt: checkin.checkedInAt },
         answerFields,
         amountDue,
         currency,

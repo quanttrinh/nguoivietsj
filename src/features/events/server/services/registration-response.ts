@@ -32,7 +32,7 @@ export async function registrationCreatedResponse(
 
   return apiSuccess(
     ctx,
-    { registration: { ...input.registration, statusUrl }, emailQueued },
+    { registration: { id: input.registration.id, statusUrl }, emailQueued },
     {
       status: 201,
       ...(emailQueued

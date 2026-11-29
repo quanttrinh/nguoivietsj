@@ -89,10 +89,8 @@ export type PublicEventSummary = Pick<
   | "id"
   | "slug"
   | "defaultLocale"
-  | "status"
   | "registrationOpen"
   | "startsAt"
-  | "endsAt"
   | "timezone"
   | "title"
   | "summary"
@@ -251,10 +249,6 @@ export interface CheckinRecord {
   eventId: string;
   registrationId: string;
   checkedInAt: string;
-}
-
-export interface CheckinListItem extends CheckinRecord {
-  fullName: string;
 }
 
 export interface RegistrationResult {

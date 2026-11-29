@@ -1,16 +1,15 @@
 // @boundary server
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
-import type { CheckinListItem, CheckinRecord } from "~/features/events/domain/types";
+import type { CheckinRecord } from "~/features/events/domain/types";
 import { chunk } from "~/platform/utils/chunk";
 import { newId } from "~/platform/utils/uuid";
 
 import { classifyDatabaseError, DATABASE_ERROR } from "./errors";
 import { databaseSingleton, type EngineOrm } from "./orm";
-import { checkins, registrations } from "./schemas";
+import { checkins } from "./schemas";
 
 export interface CheckinRepository {
-  listByEvent: (eventId: string, limit: number) => Promise<CheckinListItem[]>;
   countByEvent: (eventId: string) => Promise<number>;
   findByRegistration: (eventId: string, registrationId: string) => Promise<CheckinRecord | null>;
   findByRegistrationIds: (
@@ -46,25 +45,6 @@ function createCheckinRepository(orm: EngineOrm): CheckinRepository {
   }
 
   return {
-    async listByEvent(eventId, limit) {
-      const rows = await orm
-        .select({
-          id: checkins.id,
-          eventId: checkins.eventId,
-          registrationId: checkins.registrationId,
-          checkedInAt: checkins.checkedInAt,
-          fullName: registrations.fullName,
-        })
-        .from(checkins)
-        .innerJoin(registrations, eq(registrations.id, checkins.registrationId))
-        .where(eq(checkins.eventId, eventId))
-        .orderBy(desc(checkins.checkedInAt))
-        .limit(limit)
-        .all();
-
-      return rows;
-    },
-
     countByEvent(eventId) {
       return orm.$count(checkins, eq(checkins.eventId, eventId));
     },

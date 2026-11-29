@@ -44,15 +44,6 @@ describe("admin events API", () => {
     expect(body.data?.event?.id).toBe(eventId);
   });
 
-  test("lists registrations for an event", async ({ api }) => {
-    const eventId = await seededEventId(api.db);
-    const response = await api.request(`/api/admin/events/${eventId}/registrations`);
-    const body = (await response.json()) as { data?: { registrations?: { id: string }[] } };
-
-    expect(response.status).toBe(200);
-    expect(body.data?.registrations?.length).toBeGreaterThan(0);
-  });
-
   test("returns the registration QR document", async ({ api }) => {
     const eventId = await seededEventId(api.db);
     const registrationId = await seededRegistrationId(api.db, eventId);

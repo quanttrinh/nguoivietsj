@@ -33,7 +33,7 @@ export interface ApiHarness {
   close: () => Promise<void>;
   queue: { send: ReturnType<typeof vi.fn> };
   limiters: Record<
-    "registration" | "status" | "signIn" | "sendOtp" | "verifyOtp",
+    "registration" | "status" | "payment" | "sendOtp" | "verifyOtp",
     LimiterController
   >;
 }
@@ -51,7 +51,7 @@ export async function createApiHarness(): Promise<ApiHarness> {
   const limiters = {
     registration: createLimiter(),
     status: createLimiter(),
-    signIn: createLimiter(),
+    payment: createLimiter(),
     sendOtp: createLimiter(),
     verifyOtp: createLimiter(),
   };
@@ -73,7 +73,7 @@ export async function createApiHarness(): Promise<ApiHarness> {
     MAILTRAP_TEMPLATE_TWO_FACTOR_CODE: "test-two-factor-template",
     EVENT_ENGINE_REGISTRATION_RATE_LIMITER: limiters.registration.binding(),
     EVENT_ENGINE_STATUS_RATE_LIMITER: limiters.status.binding(),
-    AUTH_SIGN_IN_RATE_LIMITER: limiters.signIn.binding(),
+    ADMIN_PAYMENT_RATE_LIMITER: limiters.payment.binding(),
     AUTH_SEND_OTP_RATE_LIMITER: limiters.sendOtp.binding(),
     AUTH_VERIFY_OTP_RATE_LIMITER: limiters.verifyOtp.binding(),
   };

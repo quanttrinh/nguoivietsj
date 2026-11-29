@@ -229,11 +229,11 @@ describe("SQL injection through query parameters and identifiers", () => {
   );
 
   test.for(SQL_PAYLOADS)(
-    "admin registration listing rejects a hostile event id %s",
+    "admin event overview rejects a hostile event id %s",
     async (payload, { api }) => {
       const before = await countSnapshot(api);
       const response = await api.request(
-        `/api/admin/events/${encodeURIComponent(payload)}/registrations`,
+        `/api/admin/events/${encodeURIComponent(payload)}/overview`,
         { headers: { accept: "application/json" } },
       );
 

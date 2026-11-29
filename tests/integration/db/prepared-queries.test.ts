@@ -8,14 +8,9 @@ import {
   type EventListResult,
 } from "~/platform/server/db/events/events";
 import { getEngineOrm, type EngineOrm } from "~/platform/server/db/events/orm";
-import {
-  getRegistrationRepository,
-  toRegistrationSummary,
-} from "~/platform/server/db/events/registrations";
 import { events } from "~/platform/server/db/events/schemas";
 
 import { startDatabase, type TestDatabase } from "../helpers/d1";
-import { eventIdBySlug } from "../helpers/events";
 
 let db: TestDatabase;
 let orm: EngineOrm;
@@ -45,17 +40,6 @@ async function legacyList(options: EventListOptions): Promise<EventListResult> {
   }
 
   return { events: rows.map((row) => toEventRecord(row)), total };
-}
-
-async function legacySummaries(eventId: string, limit: number) {
-  const rows = await orm.query.registrations.findMany({
-    where: { eventId },
-    with: { contacts: true, tickets: true },
-    orderBy: { createdAt: "desc", id: "desc" },
-    limit,
-  });
-
-  return rows.map((row) => toRegistrationSummary(row));
 }
 
 describe("prepared events.list", () => {
@@ -88,38 +72,5 @@ describe("prepared events.list", () => {
     expect(actual).toEqual(expected);
     expect(actual.events).toHaveLength(1);
     expect(actual.total).toBeGreaterThan(1);
-  });
-});
-
-describe("prepared registrations.listSummariesByEvent", () => {
-  test("matches the relational result with contacts and tickets", async () => {
-    const eventId = await eventIdBySlug(db, "summer-picnic-2027");
-    const actual = await getRegistrationRepository(db.events).listSummariesByEvent(eventId, 10);
-    const expected = await legacySummaries(eventId, 10);
-
-    expect(actual).toEqual(expected);
-    expect(actual.length).toBeGreaterThan(1);
-    expect(actual[0]?.contacts.length).toBeGreaterThan(0);
-    expect(actual[0]?.tickets.length).toBeGreaterThan(0);
-    expect(actual.some((row) => row.contacts.some((contact) => contact.kind === "mail"))).toBe(
-      true,
-    );
-  });
-
-  test("matches the relational result with a limit", async () => {
-    const eventId = await eventIdBySlug(db, "test-event-2027");
-    const actual = await getRegistrationRepository(db.events).listSummariesByEvent(eventId, 1);
-    const expected = await legacySummaries(eventId, 1);
-
-    expect(actual).toEqual(expected);
-    expect(actual).toHaveLength(1);
-  });
-
-  test("matches the relational result for an unknown event", async () => {
-    const eventId = "00000000-0000-7000-8000-000000000000";
-
-    expect(await getRegistrationRepository(db.events).listSummariesByEvent(eventId, 10)).toEqual(
-      await legacySummaries(eventId, 10),
-    );
   });
 });

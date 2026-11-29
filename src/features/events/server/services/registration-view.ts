@@ -29,7 +29,6 @@ export interface RegistrationView {
   formVersion: FormVersionRecord | null;
   amountDue: number;
   currency: string;
-  due: { amountMinor: number; currency: string };
   answerFields: readonly AnswerFieldView[];
   paid: boolean;
 }
@@ -87,7 +86,6 @@ export async function loadRegistrationView({
       formVersion,
       amountDue,
       currency,
-      due: { amountMinor: amountDue, currency },
       answerFields:
         formVersion === null
           ? []

@@ -277,9 +277,9 @@ describe("API and D1 capacity/state flow", () => {
 
       const detail = await api.request(`/api/events/${SLUG}`);
       const detailBody = (await detail.json()) as {
-        data?: { ticketTypes?: { key: string }[] };
+        data?: { form?: { tickets?: { key: string }[] } | null };
       };
-      const visibleKeys = detailBody.data?.ticketTypes?.map((ticket) => ticket.key) ?? [];
+      const visibleKeys = detailBody.data?.form?.tickets?.map((ticket) => ticket.key) ?? [];
 
       expect(detail.status).toBe(200);
       expect(visibleKeys).not.toContain(key);

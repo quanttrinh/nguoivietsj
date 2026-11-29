@@ -139,22 +139,6 @@ fcTest.prop([anyEventId, query], FUZZ_PARAMS)(
   },
 );
 
-fcTest.prop([anyEventId, query], FUZZ_PARAMS)(
-  "GET /api/admin/events/:eventId/registrations tolerates arbitrary query strings",
-  async (eventId, rawQuery) => {
-    await checkRead(withQuery(`/api/admin/events/${eventId}/registrations`, rawQuery));
-  },
-);
-
-fcTest.prop([anyEventId, apiJsonBody], FUZZ_PARAMS)(
-  "POST /api/admin/events/:eventId/registrations rejects junk without a 500 or a partial write",
-  async (eventId, body) => {
-    await checkMutation(() =>
-      api.request(`/api/admin/events/${eventId}/registrations`, fuzzInit({ method: "POST", body })),
-    );
-  },
-);
-
 fcTest.prop([anyEventId, apiJsonBody], FUZZ_PARAMS)(
   "POST /api/admin/events/:eventId/registrations/manual rejects junk without a 500 or a partial write",
   async (eventId, body) => {
@@ -197,13 +181,6 @@ fcTest.prop([anyEventId, anyRegistrationId, paymentRequest], FUZZ_PARAMS)(
         fuzzInit({ method, body }),
       ),
     );
-  },
-);
-
-fcTest.prop([anyEventId], FUZZ_PARAMS)(
-  "GET /api/admin/events/:eventId/ticket-types returns a valid envelope",
-  async (eventId) => {
-    await checkRead(`/api/admin/events/${eventId}/ticket-types`);
   },
 );
 

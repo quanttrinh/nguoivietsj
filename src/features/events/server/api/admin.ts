@@ -13,14 +13,11 @@ import { LIMITS } from "~/features/events/domain/limits";
 import { isRegistrationPaid } from "~/features/events/domain/payment";
 import { registrationAmountDue } from "~/features/events/domain/presentation";
 import { statusPageUrl } from "~/features/events/domain/status-paths";
-import type { TicketTypeInput } from "~/features/events/domain/types";
+import type { EventDetail, TicketTypeInput } from "~/features/events/domain/types";
 import { eventCreateSchema, eventUpdateSchema } from "~/features/events/server/schemas/event";
 import { formVersionCreateSchema } from "~/features/events/server/schemas/form";
 import { paymentSchema } from "~/features/events/server/schemas/payment";
-import {
-  manualRegistrationSchema,
-  registrationSchema,
-} from "~/features/events/server/schemas/registration";
+import { manualRegistrationSchema } from "~/features/events/server/schemas/registration";
 import {
   ticketKeySchema,
   ticketTypeSchema,
@@ -32,7 +29,6 @@ import { keysetQueryFields, registrationCursor } from "~/features/events/server/
 import { registrationCreatedResponse } from "~/features/events/server/services/registration-response";
 import {
   createManualRegistration,
-  createRegistration,
   RegistrationFailureError,
 } from "~/features/events/server/services/registration-service";
 import { loadRegistrationView } from "~/features/events/server/services/registration-view";
@@ -61,6 +57,7 @@ import {
 } from "~/platform/server/db/events";
 import { classifyDatabaseError, DATABASE_ERROR } from "~/platform/server/db/events/errors";
 import { serverLogger } from "~/platform/server/logger";
+import { clientKey, rateLimit } from "~/platform/server/middleware/rate-limit";
 import { isRecord } from "~/platform/utils/records";
 
 import { eventApiError } from "./event-errors";
@@ -87,11 +84,6 @@ const pageSchema = type.pipe(
   type(`number.integer >= 1 & number.integer <= ${LIMITS.list.supportMaxPage}`),
 );
 
-const registrationLimitSchema = type.pipe(
-  integerStringSchema,
-  type(`number.integer >= 1 & number.integer <= ${LIMITS.list.registrations}`),
-);
-
 const previewVersionSchema = type.pipe(integerStringSchema, type("number.integer >= 1"));
 
 const eventsQuerySchema = type({
@@ -110,15 +102,25 @@ const previewQuerySchema = type({
   "locale?": "string",
 });
 
-const registrationListQuerySchema = type({
-  "limit?": registrationLimitSchema,
-});
-
 function eventNotFound(ctx: Context) {
   return eventApiError(ctx, "event_not_found", {
     status: 404,
   });
 }
+
+/** Ticket pricing and capacity require an explicit ticket-read grant. */
+function eventForRole(event: EventDetail, role: string | null | undefined): EventDetail {
+  return can(role, { eventTicket: ["read"] }) ? event : { ...event, ticketTypes: [] };
+}
+
+/** Shared IP budget: toggling payment mints status tokens and queues email. */
+const paymentToggleRateLimit = rateLimit({
+  limiter: (env) => env.ADMIN_PAYMENT_RATE_LIMITER,
+  scope: "admin:payment",
+  label: "admin payment toggle",
+  key: (request) => clientKey("admin:payment", request),
+  onUnavailable: "deny",
+});
 
 function registrationNotFound(ctx: Context) {
   return eventApiError(ctx, "event_registration_not_found", {
@@ -267,7 +269,9 @@ export const adminEvents = new Hono<HonoEnv>()
 
       const event = await getEventRepository(ctx.env.EVENT_ENGINE_DB).findDetail(eventId);
 
-      return event === null ? eventNotFound(ctx) : apiSuccess(ctx, { event });
+      return event === null
+        ? eventNotFound(ctx)
+        : apiSuccess(ctx, { event: eventForRole(event, ctx.get("user").role) });
     },
   )
   .patch(
@@ -364,12 +368,28 @@ export const adminEvents = new Hono<HonoEnv>()
 
       const event = await getEventRepository(engineDb).findWithLimits(eventId);
 
-      return event === null
-        ? eventNotFound(ctx)
-        : apiSuccess(ctx, {
-            event,
-            activity: await getAuditRepository(engineDb).listByEvent(eventId, LIMITS.list.activity),
-          });
+      if (event === null) {
+        return eventNotFound(ctx);
+      }
+
+      const audit = await getAuditRepository(engineDb).listByEvent(eventId, LIMITS.list.activity);
+
+      return apiSuccess(ctx, {
+        event: {
+          id: event.id,
+          title: event.title,
+          slug: event.slug,
+          defaultLocale: event.defaultLocale,
+          timezone: event.timezone,
+        },
+        activity: audit.map(({ createdAt, action, actorUserId, targetId, metadata }) => ({
+          createdAt,
+          action,
+          actorUserId,
+          targetId,
+          metadata,
+        })),
+      });
     },
   )
   .get(
@@ -381,23 +401,13 @@ export const adminEvents = new Hono<HonoEnv>()
       const engineDb = ctx.env.EVENT_ENGINE_DB;
       const role = ctx.get("user").role;
 
-      const [event, registrations, checkins, formVersions] = await Promise.all([
-        getEventRepository(engineDb).findDetail(eventId),
-        getRegistrationRepository(engineDb).listSummariesByEvent(
-          eventId,
-          LIMITS.list.overviewRegistrations,
-        ),
-        getCheckinRepository(engineDb).listByEvent(eventId, LIMITS.list.checkins),
-        can(role, { eventForm: ["read"] })
-          ? getFormVersionRepository(engineDb).listSummariesByEvent(eventId)
-          : Promise.resolve([]),
-      ]);
+      const event = await getEventRepository(engineDb).findDetail(eventId);
 
       if (event === null) {
         return eventNotFound(ctx);
       }
 
-      return apiSuccess(ctx, { role, event, registrations, checkins, formVersions });
+      return apiSuccess(ctx, { role, event: eventForRole(event, role) });
     },
   )
   .get(
@@ -566,7 +576,7 @@ export const adminEvents = new Hono<HonoEnv>()
       return apiSuccess(
         ctx,
         {
-          event,
+          event: eventForRole(event, ctx.get("user").role),
           registrations: result.registrations,
           payments,
           checkins,
@@ -623,13 +633,17 @@ export const adminEvents = new Hono<HonoEnv>()
         });
       }
 
-      return result.created
-        ? apiSuccess(
-            ctx,
-            { registration, checkin: result.checkin, alreadyCheckedIn: false },
-            { status: 201 },
-          )
-        : apiSuccess(ctx, { registration, checkin: result.checkin, alreadyCheckedIn: true });
+      const payload = {
+        registration: {
+          id: registration.id,
+          fullName: registration.fullName,
+          tickets: registration.tickets.map(({ key, quantity }) => ({ key, quantity })),
+        },
+        checkin: { checkedInAt: result.checkin.checkedInAt },
+        alreadyCheckedIn: !result.created,
+      };
+
+      return result.created ? apiSuccess(ctx, payload, { status: 201 }) : apiSuccess(ctx, payload);
     },
   )
   .delete(
@@ -654,6 +668,7 @@ export const adminEvents = new Hono<HonoEnv>()
   .post(
     "/:eventId/registrations/:registrationId/payment",
     requirePermission({ eventPayment: ["write"] }),
+    paymentToggleRateLimit,
     sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
     sValidator("json", paymentSchema, defaultValidationHandler),
     async (ctx) => {
@@ -712,6 +727,8 @@ export const adminEvents = new Hono<HonoEnv>()
           registrationId,
           paymentId: payment.id,
           statusUrl,
+          amountMinor: amountDue,
+          method: body.method,
         });
       }
 
@@ -721,6 +738,7 @@ export const adminEvents = new Hono<HonoEnv>()
   .delete(
     "/:eventId/registrations/:registrationId/payment",
     requirePermission({ eventPayment: ["write"] }),
+    paymentToggleRateLimit,
     sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
@@ -738,65 +756,6 @@ export const adminEvents = new Hono<HonoEnv>()
         : eventApiError(ctx, "event_payment_not_found", {
             status: 404,
           });
-    },
-  )
-  .get(
-    "/:eventId/registrations",
-    requirePermission({ eventRegistration: ["read"] }),
-    sValidator("param", eventParamSchema, defaultValidationHandler),
-    sValidator("query", registrationListQuerySchema, defaultValidationHandler),
-    async (ctx) => {
-      const { eventId } = ctx.req.valid("param");
-      const limit = ctx.req.valid("query").limit ?? 50;
-      const engineDb = ctx.env.EVENT_ENGINE_DB;
-
-      if (!(await getEventRepository(engineDb).existsById(eventId))) {
-        return eventNotFound(ctx);
-      }
-
-      return apiSuccess(ctx, {
-        registrations: await getRegistrationRepository(engineDb).listByEvent(eventId, limit),
-      });
-    },
-  )
-  .post(
-    "/:eventId/registrations",
-    requirePermission({ eventRegistration: ["create"] }),
-    sValidator("param", eventParamSchema, defaultValidationHandler),
-    sValidator("json", registrationSchema, defaultValidationHandler),
-    async (ctx) => {
-      const { eventId } = ctx.req.valid("param");
-      const body = ctx.req.valid("json");
-      const engineDb = ctx.env.EVENT_ENGINE_DB;
-      const event = await getEventRepository(engineDb).findDetail(eventId);
-
-      if (event === null) {
-        return eventNotFound(ctx);
-      }
-
-      let registration;
-
-      try {
-        registration = await createRegistration({
-          registrations: getRegistrationRepository(engineDb),
-          event,
-          registration: body,
-          enforceRegistrationOpen: false,
-        });
-      } catch (error) {
-        if (error instanceof RegistrationFailureError) {
-          return registrationFailureResponse(ctx, error);
-        }
-
-        throw error;
-      }
-
-      return registrationCreatedResponse(ctx, {
-        env: ctx.env,
-        eventId: event.id,
-        locale: event.defaultLocale,
-        registration,
-      });
     },
   )
   .post(
@@ -854,18 +813,17 @@ export const adminEvents = new Hono<HonoEnv>()
         return lookup.reason === "event_not_found" ? eventNotFound(ctx) : registrationNotFound(ctx);
       }
 
-      const { event, registration, payment, checkin, answerFields, amountDue, currency, paid } =
+      const { event, registration, payment, checkin, answerFields, amountDue, currency } =
         lookup.view;
 
       return apiSuccess(ctx, {
         event,
         registration,
         payment,
-        checkin,
+        checkin: checkin === null ? null : { checkedInAt: checkin.checkedInAt },
         answerFields,
         amountDue,
         currency,
-        paid,
       });
     },
   )
@@ -886,32 +844,18 @@ export const adminEvents = new Hono<HonoEnv>()
         return lookup.reason === "event_not_found" ? eventNotFound(ctx) : registrationNotFound(ctx);
       }
 
-      const { event, registration, payment, due, paid } = lookup.view;
+      const { event, registration, paid } = lookup.view;
 
       return apiSuccess(ctx, {
-        event,
-        registration,
-        payment,
-        due,
+        event: {
+          id: event.id,
+          title: event.title,
+          slug: event.slug,
+          defaultLocale: event.defaultLocale,
+        },
+        registration: { id: registration.id, fullName: registration.fullName },
         qrAvailable: paid,
         qrSvg: paid ? createCheckinQrSvg(registrationId) : null,
-      });
-    },
-  )
-  .get(
-    "/:eventId/ticket-types",
-    requirePermission({ eventTicket: ["read"] }),
-    sValidator("param", eventParamSchema, defaultValidationHandler),
-    async (ctx) => {
-      const { eventId } = ctx.req.valid("param");
-      const engineDb = ctx.env.EVENT_ENGINE_DB;
-
-      if (!(await getEventRepository(engineDb).existsById(eventId))) {
-        return eventNotFound(ctx);
-      }
-
-      return apiSuccess(ctx, {
-        ticketTypes: await getTicketTypeRepository(engineDb).listByEvent(eventId),
       });
     },
   )

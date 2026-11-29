@@ -95,24 +95,6 @@ test.beforeAll(async ({ api }) => {
 });
 
 describe("admin ticket types API", () => {
-  test("lists the seeded event's ticket types", async ({ api }) => {
-    const eventId = await seededEventId(api);
-    const response = await api.request(`/api/admin/events/${eventId}/ticket-types`);
-    const body = (await response.json()) as SuccessEnvelope<{ ticketTypes: TicketTypeRecord[] }>;
-
-    expect(response.status).toBe(200);
-    expect(body.data.ticketTypes.map((ticket) => ticket.key)).toContain("general");
-    expect(body.data.ticketTypes.every((ticket) => ticket.active)).toBe(true);
-  });
-
-  test("returns 404 when listing ticket types for an unknown event", async ({ api }) => {
-    const response = await api.request(`/api/admin/events/${MISSING_EVENT_ID}/ticket-types`);
-    const body = (await response.json()) as ErrorEnvelope;
-
-    expect(response.status).toBe(404);
-    expect(body.error.code).toBe("event_not_found");
-  });
-
   test("creates a ticket type and normalizes omitted optionals", async ({ api }) => {
     const eventId = await seededEventId(api);
     const response = await postTicketType(api, eventId, {

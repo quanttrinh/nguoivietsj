@@ -1,20 +1,7 @@
 // @boundary server
 /* oxlint-disable eslint/max-lines, eslint/max-lines-per-function -- Registration queries share one repository. */
 /* oxlint-disable unicorn/max-nested-calls -- Drizzle query builders are nested by design. */
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  exists,
-  getTableColumns,
-  gte,
-  inArray,
-  not,
-  or,
-  sql,
-  type SQL,
-} from "drizzle-orm";
+import { and, asc, desc, eq, exists, gte, inArray, not, or, sql, type SQL } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 
 import { CONTACT_KIND, FORM_VERSION_STATUS } from "~/features/events/domain/constants";
@@ -31,7 +18,6 @@ import { newId } from "~/platform/utils/uuid";
 
 import { toFormVersion } from "./form-versions";
 import { databaseSingleton, type EngineOrm } from "./orm";
-import { statementCache } from "./prepared";
 import {
   checkins,
   eventFormVersions,
@@ -159,28 +145,6 @@ type RegistrationWithAnswers = RegistrationWithDetails & {
   answers: AnswerRow[];
 };
 
-type JsonContactRow = Omit<ContactSummaryRow, "isPrimary" | "isConfirmationMethod"> & {
-  isPrimary: number;
-  isConfirmationMethod: number;
-};
-
-function parseContacts(value: string): ContactSummaryRow[] {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSON decoded from SQLite.
-  const rows = JSON.parse(value) as JsonContactRow[];
-
-  return rows.map((row) =>
-    Object.assign(row, {
-      isPrimary: row.isPrimary === 1,
-      isConfirmationMethod: row.isConfirmationMethod === 1,
-    }),
-  );
-}
-
-function parseTickets(value: string): TicketSummaryRow[] {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSON decoded from SQLite.
-  return JSON.parse(value) as TicketSummaryRow[];
-}
-
 export function toRegistrationSummary(row: RegistrationWithDetails): RegistrationSummary {
   return {
     id: row.id,
@@ -235,8 +199,6 @@ export interface RegistrationRepository {
     identity: DuplicateIdentity,
   ) => Promise<RegistrationCreateContext>;
   create: (registration: PreparedRegistration) => Promise<void>;
-  listByEvent: (eventId: string, limit: number) => Promise<RegistrationRecord[]>;
-  listSummariesByEvent: (eventId: string, limit: number) => Promise<RegistrationSummary[]>;
   searchByEvent: (
     eventId: string,
     options: RegistrationSearchOptions,
@@ -298,53 +260,7 @@ function formVersionCondition(eventId: string, formVersion: number | null): SQL 
   );
 }
 
-// Static-shape hot read: one prepare per D1 binding, parameters via placeholders.
-const summaryStatementCache = statementCache((orm: EngineOrm) =>
-  orm
-    .select({
-      ...getTableColumns(registrations),
-      contacts: sql<string>`(
-        select json_group_array(json_object(
-          'id', ${registrationContacts.id},
-          'kind', ${registrationContacts.kind},
-          'label', ${registrationContacts.label},
-          'isPrimary', ${registrationContacts.isPrimary},
-          'isConfirmationMethod', ${registrationContacts.isConfirmationMethod},
-          'emailAddress', ${registrationContacts.emailAddress},
-          'phoneNumber', ${registrationContacts.phoneNumber},
-          'addressLine1', ${registrationContacts.addressLine1},
-          'addressLine2', ${registrationContacts.addressLine2},
-          'city', ${registrationContacts.city},
-          'province', ${registrationContacts.province},
-          'postalCode', ${registrationContacts.postalCode},
-          'country', ${registrationContacts.country},
-          'valueJson', json(${registrationContacts.valueJson})
-        ))
-        from ${registrationContacts}
-        where ${registrationContacts.registrationId} = ${registrations.id}
-      )`.mapWith(parseContacts),
-      tickets: sql<string>`(
-        select json_group_array(json_object(
-          'ticketTypeKey', ${registrationTickets.ticketTypeKey},
-          'quantity', ${registrationTickets.quantity},
-          'unitPriceMinor', ${registrationTickets.unitPriceMinor},
-          'currency', ${registrationTickets.currency},
-          'labelSnapshotJson', json(${registrationTickets.labelSnapshotJson})
-        ))
-        from ${registrationTickets}
-        where ${registrationTickets.registrationId} = ${registrations.id}
-      )`.mapWith(parseTickets),
-    })
-    .from(registrations)
-    .where(eq(registrations.eventId, sql.placeholder("eventId")))
-    .orderBy(desc(registrations.createdAt), desc(registrations.id))
-    .limit(sql.placeholder("limit"))
-    .prepare(),
-);
-
 function createRegistrationRepository(orm: EngineOrm): RegistrationRepository {
-  const summaryStatement = summaryStatementCache(orm);
-
   return {
     async findCreateContext(eventId, formVersion, identity) {
       const formQuery = orm
@@ -522,23 +438,6 @@ function createRegistrationRepository(orm: EngineOrm): RegistrationRepository {
       }
 
       await orm.batch(statements);
-    },
-
-    async listByEvent(eventId, limit) {
-      const rows = await orm.query.registrations.findMany({
-        where: { eventId },
-        with: { contacts: true, tickets: true, answers: true },
-        orderBy: { createdAt: "desc", id: "desc" },
-        limit,
-      });
-
-      return rows.map((row) => toRegistration(row));
-    },
-
-    async listSummariesByEvent(eventId, limit) {
-      const rows = await summaryStatement.all({ eventId, limit });
-
-      return rows.map((row) => toRegistrationSummary(row));
     },
 
     async searchByEvent(eventId, options) {

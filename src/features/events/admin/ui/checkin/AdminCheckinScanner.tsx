@@ -34,7 +34,7 @@ interface CheckinRegistration {
 
 interface CheckinResult {
   registration: CheckinRegistration;
-  checkin: { registrationId: string; checkedInAt: string };
+  checkin: { checkedInAt: string };
   alreadyCheckedIn: boolean;
 }
 

@@ -1,5 +1,5 @@
 // @boundary server
-import { and, asc, eq, getTableColumns, type SQL } from "drizzle-orm";
+import { and, eq, getTableColumns, type SQL } from "drizzle-orm";
 
 import type { TicketTypeInput, TicketTypeRecord } from "~/features/events/domain/types";
 
@@ -48,7 +48,6 @@ export function ticketTypeInsertValues(
 }
 
 export interface TicketTypeRepository {
-  listByEvent: (eventId: string) => Promise<TicketTypeRecord[]>;
   findByKey: (eventId: string, key: string) => Promise<TicketTypeRecord | null>;
   create: (eventId: string, input: TicketTypeInput) => Promise<TicketTypeRecord>;
   update: (
@@ -89,15 +88,6 @@ function createTicketTypeRepository(orm: EngineOrm): TicketTypeRepository {
   }
 
   return {
-    async listByEvent(eventId) {
-      const rows = await selectRows()
-        .where(eq(eventTicketTypes.eventId, eventId))
-        .orderBy(asc(eventTicketTypes.sortOrder), asc(eventTicketTypes.key))
-        .all();
-
-      return rows.map((row) => toTicketTypeRecord(row, row.ticketsSold));
-    },
-
     findByKey,
 
     async create(eventId, input) {

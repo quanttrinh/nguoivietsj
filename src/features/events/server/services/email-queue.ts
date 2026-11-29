@@ -195,12 +195,16 @@ export function enqueuePaymentConfirmedEmail(
   input: Omit<
     Extract<EventEmailJob, { type: typeof EVENT_EMAIL_JOB.paymentConfirmed }>,
     "type" | "idempotencyKey"
-  >,
+  > & { amountMinor: number; method: string },
 ): Promise<boolean> {
+  const { amountMinor, method, ...jobInput } = input;
+
   return enqueueEventEmail(env, {
     type: EVENT_EMAIL_JOB.paymentConfirmed,
-    idempotencyKey: `${EVENT_EMAIL_JOB.paymentConfirmed}:${input.registrationId}:${input.paymentId}`,
-    ...input,
+    // Keyed to the payment episode, not the payment row: undoing and
+    // re-recording the same payment must not email the attendee twice.
+    idempotencyKey: `${EVENT_EMAIL_JOB.paymentConfirmed}:${jobInput.registrationId}:${amountMinor}:${method}`,
+    ...jobInput,
   });
 }
 

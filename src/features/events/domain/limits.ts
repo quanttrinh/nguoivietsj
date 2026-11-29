@@ -10,10 +10,7 @@ export const LIMITS = {
   list: {
     events: 25,
     users: 25,
-    registrations: 100,
     activity: 200,
-    checkins: 100,
-    overviewRegistrations: 25,
     supportPage: 25,
     supportMaxPage: 10_000,
   },

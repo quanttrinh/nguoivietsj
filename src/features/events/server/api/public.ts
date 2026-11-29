@@ -105,7 +105,7 @@ export const publicEvents = new Hono<HonoEnv>()
   .get(
     "/",
     cache({
-      cacheName: "event-list",
+      cacheName: "event-list-v2",
       cacheControl: "public, max-age=60, s-maxage=300",
       keyGenerator: (ctx) => eventCacheKey(ctx, "/api/events"),
       // Fire-and-forget: Hono passes cache.put() to ctx.waitUntil() when false,
@@ -132,7 +132,7 @@ export const publicEvents = new Hono<HonoEnv>()
     sValidator("param", eventsParamSchema, defaultValidationHandler),
     sValidator("query", eventsQuerySchema, defaultValidationHandler),
     cache({
-      cacheName: "event-detail",
+      cacheName: "event-detail-v2",
       cacheControl: "public, max-age=60, s-maxage=300",
       keyGenerator: (ctx) =>
         eventCacheKey(ctx, `/api/events/${encodeURIComponent(ctx.req.param("slug") ?? "")}`),
@@ -162,54 +162,9 @@ export const publicEvents = new Hono<HonoEnv>()
         formVersion !== null && activeTicketTypes.length > 0
           ? resolvePublishedForm(detail, formVersion, locale)
           : null;
-      const ticketTypes = activeTicketTypes.map((ticketType) => ({
-        key: ticketType.key,
-        label: ticketType.label,
-        description: ticketType.description,
-        priceMinor: ticketType.priceMinor,
-        currency: detail.limits.currency,
-        minPerRegistration: ticketType.minPerRegistration,
-        maxPerRegistration: ticketType.maxPerRegistration,
-        defaultQuantity: ticketType.defaultQuantity,
-        capacity: ticketType.capacity,
-        remaining:
-          ticketType.capacity === null
-            ? null
-            : Math.max(ticketType.capacity - ticketType.ticketsSold, 0),
-        sortOrder: ticketType.sortOrder,
-      }));
-
       return apiSuccess(
         ctx,
-        {
-          event: {
-            id: detail.id,
-            slug: detail.slug,
-            eventType: detail.eventType,
-            editionYear: detail.editionYear,
-            defaultLocale: detail.defaultLocale,
-            aliases: detail.aliases,
-            status: detail.status,
-            startsAt: detail.startsAt,
-            endsAt: detail.endsAt,
-            timezone: detail.timezone,
-            title: detail.title,
-            summary: detail.summary,
-            location: detail.location,
-            payments: detail.payments,
-            notes: detail.notes,
-            registrationOpen: detail.registrationOpen,
-            registrationCount: detail.registrationCount,
-            ticketsTotal: detail.ticketsTotal,
-            limits: detail.limits,
-            remainingTotal:
-              detail.limits.maxTotalTickets === null
-                ? null
-                : Math.max(detail.limits.maxTotalTickets - detail.ticketsTotal, 0),
-          },
-          ticketTypes,
-          form,
-        },
+        { form },
         { headers: { "cache-control": "public, max-age=60, s-maxage=300" } },
       );
     },

@@ -63,9 +63,11 @@ function postRegistration(
 
 interface PublicResponseBody {
   data?: {
-    event?: { remainingTotal?: number | null; slug?: string };
-    form?: unknown;
-    ticketTypes?: { key: string; remaining?: number | null }[];
+    form?: {
+      event?: { slug?: string };
+      client?: { remainingTotal?: number | null };
+      tickets?: { key: string; remaining?: number | null }[];
+    } | null;
     registration?: { statusUrl?: string };
   };
   error?: { code?: string; fields?: string[]; issues?: unknown[] };
@@ -93,7 +95,7 @@ describe("public events API", () => {
     const body = await responseBody(response);
 
     expect(response.status).toBe(200);
-    expect(body.data?.event).toBeUndefined();
+    expect(body.data?.form).toBeUndefined();
     expect(response.headers.get("cache-control")).toContain("max-age=60");
   });
 
@@ -111,7 +113,7 @@ describe("public events API", () => {
     const body = await responseBody(response);
 
     expect(response.status).toBe(200);
-    expect(body.data?.event?.slug).toBe(slug);
+    expect(body.data?.form?.event?.slug).toBe(slug);
     expect(body.data?.form).toBeTruthy();
   });
 
@@ -170,9 +172,9 @@ describe("public events API", () => {
       const body = await responseBody(response);
 
       expect(response.status).toBe(200);
-      expect(body.data?.event?.remainingTotal).toBeNull();
+      expect(body.data?.form?.client?.remainingTotal).toBeNull();
       expect(
-        body.data?.ticketTypes?.find((entry) => entry.key === "general")?.remaining,
+        body.data?.form?.tickets?.find((entry) => entry.key === "general")?.remaining,
       ).toBeNull();
     } finally {
       await api.db.events

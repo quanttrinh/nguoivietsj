@@ -8,7 +8,6 @@ import type { LocalizedText } from "~/features/events/domain/types";
 export interface AnswerFieldView {
   key: string;
   label: LocalizedText;
-  type: string;
 }
 
 /**
@@ -58,7 +57,6 @@ export function answerFieldsFromSchema(
   const fields: AnswerFieldView[] = (result.customFields ?? []).map((field) => ({
     key: field.key,
     label: field.label,
-    type: field.type,
   }));
 
   return remember(cacheKey, fields);

@@ -3,11 +3,7 @@
 import { and, desc, eq } from "drizzle-orm";
 
 import { FORM_VERSION_STATUS } from "~/features/events/domain/constants";
-import type {
-  FormVersionInput,
-  FormVersionRecord,
-  FormVersionStatus,
-} from "~/features/events/domain/types";
+import type { FormVersionInput, FormVersionRecord } from "~/features/events/domain/types";
 
 import { databaseSingleton, type EngineOrm } from "./orm";
 import { eventFormVersions } from "./schemas";
@@ -23,15 +19,8 @@ export function toFormVersion(row: typeof eventFormVersions.$inferSelect): FormV
   };
 }
 
-export interface FormVersionSummary {
-  version: number;
-  status: FormVersionStatus;
-  createdAt: string;
-}
-
 export interface FormVersionRepository {
   listByEvent: (eventId: string) => Promise<FormVersionRecord[]>;
-  listSummariesByEvent: (eventId: string) => Promise<FormVersionSummary[]>;
   findPublished: (eventId: string) => Promise<FormVersionRecord | null>;
   findByVersion: (eventId: string, version: number) => Promise<FormVersionRecord | null>;
   create: (
@@ -52,19 +41,6 @@ function createFormVersionRepository(orm: EngineOrm): FormVersionRepository {
         .all();
 
       return rows.map((row) => toFormVersion(row));
-    },
-
-    listSummariesByEvent(eventId) {
-      return orm
-        .select({
-          version: eventFormVersions.version,
-          status: eventFormVersions.status,
-          createdAt: eventFormVersions.createdAt,
-        })
-        .from(eventFormVersions)
-        .where(eq(eventFormVersions.eventId, eventId))
-        .orderBy(desc(eventFormVersions.version))
-        .all();
     },
 
     async findPublished(eventId) {

@@ -66,7 +66,6 @@ export type RegistrationOverviewLabels = SubsetLabels<{
 interface AnswerFieldView {
   key: string;
   label: LocalizedText;
-  type: string;
 }
 
 function Card({
