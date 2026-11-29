@@ -1,4 +1,4 @@
-/* oxlint-disable no-unsafe-assignment, no-unnecessary-condition, no-non-null-assertion, no-map-spread, no-nested-ternary, max-params, prefer-at, no-continue, max-depth, prefer-named-capture-group, curly, no-array-callback-reference -- Build-time generator with validated lookups. */
+/* oxlint-disable no-unsafe-assignment, no-unnecessary-condition, no-non-null-assertion, no-map-spread, no-nested-ternary, max-params, prefer-at, no-continue, max-depth, prefer-named-capture-group, curly, no-array-callback-reference, typescript/no-unsafe-type-assertion -- Build-time generator: oxc's AST is walked structurally and every translation JSON shape is validated before use. */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 

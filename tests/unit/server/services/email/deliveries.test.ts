@@ -145,7 +145,13 @@ describe("email delivery ledger", () => {
     await ledger.markFailed("key-1", error);
 
     expect(
-      orm.captured.setCalls.some((value) => (value as { status?: unknown }).status === "failed"),
+      orm.captured.setCalls.some(
+        (value) =>
+          typeof value === "object" &&
+          value !== null &&
+          "status" in value &&
+          value.status === "failed",
+      ),
     ).toBe(true);
     expect(orm.where).toHaveBeenCalledTimes(2);
     expect(orm.captured.executeCalls[0]).toEqual({ key: "key-1", error: expected });

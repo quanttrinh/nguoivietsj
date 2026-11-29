@@ -160,9 +160,17 @@ export async function expectApiEnvelope(response: Response, body: unknown): Prom
 
   expect(body).toMatchObject({ status: /^(?:success|error)$/u });
 
-  if ((body as { status: string }).status === "error") {
+  if ("status" in body && body.status === "error") {
     expect(body).toHaveProperty("error.code");
-    expect((body as { error: { code: string } }).error.code.length).toBeGreaterThan(0);
+    if (
+      "error" in body &&
+      typeof body.error === "object" &&
+      body.error !== null &&
+      "code" in body.error &&
+      typeof body.error.code === "string"
+    ) {
+      expect(body.error.code.length).toBeGreaterThan(0);
+    }
   }
 }
 

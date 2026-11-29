@@ -48,9 +48,9 @@ function alwaysFails(): never {
 }
 
 function turnstileApp(expectedAction?: string): Hono {
-  return new Hono().post("/register", requireTurnstile(expectedAction), (ctx) =>
-    ctx.json({ ok: true }),
-  );
+  const app = new Hono();
+  app.post("/register", requireTurnstile(expectedAction), (ctx) => ctx.json({ ok: true }));
+  return app;
 }
 
 async function withFetch<TResult>(
