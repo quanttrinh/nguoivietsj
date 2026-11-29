@@ -10,7 +10,7 @@ registries:
     type: local
     path: registry.yaml
 packages:
-  - name: aubepkg/aube@v2.11.0
+  - name: aubepkg/aube@v2.11.1
     registry: local
   - name: nodejs/node@v26.13.1
   - name: opentofu/opentofu@v1.13.10
