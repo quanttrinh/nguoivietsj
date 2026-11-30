@@ -82,14 +82,14 @@ describe("mailtrap configuration", () => {
   ] as const)("rejects before HTTP when the $label is blank", async ({ field }) => {
     const fetchMock = stubFetch();
 
-    await expect(mailtrapProvider.send(env({ [field]: "" }), templateMessage)).rejects.toMatchObject(
-      {
-        name: "MailtrapError",
-        message: "mailtrap_not_configured",
-        status: 0,
-        retryable: false,
-      },
-    );
+    await expect(
+      mailtrapProvider.send(env({ [field]: "" }), templateMessage),
+    ).rejects.toMatchObject({
+      name: "MailtrapError",
+      message: "mailtrap_not_configured",
+      status: 0,
+      retryable: false,
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
