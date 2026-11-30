@@ -4,13 +4,15 @@ import { coalesceString } from "~/platform/utils/string";
 import { EmailError, type EmailEnv, type EmailMessage, type EmailProvider } from "./types";
 
 const MAILTRAP_TIMEOUT_MS = 8000;
+const LOCALHOST = "localhost";
 
 /** Public hostname of the active Worker, derived from the injected origin. */
 function workerHostname() {
-  // The `typeof` guard keeps unit tests safe when the global is not injected.
-  const origin = typeof __WORKER_ORIGIN__ === "string" ? __WORKER_ORIGIN__ : "http://localhost";
-
-  return URL.parse(origin)?.hostname ?? "localhost";
+  try {
+    return URL.parse(__WORKER_ORIGIN__)?.hostname ?? LOCALHOST;
+  } catch {
+    return LOCALHOST;
+  }
 }
 
 class MailtrapError extends EmailError {
@@ -28,7 +30,9 @@ function isConfigured(env: EmailEnv) {
 }
 
 async function send(env: EmailEnv, message: EmailMessage) {
-  if (!isConfigured(env)) {
+  const apiUrl = coalesceString(env.MAILTRAP_API_URL);
+  const apiToken = coalesceString(env.MAILTRAP_API_TOKEN);
+  if (apiUrl.length === 0 || apiToken.length === 0) {
     throw new MailtrapError("mailtrap_not_configured", 0, false);
   }
 
@@ -56,10 +60,10 @@ async function send(env: EmailEnv, message: EmailMessage) {
         };
 
   try {
-    const response = await fetch(coalesceString(env.MAILTRAP_API_URL), {
+    const response = await fetch(apiUrl, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${coalesceString(env.MAILTRAP_API_TOKEN)}`,
+        Authorization: `Bearer ${apiToken}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),

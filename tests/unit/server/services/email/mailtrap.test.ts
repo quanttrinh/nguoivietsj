@@ -76,11 +76,31 @@ describe("mailtrap configuration", () => {
     });
   });
 
-  test("rejects before any HTTP call when configuration is missing", async () => {
+  test.for([
+    { label: "API token", field: "MAILTRAP_API_TOKEN" },
+    { label: "API URL", field: "MAILTRAP_API_URL" },
+  ] as const)("rejects before HTTP when the $label is blank", async ({ field }) => {
+    const fetchMock = stubFetch();
+
+    await expect(mailtrapProvider.send(env({ [field]: "" }), templateMessage)).rejects.toMatchObject(
+      {
+        name: "MailtrapError",
+        message: "mailtrap_not_configured",
+        status: 0,
+        retryable: false,
+      },
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test.for([
+    { label: "API token", field: "MAILTRAP_API_TOKEN" },
+    { label: "API URL", field: "MAILTRAP_API_URL" },
+  ] as const)("rejects before HTTP when the $label is whitespace only", async ({ field }) => {
     const fetchMock = stubFetch();
 
     await expect(
-      mailtrapProvider.send(env({ MAILTRAP_API_TOKEN: "" }), templateMessage),
+      mailtrapProvider.send(env({ [field]: "   " }), templateMessage),
     ).rejects.toMatchObject({
       name: "MailtrapError",
       message: "mailtrap_not_configured",
@@ -92,6 +112,23 @@ describe("mailtrap configuration", () => {
 });
 
 describe("Mailtrap template payloads", () => {
+  test("uses the trimmed API URL and token for the request", async () => {
+    const fetchMock = stubFetch();
+    vi.when(fetchMock)
+      .calledWith(API_URL, ANY_INIT)
+      .thenResolve(new Response(null, { status: 200 }));
+
+    await mailtrapProvider.send(
+      env({ MAILTRAP_API_URL: `  ${API_URL}  `, MAILTRAP_API_TOKEN: "  api-token  " }),
+      templateMessage,
+    );
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(API_URL);
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      headers: { Authorization: "Bearer api-token" },
+    });
+  });
+
   test("composes the sender address from the Worker origin and bound identity", async () => {
     const fetchMock = stubFetch();
     vi.stubGlobal("__WORKER_ORIGIN__", "https://nguoivietsj.ca");
