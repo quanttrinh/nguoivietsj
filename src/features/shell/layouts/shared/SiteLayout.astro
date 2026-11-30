@@ -1,7 +1,5 @@
 ---
 // @boundary astro
-import { PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN } from "astro:env/client";
-
 import { Image } from "astro:assets";
 import { ClientRouter } from "astro:transitions";
 
@@ -207,14 +205,6 @@ const styles = {
       data-astro-transition-persist="app-stylesheet"
     />
     <ClientRouter />
-    {PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN.length > 0 && (
-      <script
-        is:inline
-        defer
-        src="https://static.cloudflareinsights.com/beacon.min.js"
-        data-cf-beacon={JSON.stringify({ token: PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN })}
-      />
-    )}
   </head>
   <body>
     <div class={styles.page}>
@@ -272,11 +262,15 @@ const styles = {
     </div>
 
     <script>
+      import { PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN } from "astro:env/client";
+
+      import { loadAnalytics } from "~/platform/client/analytics";
       import { initLanguageLinks } from "~/platform/client/language-links";
       import { initRouterLinks } from "~/platform/client/router-links";
 
       initLanguageLinks();
       initRouterLinks();
+      void loadAnalytics(PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN);
     </script>
   </body>
 </html>
