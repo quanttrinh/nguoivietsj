@@ -311,7 +311,7 @@ describe("public events API", () => {
       "MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED",
       "MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED",
       "MAILTRAP_TEMPLATE_STATUS_OTP",
-      "MAILTRAP_TEMPLATE_TWO_FACTOR_CODE",
+      "MAILTRAP_TEMPLATE_SIGN_IN_CODE",
     ] as const;
     const original = keys.map((key) => api.env[key]);
     onTestFinished(() => {
@@ -325,7 +325,7 @@ describe("public events API", () => {
     api.env.MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED = "test-registration-template";
     api.env.MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED = "test-payment-template";
     api.env.MAILTRAP_TEMPLATE_STATUS_OTP = "test-status-otp-template";
-    api.env.MAILTRAP_TEMPLATE_TWO_FACTOR_CODE = "test-two-factor-template";
+    api.env.MAILTRAP_TEMPLATE_SIGN_IN_CODE = "test-sign-in-template";
 
     const response = await postRegistration(
       api,

@@ -8,8 +8,8 @@ import {
 } from "~/platform/server/email/queue";
 import { serverLogger } from "~/platform/server/logger";
 
-/** Queue job type for app-wide email one-time sign-in codes (kept for queue compatibility). */
-export const OTP_EMAIL_JOB = "auth.two_factor.code" as const;
+/** Queue job type for app-wide email one-time sign-in codes. */
+export const OTP_EMAIL_JOB = "auth.sign_in.code" as const;
 
 export interface OtpEmailJob {
   type: typeof OTP_EMAIL_JOB;
@@ -19,7 +19,7 @@ export interface OtpEmailJob {
   expiresMinutes: number;
 }
 
-type OtpTemplate = "twoFactorCode";
+type OtpTemplate = "signInCode";
 
 /** The sender identity for OTP emails; the domain comes from the Worker origin. */
 const AUTH_EMAIL_FROM = { local: "no-reply", name: "Người Việt SJ" } as const;
@@ -30,14 +30,14 @@ function otpSender(env: Env): EmailSender<OtpTemplate> {
     env,
     {
       // oxlint-disable-next-line typescript/no-unnecessary-condition -- generated Env types this as `""`; older deployments may omit it.
-      twoFactorCode: env.MAILTRAP_TEMPLATE_TWO_FACTOR_CODE ?? "",
+      signInCode: env.MAILTRAP_TEMPLATE_SIGN_IN_CODE ?? "",
     },
     AUTH_EMAIL_FROM,
   );
 }
 
 async function sendOtpEmail(env: Env, input: { to: string; code: string; expiresMinutes: number }) {
-  await otpSender(env).sendTemplate("twoFactorCode", input.to, {
+  await otpSender(env).sendTemplate("signInCode", input.to, {
     code: input.code,
     expires_minutes: input.expiresMinutes,
   });

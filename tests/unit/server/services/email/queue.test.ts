@@ -122,7 +122,7 @@ describe("enqueueEmail", () => {
   test("reports success when the queue accepts the job", async () => {
     const send = vi.fn().mockResolvedValue(undefined);
     const queue = makeQueue(send);
-    const value = job("auth.two_factor.code", "key-2");
+    const value = job("auth.sign_in.code", "key-2");
 
     await expect(enqueueEmail(queue, value)).resolves.toBe(true);
     expect(send).toHaveBeenCalledExactlyOnceWith(value);
@@ -133,9 +133,9 @@ describe("enqueueEmail", () => {
     const rejection = new Error("queue down");
     const queue = makeQueue(vi.fn().mockRejectedValue(rejection));
 
-    await expect(enqueueEmail(queue, job("auth.two_factor.code", "key-3"))).resolves.toBe(false);
+    await expect(enqueueEmail(queue, job("auth.sign_in.code", "key-3"))).resolves.toBe(false);
     expect(logError).toHaveBeenCalledWith(
-      { type: "auth.two_factor.code", error: rejection },
+      { type: "auth.sign_in.code", error: rejection },
       "Failed to enqueue email job",
     );
   });
@@ -144,7 +144,7 @@ describe("enqueueEmail", () => {
 describe("processEmailBatch", () => {
   test("acknowledges dead-letter messages without handling them", async () => {
     const handler = makeHandler();
-    const first = makeMessage(job("auth.two_factor.code", "dlq-1"));
+    const first = makeMessage(job("auth.sign_in.code", "dlq-1"));
     const second = makeMessage(job("event.status.otp", "dlq-2"));
 
     await processEmailBatch(makeBatch("production-emails-dlq", [first, second]), {}, handler);
@@ -162,8 +162,8 @@ describe("processEmailBatch", () => {
     const handler = makeHandler();
     const failure = new Error("provider down");
     vi.mocked(handler.handle).mockRejectedValueOnce(failure).mockResolvedValue(undefined);
-    const failed = makeMessage(job("auth.two_factor.code", "key"));
-    const duplicate = makeMessage(job("auth.two_factor.code", "key"));
+    const failed = makeMessage(job("auth.sign_in.code", "key"));
+    const duplicate = makeMessage(job("auth.sign_in.code", "key"));
     const succeeded = makeMessage(job("event.status.otp", "other"));
 
     await processEmailBatch(
@@ -179,7 +179,7 @@ describe("processEmailBatch", () => {
     expect(duplicate.ack).toHaveBeenCalledOnce();
     expect(duplicate.retry).not.toHaveBeenCalled();
     expect(logError).toHaveBeenCalledWith(
-      { type: "auth.two_factor.code", error: failure },
+      { type: "auth.sign_in.code", error: failure },
       "Email job failed",
     );
   });
@@ -187,14 +187,14 @@ describe("processEmailBatch", () => {
   test("acknowledges jobs that fail permanently", async () => {
     const handler = makeHandler();
     vi.mocked(handler.handle).mockRejectedValue(new NonRetryableEmailError("invalid_grant"));
-    const message = makeMessage(job("auth.two_factor.code", "key"));
+    const message = makeMessage(job("auth.sign_in.code", "key"));
 
     await processEmailBatch(makeBatch("production-emails", [message]), {}, handler);
 
     expect(message.ack).toHaveBeenCalledOnce();
     expect(message.retry).not.toHaveBeenCalled();
     expect(logError).toHaveBeenCalledWith(
-      { type: "auth.two_factor.code", error: "invalid_grant" },
+      { type: "auth.sign_in.code", error: "invalid_grant" },
       "Email job failed permanently",
     );
   });
@@ -202,8 +202,8 @@ describe("processEmailBatch", () => {
   test("acknowledges duplicates of a permanently failing job", async () => {
     const handler = makeHandler();
     vi.mocked(handler.handle).mockRejectedValueOnce(new NonRetryableEmailError("invalid_grant"));
-    const first = makeMessage(job("auth.two_factor.code", "key"));
-    const duplicate = makeMessage(job("auth.two_factor.code", "key"));
+    const first = makeMessage(job("auth.sign_in.code", "key"));
+    const duplicate = makeMessage(job("auth.sign_in.code", "key"));
 
     await processEmailBatch(makeBatch("production-emails", [first, duplicate]), {}, handler);
 

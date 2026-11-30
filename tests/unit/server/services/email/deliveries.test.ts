@@ -98,12 +98,12 @@ describe("email delivery ledger", () => {
     const orm = fakeOrm([{ idempotencyKey: "key-1" }]);
     const ledger = getEmailDeliveryLedger(fakeDb());
 
-    await expect(ledger.claim("key-1", "auth.two_factor.code")).resolves.toBe(true);
+    await expect(ledger.claim("key-1", "auth.sign_in.code")).resolves.toBe(true);
 
     expect(orm.insert).toHaveBeenCalledOnce();
     expect(orm.captured.executeCalls[0]).toEqual({
       key: "key-1",
-      job: "auth.two_factor.code",
+      job: "auth.sign_in.code",
     });
     expect(orm.onConflictDoUpdate).toHaveBeenCalledOnce();
     expect(orm.captured.conflict).toMatchObject({
@@ -120,7 +120,7 @@ describe("email delivery ledger", () => {
     fakeOrm([]);
     const ledger = getEmailDeliveryLedger(fakeDb());
 
-    await expect(ledger.claim("key-1", "auth.two_factor.code")).resolves.toBe(false);
+    await expect(ledger.claim("key-1", "auth.sign_in.code")).resolves.toBe(false);
   });
 
   test("markSent clears the last error and records delivery", async () => {

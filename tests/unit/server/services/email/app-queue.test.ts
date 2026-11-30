@@ -5,7 +5,7 @@ import type { OtpEmailJob } from "~/features/auth/server/email/otp";
 import type { EventEmailJob } from "~/features/events/server/services/email-queue";
 
 const { isOtpEmailJob, handleOtpEmail, eventHandle } = vi.hoisted(() => ({
-  isOtpEmailJob: vi.fn((job: { type: string }) => job.type === "auth.two_factor.code"),
+  isOtpEmailJob: vi.fn((job: { type: string }) => job.type === "auth.sign_in.code"),
   handleOtpEmail: vi.fn(),
   eventHandle: vi.fn(),
 }));
@@ -48,8 +48,8 @@ describe("appEmailQueue", () => {
 
   test("dispatches OTP jobs to the auth email handler", async () => {
     const job: OtpEmailJob = {
-      type: "auth.two_factor.code",
-      idempotencyKey: "auth.two_factor.code:uuid",
+      type: "auth.sign_in.code",
+      idempotencyKey: "auth.sign_in.code:uuid",
       email: "staff@example.com",
       code: "123456",
       expiresMinutes: 10,

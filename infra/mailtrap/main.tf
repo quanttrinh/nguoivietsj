@@ -40,12 +40,12 @@ locals {
       html     = "${path.module}/templates/status-otp.html"
       text     = "${path.module}/templates/status-otp.txt"
     }
-    MAILTRAP_TEMPLATE_TWO_FACTOR_CODE = {
-      name     = "Two-factor sign-in code"
+    MAILTRAP_TEMPLATE_SIGN_IN_CODE = {
+      name     = "Sign-in code"
       category = "Auth"
       subject  = "Người Việt SJ sign-in code: {{code}}"
-      html     = "${path.module}/templates/two-factor-code.html"
-      text     = "${path.module}/templates/two-factor-code.txt"
+      html     = "${path.module}/templates/sign-in-code.html"
+      text     = "${path.module}/templates/sign-in-code.txt"
     }
   }
 }
@@ -64,6 +64,13 @@ check "wrangler_template_vars" {
     ])
     error_message = "Production and staging must declare the same MAILTRAP_TEMPLATE_* vars in wrangler.json."
   }
+}
+
+# The OTP email is the primary sign-in method, so its old two-factor resource
+# address is moved rather than destroyed when the template was renamed.
+moved {
+  from = mailtrap_email_template.this["MAILTRAP_TEMPLATE_TWO_FACTOR_CODE"]
+  to   = mailtrap_email_template.this["MAILTRAP_TEMPLATE_SIGN_IN_CODE"]
 }
 
 resource "mailtrap_email_template" "this" {

@@ -8,7 +8,7 @@ rate_limit_paths = [
   "/api/events/*/registrations",
   "/api/events/status/*",
   "/api/auth/sign-in/*",
-  "/api/auth/two-factor/*",
+  "/api/auth/email-otp/*",
 ]
 
 # Free-plan-safe defaults.

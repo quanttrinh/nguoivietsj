@@ -1,0 +1,7 @@
+Your sign-in code is: {{code}}
+Votre code de connexion : {{code}}
+Mã đăng nhập của bạn: {{code}}
+
+This code expires in {{expires_minutes}} minutes. If you did not request it, you can ignore this email.
+Ce code expire dans {{expires_minutes}} minutes. Si vous n'avez pas demandé ce code, vous pouvez ignorer ce courriel.
+Mã này hết hạn sau {{expires_minutes}} phút. Nếu bạn không yêu cầu mã này, bạn có thể bỏ qua email này.

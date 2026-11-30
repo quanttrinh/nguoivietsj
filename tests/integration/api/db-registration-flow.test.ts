@@ -21,7 +21,7 @@ const MAIL_KEYS = [
   "MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED",
   "MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED",
   "MAILTRAP_TEMPLATE_STATUS_OTP",
-  "MAILTRAP_TEMPLATE_TWO_FACTOR_CODE",
+  "MAILTRAP_TEMPLATE_SIGN_IN_CODE",
 ] as const;
 
 /** Shared lifecycle state created once for the whole file. */
@@ -119,7 +119,7 @@ test.beforeAll(async ({ api }) => {
     api.env.MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED = "test-registration-template";
     api.env.MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED = "test-payment-template";
     api.env.MAILTRAP_TEMPLATE_STATUS_OTP = "test-status-otp-template";
-    api.env.MAILTRAP_TEMPLATE_TWO_FACTOR_CODE = "test-two-factor-template";
+    api.env.MAILTRAP_TEMPLATE_SIGN_IN_CODE = "test-sign-in-template";
     api.env.EMAIL_QUEUE = undefined;
 
     const response = await postRegistration(api, EMAIL);

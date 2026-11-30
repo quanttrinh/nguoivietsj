@@ -137,7 +137,7 @@ const MAIL_CONFIG = {
   MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED: "test-registration-template",
   MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED: "test-payment-template",
   MAILTRAP_TEMPLATE_STATUS_OTP: "test-status-otp-template",
-  MAILTRAP_TEMPLATE_TWO_FACTOR_CODE: "test-two-factor-template",
+  MAILTRAP_TEMPLATE_SIGN_IN_CODE: "test-sign-in-template",
 } as const;
 
 function configureMail(api: { env: Record<string, unknown> }) {

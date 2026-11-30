@@ -70,7 +70,7 @@ export async function createApiHarness(): Promise<ApiHarness> {
     MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED: "test-registration-template",
     MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED: "test-payment-template",
     MAILTRAP_TEMPLATE_STATUS_OTP: "test-status-otp-template",
-    MAILTRAP_TEMPLATE_TWO_FACTOR_CODE: "test-two-factor-template",
+    MAILTRAP_TEMPLATE_SIGN_IN_CODE: "test-sign-in-template",
     EVENT_ENGINE_REGISTRATION_RATE_LIMITER: limiters.registration.binding(),
     EVENT_ENGINE_STATUS_RATE_LIMITER: limiters.status.binding(),
     ADMIN_PAYMENT_RATE_LIMITER: limiters.payment.binding(),
