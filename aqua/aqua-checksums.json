@@ -21,21 +21,6 @@
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/aubepkg/aube/v2.11.0/aube-v2.11.0-aarch64-apple-darwin.tar.gz",
-      "checksum": "30924B4AFA4E47E308AF74277FA6C318214B12E78583A93B49011118AC8E5CA7",
-      "algorithm": "sha256"
-    },
-    {
-      "id": "github_release/github.com/aubepkg/aube/v2.11.0/aube-v2.11.0-aarch64-unknown-linux-musl.tar.gz",
-      "checksum": "2C68858AFE1C382E3067259F7A171C4F4FAE8D56BD5731C6B1C5B463A0A0E57A",
-      "algorithm": "sha256"
-    },
-    {
-      "id": "github_release/github.com/aubepkg/aube/v2.11.0/aube-v2.11.0-x86_64-unknown-linux-musl.tar.gz",
-      "checksum": "D6F5174431ACE30275EC76887FE28DBF7C4B295E7B621D9706015ED47636C442",
-      "algorithm": "sha256"
-    },
-    {
       "id": "github_release/github.com/aubepkg/aube/v2.11.1/aube-v2.11.1-aarch64-apple-darwin.tar.gz",
       "checksum": "FA91D4BF473BFE7A50AAB86C031E194D0E38B4A1324304FF73E9B22CDBC8EF9A",
       "algorithm": "sha256"
@@ -43,11 +28,6 @@
     {
       "id": "github_release/github.com/aubepkg/aube/v2.11.1/aube-v2.11.1-aarch64-unknown-linux-musl.tar.gz",
       "checksum": "A22226B9B041FA619DD83F94715A1BFD22A3790759CC3113F23B9FB2A599F1EF",
-      "algorithm": "sha256"
-    },
-    {
-      "id": "github_release/github.com/aubepkg/aube/v2.11.1/aube-v2.11.1-x86_64-unknown-linux-gnu.tar.gz",
-      "checksum": "341B0AF6B846B80FEB6B85D6CEA9860021ABACE54CF95929882676727771402D",
       "algorithm": "sha256"
     },
     {
@@ -106,31 +86,6 @@
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/opentofu/opentofu/v1.13.9/tofu_1.13.9_darwin_amd64.tar.gz",
-      "checksum": "347E2E5A2CFE2F368829572D308B2E7C1E0486B20A1779090FF06360F7551E4F",
-      "algorithm": "sha256"
-    },
-    {
-      "id": "github_release/github.com/opentofu/opentofu/v1.13.9/tofu_1.13.9_darwin_arm64.tar.gz",
-      "checksum": "496F4C3064B5C3BFF79174B3DAE4FAAF65A66774EB8E2BF074F895412C5F124F",
-      "algorithm": "sha256"
-    },
-    {
-      "id": "github_release/github.com/opentofu/opentofu/v1.13.9/tofu_1.13.9_linux_amd64.tar.gz",
-      "checksum": "B34B327CC1EF07178207B6F2CD1F5276537D3E5B7BE316500F6DAC50D4C0A857",
-      "algorithm": "sha256"
-    },
-    {
-      "id": "github_release/github.com/opentofu/opentofu/v1.13.9/tofu_1.13.9_linux_arm64.tar.gz",
-      "checksum": "5DC196DDE75B667E4806D358310EC96742774CD0993C54C1237EFEE5644B69B8",
-      "algorithm": "sha256"
-    },
-    {
-      "id": "github_release/github.com/opentofu/opentofu/v1.13.9/tofu_1.13.9_windows_amd64.tar.gz",
-      "checksum": "E0772C2FB51E68B58F8DAD47452AE965478B696CFA4C42054B1DA5B7538DF4EF",
-      "algorithm": "sha256"
-    },
-    {
       "id": "http/nodejs.org/dist/v26.13.1/node-v26.13.1-darwin-arm64.tar.gz",
       "checksum": "AEC2514EA1CEB2BA52455E9EC65986F6749A06DD759E5DB2A72E6889668C9735",
       "algorithm": "sha256"
@@ -163,11 +118,6 @@
     {
       "id": "http/unofficial-builds.nodejs.org/download/release/v26.13.1/node-v26.13.1-linux-x64-musl.tar.gz",
       "checksum": "04BF9ED3E32EA139C9AF52F6DD06879FF6F8880555A0AA1183EF2D156C0E02D3",
-      "algorithm": "sha256"
-    },
-    {
-      "id": "registries/github_content/github.com/aquaproj/aqua-registry/v4.589.0/registry.yaml",
-      "checksum": "E785A69E1CEF8A92F09079E96B7156FA4515255FEE4D58C1E9DCDAB23D96DCA2",
       "algorithm": "sha256"
     },
     {
