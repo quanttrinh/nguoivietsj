@@ -75,6 +75,7 @@ const styles = {
         class={styles.form}
         novalidate
         hidden
+        data-submitting-label={t("login.submitting")}
         data-failed-message={t("login.signInFailed")}
         data-unavailable-message={t("login.unavailable")}
         data-required-message={t("login.codeRequired")}
@@ -112,6 +113,7 @@ const styles = {
   import { safeRedirect } from "~/platform/client/navigation";
 
   let pendingEmail = "";
+  let codeSubmitting = false;
 
   function showNotice(message: string): void {
     const shell = document.querySelector<HTMLElement>("[data-login-notice]");
@@ -124,6 +126,19 @@ const styles = {
     box.textContent = message;
     shell.hidden = false;
     box.focus();
+  }
+
+  function hideNotice(): void {
+    const shell = document.querySelector<HTMLElement>("[data-login-notice]");
+    const box = shell?.querySelector<HTMLElement>("[role='alert']");
+
+    if (shell != null) {
+      shell.hidden = true;
+    }
+
+    if (box != null) {
+      box.textContent = "";
+    }
   }
 
   function formMessage(form: HTMLFormElement, key: string): string {
@@ -153,6 +168,8 @@ const styles = {
       return;
     }
 
+    hideNotice();
+
     if (button != null) {
       button.disabled = true;
       button.label = formMessage(form, "submittingLabel");
@@ -169,6 +186,7 @@ const styles = {
         return;
       }
 
+      hideNotice();
       pendingEmail = email;
       form.hidden = true;
       const code = codeForm();
@@ -196,20 +214,43 @@ const styles = {
       return;
     }
 
-    const loginForm = document.querySelector<HTMLFormElement>("[data-login-form]");
-
-    const result = await signInWithCode({
-      email: pendingEmail,
-      code,
-      ...(loginForm?.dataset.locale === undefined ? {} : { locale: loginForm.dataset.locale }),
-    });
-
-    if (result.status === "error") {
-      showNotice(result.message.length > 0 ? result.message : formMessage(form, "failedMessage"));
+    if (codeSubmitting) {
       return;
     }
 
-    await redirect();
+    const button = form.querySelector<HTMLQuiButtonElement>("qui-button[type='submit']");
+    const loginForm = document.querySelector<HTMLFormElement>("[data-login-form]");
+
+    codeSubmitting = true;
+    hideNotice();
+
+    if (button != null) {
+      button.disabled = true;
+      button.label = formMessage(form, "submittingLabel");
+    }
+
+    try {
+      const result = await signInWithCode({
+        email: pendingEmail,
+        code,
+        ...(loginForm?.dataset.locale === undefined ? {} : { locale: loginForm.dataset.locale }),
+      });
+
+      if (result.status === "error") {
+        showNotice(result.message.length > 0 ? result.message : formMessage(form, "failedMessage"));
+        return;
+      }
+
+      hideNotice();
+      await redirect();
+    } finally {
+      codeSubmitting = false;
+
+      if (button != null) {
+        button.disabled = false;
+        button.removeAttribute("label");
+      }
+    }
   }
 
   async function guarded(form: HTMLFormElement, task: () => Promise<void>): Promise<void> {
