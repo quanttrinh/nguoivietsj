@@ -22,11 +22,11 @@ jobs:
       - uses: aquaproj/aqua-installer@b8be739961814ee66b9e0d505f4d5de0d2eff047 # v4.1.2
         with:
           aqua_version: v2.66.1
+          working_directory: aqua
+          policy_allow: aqua-policy.yaml
 
       - uses: aquaproj/update-checksum-action@c5df5a5c2a897a9b807068f062140506d092e7ac # v0.2.7
         with:
           working_directory: aqua
-          aqua_policy_config: aqua-policy.yaml
-          policy_allow: aqua-policy.yaml
           prune: true
           github_token: ${{ secrets.GITHUB_TOKEN }}
