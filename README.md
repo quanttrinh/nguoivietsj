@@ -59,7 +59,7 @@ from `infra/mailtrap/templates/`; do not edit them in the Mailtrap UI.
 - [Getting started](./docs/getting-started.md) — setup, environment variables, local URLs
 - [Cloudflare infrastructure](./infra/cloudflare/README.md) — OpenTofu Cloudflare resources and generated config
 - [Mailtrap infrastructure](./infra/mailtrap/README.md) — email templates managed by OpenTofu
-- [Backfills](./docs/backfills.md) — manage CLI and workflows
+- [Backfills](./docs/backfills.md) — manage CLI
 - [Testing](./docs/testing.md) — test projects, coverage, CI
 
 ## License

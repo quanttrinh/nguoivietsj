@@ -46,10 +46,18 @@ backfill also writes a Better Auth `credential` account with a PBKDF2 hash, so
 the user can sign in immediately; when omitted, it only sets the user's role
 and a password must be set later in Admin → Users. Prefer injecting the secret
 through the `CREATE_USER_PASSWORD` environment variable (used when `--password`
-is absent) over putting it in shell history or the GitHub Actions `args` input.
+is absent) over putting it in shell history.
 
-Backfill output — including dry-run SQL — is not printed to CI logs. It is
-written to a log file and uploaded to a fixed key in the private R2 bucket.
+Cloudflare credentials for remote targets come from the `infra` Doppler config;
+app secrets come from the target's config (`stg` / `prd`). For example:
+
+```sh
+acc=$(doppler secrets get CLOUDFLARE_ACCOUNT_ID --config infra --plain)
+tok=$(doppler secrets get CLOUDFLARE_API_TOKEN --config infra --plain)
+CLOUDFLARE_ACCOUNT_ID="$acc" CLOUDFLARE_API_TOKEN="$tok" \
+  doppler run --config stg -- \
+  node --import ./scripts/register-node.ts manage.ts create-user --target staging -- user@example.com --role admin
+```
 
 `two-factor-required` sets the user's `two_factor_required` flag. All users
 default to required; `--required false` lets an account that cannot use an
