@@ -59,7 +59,7 @@
     "@ark/aot": "3.0.0-rc.12",
     "@astrojs/check": "0.9.12",
     "@astrojs/compiler-rs": "0.5.3",
-    "@cloudflare/workers-types": "5.20261125.1",
+    "@cloudflare/workers-types": "5.20261127.1",
     "@fast-check/vitest": "0.6.0",
     "@hono/cli": "1.0.0-rc.9",
     "@pandacss/dev": "2.6.0",
