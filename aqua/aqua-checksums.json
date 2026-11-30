@@ -36,28 +36,28 @@
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/microsoft/apm/v0.39.1/apm-darwin-arm64.tar.gz",
-      "checksum": "D220DB9FC7331CD7AC7FDCC2FCED12A8F2482640B3863E343E332D7FBB4BD7C2",
+      "id": "github_release/github.com/microsoft/apm/v0.39.2/apm-darwin-arm64.tar.gz",
+      "checksum": "A74D30D9C7C008FCE1CF6CEDD5AD486146E95B669A717E96A693F3D67A884F1D",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/microsoft/apm/v0.39.1/apm-darwin-x86_64.tar.gz",
-      "checksum": "F69163C25C848504E661B1656B6E50218B45A9922932A376D6EAEB2FFC0615EE",
+      "id": "github_release/github.com/microsoft/apm/v0.39.2/apm-darwin-x86_64.tar.gz",
+      "checksum": "062060EE1241B5FC220F97DDF0D181F907573A4AAF366ECD2D4B30EF29068FE0",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/microsoft/apm/v0.39.1/apm-linux-arm64.tar.gz",
-      "checksum": "06E142D76368AA4D8B1E933979B8260B16EAA41ABBCCBB6173D34BE51754F429",
+      "id": "github_release/github.com/microsoft/apm/v0.39.2/apm-linux-arm64.tar.gz",
+      "checksum": "98AD08992E958653480FEC2ECCB813B56B6282B218B424A63EC9A4B355F9C3F2",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/microsoft/apm/v0.39.1/apm-linux-x86_64.tar.gz",
-      "checksum": "E6EE846E6625D2ED6E29A73273550E65B8482E6598D2AB3C24A9A68DC6678C17",
+      "id": "github_release/github.com/microsoft/apm/v0.39.2/apm-linux-x86_64.tar.gz",
+      "checksum": "52987CFB93BFCCAEDB41079572899EB56937C3526E61B8CC4E6C475E5C1114A0",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/microsoft/apm/v0.39.1/apm-windows-x86_64.zip",
-      "checksum": "B1376A71F1E31499FEAF2CE850FB0B511D7FCEA20842204588D742B9020C460F",
+      "id": "github_release/github.com/microsoft/apm/v0.39.2/apm-windows-x86_64.zip",
+      "checksum": "9CC6FC15BF8C3B0418BB088071F6C637B407282A8F7935C222282F709271E897",
       "algorithm": "sha256"
     },
     {
