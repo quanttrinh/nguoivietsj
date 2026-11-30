@@ -6,11 +6,10 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { adminQueries, adminRefresh } from "~/features/events/admin/ui/shared/queries";
 import { adminEventUrl } from "~/features/events/admin/ui/shared/routes";
 import { adminStyles as styles } from "~/features/events/admin/ui/shared/styles/admin-styles";
-import type { TicketTypeFormLabels } from "~/generated/client/TicketTypeForm";
 import { apiClient, apiResponseMessage, readApiJson } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
-import type { Locale as DeclaredLocales } from "~/platform/i18n";
+import { useLocale, useT } from "~/platform/i18n/preact";
 
 import {
   TicketTypeFields,
@@ -27,15 +26,9 @@ interface Notice {
   tone: "success" | "error";
 }
 
-export function TicketTypeForm({
-  mode,
-  locale,
-  labels,
-}: {
-  mode: "create" | "edit";
-  locale: DeclaredLocales;
-  labels: TicketTypeFormLabels;
-}): JSX.Element | null {
+export function TicketTypeForm({ mode }: { mode: "create" | "edit" }): JSX.Element | null {
+  const t = useT();
+  const locale = useLocale();
   const [query, setQuery] = useState<{ eventId: string | null; key: string | null }>({
     eventId: null,
     key: null,
@@ -85,7 +78,7 @@ export function TicketTypeForm({
   if (query.eventId === null || (mode === "edit" && (error !== null || draft === null))) {
     return (
       <p class={styles.notice} data-tone="error" role="alert">
-        {labels.engineAdmin.loadFailed}
+        {t("engineAdmin.loadFailed")}
       </p>
     );
   }
@@ -109,7 +102,7 @@ export function TicketTypeForm({
     const ticket = ticketInput(current, mode === "create");
 
     if (ticket === null) {
-      setNotice({ message: labels.engineAdmin.invalidPayload, tone: "error" });
+      setNotice({ message: t("engineAdmin.invalidPayload"), tone: "error" });
       return;
     }
 
@@ -138,7 +131,7 @@ export function TicketTypeForm({
               : [];
           const fieldSuffix = fields.length > 0 ? ` (${fields.join(", ")})` : "";
           setNotice({
-            message: `${apiResponseMessage(body, labels.engineAdmin.ticketSaveFailed)}${fieldSuffix}`,
+            message: `${apiResponseMessage(body, t("engineAdmin.ticketSaveFailed"))}${fieldSuffix}`,
             tone: "error",
           });
           return;
@@ -148,7 +141,7 @@ export function TicketTypeForm({
         await navigate(detailUrl);
       } catch (error_) {
         clientLogger.error(error_);
-        setNotice({ message: labels.engineAdmin.ticketSaveFailed, tone: "error" });
+        setNotice({ message: t("engineAdmin.ticketSaveFailed"), tone: "error" });
       } finally {
         setSaving(false);
       }
@@ -157,7 +150,7 @@ export function TicketTypeForm({
 
   const archive = (): void => {
     // oxlint-disable-next-line eslint/no-alert -- Native confirmation is sufficient for this admin-only destructive action.
-    if (!globalThis.confirm(labels.engineAdmin.archiveTicketConfirm)) {
+    if (!globalThis.confirm(t("engineAdmin.archiveTicketConfirm"))) {
       return;
     }
 
@@ -176,7 +169,7 @@ export function TicketTypeForm({
         await navigate(detailUrl);
       } catch (error_) {
         clientLogger.error(error_);
-        setNotice({ message: labels.engineAdmin.saveFailed, tone: "error" });
+        setNotice({ message: t("engineAdmin.saveFailed"), tone: "error" });
       } finally {
         setSaving(false);
       }
@@ -185,10 +178,10 @@ export function TicketTypeForm({
 
   const submitLabel = (): string => {
     if (saving) {
-      return labels.shared.saving;
+      return t("shared.saving");
     }
 
-    return mode === "create" ? labels.engineAdmin.addTicketType : labels.engineAdmin.save;
+    return mode === "create" ? t("engineAdmin.addTicketType") : t("engineAdmin.save");
   };
   return (
     <form
@@ -212,16 +205,11 @@ export function TicketTypeForm({
 
       <div class={styles.panel}>
         <h2 class={styles.sectionTitle}>
-          {mode === "create" ? labels.shared.newTicketType : labels.shared.editTicketType}
+          {mode === "create" ? t("shared.newTicketType") : t("shared.editTicketType")}
         </h2>
-        <p class={styles.sectionDescription}>{labels.engineAdmin.ticketTypeIntro}</p>
+        <p class={styles.sectionDescription}>{t("engineAdmin.ticketTypeIntro")}</p>
         <div class={styles.sectionBody}>
-          <TicketTypeFields
-            draft={current}
-            labels={labels}
-            keyReadOnly={mode === "edit"}
-            onChange={setDraft}
-          />
+          <TicketTypeFields draft={current} keyReadOnly={mode === "edit"} onChange={setDraft} />
         </div>
       </div>
 
@@ -231,11 +219,11 @@ export function TicketTypeForm({
         </qui-button>
         {mode === "edit" && current.active ? (
           <qui-button variant="outlined" disabled={saving} onClick={archive}>
-            {labels.engineAdmin.archiveTicketType}
+            {t("engineAdmin.archiveTicketType")}
           </qui-button>
         ) : null}
         <qui-button href={detailUrl} variant="outlined">
-          {labels.shared.cancel}
+          {t("shared.cancel")}
         </qui-button>
       </div>
     </form>

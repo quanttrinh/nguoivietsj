@@ -4,22 +4,14 @@ import type {
   RegistrationFormIssue,
   RegistrationValidationCode,
 } from "~/features/events/domain/form-schema/types";
-import type { Messages, Widen } from "~/generated/i18n-types";
 import { apiClient, apiResponseMessage } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
 import type { ApiIssue } from "~/platform/contracts/response";
+import type { Translator } from "~/platform/i18n/translate";
 import { isRecord } from "~/platform/utils/records";
 
 import type { RegistrationPayload } from "./registration-form-state";
-
-export type RegistrationErrorMessages = Widen<Messages["engineRegistration"]["errors"]>;
-
-export interface RegistrationSuccess {
-  id: string;
-  statusUrl?: string | undefined;
-  emailQueued: boolean;
-  warnings: ApiIssue[];
-}
+import type { RegistrationSuccess } from "./registration-success-storage";
 
 export type RegistrationSubmissionResult =
   | { status: "success"; success: RegistrationSuccess }
@@ -32,62 +24,68 @@ export type RegistrationSubmissionResult =
     }
   | { status: "error"; message: string };
 
-const VALIDATION_MESSAGE_KEY: Record<RegistrationValidationCode, keyof RegistrationErrorMessages> =
-  {
-    [REGISTRATION_VALIDATION_CODE.required]: "required",
-    [REGISTRATION_VALIDATION_CODE.invalidEmail]: "email",
-    [REGISTRATION_VALIDATION_CODE.invalidPhone]: "phone",
-    [REGISTRATION_VALIDATION_CODE.invalidPostalCode]: "postalCode",
-    [REGISTRATION_VALIDATION_CODE.invalidNumber]: "invalidNumber",
-    [REGISTRATION_VALIDATION_CODE.invalidOption]: "invalidOption",
-    [REGISTRATION_VALIDATION_CODE.atLeastOneContact]: "atLeastOneContact",
-    [REGISTRATION_VALIDATION_CODE.confirmationRequired]: "confirmationRequired",
-    [REGISTRATION_VALIDATION_CODE.confirmationContact]: "confirmationContact",
-    [REGISTRATION_VALIDATION_CODE.confirmationMultiple]: "confirmationMultiple",
-    [REGISTRATION_VALIDATION_CODE.confirmationNotAllowed]: "confirmationNotAllowed",
-    [REGISTRATION_VALIDATION_CODE.duplicateContact]: "duplicateContact",
-    [REGISTRATION_VALIDATION_CODE.groupOneOf]: "groupOneOf",
-    [REGISTRATION_VALIDATION_CODE.groupAtLeastOne]: "groupAtLeastOne",
-    [REGISTRATION_VALIDATION_CODE.groupAllOf]: "groupAllOf",
-    [REGISTRATION_VALIDATION_CODE.ticketUnavailable]: "ticketUnavailable",
-    [REGISTRATION_VALIDATION_CODE.unknownAnswer]: "invalidValue",
-    [REGISTRATION_VALIDATION_CODE.invalidValue]: "invalidValue",
-  };
-
-function issueMessage(issue: RegistrationFormIssue, messages: RegistrationErrorMessages) {
-  return messages[VALIDATION_MESSAGE_KEY[issue.code]];
-}
-
-function mapIssues(
-  issues: readonly RegistrationFormIssue[],
-  messages: RegistrationErrorMessages,
-): {
-  errors: Record<string, string>;
-  first: RegistrationFormIssue;
-  message: string;
-  issues: ApiIssue[];
-} | null {
-  const first = issues[0];
-
-  if (first === undefined) {
-    return null;
-  }
-
-  const errors: Record<string, string> = {};
-  const localized: ApiIssue[] = [];
-
-  for (const issue of issues) {
-    const message = issueMessage(issue, messages);
-
-    errors[issue.ref] = message;
-    localized.push({ code: issue.code, ref: issue.ref, message });
-  }
-
-  return { errors, first, message: issueMessage(first, messages), issues: localized };
-}
-
 const register = apiClient.api.events[":slug"].registrations.$post;
 const registerManual = apiClient.api.admin.events[":eventId"].registrations.manual.$post;
+
+export function issueMessage(code: RegistrationValidationCode, t: Translator): string {
+  switch (code) {
+    case REGISTRATION_VALIDATION_CODE.required: {
+      return t("engineRegistration.errors.required");
+    }
+    case REGISTRATION_VALIDATION_CODE.invalidEmail: {
+      return t("engineRegistration.errors.email");
+    }
+    case REGISTRATION_VALIDATION_CODE.invalidPhone: {
+      return t("engineRegistration.errors.phone");
+    }
+    case REGISTRATION_VALIDATION_CODE.invalidPostalCode: {
+      return t("engineRegistration.errors.postalCode");
+    }
+    case REGISTRATION_VALIDATION_CODE.invalidNumber: {
+      return t("engineRegistration.errors.invalidNumber");
+    }
+    case REGISTRATION_VALIDATION_CODE.invalidOption: {
+      return t("engineRegistration.errors.invalidOption");
+    }
+    case REGISTRATION_VALIDATION_CODE.atLeastOneContact: {
+      return t("engineRegistration.errors.atLeastOneContact");
+    }
+    case REGISTRATION_VALIDATION_CODE.confirmationRequired: {
+      return t("engineRegistration.errors.confirmationRequired");
+    }
+    case REGISTRATION_VALIDATION_CODE.confirmationContact: {
+      return t("engineRegistration.errors.confirmationContact");
+    }
+    case REGISTRATION_VALIDATION_CODE.confirmationMultiple: {
+      return t("engineRegistration.errors.confirmationMultiple");
+    }
+    case REGISTRATION_VALIDATION_CODE.confirmationNotAllowed: {
+      return t("engineRegistration.errors.confirmationNotAllowed");
+    }
+    case REGISTRATION_VALIDATION_CODE.duplicateContact: {
+      return t("engineRegistration.errors.duplicateContact");
+    }
+    case REGISTRATION_VALIDATION_CODE.groupOneOf: {
+      return t("engineRegistration.errors.groupOneOf");
+    }
+    case REGISTRATION_VALIDATION_CODE.groupAtLeastOne: {
+      return t("engineRegistration.errors.groupAtLeastOne");
+    }
+    case REGISTRATION_VALIDATION_CODE.groupAllOf: {
+      return t("engineRegistration.errors.groupAllOf");
+    }
+    case REGISTRATION_VALIDATION_CODE.ticketUnavailable: {
+      return t("engineRegistration.errors.ticketUnavailable");
+    }
+    case REGISTRATION_VALIDATION_CODE.unknownAnswer:
+    case REGISTRATION_VALIDATION_CODE.invalidValue: {
+      return t("engineRegistration.errors.invalidValue");
+    }
+    default: {
+      return t("engineRegistration.errors.invalidValue");
+    }
+  }
+}
 
 function isFormIssue(value: unknown): value is RegistrationFormIssue {
   return (
@@ -100,7 +98,7 @@ function isFormIssue(value: unknown): value is RegistrationFormIssue {
   );
 }
 
-function issuesFromError(data: unknown): RegistrationFormIssue[] {
+export function issuesFromError(data: unknown): RegistrationFormIssue[] {
   if (!isRecord(data) || !isRecord(data.error)) {
     return [];
   }
@@ -117,12 +115,40 @@ function issuesFromError(data: unknown): RegistrationFormIssue[] {
   ];
 }
 
+export function mapIssues(
+  issues: readonly RegistrationFormIssue[],
+  t: Translator,
+): {
+  errors: Record<string, string>;
+  first: RegistrationFormIssue;
+  message: string;
+  issues: ApiIssue[];
+} | null {
+  const first = issues[0];
+
+  if (first === undefined) {
+    return null;
+  }
+
+  const errors: Record<string, string> = {};
+  const localized: ApiIssue[] = [];
+
+  for (const issue of issues) {
+    const message = issueMessage(issue.code, t);
+
+    errors[issue.ref] = message;
+    localized.push({ code: issue.code, ref: issue.ref, message });
+  }
+
+  return { errors, first, message: issueMessage(first.code, t), issues: localized };
+}
+
 async function failureResult(
   response: { ok: false; json: () => Promise<unknown> },
-  messages: RegistrationErrorMessages,
+  t: Translator,
 ): Promise<RegistrationSubmissionResult> {
   const data: unknown = await response.json();
-  const mapped = mapIssues(issuesFromError(data), messages);
+  const mapped = mapIssues(issuesFromError(data), t);
 
   if (mapped !== null) {
     return { status: "issues", ...mapped };
@@ -130,11 +156,11 @@ async function failureResult(
 
   return {
     status: "error",
-    message: apiResponseMessage(data, messages.submit),
+    message: apiResponseMessage(data, t("engineRegistration.errors.submit")),
   };
 }
 
-function successResult(data: {
+export function successResult(data: {
   data: {
     registration: { id: string; statusUrl?: string };
     emailQueued: boolean;
@@ -152,11 +178,10 @@ function successResult(data: {
   };
 }
 
-/** POST a public registration and translate the response into UI-ready state. */
 export async function postRegistration(
   slug: string,
   payload: RegistrationPayload,
-  messages: RegistrationErrorMessages,
+  t: Translator,
 ): Promise<RegistrationSubmissionResult> {
   try {
     const { turnstileToken, ...body } = payload;
@@ -167,21 +192,20 @@ export async function postRegistration(
     });
 
     if (!response.ok) {
-      return await failureResult(response, messages);
+      return await failureResult(response, t);
     }
 
     return successResult(await response.json());
   } catch (error) {
     clientLogger.error(error);
-    return { status: "error", message: messages.submit };
+    return { status: "error", message: t("engineRegistration.errors.submit") };
   }
 }
 
-/** POST a staff-assisted registration that bypasses public registration checks. */
 export async function postStaffRegistration(
   eventId: string,
   payload: RegistrationPayload,
-  messages: RegistrationErrorMessages,
+  t: Translator,
 ): Promise<RegistrationSubmissionResult> {
   try {
     const { turnstileToken: _, ...body } = payload;
@@ -191,12 +215,12 @@ export async function postStaffRegistration(
     });
 
     if (!response.ok) {
-      return await failureResult(response, messages);
+      return await failureResult(response, t);
     }
 
     return successResult(await response.json());
   } catch (error) {
     clientLogger.error(error);
-    return { status: "error", message: messages.submit };
+    return { status: "error", message: t("engineRegistration.errors.submit") };
   }
 }

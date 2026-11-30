@@ -64,9 +64,10 @@ https://github.com/preactjs/preact/blob/main/src/create-context.js).
 
 - **DO** call `withI18n` once at module scope (`export default withI18n(X)`). Calling it inside a
   render creates a new component type each render and remounts the subtree (loses state).
-- **DON'T** leak HOC-only props. `withI18n` currently forwards `__i18n` via `{...props}`; strip it
-  before spreading into the wrapped component, otherwise a component that spreads props onto a
-  DOM element serializes `__i18n` as an attribute during SSR/hydration.
+- **DO** strip the injected `__i18n` / `__locale` props with object-rest before spreading into the
+  wrapped component (see `withI18n`). With `ComponentType<Omit<Props, "__i18n" | "__locale">>`
+  the rest type is exact and no cast is needed; this prevents the dictionary from being serialized
+  as a DOM attribute if a wrapped island ever spreads props onto an element.
 - **DO** set `displayName` (`withI18n(X)`) for Preact DevTools; this is a convention, not a bug.
 - Conditional wrapping on a static, per-island `__i18n` prop is **fine** (no hook is called
   conditionally in the wrapper; `useMemo` lives in the child `I18nProvider`). It becomes a bug
@@ -82,6 +83,10 @@ https://github.com/preactjs/preact/blob/main/src/create-context.js).
 
 - **DO** call `useT()` (and every hook) unconditionally at the top level. Preact hooks are
   positional (`currentIndex++`); conditional calls desync hook state.
+- **DO** use `useLocale()` from `~/platform/i18n/preact` for locale-dependent formatting instead
+  of threading a `locale` prop through components. `I18nProvider` carries both translator and
+  locale; the Vite transform injects `__locale={Astro.currentLocale}` beside `__i18n`, so the
+  value is serialized with each island and stays correct during SSR/prerender.
 - **DO** keep effects dependent on **stable** values (`t` from context) or primitives. Avoid
   re-creating objects in render and depending on them; use functional `setState` updates or
   Preact v11 `useEffectEvent` (`preact/compat`) for callbacks that read latest values.

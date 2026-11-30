@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { describe, expect, test as unitTest, vi } from "vitest";
 
 import {
-  apiError,
+  errorResponse,
   apiPartial,
   apiSuccess,
 } from "~/platform/server/api/helpers/responses/api-response";
@@ -149,10 +149,10 @@ describe("standard API response envelope", () => {
       ),
     )
     .get("/error-minimal", (ctx) =>
-      apiError(ctx, "invalid_payload", { status: 400, message: "Some fields are invalid." }),
+      errorResponse(ctx, "invalid_payload", { status: 400, message: "Some fields are invalid." }),
     )
     .get("/error-full", (ctx) =>
-      apiError(ctx, "invalid_payload", {
+      errorResponse(ctx, "invalid_payload", {
         status: 422,
         message: "Custom",
         fields: ["name"],

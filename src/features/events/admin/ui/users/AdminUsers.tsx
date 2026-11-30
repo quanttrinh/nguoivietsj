@@ -16,20 +16,14 @@ import {
 import { adminStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import { tableStyles } from "~/features/events/admin/ui/shared/styles/table";
 import { MAX_EMAIL_ADDRESS_LENGTH } from "~/features/events/domain/limits";
-import type { AdminUsersLabels } from "~/generated/client/AdminUsers";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
-import type { Locale as DeclaredLocales } from "~/platform/i18n";
+import { useLocale, useT } from "~/platform/i18n/preact";
+import type { Translator } from "~/platform/i18n/translate";
 import { noticeStyles } from "~/platform/ui/notice-styles";
 import { dateFormatter } from "~/platform/utils/format";
 import { isRecord } from "~/platform/utils/records";
-
-interface AdminUsersProps {
-  labels: AdminUsersLabels;
-  locale: DeclaredLocales;
-  pageOfParts: string[];
-}
 
 const getUsers = apiClient.api.admin.users.$get;
 const createUser = apiClient.api.admin.users.$post;
@@ -113,19 +107,19 @@ function userRole(value: string | undefined): UserRole {
   return USER_ROLE.user;
 }
 
-function roleLabel(role: string, labels: AdminUsersLabels) {
+function roleLabel(role: string, t: Translator): string {
   switch (role) {
     case USER_ROLE.user: {
-      return labels.engineAdmin.roleUser;
+      return t("engineAdmin.roleUser");
     }
     case USER_ROLE.admin: {
-      return labels.engineAdmin.roleAdmin;
+      return t("engineAdmin.roleAdmin");
     }
     case USER_ROLE.event_staff: {
-      return labels.engineAdmin.roleEventStaff;
+      return t("engineAdmin.roleEventStaff");
     }
     case USER_ROLE.event_checkin: {
-      return labels.engineAdmin.roleEventCheckin;
+      return t("engineAdmin.roleEventCheckin");
     }
     default: {
       return role;
@@ -137,7 +131,6 @@ function UserForm({
   mode,
   user,
   roles,
-  labels,
   busy,
   onSubmit,
   onCancel,
@@ -145,11 +138,11 @@ function UserForm({
   mode: "create" | "edit";
   user: AdminUser | null;
   roles: UserRole[];
-  labels: AdminUsersLabels;
   busy: boolean;
   onSubmit: (draft: UserDraft) => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [password, setPassword] = useState("");
@@ -165,10 +158,10 @@ function UserForm({
     >
       <div class={styles.formGrid}>
         <qui-field class={adminStyles.field}>
-          <qui-field-label>{labels.shared.name}</qui-field-label>
+          <qui-field-label>{t("shared.name")}</qui-field-label>
           <qui-input
             required
-            aria-label={labels.shared.name}
+            aria-label={t("shared.name")}
             defaultValue={name}
             onvaluechange={(event) => {
               setName(event.detail.value);
@@ -176,10 +169,10 @@ function UserForm({
           />
         </qui-field>
         <qui-field class={adminStyles.field}>
-          <qui-field-label>{labels.shared.email}</qui-field-label>
+          <qui-field-label>{t("shared.email")}</qui-field-label>
           <qui-input
             required
-            aria-label={labels.shared.email}
+            aria-label={t("shared.email")}
             inputType="text"
             inputModeHint="email"
             defaultValue={email}
@@ -190,10 +183,10 @@ function UserForm({
         </qui-field>
         <qui-field class={adminStyles.field}>
           <qui-field-label>
-            {mode === "create" ? labels.shared.password : labels.engineAdmin.newPassword}
+            {mode === "create" ? t("shared.password") : t("engineAdmin.newPassword")}
           </qui-field-label>
           <qui-input
-            aria-label={mode === "create" ? labels.shared.password : labels.engineAdmin.newPassword}
+            aria-label={mode === "create" ? t("shared.password") : t("engineAdmin.newPassword")}
             inputType="password"
             autocomplete="new-password"
             required={mode === "create"}
@@ -202,12 +195,12 @@ function UserForm({
               setPassword(event.detail.value);
             }}
           />
-          <qui-field-helper-text>{labels.engineAdmin.passwordHelp}</qui-field-helper-text>
+          <qui-field-helper-text>{t("engineAdmin.passwordHelp")}</qui-field-helper-text>
         </qui-field>
         <qui-field class={adminStyles.field}>
-          <qui-field-label>{labels.engineAdmin.userRole}</qui-field-label>
+          <qui-field-label>{t("engineAdmin.userRole")}</qui-field-label>
           <qui-select
-            aria-label={labels.engineAdmin.userRole}
+            aria-label={t("engineAdmin.userRole")}
             defaultValue={[role]}
             onvaluechange={(event) => {
               const value = event.detail.value[0];
@@ -224,7 +217,7 @@ function UserForm({
           >
             {roles.map((value) => (
               <qui-option key={value} value={value}>
-                {roleLabel(value, labels)}
+                {roleLabel(value, t)}
               </qui-option>
             ))}
           </qui-select>
@@ -232,17 +225,19 @@ function UserForm({
       </div>
       <div class={styles.dialogActions}>
         <qui-button type="button" variant="text" disabled={busy} onClick={onCancel}>
-          {labels.shared.cancel}
+          {t("shared.cancel")}
         </qui-button>
         <qui-button type="submit" variant="filled" disabled={busy}>
-          {busy ? labels.shared.saving : labels.engineAdmin.userSave}
+          {busy ? t("shared.saving") : t("engineAdmin.userSave")}
         </qui-button>
       </div>
     </form>
   );
 }
 
-export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersProps): JSX.Element {
+export default function AdminUsers(): JSX.Element {
+  const t = useT();
+  const locale = useLocale();
   const [filters, setFilters] = useState<AdminUsersFilters>({
     query: "",
     field: "email",
@@ -311,7 +306,7 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
   const roles = Object.values(USER_ROLE);
   const totalPages = data?.totalPages ?? 1;
   const currentPage = data?.page ?? filters.page;
-  const [before = "", between = "", after = ""] = pageOfParts;
+  const [before = "", between = "", after = ""] = t.list("engineAdmin.pageOfParts");
 
   useEffect(() => {
     // Qui select controls fail their form-value sync when mounted during the
@@ -352,12 +347,12 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
       email.length === 0 ||
       (editing === null && draft.password.length === 0)
     ) {
-      setNotice({ message: labels.engineAdmin.userRequired, tone: "error" });
+      setNotice({ message: t("engineAdmin.userRequired"), tone: "error" });
       return;
     }
 
     if (draft.password.length > 0 && draft.password.length < 8) {
-      setNotice({ message: labels.engineAdmin.passwordTooShort, tone: "error" });
+      setNotice({ message: t("engineAdmin.passwordTooShort"), tone: "error" });
       return;
     }
 
@@ -376,7 +371,7 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
             },
           }),
         );
-        setNotice({ message: labels.engineAdmin.userCreated, tone: "success" });
+        setNotice({ message: t("engineAdmin.userCreated"), tone: "success" });
       } else {
         await readApiJson(
           await updateUser({
@@ -389,7 +384,7 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
             },
           }),
         );
-        setNotice({ message: labels.engineAdmin.userUpdated, tone: "success" });
+        setNotice({ message: t("engineAdmin.userUpdated"), tone: "success" });
       }
 
       adminRefresh.afterUserWrite();
@@ -398,7 +393,7 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
     } catch (error_) {
       clientLogger.error(error_);
       setNotice({
-        message: apiErrorMessage(error_, labels.engineAdmin.userSaveFailed),
+        message: apiErrorMessage(error_, t("engineAdmin.userSaveFailed")),
         tone: "error",
       });
     } finally {
@@ -408,7 +403,7 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
 
   async function removeUser(user: AdminUser): Promise<void> {
     // oxlint-disable-next-line eslint/no-alert -- Deleting a user requires confirmation.
-    if (!globalThis.confirm(labels.engineAdmin.deleteUserConfirm)) {
+    if (!globalThis.confirm(t("engineAdmin.deleteUserConfirm"))) {
       return;
     }
 
@@ -417,12 +412,12 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
 
     try {
       await readApiJson(await deleteUser({ param: { userId: user.id } }));
-      setNotice({ message: labels.engineAdmin.userDeleted, tone: "success" });
+      setNotice({ message: t("engineAdmin.userDeleted"), tone: "success" });
       adminRefresh.afterUserWrite();
     } catch (error_) {
       clientLogger.error(error_);
       setNotice({
-        message: apiErrorMessage(error_, labels.engineAdmin.userDeleteFailed),
+        message: apiErrorMessage(error_, t("engineAdmin.userDeleteFailed")),
         tone: "error",
       });
     } finally {
@@ -446,19 +441,19 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
 
       <div class={styles.toolbar}>
         <qui-button variant="filled" onClick={openCreate}>
-          {labels.engineAdmin.createUser}
+          {t("engineAdmin.createUser")}
         </qui-button>
       </div>
 
       {mounted ? (
         <form key={filterKey} class={styles.filters} onSubmit={search}>
           <qui-field class={adminStyles.field}>
-            <qui-field-label>{labels.engineAdmin.userSearch}</qui-field-label>
+            <qui-field-label>{t("engineAdmin.userSearch")}</qui-field-label>
             <qui-input
               id="engine-users-query"
               name="q"
               maxLength={MAX_EMAIL_ADDRESS_LENGTH}
-              placeholder={labels.engineAdmin.userSearchPlaceholder}
+              placeholder={t("engineAdmin.userSearchPlaceholder")}
               defaultValue={filters.query}
               onvaluechange={(event) => {
                 setQueryValue(event.detail.value);
@@ -466,7 +461,7 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
             />
           </qui-field>
           <qui-field class={adminStyles.field}>
-            <qui-field-label>{labels.engineAdmin.userSearchField}</qui-field-label>
+            <qui-field-label>{t("engineAdmin.userSearchField")}</qui-field-label>
             <qui-select
               id="engine-users-field"
               name="field"
@@ -479,12 +474,12 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
                 }
               }}
             >
-              <qui-option value="email">{labels.shared.email}</qui-option>
-              <qui-option value="name">{labels.shared.name}</qui-option>
+              <qui-option value="email">{t("shared.email")}</qui-option>
+              <qui-option value="name">{t("shared.name")}</qui-option>
             </qui-select>
           </qui-field>
           <qui-field class={adminStyles.field}>
-            <qui-field-label>{labels.engineAdmin.userRole}</qui-field-label>
+            <qui-field-label>{t("engineAdmin.userRole")}</qui-field-label>
             <qui-select
               id="engine-users-role"
               name="role"
@@ -503,20 +498,20 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
                 }
               }}
             >
-              <qui-option value="">{labels.engineAdmin.allRoles}</qui-option>
+              <qui-option value="">{t("engineAdmin.allRoles")}</qui-option>
               {roles.map((value) => (
                 <qui-option key={value} value={value}>
-                  {roleLabel(value, labels)}
+                  {roleLabel(value, t)}
                 </qui-option>
               ))}
             </qui-select>
           </qui-field>
           <div class={styles.filterActions}>
             <qui-button type="submit" variant="filled">
-              {labels.engineAdmin.userSearchAction}
+              {t("engineAdmin.userSearchAction")}
             </qui-button>
             <qui-button type="button" variant="outlined" onClick={clearFilters}>
-              {labels.shared.clear}
+              {t("shared.clear")}
             </qui-button>
           </div>
         </form>
@@ -526,11 +521,11 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
         <qui-dialog-content>
           <div class={styles.dialogHeader}>
             <qui-dialog-title>
-              {formMode === "edit" ? labels.engineAdmin.editUser : labels.engineAdmin.createUser}
+              {formMode === "edit" ? t("engineAdmin.editUser") : t("engineAdmin.createUser")}
             </qui-dialog-title>
             <qui-dialog-close onClick={closeForm}>
               <qui-icon
-                label={labels.engineAdmin.userClose}
+                label={t("engineAdmin.userClose")}
                 path="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
               />
             </qui-dialog-close>
@@ -541,7 +536,6 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
               mode={formMode}
               user={editing}
               roles={roles}
-              labels={labels}
               busy={busy}
               onSubmit={(draft) => void saveUser(draft)}
               onCancel={closeForm}
@@ -552,20 +546,20 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
 
       <div class={styles.panel}>
         {error === null ? null : (
-          <p class={styles.error}>{apiErrorMessage(error, labels.engineAdmin.userLoadFailed)}</p>
+          <p class={styles.error}>{apiErrorMessage(error, t("engineAdmin.userLoadFailed"))}</p>
         )}
         {!loading && error === null && users.length === 0 ? (
-          <p class={tableStyles.empty}>{labels.engineAdmin.noUsers}</p>
+          <p class={tableStyles.empty}>{t("engineAdmin.noUsers")}</p>
         ) : null}
         {users.length > 0 ? (
           <table class={tableStyles.table}>
             <thead>
               <tr>
-                <th class={tableStyles.th}>{labels.shared.name}</th>
-                <th class={tableStyles.th}>{labels.shared.email}</th>
-                <th class={tableStyles.th}>{labels.engineAdmin.userRole}</th>
-                <th class={tableStyles.th}>{labels.shared.created}</th>
-                <th class={tableStyles.th}>{labels.engineAdmin.userActions}</th>
+                <th class={tableStyles.th}>{t("shared.name")}</th>
+                <th class={tableStyles.th}>{t("shared.email")}</th>
+                <th class={tableStyles.th}>{t("engineAdmin.userRole")}</th>
+                <th class={tableStyles.th}>{t("shared.created")}</th>
+                <th class={tableStyles.th}>{t("engineAdmin.userActions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -573,7 +567,7 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
                 <tr key={user.id}>
                   <td class={tableStyles.td}>{user.name}</td>
                   <td class={tableStyles.td}>{user.email}</td>
-                  <td class={tableStyles.td}>{roleLabel(user.role, labels)}</td>
+                  <td class={tableStyles.td}>{roleLabel(user.role, t)}</td>
                   <td class={tableStyles.td}>
                     {dateFormatter(locale).format(new Date(user.createdAt))}
                   </td>
@@ -583,23 +577,23 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
                         type="button"
                         size="sm"
                         variant="outlined"
-                        aria-label={`${labels.shared.edit}: ${user.name}`}
+                        aria-label={`${t("shared.edit")}: ${user.name}`}
                         disabled={busy}
                         onClick={() => {
                           openEdit(user);
                         }}
                       >
-                        {labels.shared.edit}
+                        {t("shared.edit")}
                       </qui-button>
                       <qui-button
                         type="button"
                         size="sm"
                         variant="text"
-                        aria-label={`${labels.engineAdmin.userDelete}: ${user.name}`}
+                        aria-label={`${t("engineAdmin.userDelete")}: ${user.name}`}
                         disabled={busy}
                         onClick={() => void removeUser(user)}
                       >
-                        {labels.engineAdmin.userDelete}
+                        {t("engineAdmin.userDelete")}
                       </qui-button>
                     </div>
                   </td>
@@ -620,7 +614,7 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
                   setFilters((current) => ({ ...current, page: Math.max(1, current.page - 1) }));
                 }}
               >
-                {labels.engineAdmin.previousPage}
+                {t("engineAdmin.previousPage")}
               </qui-button>
               <qui-button
                 type="button"
@@ -634,7 +628,7 @@ export default function AdminUsers({ locale, labels, pageOfParts }: AdminUsersPr
                   }));
                 }}
               >
-                {labels.engineAdmin.nextPage}
+                {t("engineAdmin.nextPage")}
               </qui-button>
             </div>
             <span class={styles.pagerNote}>

@@ -2,7 +2,7 @@
 import type { MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 
-import { sharedApiError } from "~/platform/server/api/helpers/responses/shared-api-error";
+import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
 
 const MAX_API_BODY_BYTES = 1024 * 1024;
 
@@ -10,6 +10,6 @@ const MAX_API_BODY_BYTES = 1024 * 1024;
 export function apiBodyLimit(maxSize: number = MAX_API_BODY_BYTES): MiddlewareHandler<HonoEnv> {
   return bodyLimit({
     maxSize,
-    onError: (ctx) => sharedApiError(ctx, "payload_too_large", { status: 413 }),
+    onError: (ctx) => apiError(ctx, "payload_too_large", 413),
   });
 }

@@ -25,19 +25,13 @@ import {
   ticketSummary,
 } from "~/features/events/domain/presentation";
 import type { CheckinRecord, PaymentRecord } from "~/features/events/domain/types";
-import type { AdminSupportLabels } from "~/generated/client/AdminSupport";
 import { apiClient, apiErrorMessage } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
-import type { Locale as DeclaredLocales } from "~/platform/i18n";
+import { useLocale, useT } from "~/platform/i18n/preact";
 import { noticeStyles } from "~/platform/ui/notice-styles";
 import { dateTimeFormatter, moneyFormatter } from "~/platform/utils/format";
 
 import RegistrationCards from "./RegistrationCards";
-
-interface AdminSupportProps {
-  labels: AdminSupportLabels;
-  locale: DeclaredLocales;
-}
 
 const getSupport = apiClient.api.admin.events[":eventId"].support.$get;
 type SupportResponse = InferResponseType<typeof getSupport, 200>;
@@ -50,22 +44,6 @@ function paymentFilter(value: string | null): AdminPaymentFilter {
 
 function checkinFilter(value: string | null): AdminCheckinFilter {
   return value === "checked_in" || value === "not_checked_in" ? value : "";
-}
-
-function paymentDisplay(
-  payment: PaymentRecord | null,
-  due: number,
-  labels: AdminSupportLabels,
-): string {
-  if (payment !== null) {
-    return paymentMethodLabel(payment.method, {
-      cash: labels.shared.cash,
-      eTransfer: labels.shared.eTransfer,
-      other: labels.shared.other,
-    });
-  }
-
-  return due === 0 ? labels.engineAdmin.notAvailable : labels.engineAdmin.unpaid;
 }
 
 const styles = {
@@ -119,17 +97,9 @@ function filterParams(filters: AdminSupportFilters): URLSearchParams {
   return params;
 }
 
-function Pager({
-  data,
-  keyset,
-  locale,
-  labels,
-}: {
-  data: SupportData;
-  keyset: SupportKeyset;
-  locale: DeclaredLocales;
-  labels: AdminSupportLabels;
-}) {
+function Pager({ data, keyset }: { data: SupportData; keyset: SupportKeyset }) {
+  const t = useT();
+  const locale = useLocale();
   const base = filterParams({
     query: data.filters.query,
     payment: data.filters.payment ?? "",
@@ -153,7 +123,7 @@ function Pager({
           params: previousParams,
         })}
       >
-        {labels.engineAdmin.previousPage}
+        {t("engineAdmin.previousPage")}
       </qui-button>
     );
   }
@@ -171,7 +141,7 @@ function Pager({
           params: nextParams,
         })}
       >
-        {labels.engineAdmin.nextPage}
+        {t("engineAdmin.nextPage")}
       </qui-button>
     );
   }
@@ -189,20 +159,31 @@ function Pager({
 function RegistrationResults({
   data,
   keyset,
-  locale,
-  labels,
   money,
   dateTime,
   eventId,
 }: {
   data: SupportData;
   keyset: SupportKeyset;
-  locale: DeclaredLocales;
-  labels: AdminSupportLabels;
   money: Intl.NumberFormat;
   dateTime: Intl.DateTimeFormat;
   eventId: string;
 }): JSX.Element {
+  const t = useT();
+  const locale = useLocale();
+
+  function paymentDisplay(payment: PaymentRecord | null, due: number): string {
+    if (payment !== null) {
+      return paymentMethodLabel(payment.method, {
+        cash: t("shared.cash"),
+        eTransfer: t("shared.eTransfer"),
+        other: t("shared.other"),
+      });
+    }
+
+    return due === 0 ? t("engineAdmin.notAvailable") : t("engineAdmin.unpaid");
+  }
+
   const [editingId, setEditingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<PaymentResult | null>(null);
   const dialogRef = useRef<HTMLQuiDialogElement>(null);
@@ -241,7 +222,7 @@ function RegistrationResults({
   }, []);
 
   if (data.registrations.length === 0) {
-    return <p class={tableStyles.empty}>{labels.engineAdmin.noResults}</p>;
+    return <p class={tableStyles.empty}>{t("engineAdmin.noResults")}</p>;
   }
 
   const paymentsById = indexByRegistrationId<PaymentRecord>(data.payments);
@@ -273,14 +254,14 @@ function RegistrationResults({
       <table class={tableStyles.responsiveTable}>
         <thead>
           <tr>
-            <th class={tableStyles.th}>{labels.shared.name}</th>
-            <th class={tableStyles.th}>{labels.engineAdmin.contact}</th>
-            <th class={tableStyles.th}>{labels.engineAdmin.ticketsTotal}</th>
-            <th class={tableStyles.th}>{labels.shared.amountDue}</th>
-            <th class={tableStyles.th}>{labels.shared.payment}</th>
-            <th class={tableStyles.th}>{labels.engineAdmin.checkinFilter}</th>
-            <th class={tableStyles.th}>{labels.shared.created}</th>
-            <th class={tableStyles.th}>{labels.shared.qRCode}</th>
+            <th class={tableStyles.th}>{t("shared.name")}</th>
+            <th class={tableStyles.th}>{t("engineAdmin.contact")}</th>
+            <th class={tableStyles.th}>{t("engineAdmin.ticketsTotal")}</th>
+            <th class={tableStyles.th}>{t("shared.amountDue")}</th>
+            <th class={tableStyles.th}>{t("shared.payment")}</th>
+            <th class={tableStyles.th}>{t("engineAdmin.checkinFilter")}</th>
+            <th class={tableStyles.th}>{t("shared.created")}</th>
+            <th class={tableStyles.th}>{t("shared.qRCode")}</th>
           </tr>
         </thead>
         <tbody>
@@ -320,7 +301,7 @@ function RegistrationResults({
                 <td class={tableStyles.td}>{ticketSummary(registration.tickets)}</td>
                 <td class={tableStyles.td}>{money.format(due / 100)}</td>
                 <td class={tableStyles.td}>
-                  {paymentDisplay(payment, due, labels)}
+                  {paymentDisplay(payment, due)}
                   {due === 0 && payment === null ? null : (
                     <p class={tableStyles.note}>
                       <button
@@ -331,21 +312,21 @@ function RegistrationResults({
                         }}
                       >
                         {payment === null
-                          ? labels.engineAdmin.confirmPayment
-                          : labels.engineAdmin.updatePayment}
+                          ? t("engineAdmin.confirmPayment")
+                          : t("engineAdmin.updatePayment")}
                       </button>
                     </p>
                   )}
                 </td>
                 <td class={tableStyles.td}>
                   {checkin === null
-                    ? labels.engineAdmin.notAvailable
+                    ? t("engineAdmin.notAvailable")
                     : dateTime.format(new Date(checkin.checkedInAt))}
                 </td>
                 <td class={tableStyles.td}>{dateTime.format(new Date(registration.createdAt))}</td>
                 <td class={tableStyles.td}>
                   <a class={tableStyles.link} href={qr}>
-                    {labels.shared.qRCode}
+                    {t("shared.qRCode")}
                   </a>
                 </td>
               </tr>
@@ -356,26 +337,24 @@ function RegistrationResults({
 
       <RegistrationCards
         data={data}
-        locale={locale}
-        labels={labels}
         money={money}
         dateTime={dateTime}
         eventId={eventId}
-        paymentText={(payment, due) => paymentDisplay(payment, due, labels)}
+        paymentText={(payment, due) => paymentDisplay(payment, due)}
         onEdit={(id) => {
           setEditingId(id);
         }}
       />
 
-      <Pager data={data} keyset={keyset} locale={locale} labels={labels} />
+      <Pager data={data} keyset={keyset} />
 
       <qui-dialog ref={dialogRef} open={editingRegistration !== null}>
         <qui-dialog-content>
           <div class={styles.dialogHeader}>
             <qui-dialog-title>
               {editingPayment === null
-                ? labels.engineAdmin.confirmPayment
-                : labels.engineAdmin.updatePayment}
+                ? t("engineAdmin.confirmPayment")
+                : t("engineAdmin.updatePayment")}
             </qui-dialog-title>
             <qui-dialog-close
               onClick={() => {
@@ -383,7 +362,7 @@ function RegistrationResults({
               }}
             >
               <qui-icon
-                label={labels.engineAdmin.userClose}
+                label={t("engineAdmin.userClose")}
                 path="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
               />
             </qui-dialog-close>
@@ -394,7 +373,6 @@ function RegistrationResults({
               eventId={eventId}
               registrationId={editingRegistration.id}
               payment={editingPayment}
-              labels={labels}
               onResult={onResult}
             />
           )}
@@ -404,7 +382,9 @@ function RegistrationResults({
   );
 }
 
-export default function AdminSupport({ locale, labels }: AdminSupportProps): JSX.Element {
+export default function AdminSupport(): JSX.Element {
+  const t = useT();
+  const locale = useLocale();
   const [eventId, setEventId] = useState<string | null | undefined>();
   const [filters, setFilters] = useState<AdminSupportFilters | null>(null);
   const [queryValue, setQueryValue] = useState("");
@@ -450,11 +430,11 @@ export default function AdminSupport({ locale, labels }: AdminSupportProps): JSX
 
     const title = localized(payload.event.title, locale, "");
 
-    document.title = `${labels.shared.registrationSupport}: ${title}`;
-  }, [payload, locale, labels]);
+    document.title = `${t("shared.registrationSupport")}: ${title}`;
+  }, [payload, locale, t]);
 
   if (eventId === null) {
-    return <p class={tableStyles.error}>{labels.engineAdmin.eventNotFound}</p>;
+    return <p class={tableStyles.error}>{t("engineAdmin.eventNotFound")}</p>;
   }
 
   if (eventId === undefined || filters === null || loading) {
@@ -496,12 +476,12 @@ export default function AdminSupport({ locale, labels }: AdminSupportProps): JSX
       <form class={styles.filters} method="get" onSubmit={search}>
         <input type="hidden" name="event" value={eventId} />
         <qui-field class={adminStyles.field}>
-          <qui-field-label>{labels.engineAdmin.search}</qui-field-label>
+          <qui-field-label>{t("engineAdmin.search")}</qui-field-label>
           <qui-input
             id="engine-support-query"
             name="q"
             maxLength={MAX_REGISTRATION_SEARCH_QUERY_LENGTH}
-            placeholder={labels.engineAdmin.searchPlaceholder}
+            placeholder={t("engineAdmin.searchPlaceholder")}
             defaultValue={filters.query}
             onvaluechange={(event) => {
               setQueryValue(event.detail.value);
@@ -509,7 +489,7 @@ export default function AdminSupport({ locale, labels }: AdminSupportProps): JSX
           />
         </qui-field>
         <qui-field class={adminStyles.field}>
-          <qui-field-label>{labels.shared.payment}</qui-field-label>
+          <qui-field-label>{t("shared.payment")}</qui-field-label>
           <qui-select
             id="engine-support-payment"
             name="payment"
@@ -518,13 +498,13 @@ export default function AdminSupport({ locale, labels }: AdminSupportProps): JSX
               setPaymentValue(paymentFilter(event.detail.value[0] ?? ""));
             }}
           >
-            <qui-option value="">{labels.engineAdmin.all}</qui-option>
-            <qui-option value="paid">{labels.engineAdmin.paid}</qui-option>
-            <qui-option value="unpaid">{labels.engineAdmin.unpaid}</qui-option>
+            <qui-option value="">{t("engineAdmin.all")}</qui-option>
+            <qui-option value="paid">{t("engineAdmin.paid")}</qui-option>
+            <qui-option value="unpaid">{t("engineAdmin.unpaid")}</qui-option>
           </qui-select>
         </qui-field>
         <qui-field class={adminStyles.field}>
-          <qui-field-label>{labels.engineAdmin.checkinFilter}</qui-field-label>
+          <qui-field-label>{t("engineAdmin.checkinFilter")}</qui-field-label>
           <qui-select
             id="engine-support-checkin"
             name="checkin"
@@ -533,36 +513,34 @@ export default function AdminSupport({ locale, labels }: AdminSupportProps): JSX
               setCheckinValue(checkinFilter(event.detail.value[0] ?? ""));
             }}
           >
-            <qui-option value="">{labels.engineAdmin.all}</qui-option>
-            <qui-option value="checked_in">{labels.shared.checkedIn}</qui-option>
-            <qui-option value="not_checked_in">{labels.shared.notCheckedIn}</qui-option>
+            <qui-option value="">{t("engineAdmin.all")}</qui-option>
+            <qui-option value="checked_in">{t("shared.checkedIn")}</qui-option>
+            <qui-option value="not_checked_in">{t("shared.notCheckedIn")}</qui-option>
           </qui-select>
         </qui-field>
         <div class={styles.actions}>
           <qui-button type="button" variant="filled" onClick={search}>
-            {labels.engineAdmin.searchAction}
+            {t("engineAdmin.searchAction")}
           </qui-button>
           <qui-button type="button" variant="outlined" onClick={clearFilters}>
-            {labels.shared.clear}
+            {t("shared.clear")}
           </qui-button>
         </div>
       </form>
 
       <p class={tableStyles.note}>
-        {labels.engineAdmin.results}: {payload?.registrations.length ?? 0}
+        {t("engineAdmin.results")}: {payload?.registrations.length ?? 0}
         {keyset?.hasNext === true ? "+" : ""}
       </p>
 
       {error !== null && payload === null ? (
-        <p class={tableStyles.error}>{apiErrorMessage(error, labels.engineAdmin.loadFailed)}</p>
+        <p class={tableStyles.error}>{apiErrorMessage(error, t("engineAdmin.loadFailed"))}</p>
       ) : null}
 
       {view === null ? null : (
         <RegistrationResults
           data={view.payload}
           keyset={view.keyset}
-          locale={locale}
-          labels={labels}
           money={view.money}
           dateTime={view.dateTime}
           eventId={eventId}

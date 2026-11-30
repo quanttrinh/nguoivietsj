@@ -19,14 +19,15 @@ export function resolveAuthBaseUrl(origin: string): AuthBaseUrl {
   }
 
   const port = url.port || (url.protocol === "https:" ? "443" : "80");
-  const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  const localHosts = ["localhost", "127.0.0.1", "[::1]"];
+  const isLocal = localHosts.includes(url.hostname);
 
   if (!isLocal) {
     return origin;
   }
 
   return {
-    allowedHosts: [`localhost:${port}`, `127.0.0.1:${port}`, `[::1]:${port}`],
+    allowedHosts: localHosts.map((host) => `${host}:${port}`),
     protocol: "auto",
     fallback: origin,
   };

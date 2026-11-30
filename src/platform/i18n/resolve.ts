@@ -1,5 +1,5 @@
 // @boundary shared
-import { defaultLocale, isLocale } from "~/generated/i18n-types";
+import { defaultLocale, isLocale } from "~/generated/i18n/locales";
 
 function supportedLocale(value: string | null | undefined): string | null {
   if (value == null) {

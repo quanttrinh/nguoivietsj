@@ -24,7 +24,7 @@ export default defineConfig({
   session: false,
   i18n: {
     defaultLocale: i18nConfig.defaultLocale,
-    locales: [...i18nConfig.locales],
+    locales: Object.keys(i18nConfig.locales),
     routing: { prefixDefaultLocale: true },
   },
   security: {

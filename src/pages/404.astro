@@ -1,26 +1,28 @@
 ---
 // @boundary astro
+
+import { useT } from "virtual:i18n-picker";
+
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
-import { localized as all } from "~/generated/client/all";
 import { useLocale, getLocalizedUrl } from "~/platform/i18n";
 import { guardPageStyles as styles } from "~/platform/ui/guard-page-styles";
 
 Astro.response.status = 404;
 
 const { locale } = useLocale(Astro.url);
-const messages = all(locale);
+const t = useT(Astro.currentLocale);
 ---
 
 <BaseLayout
-  title={`${messages.site.notFound.title} · ${messages.site.brand}`}
-  description={messages.site.notFound.message}
+  title={`${t("site.notFound.title")} · ${t("site.brand")}`}
+  description={t("site.notFound.message")}
 >
   <section class={styles.section}>
     <div class={styles.panel}>
-      <h1 class={styles.title}>{messages.site.notFound.title}</h1>
-      <p class={styles.message}>{messages.site.notFound.message}</p>
+      <h1 class={styles.title}>{t("site.notFound.title")}</h1>
+      <p class={styles.message}>{t("site.notFound.message")}</p>
       <qui-button href={getLocalizedUrl("/", locale)} variant="filled">
-        {messages.site.backToHome}
+        {t("site.backToHome")}
       </qui-button>
     </div>
   </section>

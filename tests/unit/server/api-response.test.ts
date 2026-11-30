@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { describe, expect, test } from "vitest";
 
 import {
-  apiError,
+  errorResponse,
   apiPartial,
   apiSuccess,
 } from "~/platform/server/api/helpers/responses/api-response";
@@ -17,7 +17,7 @@ const app = new Hono()
     ),
   )
   .get("/error", (ctx) =>
-    apiError(ctx, "invalid_payload", {
+    errorResponse(ctx, "invalid_payload", {
       status: 400,
       fields: ["name"],
       message: "Some fields are invalid.",

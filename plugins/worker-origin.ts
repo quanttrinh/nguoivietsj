@@ -1,23 +1,27 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion -- Wrangler configuration is read at this build-tool boundary. */
-import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 
+import { type } from "arktype";
 import type { AstroIntegration } from "astro";
 import type { Plugin } from "vite";
 
-interface WranglerRoute {
-  pattern?: string;
-  custom_domain?: boolean;
-  enabled?: boolean;
-}
+const routeSchema = type({
+  "pattern?": "string",
+  "custom_domain?": "boolean",
+  "enabled?": "boolean",
+});
+const environmentSchema = type({
+  "routes?": routeSchema.array(),
+  "route?": routeSchema.or("string"),
+});
+const wranglerConfigSchema = type({
+  "routes?": routeSchema.array(),
+  "route?": routeSchema.or("string"),
+  "env?": { "[string]": environmentSchema },
+});
 
-interface WranglerEnvironment {
-  routes?: WranglerRoute[];
-  route?: string | WranglerRoute;
-}
-
-interface WranglerConfig extends WranglerEnvironment {
-  env?: Record<string, WranglerEnvironment>;
-}
+type WranglerRoute = typeof routeSchema.infer;
+type WranglerEnvironment = typeof environmentSchema.infer;
+type WranglerConfig = typeof wranglerConfigSchema.infer;
 
 function routesFor(environment: WranglerEnvironment): WranglerRoute[] {
   if (environment.routes !== undefined && environment.routes.length > 0) {
@@ -44,11 +48,7 @@ function routeOrigin(route: WranglerRoute): string | null {
     return null;
   }
 
-  try {
-    return new URL(pattern.includes("://") ? pattern : `https://${pattern}`).origin;
-  } catch {
-    return null;
-  }
+  return URL.parse(pattern.includes("://") ? pattern : `https://${pattern}`)?.origin ?? null;
 }
 
 /**
@@ -82,8 +82,9 @@ export function resolveWranglerOrigin(
   );
 }
 
-function readWranglerConfig(pathname: string): WranglerConfig {
-  return JSON.parse(readFileSync(pathname, "utf8")) as WranglerConfig;
+async function readWranglerConfig(pathname: string): Promise<WranglerConfig> {
+  const parsed: unknown = JSON.parse(await readFile(pathname, "utf8"));
+  return wranglerConfigSchema.assert(parsed);
 }
 
 /** Pick the public origin to inject at build time. */
@@ -129,11 +130,11 @@ export function workerOrigin(options: { configPath: string }): AstroIntegration 
   return {
     name: "worker-origin",
     hooks: {
-      "astro:config:setup": ({ command, config, updateConfig }) => {
+      "astro:config:setup": async ({ command, config, updateConfig }) => {
         const productionOrigin =
           command === "build"
             ? resolveWranglerOrigin(
-                readWranglerConfig(options.configPath),
+                await readWranglerConfig(options.configPath),
                 process.env.WORKER_ORIGIN_ENV ?? process.env.CLOUDFLARE_ENV,
                 options.configPath,
               )

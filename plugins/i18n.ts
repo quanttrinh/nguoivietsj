@@ -1,158 +1,195 @@
-/* oxlint-disable no-unsafe-assignment, no-unnecessary-condition, no-non-null-assertion, no-map-spread, no-nested-ternary, max-params, prefer-at, no-continue, max-depth, prefer-named-capture-group, curly, no-array-callback-reference -- Build-time generator with validated lookups. */
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { parse as parseAstro } from "@astrojs/compiler-rs";
 import type { AstroIntegration } from "astro";
-import { parseSync, type Node } from "oxc-parser";
+import MagicString from "magic-string";
+import { parseSync } from "oxc-parser";
+import type { Plugin } from "vite";
 
 export interface I18nOptions {
-  locales: readonly string[];
   defaultLocale: string;
-  localeNames: Record<string, string>;
+  /** Locale code -> display name; the single source for the supported locales. */
+  locales: Record<string, string>;
+  /** Id of the server-only virtual dictionary module. */
+  virtualModuleId: string;
+  /** Specifier of the `withI18n` provider module. */
+  withI18nSpecifier: string;
+  /** Namespace suffix marking API message catalogs. */
+  apiSuffix: string;
   /** Directory holding `{locale}.json` files. */
   translationsDir: string;
-  /** Island sources live under `sourceDir`; generated modules are written to `outDir`. */
-  client: { sourceDir: string; outDir: string };
-  /** One module per `*ApiMessages` namespace. */
-  server: { outDir: string };
+  /** Source root used for key extraction and local import resolution. */
+  sourceDir: string;
+  /** Output directory for `keys.ts`, `apiMessages.ts` and `locales.ts`. */
+  generatedDir: string;
+}
+
+type Leaf = string | string[];
+type Values = Record<string, unknown>;
+interface AstNode {
+  type: string;
+  start?: number;
+  end?: number;
+  [key: string]: unknown;
+}
+type SourceMap = ReturnType<MagicString["generateMap"]>;
+interface Transform {
+  code: string;
+  map: SourceMap;
 }
 
 // ---------------------------------------------------------------------------
-// JSON loading and validation
+// Type guards
 // ---------------------------------------------------------------------------
 
-interface JsonObject {
-  [key: string]: JsonValue;
-}
-type JsonValue = string | number | boolean | null | JsonObject | JsonValue[];
-
-const LABELS_ROOT = "labels";
-const SERVER_NAMESPACE_SUFFIX = "ApiMessages";
-
-function isRecord(value: unknown): value is JsonObject {
+function isObject(value: unknown): value is Values {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function leafKind(value: JsonValue): "string" | "array" | "object" | "invalid" {
+function isArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isNode(value: unknown): value is AstNode {
+  return isObject(value) && typeof value.type === "string";
+}
+
+function isLeaf(value: unknown): value is Leaf {
+  return (
+    typeof value === "string" || (isArray(value) && value.every((item) => typeof item === "string"))
+  );
+}
+
+async function exists(file: string): Promise<boolean> {
+  try {
+    await stat(file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Translations
+// ---------------------------------------------------------------------------
+
+function kind(value: unknown): "string" | "array" | "object" | "invalid" {
   if (typeof value === "string") {
     return "string";
   }
-  if (Array.isArray(value)) {
+  if (isArray(value)) {
     return value.every((item) => typeof item === "string") ? "array" : "invalid";
   }
-  if (isRecord(value)) {
-    return "object";
-  }
-  return "invalid";
+  return isObject(value) ? "object" : "invalid";
 }
 
-function assertValueTree(value: JsonValue, where: string): void {
-  const kind = leafKind(value);
-  if (kind === "invalid") {
-    throw new Error(`i18n: invalid value at "${where}" (expected string, string[] or object)`);
+function assertShape(reference: unknown, value: unknown, where: string): void {
+  const expected = kind(reference);
+  const actual = kind(value);
+  if (expected === "invalid" || actual === "invalid" || expected !== actual) {
+    throw new Error(`i18n: value shape mismatch at "${where}"`);
   }
-  if (kind !== "object") {
+  if (expected !== "object" || !isObject(reference) || !isObject(value)) {
     return;
   }
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return;
-  }
-  for (const [key, child] of Object.entries(value)) {
-    assertValueTree(child, `${where}.${key}`);
-  }
-}
-
-/** Assert that `value` has exactly the structure and leaf shapes of `reference`. */
-function assertSameShape(reference: JsonValue, value: JsonValue, where: string): void {
-  const expected = leafKind(reference);
-  const actual = leafKind(value);
-
-  if (expected === "invalid") {
-    throw new Error(`i18n: default locale has an invalid value at "${where}"`);
-  }
-  if (actual === "invalid") {
-    throw new Error(`i18n: invalid value at "${where}" (expected string, string[] or object)`);
-  }
-  if (expected !== actual) {
-    throw new Error(
-      `i18n: value shape mismatch at "${where}" (${expected} in default locale, ${actual} here)`,
-    );
-  }
-  if (expected !== "object") {
-    return;
-  }
-  if (typeof reference !== "object" || reference === null || Array.isArray(reference)) {
-    return;
-  }
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return;
-  }
-
   for (const key of Object.keys(reference)) {
-    if (!(key in value)) {
+    if (!Object.hasOwn(value, key)) {
       throw new Error(`i18n: missing key "${where}.${key}"`);
     }
-    assertSameShape(reference[key] ?? null, value[key] ?? null, `${where}.${key}`);
+    assertShape(reference[key], value[key], `${where}.${key}`);
   }
   for (const key of Object.keys(value)) {
-    if (!(key in reference)) {
+    if (!Object.hasOwn(reference, key)) {
       throw new Error(`i18n: unexpected key "${where}.${key}" (absent from default locale)`);
     }
   }
 }
 
-function loadMessages(options: I18nOptions): Record<string, JsonObject> {
-  if (!options.locales.includes(options.defaultLocale)) {
-    throw new Error(
-      `i18n: defaultLocale "${options.defaultLocale}" is not in locales (${options.locales.join(", ")})`,
-    );
+function assertCatalog(value: unknown, where: string): void {
+  if (kind(value) !== "object" || !isObject(value)) {
+    throw new Error(`i18n: value at "${where}" must be an object`);
   }
-
-  const root = path.resolve(options.translationsDir);
-  const messages: Record<string, JsonObject> = {};
-
-  for (const locale of options.locales) {
-    const file = path.join(root, `${locale}.json`);
-    if (!existsSync(file)) {
-      throw new Error(`i18n: missing translation file ${file}`);
+  for (const [key, child] of Object.entries(value)) {
+    const childKind = kind(child);
+    if (childKind === "invalid") {
+      throw new Error(`i18n: invalid value at "${where}.${key}"`);
     }
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(readFileSync(file, "utf8"));
-    } catch (error) {
-      throw new Error(`i18n: invalid JSON in ${file}`, { cause: error });
+    if (childKind === "object") {
+      assertCatalog(child, `${where}.${key}`);
     }
-    if (!isRecord(parsed)) {
-      throw new Error(`i18n: ${file} must contain a JSON object of namespaces`);
-    }
-
-    for (const [namespace, content] of Object.entries(parsed)) {
-      if (leafKind(content) !== "object") {
-        throw new Error(`i18n: namespace "${namespace}" in ${file} must be an object`);
-      }
-      assertValueTree(content, namespace);
-    }
-    messages[locale] = parsed;
   }
-
-  const reference = messages[options.defaultLocale]!;
-  for (const locale of options.locales) {
-    if (locale === options.defaultLocale) {
-      continue;
-    }
-    assertSameShape(reference, messages[locale] ?? {}, "translations");
-  }
-
-  return messages;
 }
 
-function leafPaths(object: JsonObject, prefix: string): string[] {
+interface LoadedMessages {
+  messages: Map<string, Values>;
+  reference: Values;
+}
+
+function localesOf(options: I18nOptions): string[] {
+  return Object.keys(options.locales);
+}
+
+async function loadMessages(options: I18nOptions): Promise<LoadedMessages> {
+  const locales = localesOf(options);
+  if (!locales.includes(options.defaultLocale)) {
+    throw new Error(`i18n: defaultLocale "${options.defaultLocale}" is not in locales`);
+  }
+  const catalogs = await Promise.all(
+    locales.map(async (locale): Promise<[string, Values]> => {
+      const file = path.join(path.resolve(options.translationsDir), `${locale}.json`);
+      if (!(await exists(file))) {
+        throw new Error(`i18n: missing translation file ${file}`);
+      }
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(await readFile(file, "utf8"));
+      } catch (error) {
+        throw new Error(`i18n: invalid JSON in ${file}`, { cause: error });
+      }
+      if (!isObject(parsed)) {
+        throw new Error(`i18n: ${file} must contain a JSON object`);
+      }
+      for (const [namespace, content] of Object.entries(parsed)) {
+        if (kind(content) !== "object") {
+          throw new Error(`i18n: namespace "${namespace}" must be an object`);
+        }
+        assertCatalog(content, namespace);
+      }
+      return [locale, parsed];
+    }),
+  );
+  const messages = new Map(catalogs);
+  const reference = messages.get(options.defaultLocale);
+  if (reference === undefined) {
+    throw new Error(`i18n: missing default locale messages for "${options.defaultLocale}"`);
+  }
+  for (const locale of locales) {
+    if (locale !== options.defaultLocale) {
+      const catalog = messages.get(locale);
+      if (catalog === undefined) {
+        throw new Error(`i18n: missing messages for locale "${locale}"`);
+      }
+      assertShape(reference, catalog, "translations");
+    }
+  }
+  return { messages, reference };
+}
+
+function catalogOf(messages: ReadonlyMap<string, Values>, locale: string): Values {
+  const catalog = messages.get(locale);
+  if (catalog === undefined) {
+    throw new Error(`i18n: missing messages for locale "${locale}"`);
+  }
+  return catalog;
+}
+
+function leaves(object: Values, prefix = ""): string[] {
   const result: string[] = [];
   for (const [key, value] of Object.entries(object)) {
     const current = prefix.length === 0 ? key : `${prefix}.${key}`;
-    if (isRecord(value)) {
-      result.push(...leafPaths(value, current));
+    if (isObject(value)) {
+      result.push(...leaves(value, current));
     } else {
       result.push(current);
     }
@@ -160,437 +197,292 @@ function leafPaths(object: JsonObject, prefix: string): string[] {
   return result;
 }
 
-function valueAt(messages: JsonObject, dottedPath: string): JsonValue {
-  let current: JsonValue = messages;
-  for (const segment of dottedPath.split(".")) {
-    if (!isRecord(current) || !(segment in current)) {
-      throw new Error(`i18n: unknown label path "${dottedPath}"`);
+function at(messages: Values, dotted: string): Leaf {
+  let current: unknown = messages;
+  for (const segment of dotted.split(".")) {
+    if (!isObject(current) || !Object.hasOwn(current, segment)) {
+      throw new Error(`i18n: unknown key "${dotted}"`);
     }
-    current = current[segment] ?? null;
+    current = current[segment];
+  }
+  if (!isLeaf(current)) {
+    throw new Error(`i18n: key "${dotted}" is not a leaf`);
   }
   return current;
 }
 
-const JS_MEMBERS: ReadonlySet<string> = new Set([
-  "length",
-  ...Object.getOwnPropertyNames(String.prototype),
-  ...Object.getOwnPropertyNames(Array.prototype),
-  ...Object.getOwnPropertyNames(Object.prototype),
-]);
-
 // ---------------------------------------------------------------------------
-// Source tracking (oxc)
+// Source analysis
 // ---------------------------------------------------------------------------
-
-type AstChild = Node | Node[] | string | number | boolean | null | undefined;
-
-interface AnalyzeContext {
-  /** Identifiers that hold a labels object. */
-  aliases: Set<string>;
-  /** Identifiers bound to a namespace (or deeper node) of the labels object. */
-  namespaceRoots: Map<string, string[]>;
-  /** Parameters whose object type contains a labels property. */
-  labelsParams: Set<string>;
-  /** String values of local `const` maps, for computed-key resolution. */
-  constants: Map<string, string[]>;
-}
-
-interface FileUsage {
-  ids: Set<string>;
-  imports: string[];
-  /** Full dotted label paths read in this file. */
-  reads: Set<string>;
-  /** True when an unresolvable dynamic read forces all client namespaces. */
-  full: boolean;
-}
 
 function walk(
-  value: AstChild,
-  visit: (node: Node, parent: Node | null) => void,
-  parent: Node | null = null,
+  value: unknown,
+  visit: (node: AstNode, parent: AstNode | null) => void,
+  parent: AstNode | null = null,
 ): void {
-  if (Array.isArray(value)) {
+  if (isArray(value)) {
     for (const item of value) {
       walk(item, visit, parent);
     }
     return;
   }
-  if (typeof value !== "object" || value === null) {
+  if (!isObject(value)) {
     return;
   }
-
-  // Oxc also emits plain wrapper objects; only typed AST nodes are visited,
-  // and children inherit the nearest typed ancestor as their parent.
-  const node = "type" in value && typeof value.type === "string" ? value : null;
+  const node = isNode(value) ? value : null;
   if (node !== null) {
     visit(node, parent);
   }
   for (const [key, child] of Object.entries(value)) {
-    if (key === "type" || key === "start" || key === "end") {
-      continue;
+    if (key !== "type" && key !== "start" && key !== "end") {
+      walk(child, visit, node ?? parent);
     }
-    const next: AstChild = child;
-    walk(next, visit, node ?? parent);
   }
 }
 
-function nameOf(node: AstChild): string | null {
-  if (typeof node !== "object" || node === null || !("name" in node)) {
-    return null;
-  }
-  return typeof node.name === "string" ? node.name : null;
+function nameOf(value: unknown): string | null {
+  return isObject(value) && typeof value.name === "string" ? value.name : null;
 }
 
-function unwrap(node: AstChild): Node | undefined {
-  if (Array.isArray(node) || typeof node !== "object" || node === null) {
-    return undefined;
-  }
-  if (
-    node.type === "TSAsExpression" ||
-    node.type === "TSSatisfiesExpression" ||
-    node.type === "TSNonNullExpression" ||
-    node.type === "ParenthesizedExpression"
-  ) {
-    return unwrap(node.expression);
-  }
-  return node;
-}
-
-function constValues(node: AstChild): string[] {
-  if (Array.isArray(node)) {
-    return node.flatMap((item) => constValues(item));
-  }
-  if (typeof node !== "object" || node === null) {
-    return [];
-  }
-  if (node.type === "Literal" && typeof node.value === "string") {
-    return [node.value];
-  }
-  if (node.type === "ObjectExpression") {
-    return node.properties.flatMap((property) =>
-      "value" in property ? constValues(property.value) : [],
-    );
-  }
-  if (node.type === "ArrayExpression") {
-    return node.elements.flatMap((element) => constValues(element));
-  }
-  return [];
-}
-
-/** Matches `<anything>.labels` (including computed `["labels"]`). */
-function isLabelsMember(node: Node): boolean {
-  if (node.type !== "MemberExpression") {
-    return false;
-  }
-  if (node.computed) {
-    const property = unwrap(node.property);
-    return property?.type === "Literal" && property.value === LABELS_ROOT;
-  }
-  return nameOf(node.property) === LABELS_ROOT;
-}
-
-function propertySegments(
-  property: AstChild,
-  computed: boolean | undefined,
-  context: AnalyzeContext,
-): { values: string[]; dynamic: boolean } {
-  if (computed !== true) {
-    const name = nameOf(property);
-    return name === null ? { values: [], dynamic: true } : { values: [name], dynamic: false };
-  }
-
-  const prop = unwrap(property);
-  if (prop?.type === "Literal" && typeof prop.value === "string") {
-    return { values: [prop.value], dynamic: false };
-  }
-
-  // `labels[KEYS.foo]` / `labels[key]` — resolve from local const maps.
-  const root = prop?.type === "MemberExpression" ? nameOf(prop.object) : nameOf(prop);
-  const resolved = root === null ? undefined : context.constants.get(root);
-  return resolved === undefined || resolved.length === 0
-    ? { values: [], dynamic: true }
-    : { values: resolved, dynamic: false };
-}
-
-interface LabelPath {
-  /** Alternative paths (segment arrays) after the labels root. */
-  paths: string[][];
-  dynamic: boolean;
-}
-
-/** Resolve a member-expression chain to its path(s) *after* the labels root. */
-function labelPath(node: Node, context: AnalyzeContext): LabelPath | null {
-  if (node.type === "Identifier") {
-    const name = nameOf(node);
-    if (name === null) {
+function programOf(code: string, filename: string): AstNode | null {
+  if (filename.endsWith(".astro")) {
+    const parsed = parseAstro(code);
+    const error = parsed.diagnostics.find((item) => item.severity === "error");
+    if (error !== undefined) {
+      throw new Error(`i18n: failed to parse ${filename}: ${error.text}`);
+    }
+    const ast: unknown = parsed.ast;
+    if (!isObject(ast)) {
+      throw new Error(`i18n: failed to parse ${filename}: invalid AST`);
+    }
+    const frontmatter = ast.frontmatter;
+    if (!isObject(frontmatter)) {
       return null;
     }
-    if (context.aliases.has(name)) {
-      return { paths: [[]], dynamic: false };
-    }
-    const namespace = context.namespaceRoots.get(name);
-    return namespace === undefined ? null : { paths: [[...namespace]], dynamic: false };
+    const program = frontmatter.program;
+    return isNode(program) ? program : null;
   }
-  if (node.type !== "MemberExpression") {
-    return null;
+  const parsed = parseSync(filename, code, {
+    lang: filename.endsWith(".tsx") ? "tsx" : "ts",
+    sourceType: "module",
+  });
+  const firstError = parsed.errors.at(0);
+  if (firstError !== undefined) {
+    throw new Error(`i18n: failed to parse ${filename}: ${firstError.message}`);
   }
-  if (isLabelsMember(node)) {
-    return { paths: [[]], dynamic: false };
-  }
-  const objectName = nameOf(node.object);
-  if (
-    objectName !== null &&
-    context.labelsParams.has(objectName) &&
-    nameOf(node.property) === LABELS_ROOT
-  ) {
-    return { paths: [[]], dynamic: false };
-  }
-
-  const base = labelPath(node.object, context);
-  if (base === null) {
-    return null;
-  }
-  const property = propertySegments(node.property, node.computed, context);
-  if (property.dynamic) {
-    return { paths: base.paths, dynamic: true };
-  }
-  return {
-    paths: base.paths.flatMap((segments) => property.values.map((value) => [...segments, value])),
-    dynamic: base.dynamic,
-  };
+  return isNode(parsed.program) ? parsed.program : null;
 }
 
-function isLabelExpression(node: AstChild, context: AnalyzeContext): boolean {
-  const value = unwrap(node);
-  if (value === undefined) {
+const TRANSLATOR_FACTORIES = ["useT", "createT"] as const;
+
+function isBarrel(program: AstNode | null): boolean {
+  if (program === null) {
     return false;
   }
-  if (isLabelsMember(value)) {
+  let found = false;
+  walk(program, (node) => {
+    if (
+      (node.type === "ExportNamedDeclaration" || node.type === "ExportAllDeclaration") &&
+      isNode(node.source)
+    ) {
+      found = true;
+    }
+  });
+  return found;
+}
+
+function hasPickerImport(ast: unknown, virtualModuleId: string): boolean {
+  let found = false;
+  walk(ast, (node) => {
+    if (
+      node.type !== "ImportDeclaration" ||
+      !isNode(node.source) ||
+      node.source.value !== virtualModuleId ||
+      !isArray(node.specifiers)
+    ) {
+      return;
+    }
+    for (const specifier of node.specifiers) {
+      if (isNode(specifier) && nameOf(specifier.imported) === "__pickI18n") {
+        found = true;
+      }
+    }
+  });
+  return found;
+}
+
+function mentionsType(annotation: unknown, name: string): boolean {
+  let found = false;
+  walk(annotation, (node) => {
+    if (node.type === "Identifier" && nameOf(node) === name) {
+      found = true;
+    }
+  });
+  return found;
+}
+
+function isFactoryCall(value: unknown): boolean {
+  if (!isNode(value) || value.type !== "CallExpression") {
+    return false;
+  }
+  const factory = nameOf(value.callee);
+  if (factory !== null && TRANSLATOR_FACTORIES.some((name) => name === factory)) {
     return true;
   }
-  const name = nameOf(value);
-  return name !== null && (context.aliases.has(name) || context.namespaceRoots.has(name));
+  if (factory !== "useMemo" || !isArray(value.arguments)) {
+    return false;
+  }
+  const initializer = value.arguments.at(0);
+  if (!isNode(initializer) || initializer.type !== "ArrowFunctionExpression") {
+    return false;
+  }
+  const body = initializer.body;
+  return isNode(body) && body.type === "CallExpression" && isFactoryCall(body);
 }
 
-function paramIdentifier(param: AstChild): string | null {
-  const value = unwrap(param);
-  if (value === undefined) {
-    return null;
+function isTranslatorCall(callee: unknown, translators: ReadonlySet<string>): boolean {
+  const direct = nameOf(callee);
+  if (direct !== null) {
+    return translators.has(direct);
   }
-  return (
-    nameOf(value) ??
-    ("id" in value ? nameOf(value.id) : null) ??
-    ("parameter" in value ? nameOf(value.parameter) : null) ??
-    ("left" in value ? nameOf(value.left) : null) ??
-    null
-  );
+  if (!isNode(callee)) {
+    return false;
+  }
+  if (callee.type === "CallExpression") {
+    const factory = nameOf(callee.callee);
+    return factory !== null && TRANSLATOR_FACTORIES.some((name) => name === factory);
+  }
+  if (callee.type !== "MemberExpression") {
+    return false;
+  }
+  const object = nameOf(callee.object);
+  return object !== null && translators.has(object) && nameOf(callee.property) === "list";
 }
 
-function collectParamAliases(node: Node, context: AnalyzeContext): void {
-  if (
-    node.type !== "FunctionDeclaration" &&
-    node.type !== "FunctionExpression" &&
-    node.type !== "ArrowFunctionExpression"
-  ) {
-    return;
+/** Literal `t("key")` calls. Dynamic keys fail with a file/line diagnostic. */
+function extractKeysFromProgram(
+  program: AstNode | null,
+  code: string,
+  filename: string,
+): Set<string> {
+  if (program === null) {
+    return new Set();
   }
-  for (const rawParam of node.params) {
-    const param = unwrap(rawParam);
-
-    if (param === undefined) {
-      continue;
+  const translators = new Set<string>();
+  const boundNames = new Set<string>();
+  const bind = (local: string | null, translator: boolean): void => {
+    if (local === null) {
+      return;
     }
-
-    let typedAsLabels = false;
-    walk(param, (candidate) => {
-      if (candidate.type !== "TSTypeReference") {
-        return;
-      }
-      const typeNameNode = candidate.typeName;
-      const typeName =
-        nameOf(typeNameNode) ??
-        (typeNameNode.type === "TSQualifiedName" ? nameOf(typeNameNode.right) : null);
-      if (typeName === "Labels" || typeName?.endsWith("Labels") === true) {
-        typedAsLabels = true;
-      }
-    });
-    const name = typedAsLabels ? paramIdentifier(param) : null;
-    if (name !== null) {
-      const annotation = "typeAnnotation" in param ? unwrap(param.typeAnnotation) : undefined;
-      const inner =
-        annotation?.type === "TSTypeAnnotation" ? unwrap(annotation.typeAnnotation) : undefined;
-
-      if (annotation?.type === "TSTypeAnnotation" && inner?.type === "TSTypeReference") {
-        context.aliases.add(name);
-      } else {
-        context.labelsParams.add(name);
-      }
+    boundNames.add(local);
+    if (translator) {
+      translators.add(local);
     }
-  }
-}
-
-function collectDestructuredRoots(
-  id: AstChild,
-  init: Node | undefined,
-  context: AnalyzeContext,
-): void {
-  if (Array.isArray(id) || typeof id !== "object" || id === null) {
-    return;
-  }
-  if (id.type !== "ObjectPattern") {
-    return;
-  }
-  if (init === undefined) {
-    return;
-  }
-
-  const base: LabelPath | null = isLabelsMember(init)
-    ? { paths: [[]], dynamic: false }
-    : labelPath(init, context);
-
-  if (base === null || base.dynamic || base.paths.length !== 1) {
-    return;
-  }
-  const segments = base.paths[0]!;
-  const fromLabelsRoot = segments.length === 0;
-
-  for (const prop of id.properties) {
-    if (prop.type !== "Property") {
-      continue;
-    }
-    const keyNode = unwrap(prop.key);
-    const key = prop.computed
-      ? keyNode?.type === "Literal" && typeof keyNode.value === "string"
-        ? keyNode.value
-        : null
-      : nameOf(prop.key);
-    const local = nameOf(prop.value);
-    // Only the labels property of a mixed options object is a label root;
-    // mapping every destructured field produces bogus label paths.
-    if (key !== null && local !== null && (fromLabelsRoot || key === LABELS_ROOT)) {
-      context.namespaceRoots.set(local, [...segments, key]);
-    }
-  }
-}
-
-function analyze(sourceText: string, filename: string): FileUsage {
-  const parsed = parseSync(filename, sourceText, { lang: "tsx", sourceType: "module" });
-  if (parsed.errors.length > 0) {
-    throw new Error(
-      `i18n: failed to parse ${filename}: ${parsed.errors[0]?.message ?? "unknown error"}`,
-    );
-  }
-
-  const ids = new Set<string>();
-  const imports: string[] = [];
-  const reads = new Set<string>();
-  let full = false;
-  const context: AnalyzeContext = {
-    aliases: new Set([LABELS_ROOT]),
-    namespaceRoots: new Map(),
-    labelsParams: new Set(),
-    constants: new Map(),
   };
-  const normalized = filename.split(path.sep).join("/");
-  const isIsland = normalized.includes("/ui/") && filename.endsWith(".tsx");
-
-  // Pass 1 — build the alias/constant maps before reading any member expressions.
-  walk(parsed.program, (node) => {
-    if (isIsland && node.type === "ExportDefaultDeclaration") {
-      const declaration = node.declaration;
-      const name =
-        declaration.type === "FunctionDeclaration" || declaration.type === "ClassDeclaration"
-          ? "id" in declaration
-            ? nameOf(declaration.id)
-            : null
-          : nameOf(declaration);
-      if (name !== null) {
-        ids.add(name);
-      }
-    }
-
-    if (node.type === "ImportDeclaration") {
-      const source = node.source.value;
-      if (typeof source === "string") {
-        imports.push(source);
-      }
-    }
-
-    collectParamAliases(node, context);
-
+  walk(program, (node) => {
     if (node.type === "VariableDeclarator") {
-      const name = nameOf(node.id);
-      const init = unwrap(node.init);
-
-      if (name !== null && init !== undefined) {
-        if (init.type === "Identifier" && context.aliases.has(nameOf(init) ?? "")) {
-          context.aliases.add(name);
-        }
-        if (isLabelsMember(init)) {
-          context.aliases.add(name);
-        }
-        if (init.type === "ObjectExpression" || init.type === "ArrayExpression") {
-          context.constants.set(name, constValues(init));
-        }
-      }
-      collectDestructuredRoots(node.id, init, context);
-    }
-  });
-
-  // Pass 2 — collect the longest member-expression chain rooted at a labels object.
-  walk(parsed.program, (node, parent) => {
-    if (node.type === "MemberExpression") {
-      const intermediate = parent?.type === "MemberExpression" && parent.object === node;
-      if (!intermediate) {
-        const resolved = labelPath(node, context);
-        if (resolved !== null) {
-          const emptyPath = resolved.paths.some((segments) => segments.length === 0);
-
-          if (resolved.dynamic) {
-            // A dynamic key is bounded by the namespace it was read from;
-            // selectPaths expands that prefix to its leaf paths later.
-            const prefix = resolved.paths[0]?.join(".") ?? "";
-
-            if (prefix.length > 0) {
-              reads.add(prefix);
-            } else {
-              // No namespace to bound the read: the whole catalog is needed.
-              full = true;
-            }
-          } else if (emptyPath) {
-            // A bare `labels` alias is tracked through subsequent member reads.
-            // Returning it escapes to unknown readers, so the whole catalog is
-            // needed only in that case.
-            if (parent?.type === "ReturnStatement") {
-              full = true;
-            }
-          } else {
-            for (const segments of resolved.paths) {
-              reads.add(segments.join("."));
-            }
+      const factoryCall = isFactoryCall(node.init);
+      const id = node.id;
+      if (isNode(id) && id.type === "ObjectPattern" && isArray(id.properties)) {
+        for (const property of id.properties) {
+          if (!isNode(property)) {
+            continue;
           }
+          bind(
+            nameOf(property.value ?? property.argument),
+            factoryCall && nameOf(property.key) === "t",
+          );
+        }
+      } else {
+        bind(nameOf(id), factoryCall);
+      }
+      return;
+    }
+    if (node.type === "ImportDeclaration" && isArray(node.specifiers)) {
+      for (const specifier of node.specifiers) {
+        if (!isNode(specifier)) {
+          continue;
+        }
+        const local = nameOf(specifier.local);
+        if (local !== null) {
+          bind(local, local === "t" || nameOf(specifier.imported) === "t");
+        }
+      }
+      return;
+    }
+    if (isArray(node.params)) {
+      for (const param of node.params) {
+        const local = nameOf(param);
+        if (local !== null) {
+          bind(local, mentionsType(isNode(param) ? param.typeAnnotation : undefined, "Translator"));
         }
       }
     }
-
-    if (node.type === "SpreadElement" && isLabelExpression(node.argument, context)) {
-      full = true;
-    }
-
-    if (node.type === "Identifier") {
-      const name = nameOf(node);
-      // A returned labels object escapes to unknown readers; calls are covered by
-      // the import graph (helper files are attributed to their islands).
-      if (name !== null && context.aliases.has(name) && parent?.type === "ReturnStatement") {
-        full = true;
+    if (
+      (node.type === "FunctionDeclaration" || node.type === "ClassDeclaration") &&
+      isObject(node.id)
+    ) {
+      const local = nameOf(node.id);
+      if (local !== null) {
+        boundNames.add(local);
       }
     }
   });
-
-  return { ids, imports, reads, full };
+  if (!boundNames.has("t")) {
+    translators.add("t");
+  }
+  const keys = new Set<string>();
+  walk(program, (node) => {
+    if (node.type !== "CallExpression" || !isTranslatorCall(node.callee, translators)) {
+      return;
+    }
+    const arg = isArray(node.arguments) ? node.arguments.at(0) : undefined;
+    if (isNode(arg) && arg.type === "Literal" && typeof arg.value === "string") {
+      keys.add(arg.value);
+      return;
+    }
+    const offset = isNode(arg) && typeof arg.start === "number" ? arg.start : (node.start ?? 0);
+    const line = code.slice(0, offset).split("\n").length;
+    throw new Error(`i18n: dynamic translation key at ${filename}:${line} (use a string literal)`);
+  });
+  return keys;
 }
 
-function resolveImport(root: string, importer: string, specifier: string): string | null {
+/** Literal `t("key")` calls. Dynamic keys fail with a file/line diagnostic. */
+export function extractTranslationKeys(code: string, filename: string): Set<string> {
+  return extractKeysFromProgram(programOf(code, filename), code, filename);
+}
+
+async function sourceFiles(
+  dir: string,
+  extension: string,
+  skip: ReadonlySet<string>,
+): Promise<string[]> {
+  if (!(await exists(dir))) {
+    return [];
+  }
+  const ignored = new Set(["node_modules", ".astro", "dist", "generated"]);
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+  return entries
+    .filter(
+      (entry) => entry.isFile() && entry.name.endsWith(extension) && !entry.name.endsWith(".d.ts"),
+    )
+    .map((entry) => path.join(entry.parentPath, entry.name))
+    .filter((file) => {
+      const segments = path.relative(dir, file).split(path.sep);
+      if (segments.some((part) => ignored.has(part))) {
+        return false;
+      }
+      return ![...skip].some((skipped) => file.startsWith(`${skipped}${path.sep}`));
+    })
+    .toSorted();
+}
+
+async function resolveLocal(
+  root: string,
+  importer: string,
+  specifier: string,
+): Promise<string | null> {
   if (!specifier.startsWith(".") && !specifier.startsWith("~/")) {
     return null;
   }
@@ -600,471 +492,598 @@ function resolveImport(root: string, importer: string, specifier: string): strin
   if (!base.startsWith(`${root}${path.sep}`)) {
     return null;
   }
-
-  for (const candidate of [
-    `${base}.ts`,
-    `${base}.tsx`,
-    path.join(base, "index.ts"),
-    path.join(base, "index.tsx"),
-  ]) {
-    if (existsSync(candidate)) {
-      return candidate;
-    }
+  if (/\.[jt]sx?$/u.test(base) && (await exists(base))) {
+    return base;
   }
-  return null;
+  const candidates = [
+    `${base}.tsx`,
+    `${base}.ts`,
+    path.join(base, "index.tsx"),
+    path.join(base, "index.ts"),
+  ];
+  const existing = await Promise.all(
+    candidates.map(async (candidate) => ((await exists(candidate)) ? candidate : null)),
+  );
+  return existing.find((candidate) => candidate !== null) ?? null;
 }
 
-function sourceFiles(dir: string, skip: Set<string>): string[] {
-  const result: string[] = [];
-  if (!existsSync(dir)) {
-    return result;
-  }
-  for (const entry of readdirSync(dir, { withFileTypes: true }).toSorted((left, right) =>
-    left.name.localeCompare(right.name),
-  )) {
+function importsOf(program: AstNode | null): [string, string][] {
+  const result: [string, string][] = [];
+  walk(program, (node) => {
     if (
-      entry.isDirectory() &&
-      (skip.has(path.resolve(dir, entry.name)) ||
-        entry.name === "node_modules" ||
-        entry.name === ".astro" ||
-        entry.name === "dist")
+      node.type !== "ImportDeclaration" &&
+      node.type !== "ExportNamedDeclaration" &&
+      node.type !== "ExportAllDeclaration"
     ) {
-      continue;
+      return;
     }
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      result.push(...sourceFiles(full, skip));
-    } else if (entry.isFile() && /\.(ts|tsx)$/u.test(entry.name) && !entry.name.endsWith(".d.ts")) {
-      result.push(full);
+    const source = node.source;
+    if (!isNode(source) || typeof source.value !== "string") {
+      return;
     }
-  }
+    if (node.type === "ExportAllDeclaration") {
+      result.push(["default", source.value]);
+      return;
+    }
+    for (const item of isArray(node.specifiers) ? node.specifiers : []) {
+      const local = nameOf(isNode(item) ? item.local : undefined);
+      if (local !== null) {
+        result.push([local, source.value]);
+      }
+    }
+  });
   return result;
 }
 
-interface IslandUsage {
-  reads: Set<string>;
-  full: boolean;
+interface Scan {
+  /** Component file -> transitive literal keys; populated before any transform. */
+  roots: Map<string, string[]>;
 }
 
-/** Attribute every file in an island's import neighbourhood to that island. */
-function trackIslands(options: I18nOptions, typeFile: string): Map<string, IslandUsage> {
-  const root = path.resolve(options.client.sourceDir);
-  const skip = new Set(
-    [options.client.outDir, options.server.outDir, path.dirname(typeFile)].map((entry) =>
-      path.resolve(entry),
-    ),
-  );
-  const analyzed = new Map<string, FileUsage>();
-  for (const file of sourceFiles(root, skip)) {
-    analyzed.set(file, analyze(readFileSync(file, "utf8"), file));
-  }
-
-  // Island neighbourhoods overlap heavily; resolve each (importer, specifier) only once.
-  const resolvedImports = new Map<string, string | null>();
-  const resolve = (importer: string, specifier: string): string | null => {
-    const key = `${importer}\u0000${specifier}`;
-    let target = resolvedImports.get(key);
-    if (target === undefined) {
-      target = resolveImport(root, importer, specifier);
-      resolvedImports.set(key, target);
+/** Pre-scan every page and its local component tree; no transform ordering race. */
+export async function scanSources(options: I18nOptions): Promise<Scan> {
+  const root = path.resolve(options.sourceDir);
+  const skip = new Set([path.resolve(options.generatedDir)]);
+  const cache = new Map<
+    string,
+    { imports: string[]; keys: Set<string>; program: AstNode | null }
+  >();
+  const info = async (file: string) => {
+    let found = cache.get(file);
+    if (found === undefined) {
+      const code = await readFile(file, "utf8");
+      const program = programOf(code, file);
+      found = {
+        imports: importsOf(program).map(([, specifier]) => specifier),
+        keys: extractKeysFromProgram(program, code, file),
+        program,
+      };
+      cache.set(file, found);
     }
-    return target;
+    return found;
+  };
+  const keysFor = async (file: string, seen: Set<string>): Promise<Set<string>> => {
+    if (seen.has(file)) {
+      return new Set();
+    }
+    seen.add(file);
+    const found = await info(file);
+    const result = new Set(found.keys);
+    const targets = await Promise.all(
+      found.imports.map(async (specifier) => resolveLocal(root, file, specifier)),
+    );
+    const transitive = await Promise.all(
+      targets.map(async (target) => {
+        if (target !== null && /\.[jt]sx?$/u.test(target)) {
+          return keysFor(target, seen);
+        }
+        return new Set<string>();
+      }),
+    );
+    for (const keys of transitive) {
+      for (const key of keys) {
+        result.add(key);
+      }
+    }
+    return result;
   };
 
-  const usage = new Map<string, IslandUsage>();
-  for (const [file, info] of analyzed) {
-    if (info.ids.size === 0) {
-      continue;
+  const roots = new Map<string, string[]>();
+  const register = async (target: string, seen: Set<string>): Promise<void> => {
+    if (seen.has(target)) {
+      return;
     }
-
-    const reached = new Set<string>([file]);
-    const queue = [file];
-    // Appending during iteration is intentional: Array's iterator sees new elements.
-    for (const current of queue) {
-      const next = (analyzed.get(current)?.imports ?? []).map((specifier) =>
-        resolve(current, specifier),
+    seen.add(target);
+    const keys = [...(await keysFor(target, new Set()))].toSorted();
+    if (keys.length > 0) {
+      roots.set(target, keys);
+    }
+    const barrel = await info(target);
+    if (isBarrel(barrel.program)) {
+      const nested = await Promise.all(
+        barrel.imports.map(async (specifier) => resolveLocal(root, target, specifier)),
       );
-      for (const target of next) {
-        if (target !== null && !reached.has(target)) {
-          reached.add(target);
-          queue.push(target);
-        }
-      }
+      await Promise.all(
+        nested.map(async (next) => {
+          if (next !== null) {
+            await register(next, seen);
+          }
+        }),
+      );
     }
-
-    for (const id of info.ids) {
-      if (usage.has(id)) {
-        throw new Error(`i18n: duplicate island id "${id}" (${file})`);
-      }
-      const selected: IslandUsage = { reads: new Set<string>(), full: false };
-      for (const reachedFile of reached) {
-        const found = analyzed.get(reachedFile);
-        if (found === undefined) {
-          continue;
+  };
+  const processPage = async (page: string): Promise<void> => {
+    const code = await readFile(page, "utf8");
+    const program = programOf(code, page);
+    extractKeysFromProgram(program, code, page);
+    const targets = await Promise.all(
+      importsOf(program).map(async ([, specifier]) => resolveLocal(root, page, specifier)),
+    );
+    await Promise.all(
+      targets.map(async (target) => {
+        if (target !== null) {
+          await register(target, new Set());
         }
-        for (const read of found.reads) {
-          selected.reads.add(read);
-        }
-        if (found.full) {
-          selected.full = true;
-        }
-      }
-      usage.set(id, selected);
-    }
-  }
-
-  return usage;
+      }),
+    );
+  };
+  const pages = await sourceFiles(root, ".astro", skip);
+  await Promise.all(pages.map(async (page) => processPage(page)));
+  return { roots };
 }
 
 // ---------------------------------------------------------------------------
-// Code emission
+// In-memory transforms
 // ---------------------------------------------------------------------------
 
-function selectPaths(
-  reads: Set<string>,
-  reference: JsonObject,
-  unit: string,
-  clientNamespaces: string[],
-): Set<string> {
-  const result = new Set<string>();
-  for (const read of reads) {
-    const namespace = read.split(".")[0]!;
-    if (namespace.endsWith(SERVER_NAMESPACE_SUFFIX)) {
-      // Server-owned namespaces never enter a client island.
-      continue;
-    }
-    let skipRead = false;
-    let resolved = read;
-    let node: unknown = reference;
-    for (const segment of read.split(".")) {
-      if (!isRecord(node) || !(segment in node)) {
-        // A key may have moved to the `shared` namespace during the JSON
-        // migration while a dynamic accessor still resolves its old name.
-        const parts = read.split(".");
-        const suffix = parts.length > 1 ? parts.slice(1).join(".") : read;
-        const candidates = clientNamespaces.filter((candidate) => {
-          let probe: unknown = reference[candidate];
-          for (const part of suffix.split(".")) {
-            if (!isRecord(probe) || !(part in probe)) return false;
-            probe = probe[part];
-          }
-          return true;
-        });
-        if (candidates.length === 0) {
-          // Alias tracking is file-wide; a same-named local variable in another
-          // scope can contribute a JS member. Skip built-ins, not label keys.
-          const member = suffix.split(".").at(-1) ?? "";
+interface AstroTransformContext {
+  roots: ReadonlyMap<string, string[]>;
+  sourceRoot: string;
+  virtualModuleId: string;
+}
 
-          if (
-            JS_MEMBERS.has(member) &&
-            !Object.values(reference).some((ns) => isRecord(ns) && Object.hasOwn(ns, member))
-          ) {
-            skipRead = true;
-            break;
-          }
-          throw new Error(`i18n: unknown label path "${read}" tracked for ${unit}`);
-        }
-        resolved = candidates.includes("shared")
-          ? `shared.${suffix}`
-          : `${candidates[0]}.${suffix}`;
-        node = reference;
-        for (const part of resolved.split(".")) {
-          if (!isRecord(node) || !(part in node)) {
-            throw new Error(`i18n: unknown label path "${read}" tracked for ${unit}`);
-          }
-          node = node[part];
-        }
-        break;
+export async function transformAstro(
+  code: string,
+  id: string,
+  context: AstroTransformContext,
+): Promise<Transform | null> {
+  const { roots, sourceRoot, virtualModuleId } = context;
+  const parsed = parseAstro(code);
+  const diagnostic = parsed.diagnostics.find((item) => item.severity === "error");
+  if (diagnostic !== undefined) {
+    throw new Error(`i18n: failed to parse ${id}: ${diagnostic.text}`);
+  }
+  const ast: unknown = parsed.ast;
+  const frontmatter = isObject(ast) ? ast.frontmatter : undefined;
+  const frontmatterProgram =
+    isObject(frontmatter) && isNode(frontmatter.program) ? frontmatter.program : null;
+  const imports = importsOf(frontmatterProgram);
+  const resolved = await Promise.all(
+    imports.map(async ([local, specifier]) => ({
+      local,
+      target: await resolveLocal(sourceRoot, id, specifier),
+    })),
+  );
+  const components = new Map<string, string[]>();
+  for (const { local, target } of resolved) {
+    if (target !== null) {
+      const keys = roots.get(target);
+      if (keys !== undefined) {
+        components.set(local, keys);
       }
-      node = node[segment];
     }
-    if (skipRead) continue;
-    if (isRecord(node)) {
-      for (const leaf of leafPaths(node, resolved)) {
-        result.add(leaf);
-      }
+  }
+  const magic = new MagicString(code);
+  const state = { injected: false };
+  walk(ast, (node) => {
+    if (node.type !== "JSXOpeningElement" || !isNode(node.name)) {
+      return;
+    }
+    const keys = components.get(nameOf(node.name) ?? "");
+    if (keys === undefined || keys.length === 0) {
+      return;
+    }
+    const attributes = isArray(node.attributes) ? node.attributes : [];
+    if (
+      attributes.some((attribute) => {
+        const name = nameOf(isNode(attribute) ? attribute.name : undefined);
+        return name === "__i18n" || name === "__locale";
+      })
+    ) {
+      return;
+    }
+    const end = typeof node.end === "number" ? node.end : code.length;
+    const insertion = end - (node.selfClosing === true ? 2 : 1);
+    magic.appendLeft(
+      insertion,
+      ` __i18n={__pickI18n(Astro.currentLocale, ${JSON.stringify(keys)})} __locale={Astro.currentLocale}`,
+    );
+    state.injected = true;
+  });
+  if (!state.injected) {
+    return null;
+  }
+  if (!hasPickerImport(ast, virtualModuleId)) {
+    const statement = `import { __pickI18n } from "${virtualModuleId}";\n`;
+    if (isNode(frontmatterProgram)) {
+      magic.appendLeft(frontmatterProgram.start ?? 0, statement);
     } else {
-      result.add(resolved);
+      magic.prepend(`---\n${statement}---\n`);
     }
   }
-  return result;
+  return { code: magic.toString(), map: magic.generateMap({ hires: true }) };
 }
 
-function allPaths(reference: JsonObject, namespaces: string[]): Set<string> {
-  const result = new Set<string>();
-  for (const namespace of namespaces) {
-    const content = reference[namespace];
-    if (isRecord(content)) {
-      for (const leaf of leafPaths(content, namespace)) {
-        result.add(leaf);
+export function transformComponent(
+  code: string,
+  id: string,
+  withI18nSpecifier: string,
+): Transform | null {
+  const program = programOf(code, id);
+  if (program === null) {
+    return null;
+  }
+  const magic = new MagicString(code);
+  const state: { changed: boolean; importName: string | null } = {
+    changed: false,
+    importName: null,
+  };
+  walk(program, (node) => {
+    if (
+      node.type !== "ImportDeclaration" ||
+      !isNode(node.source) ||
+      node.source.value !== withI18nSpecifier ||
+      !isArray(node.specifiers)
+    ) {
+      return;
+    }
+    for (const specifier of node.specifiers) {
+      if (isNode(specifier) && nameOf(specifier.imported) === "withI18n") {
+        const local = nameOf(specifier.local);
+        if (local !== null) {
+          state.importName = local;
+        }
       }
     }
-  }
-  return result;
-}
-
-function buildTree(paths: Set<string>): JsonObject {
-  const tree: JsonObject = {};
-  for (const currentPath of paths) {
-    const segments = currentPath.split(".");
-    let node = tree;
-    for (let index = 0; index < segments.length - 1; index += 1) {
-      const segment = segments[index]!;
-      const existing = node[segment];
-      if (existing === true) {
-        break;
-      }
-      if (!isRecord(existing)) {
-        node[segment] = {};
-      }
-      const child = node[segment];
-      if (!isRecord(child)) {
-        break;
-      }
-      node = child;
+  });
+  const wrapper = state.importName ?? "withI18n";
+  walk(program, (node) => {
+    if (node.type !== "ExportDefaultDeclaration") {
+      return;
     }
-    node[segments[segments.length - 1]!] = true;
-  }
-  return tree;
-}
-
-function buildValues(paths: Set<string>, messages: JsonObject): JsonObject {
-  const values: JsonObject = {};
-  for (const currentPath of paths) {
-    const segments = currentPath.split(".");
-    const value = valueAt(messages, currentPath);
-    let node = values;
-    for (let index = 0; index < segments.length - 1; index += 1) {
-      const segment = segments[index]!;
-      const existing = node[segment];
-      if (!isRecord(existing)) {
-        node[segment] = {};
-      }
-      const child = node[segment];
-      if (!isRecord(child)) {
-        break;
-      }
-      node = child;
+    const declaration = node.declaration;
+    if (!isNode(declaration)) {
+      return;
     }
-    node[segments[segments.length - 1]!] = Array.isArray(value) ? [...value] : value;
+    if (declaration.type === "Identifier") {
+      const name = nameOf(declaration);
+      if (name === null) {
+        return;
+      }
+      magic.overwrite(declaration.start ?? 0, declaration.end ?? 0, `${wrapper}(${name})`);
+      state.changed = true;
+    } else if (
+      declaration.type === "FunctionDeclaration" ||
+      declaration.type === "ClassDeclaration"
+    ) {
+      const declared = isObject(declaration.id) ? nameOf(declaration.id) : null;
+      const name = declared ?? "I18nDefaultExport";
+      if (declared === null) {
+        magic.overwrite(node.start ?? 0, declaration.start ?? 0, `const ${name} = `);
+      } else {
+        magic.remove(node.start ?? 0, declaration.start ?? 0);
+      }
+      magic.appendRight(code.length, `\nexport default ${wrapper}(${name});\n`);
+      state.changed = true;
+    }
+  });
+  if (!state.changed) {
+    return null;
   }
-  return values;
+  if (state.importName === null) {
+    magic.prepend(`import { withI18n } from "${withI18nSpecifier}";\n`);
+  }
+  return { code: magic.toString(), map: magic.generateMap({ hires: true }) };
 }
 
-function relativeImport(fromFile: string, toFile: string): string {
-  const relative = path.relative(path.dirname(fromFile), toFile).split(path.sep).join("/");
-  const specifier = relative.startsWith(".") ? relative : `./${relative}`;
-  return specifier.replace(/\.ts$/u, "");
+// ---------------------------------------------------------------------------
+// Emission
+// ---------------------------------------------------------------------------
+
+function keyType(keys: string[]): string {
+  return keys.length === 0 ? "never" : keys.map((key) => `  | ${JSON.stringify(key)}`).join("\n");
 }
 
-function typeFileName(name: string): string {
-  return `${name.charAt(0).toUpperCase()}${name.slice(1)}Labels`;
+/** UI catalogs exclude `*ApiMessages` namespaces; those belong to the server-only API pipeline. */
+function uiMessages(options: I18nOptions, reference: Values): Values {
+  return Object.fromEntries(
+    Object.entries(reference).filter(([namespace]) => !namespace.endsWith(options.apiSuffix)),
+  );
 }
 
-function emitTypes(options: I18nOptions, reference: JsonObject): string {
-  const { locales } = options;
-  const localeUnion = locales.map((locale) => JSON.stringify(locale)).join(" | ");
+function emitKeys(options: I18nOptions, reference: Values): string {
+  const ui = uiMessages(options, reference);
+  const keys = leaves(ui).toSorted();
+  const listKeys = keys.filter((key) => isArray(at(ui, key)));
   return [
     "// @boundary shared",
     "// Generated by plugins/i18n.ts — do not edit by hand.",
-    `export const defaultMessages = ${JSON.stringify(reference, null, 2)} as const;`,
+    "export type TranslationKey =",
+    `${keyType(keys)};`,
     "",
-    "export type Messages = typeof defaultMessages;",
-    "export type Namespace = keyof Messages;",
-    "export type KeyOf<N extends Namespace> = keyof Messages[N];",
-    `export const locales = ${JSON.stringify([...locales])} as const;`,
-    `export type Locale = ${localeUnion};`,
-    `export const defaultLocale = ${JSON.stringify(options.defaultLocale)} as const;`,
-    `export function isLocale(value: string): value is Locale {`,
-    `  switch (value) {`,
-    ...locales.map((locale) => `    case ${JSON.stringify(locale)}:`),
-    "      return true;",
-    "    default:",
-    "      return false;",
-    "  }",
-    `}`,
-    `export const localeNames = ${JSON.stringify(options.localeNames, null, 2)} as const;`,
+    "export type TranslationListKey =",
+    `${keyType(listKeys)};`,
     "",
-    "/** Recursive Pick over the dotted key paths tracked for one unit. */",
-    "export type PickByPaths<T, Paths extends Record<string, unknown>> = {",
-    "  [K in keyof T & keyof Paths]: Paths[K] extends true",
-    "    ? T[K]",
-    "    : Paths[K] extends Record<string, unknown>",
-    "      ? T[K] extends Record<string, unknown>",
-    "        ? PickByPaths<T[K], Paths[K]>",
-    "        : T[K]",
-    "      : never;",
+  ].join("\n");
+}
+
+function emitApiMessages(
+  options: I18nOptions,
+  messages: ReadonlyMap<string, Values>,
+  reference: Values,
+): string {
+  const namespaces = Object.keys(reference)
+    .filter((name) => name.endsWith(options.apiSuffix))
+    .toSorted();
+  const owners = new Map<string, string>();
+  for (const namespace of namespaces) {
+    const content = reference[namespace];
+    if (isObject(content)) {
+      for (const key of leaves(content)) {
+        if (owners.has(key)) {
+          throw new Error(
+            `i18n: duplicate API code "${key}" in ${namespace} and ${owners.get(key) ?? ""}`,
+          );
+        }
+        owners.set(key, `${namespace}.${key}`);
+      }
+    }
+  }
+  const entries = [...owners.entries()].toSorted(([left], [right]) => {
+    const first = left[0] ?? "";
+    const second = right[0] ?? "";
+    if (first === second) {
+      return 0;
+    }
+    return first < second ? -1 : 1;
+  });
+  const codes = entries.map(([code]) => code);
+  const locales = localesOf(options);
+  const emitted = locales.map((locale) => {
+    const catalog = catalogOf(messages, locale);
+    const values = entries.map(
+      ([code, owner]) => `    ${JSON.stringify(code)}: ${JSON.stringify(at(catalog, owner))}`,
+    );
+    return `  ${JSON.stringify(locale)}: {\n${values.join(",\n")},\n  }`;
+  });
+  return [
+    "// @boundary server",
+    "// Generated by plugins/i18n.ts — do not edit by hand.",
+    'import type { Locale } from "./locales";',
+    "export type ApiCode =",
+    `${keyType(codes)};`,
+    "",
+    "export type ApiDictionary = Record<ApiCode, string> & { [key: string]: string | undefined };",
+    "",
+    "export const dictionaries: Record<Locale, ApiDictionary> = {",
+    `${emitted.join(",\n")},`,
     "};",
     "",
-    "/** Widen default-locale literals so every locale's plain data fits the shape. */",
-    "export type Widen<T> = T extends string",
-    "  ? string",
-    "  : T extends readonly unknown[]",
-    "    ? { [I in keyof T]: string }",
-    "    : T extends Record<string, unknown>",
-    "      ? { [K in keyof T]: Widen<T[K]> }",
-    "      : T;",
-    "",
   ].join("\n");
 }
 
-function emitModule(
-  unitName: string,
-  paths: Set<string>,
-  options: I18nOptions,
-  messages: Record<string, JsonObject>,
-  typeFile: string,
-  outFile: string,
-): string {
-  const importPath = relativeImport(outFile, typeFile);
-  const typeImports = "Messages, PickByPaths, Widen";
-  const typeExpression = `PickByPaths<Messages, ${JSON.stringify(buildTree(paths), null, 2)}>`;
-
-  const literals = options.locales.map((locale) =>
-    JSON.stringify(buildValues(paths, messages[locale]!), null, 2),
-  );
-  const boundary = unitName.endsWith(SERVER_NAMESPACE_SUFFIX) ? "server" : "shared";
-  const catalogEntries = options.locales
-    .map((locale, index) => `  ${JSON.stringify(locale)}: ${literals[index]}`)
-    .join(",\n");
-
+function emitLocales(options: I18nOptions): string {
   return [
-    `// @boundary ${boundary}`,
+    "// @boundary shared",
     "// Generated by plugins/i18n.ts — do not edit by hand.",
-    `import type { ${typeImports} } from ${JSON.stringify(importPath)};`,
-    'import type { Locale } from "~/platform/i18n";',
+    `export const locales = ${JSON.stringify(options.locales)} as const;`,
+    "export type Locale = keyof typeof locales;",
+    `export const localeCodes = ${JSON.stringify(localesOf(options))} as const satisfies readonly Locale[];`,
+    `export const defaultLocale: Locale = ${JSON.stringify(options.defaultLocale)};`,
     "",
-    `type Labels = Widen<${typeExpression}>;`,
-    "",
-    `const catalogs: Record<Locale, Labels> = {
-${catalogEntries},
-};`,
-    "",
-    "export function localized(locale: Locale): Labels {",
-    `  return catalogs[locale] ?? catalogs[${JSON.stringify(options.defaultLocale)}];`,
+    "export function isLocale(value: string): value is Locale {",
+    "  return Object.hasOwn(locales, value);",
     "}",
     "",
-    `export type ${typeFileName(unitName)} = Labels;`,
+  ].join("\n");
+}
+
+async function writeIfChanged(file: string, content: string): Promise<void> {
+  const current = (await exists(file)) ? await readFile(file, "utf8") : undefined;
+  if (current === content) {
+    return;
+  }
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, content, "utf8");
+}
+
+async function prune(dir: string, keep: (name: string) => boolean): Promise<void> {
+  if (!(await exists(dir))) {
+    return;
+  }
+  const names = await readdir(dir);
+  const stale = names.filter((name) => name.endsWith(".ts") && !keep(name));
+  const contents = await Promise.all(
+    stale.map(async (name) => readFile(path.join(dir, name), "utf8")),
+  );
+  await Promise.all(
+    stale.map(async (name, index) => {
+      if (contents[index]?.startsWith("// Generated by plugins/i18n.ts") === true) {
+        await rm(path.join(dir, name));
+      }
+    }),
+  );
+}
+
+/** Write the generated artifacts and prune stale files from the generated directory. */
+export async function generateI18n(options: I18nOptions): Promise<void> {
+  const { messages, reference } = await loadMessages(options);
+  const dir = path.resolve(options.generatedDir);
+  await writeIfChanged(path.join(dir, "keys.ts"), emitKeys(options, reference));
+  await writeIfChanged(
+    path.join(dir, "apiMessages.ts"),
+    emitApiMessages(options, messages, reference),
+  );
+  await writeIfChanged(path.join(dir, "locales.ts"), emitLocales(options));
+  await prune(dir, (name) => ["keys.ts", "apiMessages.ts", "locales.ts"].includes(name));
+}
+
+export function virtualModule(
+  options: I18nOptions,
+  messages: ReadonlyMap<string, Values>,
+  reference: Values,
+): string {
+  const keys = leaves(uiMessages(options, reference)).toSorted();
+  const catalogs = Object.fromEntries(
+    localesOf(options).map((locale) => {
+      const catalog = catalogOf(messages, locale);
+      return [locale, Object.fromEntries(keys.map((key) => [key, at(catalog, key)]))];
+    }),
+  );
+  return [
+    "// Generated by plugins/i18n.ts (virtual:i18n-picker) — do not edit.",
+    `import { createT } from "~/platform/i18n/translate";`,
+    `const catalogs = ${JSON.stringify(catalogs)};`,
+    `const fallback = ${JSON.stringify(options.defaultLocale)};`,
+    "function dictionary(locale) {",
+    "  return catalogs[locale] ?? catalogs[fallback];",
+    "}",
+    "export function __pickI18n(locale, keys) {",
+    "  const source = dictionary(locale);",
+    "  const picked = {};",
+    "  for (const key of keys) picked[key] = source[key];",
+    "  return picked;",
+    "}",
+    "export function useT(locale) {",
+    "  return createT(dictionary(locale));",
+    "}",
     "",
   ].join("\n");
 }
 
-function writeIfChanged(file: string, content: string): void {
-  if (existsSync(file) && readFileSync(file, "utf8") === content) {
-    return;
-  }
-  mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, content, "utf8");
+// ---------------------------------------------------------------------------
+// Vite plugin
+// ---------------------------------------------------------------------------
+
+interface PluginState {
+  messages: Map<string, Values>;
+  reference: Values;
+  scan: Scan;
 }
 
-/** Keep only the namespaces owned by the client (everything without the `ApiMessages` suffix). */
-function isServerNamespace(namespace: string): boolean {
-  return namespace.endsWith(SERVER_NAMESPACE_SUFFIX);
+/** Vite 8 exposes the environment on `this`; older callers may only pass the deprecated `ssr` flag. */
+function isClientEnvironment(context: unknown, ssr?: boolean): boolean {
+  if (!isObject(context)) {
+    return ssr === false;
+  }
+  const environment = context.environment;
+  if (!isObject(environment) || !isObject(environment.config)) {
+    return ssr === false;
+  }
+  return environment.config.consumer === "client";
 }
 
-/**
- * Generate all i18n modules from the JSON translations and island sources.
- *
- * The shared type module is written to the parent of `client.outDir`
- * (`src/generated/client` -> `src/generated/i18n-types.ts`). Generated modules
- * import it by a computed relative path; `Locale` stays imported from
- * `~/platform/i18n`. Files are only written when their content hash changes.
- */
-function pruneGenerated(dir: string, expected: ReadonlySet<string>): void {
-  if (!existsSync(dir)) {
-    return;
-  }
-
-  for (const entry of readdirSync(dir, { withFileTypes: true }).toSorted((left, right) =>
-    left.name.localeCompare(right.name),
-  )) {
-    if (!entry.isFile() || !entry.name.endsWith(".ts")) {
-      continue;
-    }
-
-    const file = path.join(dir, entry.name);
-
-    if (
-      !expected.has(file) &&
-      readFileSync(file, "utf8").includes("// Generated by plugins/i18n.ts")
-    ) {
-      rmSync(file);
-    }
-  }
-}
-
-export async function generateI18n(options: I18nOptions): Promise<void> {
-  const messages = loadMessages(options);
-  const reference = messages[options.defaultLocale]!;
-  const namespaces = Object.keys(reference);
-  const clientNamespaces = namespaces.filter((namespace) => !isServerNamespace(namespace));
-  const serverNamespaces = namespaces.filter(isServerNamespace);
-
-  // The shared type module lives in the parent of `client.outDir`:
-  // e.g. `src/generated/client` -> `src/generated/i18n-types.ts`.
-  const typeFile = path.join(path.dirname(path.resolve(options.client.outDir)), "i18n-types.ts");
-  writeIfChanged(typeFile, emitTypes(options, reference));
-
-  // The compiled locale schema must stay server-only; importing it from the
-  // shared type module would pull ArkType runtime into every client page.
-  const localeSchemaFile = path.join(path.resolve(options.server.outDir), "locale.ts");
-  const localeTypeExpression = options.locales.map((locale) => `'${locale}'`).join(" | ");
-  writeIfChanged(
-    localeSchemaFile,
-    [
-      "// @boundary server",
-      "// Generated by plugins/i18n.ts — do not edit by hand.",
-      `import { type } from "arktype";`,
-      "",
-      `export const localeSchema = type(${JSON.stringify(localeTypeExpression)});`,
-      "",
-    ].join("\n"),
-  );
-
-  const usage = trackIslands(options, typeFile);
-  // Full client catalog for Astro frontmatter (never shipped to the client).
-  const allFile = path.join(path.resolve(options.client.outDir), "all.ts");
-  const allPathsSet = allPaths(reference, clientNamespaces);
-
-  writeIfChanged(allFile, emitModule("all", allPathsSet, options, messages, typeFile, allFile));
-
-  for (const [id, found] of usage) {
-    const paths = found.full
-      ? allPaths(reference, clientNamespaces)
-      : selectPaths(found.reads, reference, id, clientNamespaces);
-    const outFile = path.join(path.resolve(options.client.outDir), `${id}.ts`);
-
-    writeIfChanged(outFile, emitModule(id, paths, options, messages, typeFile, outFile));
-  }
-
-  for (const namespace of serverNamespaces) {
-    const paths = allPaths(reference, [namespace]);
-    const outFile = path.join(path.resolve(options.server.outDir), `${namespace}.ts`);
-
-    writeIfChanged(outFile, emitModule(namespace, paths, options, messages, typeFile, outFile));
-  }
-  const clientDir = path.resolve(options.client.outDir);
-  const serverDir = path.resolve(options.server.outDir);
-  const expectedClient = new Set([allFile]);
-  const expectedServer = new Set([localeSchemaFile]);
-
-  for (const id of usage.keys()) {
-    expectedClient.add(path.join(clientDir, `${id}.ts`));
-  }
-  for (const namespace of serverNamespaces) {
-    expectedServer.add(path.join(serverDir, `${namespace}.ts`));
-  }
-
-  pruneGenerated(clientDir, expectedClient);
-  pruneGenerated(serverDir, expectedServer);
+/** Server/build-only Vite plugin. Kept in memory; no wrapper or scope files. */
+export function createI18nVitePlugin(options: I18nOptions): Plugin {
+  const { virtualModuleId, withI18nSpecifier } = options;
+  const resolvedVirtualId = `\0${virtualModuleId}`;
+  let pending: Promise<PluginState> | undefined;
+  const ensureState = (): Promise<PluginState> => {
+    pending ??= (async () => {
+      try {
+        const loaded = await loadMessages(options);
+        return { ...loaded, scan: await scanSources(options) };
+      } catch (error) {
+        pending = undefined;
+        throw error;
+      }
+    })();
+    return pending;
+  };
+  return {
+    name: "i18n-vite",
+    enforce: "pre",
+    async buildStart() {
+      const translations = path.resolve(options.translationsDir);
+      for (const locale of localesOf(options)) {
+        this.addWatchFile(path.join(translations, `${locale}.json`));
+      }
+      await ensureState();
+    },
+    hotUpdate({ file }) {
+      const translations = path.resolve(options.translationsDir);
+      const sourceRoot = path.resolve(options.sourceDir);
+      if (
+        file.startsWith(`${translations}${path.sep}`) ||
+        file.startsWith(`${sourceRoot}${path.sep}`)
+      ) {
+        pending = undefined;
+        const virtualNode = this.environment.moduleGraph.getModuleById(resolvedVirtualId);
+        if (virtualNode !== undefined) {
+          this.environment.moduleGraph.invalidateModule(virtualNode);
+        }
+      }
+    },
+    resolveId(id, importer) {
+      if (id !== virtualModuleId) {
+        return null;
+      }
+      if (
+        isClientEnvironment(this) ||
+        (importer !== undefined &&
+          (/\.tsx?$/u.test(importer) || /(?:^|\/)client\//u.test(importer)))
+      ) {
+        throw new Error(`i18n: ${virtualModuleId} is server-only but imported by ${importer}`);
+      }
+      return resolvedVirtualId;
+    },
+    async load(id) {
+      if (id !== resolvedVirtualId) {
+        return null;
+      }
+      if (isClientEnvironment(this)) {
+        throw new Error(`i18n: ${virtualModuleId} cannot be loaded in client code (${id})`);
+      }
+      const { messages, reference } = await ensureState();
+      return virtualModule(options, messages, reference);
+    },
+    transform: {
+      // Astro's own compiler hook is registered by core ahead of user plugins;
+      // an explicit hook-level pre order lets us see raw `.astro` source first.
+      order: "pre",
+      async handler(code, id, transformOptions) {
+        if (id === resolvedVirtualId) {
+          if (isClientEnvironment(this, transformOptions?.ssr)) {
+            throw new Error(`i18n: ${virtualModuleId} cannot be bundled into client code (${id})`);
+          }
+          return null;
+        }
+        const file = id.split("?")[0] ?? id;
+        const sourceRoot = path.resolve(options.sourceDir);
+        const { scan } = await ensureState();
+        if (id === file && file.endsWith(".astro") && file.startsWith(`${sourceRoot}${path.sep}`)) {
+          return transformAstro(code, file, {
+            roots: scan.roots,
+            sourceRoot,
+            virtualModuleId,
+          });
+        }
+        if (scan.roots.has(file) && /\.[jt]sx?$/u.test(file)) {
+          return transformComponent(code, file, withI18nSpecifier);
+        }
+        return null;
+      },
+    },
+  };
 }
 
 export function i18nIntegration(options: I18nOptions): AstroIntegration {
   return {
     name: "i18n",
     hooks: {
-      "astro:config:setup": async () => {
+      "astro:config:setup": async ({ updateConfig }) => {
         await generateI18n(options);
+        updateConfig({ vite: { plugins: [createI18nVitePlugin(options)] } });
       },
     },
   };

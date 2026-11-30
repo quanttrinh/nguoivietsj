@@ -8,18 +8,12 @@ import { can } from "~/features/auth/permissions";
 import { adminQueries } from "~/features/events/admin/ui/shared/queries";
 import { adminEventUrl, adminNewEventUrl } from "~/features/events/admin/ui/shared/routes";
 import { adminPageStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
+import { eventStatusLabel } from "~/features/events/domain/event-status-label";
 import { localized } from "~/features/events/domain/localized";
-import type { AdminCatalogLabels } from "~/generated/client/AdminCatalog";
 import { apiErrorMessage } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
-import type { Locale as DeclaredLocales } from "~/platform/i18n";
+import { useLocale, useT } from "~/platform/i18n/preact";
 import { dateFormatter } from "~/platform/utils/format";
-
-interface AdminCatalogProps {
-  labels: AdminCatalogLabels;
-  locale: DeclaredLocales;
-  pageOfParts: string[];
-}
 
 const styles = {
   list: vstack({ alignItems: "stretch", gap: "3" }),
@@ -98,21 +92,18 @@ const styles = {
   pagerNote: css({ fontSize: "xs", color: "onSurfaceVariant" }),
 };
 
-export default function AdminCatalog({
-  locale,
-  labels,
-  pageOfParts,
-}: AdminCatalogProps): JSX.Element {
+export default function AdminCatalog(): JSX.Element {
+  const t = useT();
+  const locale = useLocale();
+
   const [page, setPage] = useState(1);
   const { data, error, loading } = useQuery(adminQueries.events(page));
   const canCreate = can(data?.role, { event: ["create"] });
   const events = data?.events ?? [];
   const totalPages = data?.totalPages ?? 1;
-  const title =
-    data === null || canCreate ? labels.engineAdmin.title : labels.engineAdmin.staffTitle;
-  const intro =
-    data === null || canCreate ? labels.engineAdmin.intro : labels.engineAdmin.staffIntro;
-  const [before = "", between = "", after = ""] = pageOfParts;
+  const title = data === null || canCreate ? t("engineAdmin.title") : t("engineAdmin.staffTitle");
+  const intro = data === null || canCreate ? t("engineAdmin.intro") : t("engineAdmin.staffIntro");
+  const [before = "", between = "", after = ""] = t.list("engineAdmin.pageOfParts");
 
   useEffect(() => {
     if (data?.role !== undefined) {
@@ -134,7 +125,7 @@ export default function AdminCatalog({
         {canCreate ? (
           <div class={adminPageStyles.actions}>
             <qui-button href={adminNewEventUrl(locale)} variant="filled">
-              {labels.shared.newEvent}
+              {t("shared.newEvent")}
             </qui-button>
           </div>
         ) : null}
@@ -142,11 +133,11 @@ export default function AdminCatalog({
 
       {error !== null && !loading ? (
         <p class={styles.error} role="alert">
-          {apiErrorMessage(error, labels.engineAdmin.loadFailed)}
+          {apiErrorMessage(error, t("engineAdmin.loadFailed"))}
         </p>
       ) : null}
       {!loading && error === null && events.length === 0 ? (
-        <p class={adminPageStyles.empty}>{labels.engineAdmin.noEvents}</p>
+        <p class={adminPageStyles.empty}>{t("engineAdmin.noEvents")}</p>
       ) : null}
       {events.length > 0 ? (
         <div class={styles.list}>
@@ -158,13 +149,13 @@ export default function AdminCatalog({
             >
               <h2 class={styles.rowTitle}>{localized(event.title, locale, event.slug)}</h2>
               <div class={styles.meta}>
-                <span class={styles.badge}>{labels.shared[event.status]}</span>
+                <span class={styles.badge}>{eventStatusLabel(event.status, t)}</span>
                 <span>{event.slug}</span>
                 <span>
-                  {labels.engineAdmin.registrationCount}: {event.registrationCount}
+                  {t("engineAdmin.registrationCount")}: {event.registrationCount}
                 </span>
                 <span>
-                  {labels.engineAdmin.ticketsTotal}: {event.ticketsTotal}
+                  {t("engineAdmin.ticketsTotal")}: {event.ticketsTotal}
                 </span>
                 {event.startsAt === null ? null : (
                   <span>
@@ -187,7 +178,7 @@ export default function AdminCatalog({
                 setPage((current) => Math.max(1, current - 1));
               }}
             >
-              {labels.engineAdmin.previousPage}
+              {t("engineAdmin.previousPage")}
             </button>
             <button
               type="button"
@@ -197,7 +188,7 @@ export default function AdminCatalog({
                 setPage((current) => Math.min(totalPages, current + 1));
               }}
             >
-              {labels.engineAdmin.nextPage}
+              {t("engineAdmin.nextPage")}
             </button>
           </div>
           <span class={styles.pagerNote}>

@@ -1,11 +1,12 @@
 ---
 // @boundary astro
+
+import { useT } from "virtual:i18n-picker";
+
 import AdminActivity from "~/features/events/admin/ui/catalog/AdminActivity";
 import AdminLayout from "~/features/events/admin/ui/shared/AdminLayout.astro";
 import AdminPageHeader from "~/features/events/admin/ui/shared/AdminPageHeader.astro";
 import { adminPageStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
-import { localized } from "~/generated/client/AdminActivity";
-import { localized as all } from "~/generated/client/all";
 import { locales, useLocale } from "~/platform/i18n";
 import Panel from "~/platform/ui/Panel.astro";
 
@@ -14,27 +15,21 @@ export function getStaticPaths(): { params: { locale: string } }[] {
 }
 
 const { locale } = useLocale(Astro.url);
-const content = all(locale);
-
-const view = localized(locale);
+const t = useT(Astro.currentLocale);
 ---
 
-<AdminLayout
-  title={content.shared.activity}
-  description={content.engineAdmin.activityIntro}
-  noindex
->
+<AdminLayout title={t("shared.activity")} description={t("engineAdmin.activityIntro")} noindex>
   <section class={adminPageStyles.section}>
     <AdminPageHeader
       locale={locale}
       title=""
       titleId="engine-activity-title"
       preserveTitle
-      intro={content.engineAdmin.activityIntro}
+      intro={t("engineAdmin.activityIntro")}
     />
 
     <Panel padding="lg">
-      <AdminActivity client:load locale={locale} labels={view} />
+      <AdminActivity client:load />
     </Panel>
   </section>
 </AdminLayout>

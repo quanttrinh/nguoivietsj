@@ -292,20 +292,15 @@ describe("Mailtrap responses and failures", () => {
     });
   });
 
-  test("aborts the pending request when the timeout callback fires", async () => {
+  test("passes a timeout abort signal to fetch", async () => {
     const fetchMock = stubFetch();
-    const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
     vi.when(fetchMock)
       .calledWith(API_URL, ANY_INIT)
       .thenResolve(new Response(null, { status: 200 }));
 
     await mailtrapProvider.send(env(), directMessage);
 
-    const timeoutCallback = setTimeoutSpy.mock.calls.at(-1)?.[0];
-    expect(typeof timeoutCallback).toBe("function");
-    if (typeof timeoutCallback === "function") {
-      timeoutCallback();
-    }
-    expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    const signal = fetchMock.mock.calls[0]?.[1]?.signal;
+    expect(signal).toBeInstanceOf(AbortSignal);
   });
 });

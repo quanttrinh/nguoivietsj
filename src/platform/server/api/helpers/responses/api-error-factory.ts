@@ -1,57 +1,67 @@
 // @boundary server
 import type { Context } from "hono";
 
-import { defaultLocale } from "~/platform/i18n";
+import { type ApiCode, dictionaries } from "~/generated/i18n/apiMessages";
+import type { ApiIssue } from "~/platform/contracts/response";
+import { defaultLocale, isLocale, type Locale } from "~/platform/i18n";
+import { resolveRequestLocale } from "~/platform/i18n/resolve";
 
 import {
-  apiError,
-  type ApiErrorOptions,
+  errorResponse as buildApiError,
   type ErrorBody,
   type ErrorStatus,
   type JsonResponse,
 } from "./api-response";
 
-export type LocaleResolver = (request: Request) => string;
-export type Catalog = Readonly<Record<string, string>>;
-export type Fallback = (locale: string) => string;
+/** Options accepted by the single localized helper (status is a positional argument). */
+export interface LocalizedApiErrorOptions {
+  message?: string | undefined;
+  fields?: string[] | undefined;
+  issues?: ApiIssue[] | undefined;
+  headers?: Record<string, string> | undefined;
+}
 
-export type FeatureApiError<TCatalog extends Catalog> = <TStatus extends ErrorStatus>(
+/** Dynamic codes allowed; falls back through localized/en generics. */
+export function messageFor(code: string, locale: string): string {
+  const resolved: Locale = isLocale(locale) ? locale : defaultLocale;
+  const localized: Readonly<Record<string, string | undefined>> = dictionaries[resolved];
+  const english: Readonly<Record<string, string | undefined>> = dictionaries.en;
+
+  return (
+    localized[code] ?? english[code] ?? localized.generic_error ?? english.generic_error ?? code
+  );
+}
+
+function localizedError<TStatus extends ErrorStatus>(
   ctx: Context,
-  code: keyof TCatalog | string,
-  options: Omit<ApiErrorOptions<TStatus>, "message"> & { message?: string | undefined },
-) => JsonResponse<ErrorBody, TStatus>;
+  code: string,
+  status: TStatus,
+  options: LocalizedApiErrorOptions,
+): JsonResponse<ErrorBody, TStatus> {
+  const { message, ...rest } = options;
+  const locale = resolveRequestLocale(ctx.req.raw);
+  const resolved =
+    message !== undefined && message.trim().length > 0 ? message : messageFor(code, locale);
 
-/**
- * Bind a feature's message catalog to a locale resolver once at module load.
- * The returned helper preserves Hono RPC's literal status typing.
- */
-export function createFeatureApiError<TCatalog extends Catalog>(options: {
-  catalog: (locale: string) => TCatalog;
-  fallback: Fallback;
-  resolveLocale: LocaleResolver;
-}): FeatureApiError<TCatalog> {
-  const { catalog, fallback, resolveLocale } = options;
+  return buildApiError(ctx, code, { ...rest, status, message: resolved });
+}
 
-  return <TStatus extends ErrorStatus>(
-    ctx: Context,
-    code: keyof TCatalog | string,
-    errorOptions: Omit<ApiErrorOptions<TStatus>, "message"> & { message?: string | undefined },
-  ): JsonResponse<ErrorBody, TStatus> => {
-    const plainCode = String(code);
-    const locale = resolveLocale(ctx.req.raw);
-    const messages = catalog(locale);
-    const explicit = errorOptions.message;
-    const hasExplicit = explicit !== undefined && explicit.trim().length > 0;
-    const resolved = hasExplicit
-      ? explicit
-      : (messages[plainCode] ??
-        messages.generic_error ??
-        catalog(defaultLocale).generic_error ??
-        fallback(locale));
+/** One localized error helper for known catalog codes. */
+export function apiError<TStatus extends ErrorStatus>(
+  ctx: Context,
+  code: ApiCode,
+  status: TStatus,
+  options: LocalizedApiErrorOptions = {},
+): JsonResponse<ErrorBody, TStatus> {
+  return localizedError(ctx, code, status, options);
+}
 
-    return apiError(ctx, plainCode, {
-      ...errorOptions,
-      message: resolved,
-    });
-  };
+/** Escape hatch for runtime codes outside the generated catalog (e.g. upstream auth errors). */
+export function dynamicApiError<TStatus extends ErrorStatus>(
+  ctx: Context,
+  code: string,
+  status: TStatus,
+  options: LocalizedApiErrorOptions = {},
+): JsonResponse<ErrorBody, TStatus> {
+  return localizedError(ctx, code, status, options);
 }

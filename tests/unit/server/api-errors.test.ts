@@ -1,17 +1,15 @@
 import { Hono } from "hono";
 import { describe, expect, test } from "vitest";
 
-import { eventApiError, eventMessage } from "~/features/events/server/api/event-errors";
-import { sharedApiError } from "~/platform/server/api/helpers/responses/shared-api-error";
+import type { ApiCode } from "~/generated/i18n/apiMessages";
+import {
+  apiError,
+  messageFor,
+  type LocalizedApiErrorOptions,
+} from "~/platform/server/api/helpers/responses/api-error-factory";
 
-type AnyErrorHelper = (
-  ctx: Parameters<typeof sharedApiError>[0],
-  code: string,
-  options: { status: 400 | 404 },
-) => Response;
-
-function app(helper: AnyErrorHelper, code: string, status: 400 | 404) {
-  return new Hono().get("/x", (ctx) => helper(ctx, code, { status }));
+function app(code: ApiCode, status: 400 | 404, options: LocalizedApiErrorOptions = {}) {
+  return new Hono().get("/x", (ctx) => apiError(ctx, code, status, options));
 }
 
 async function errorBody(response: Response): Promise<{ error: { message: string } }> {
@@ -34,7 +32,7 @@ async function errorBody(response: Response): Promise<{ error: { message: string
 
 describe("locale-aware API errors", () => {
   test("shared errors follow x-locale", async () => {
-    const res = await app(sharedApiError, "not_found", 404).request("/x", {
+    const res = await app("not_found", 404).request("/x", {
       headers: { "x-locale": "fr" },
     });
     const body = await errorBody(res);
@@ -44,7 +42,7 @@ describe("locale-aware API errors", () => {
   });
 
   test("event errors follow x-locale", async () => {
-    const res = await app(eventApiError, "event_not_found", 404).request("/x", {
+    const res = await app("event_not_found", 404).request("/x", {
       headers: { "x-locale": "vi" },
     });
     const body = await errorBody(res);
@@ -52,24 +50,27 @@ describe("locale-aware API errors", () => {
     expect(body.error.message).toBe("Không tìm thấy sự kiện.");
   });
 
-  test("unknown codes use a localized generic message", async () => {
-    const res = await app(sharedApiError, "unknown_code", 400).request("/x", {
+  // Untyped codes are rejected by ApiCode; the dynamic-code fallback chain is
+  // covered by the catalog test in tests/integration/api/middleware.test.ts.
+  // The generic code itself resolves to the localized generic message.
+  test("generic codes use the localized generic message", async () => {
+    const res = await app("generic_error", 400).request("/x", {
       headers: { "x-locale": "fr" },
     });
     const body = await errorBody(res);
 
-    expect(body.error.message.length).toBeGreaterThan(0);
+    expect(body.error.message).toBe("Une erreur est survenue.");
     expect(body.error.message).not.toBe("Something went wrong.");
   });
 
-  test("unknown event codes use the localized shared generic message", async () => {
+  test("codes without a distinct message use the localized shared generic", async () => {
     const cases = [
       ["fr", "Une erreur est survenue."],
       ["vi", "Đã xảy ra lỗi."],
     ] as const;
     const results = await Promise.all(
       cases.map(async ([locale, message]) => {
-        const res = await app(eventApiError, "unknown_code", 400).request("/x", {
+        const res = await app("internal_server_error", 400).request("/x", {
           headers: { "x-locale": locale },
         });
 
@@ -82,29 +83,29 @@ describe("locale-aware API errors", () => {
     }
   });
 
-  test("eventMessage falls back to a localized generic message", () => {
-    expect(eventMessage("unknown_warning_code", "fr").length).toBeGreaterThan(0);
-    expect(eventMessage("unknown_warning_code", "fr")).not.toBe("");
+  test("messageFor resolves typed codes to localized messages", () => {
+    expect(messageFor("generic_error", "fr")).toBe("Une erreur est survenue.");
+    expect(messageFor("event_not_found", "vi")).toBe("Không tìm thấy sự kiện.");
   });
 
   test("blank explicit messages fall back to a localized message", async () => {
-    const res = await new Hono()
-      .get("/x", (ctx) => sharedApiError(ctx, "unknown_code", { status: 400, message: "  " }))
-      .request("/x", { headers: { "x-locale": "fr" } });
+    const res = await app("generic_error", 400, { message: "  " }).request("/x", {
+      headers: { "x-locale": "fr" },
+    });
     const body = await errorBody(res);
 
     expect(body.error.message).toBe("Une erreur est survenue.");
   });
 
   test("defaults to the configured default locale", async () => {
-    const res = await app(sharedApiError, "not_found", 404).request("/x");
+    const res = await app("not_found", 404).request("/x");
     const body = await errorBody(res);
 
     expect(body.error.message).toBe("Not found.");
   });
 
   test("catalog gaps return a human message, not the raw code", async () => {
-    const res = await app(eventApiError, "event_invalid_payload", 400).request("/x", {
+    const res = await app("event_invalid_payload", 400).request("/x", {
       headers: { "x-locale": "fr" },
     });
     const body = await errorBody(res);

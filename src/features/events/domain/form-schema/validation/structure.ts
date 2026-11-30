@@ -1,5 +1,4 @@
 // @boundary shared
-/* oxlint-disable eslint/max-params -- Validation helpers take explicit context instead of a mutable state object. */
 
 import {
   FORM_CONFIRMATION_MODE,

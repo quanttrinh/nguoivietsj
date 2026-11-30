@@ -3,9 +3,9 @@ import type { Context } from "hono";
 
 import { statusPageUrl } from "~/features/events/domain/status-paths";
 import type { RegistrationResult } from "~/features/events/domain/types";
-import { eventMessage } from "~/features/events/server/api/event-errors";
 import { enqueueRegistrationReceivedEmail } from "~/features/events/server/services/email-queue";
-import { LOCALE_VARY } from "~/platform/contracts/headers";
+import { LOCALE_VARY } from "~/platform/server/api/headers";
+import { messageFor } from "~/platform/server/api/helpers/responses/api-error-factory";
 import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
 
 /** Shared 201 response for every registration-creation route. */
@@ -42,7 +42,7 @@ export async function registrationCreatedResponse(
               warnings: [
                 {
                   code: "event_registration_email_not_queued",
-                  message: eventMessage("event_registration_email_not_queued", input.locale),
+                  message: messageFor("event_registration_email_not_queued", input.locale),
                 },
               ],
             },

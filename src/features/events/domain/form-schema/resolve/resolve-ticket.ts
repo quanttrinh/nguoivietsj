@@ -1,5 +1,4 @@
 // @boundary shared
-/* oxlint-disable eslint/max-params -- Resolver helpers take explicit locale/schema context. */
 
 import { localized, nullableLocalized } from "~/features/events/domain/localized";
 import type { EventDetail, TicketTypeRecord } from "~/features/events/domain/types";

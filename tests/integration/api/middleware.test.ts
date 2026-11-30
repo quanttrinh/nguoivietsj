@@ -3,8 +3,9 @@
 import { Hono } from "hono";
 import { describe, expect, test as unitTest, vi } from "vitest";
 
-import { authMessage, resolveAuthLocale } from "~/features/auth/server/api/auth";
 import { defaultLocale } from "~/platform/i18n";
+import { resolveRequestLocale } from "~/platform/i18n/resolve";
+import { messageFor } from "~/platform/server/api/helpers/responses/api-error-factory";
 import {
   bodyEmailKey,
   checkRateLimit,
@@ -526,24 +527,28 @@ describe("turnstile middleware", () => {
   });
 });
 
+function authLocale(request: Request): string {
+  return resolveRequestLocale(request, { allowQuery: true });
+}
+
 describe("API locale resolution", () => {
   unitTest("prefers a supported query locale", () => {
-    expect(resolveAuthLocale(testRequest("/?locale=fr"))).toBe("fr");
+    expect(authLocale(testRequest("/?locale=fr"))).toBe("fr");
   });
 
   unitTest("falls back to the X-Locale header", () => {
-    expect(resolveAuthLocale(testRequest("/", { headers: { "x-locale": "vi" } }))).toBe("vi");
+    expect(authLocale(testRequest("/", { headers: { "x-locale": "vi" } }))).toBe("vi");
   });
 
   unitTest("uses Accept-Language with regional fallback", () => {
-    expect(
-      resolveAuthLocale(testRequest("/", { headers: { "accept-language": "fr-CA,en;q=0.8" } })),
-    ).toBe("fr");
+    expect(authLocale(testRequest("/", { headers: { "accept-language": "fr-CA,en;q=0.8" } }))).toBe(
+      "fr",
+    );
   });
 
   unitTest("skips unsupported locales and defaults", () => {
     expect(
-      resolveAuthLocale(
+      authLocale(
         testRequest("/?locale=de", {
           headers: { "x-locale": "de", "accept-language": "de,es;q=0.5" },
         }),
@@ -552,9 +557,9 @@ describe("API locale resolution", () => {
   });
 
   unitTest("localizes known, unknown, and unsupported locale codes", () => {
-    expect(authMessage("not_found", "fr")).toBe("Introuvable.");
-    expect(authMessage("unknown_code", "fr")).toBe("Une erreur est survenue.");
-    expect(authMessage("not_found", "de")).toBe("Not found.");
+    expect(messageFor("not_found", "fr")).toBe("Introuvable.");
+    expect(messageFor("unknown_code", "fr")).toBe("Une erreur est survenue.");
+    expect(messageFor("not_found", "de")).toBe("Not found.");
   });
 
   unitTest("falls back through every message catalog level", async () => {
@@ -562,30 +567,26 @@ describe("API locale resolution", () => {
       [{}, { not_found: "Fallback code" }, "not_found", "Fallback code"],
       [{ generic_error: "French generic" }, {}, "missing", "French generic"],
       [{}, { generic_error: "English generic" }, "missing", "English generic"],
-      [{}, {}, "missing", ""],
+      [{ generic_error: "French generic" }, { missing: "English code" }, "missing", "English code"],
+      [{}, {}, "missing", "missing"],
     ] as const;
 
     for (const [fr, en, code, expected] of cases) {
       vi.resetModules();
-      vi.doMock("~/generated/server/sharedApiMessages", () => ({
-        localized: (locale: string) => ({
-          // oxlint-disable-next-line no-nested-ternary -- catalog fallback fixture.
-          sharedApiMessages: locale === "fr" ? fr : locale === "en" ? en : {},
-        }),
-      }));
-      vi.doMock("~/generated/server/engineApiMessages", () => ({
-        localized: () => ({ engineApiMessages: {} }),
+      // One flat server catalog: localized code -> English code ->
+      // localized generic -> English generic -> the code itself.
+      vi.doMock("~/generated/i18n/apiMessages", () => ({
+        dictionaries: { en: { ...en }, fr: { ...fr }, vi: {} },
       }));
 
       try {
         const module =
           // oxlint-disable-next-line eslint/no-await-in-loop -- each case loads a freshly mocked module.
-          await import("~/features/auth/server/api/auth");
+          await import("~/platform/server/api/helpers/responses/api-error-factory");
 
-        expect(module.authMessage(code, "fr")).toBe(expected);
+        expect(module.messageFor(code, "fr")).toBe(expected);
       } finally {
-        vi.doUnmock("~/generated/server/sharedApiMessages");
-        vi.doUnmock("~/generated/server/engineApiMessages");
+        vi.doUnmock("~/generated/i18n/apiMessages");
       }
     }
 

@@ -1,8 +1,10 @@
 ---
 // @boundary client
+
+import { useT } from "virtual:i18n-picker";
+
 import LogoutButton from "~/features/auth/ui/LogoutButton.astro";
 import { adminCatalogUrl } from "~/features/events/admin/ui/shared/routes";
-import { localized as all } from "~/generated/client/all";
 import type { Locale } from "~/platform/i18n";
 
 interface Props {
@@ -10,12 +12,12 @@ interface Props {
 }
 
 const { locale } = Astro.props;
-const content = all(locale);
+const t = useT(Astro.currentLocale);
 ---
 
 <LogoutButton
-  label={content.engineAdmin.logout}
-  loginLabel={content.engineAdmin.login}
+  label={t("engineAdmin.logout")}
+  loginLabel={t("engineAdmin.login")}
   loginUrl={`/${locale}/login`}
   fallbackUrl={adminCatalogUrl(locale)}
 />

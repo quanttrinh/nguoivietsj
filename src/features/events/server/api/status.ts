@@ -21,6 +21,7 @@ import {
   issueStatusOtp,
   verifyStatusOtp,
 } from "~/features/events/server/services/status";
+import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
 import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
 import { notFound, rateLimited } from "~/platform/server/api/helpers/responses/common-responses";
 import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
@@ -35,8 +36,6 @@ import {
   rateLimit,
   type RateLimitSettings,
 } from "~/platform/server/middleware/rate-limit";
-
-import { eventApiError } from "./event-errors";
 
 const STATUS_SESSION_COOKIE = "status_session";
 
@@ -89,7 +88,7 @@ function codeSent(ctx: Context) {
 }
 
 function codeError(ctx: Context, error: "event_code_invalid" | "event_code_locked") {
-  return eventApiError(ctx, error, { status: 400 });
+  return apiError(ctx, error, 400);
 }
 
 /** Issue and queue a status OTP when the registration and email match. */

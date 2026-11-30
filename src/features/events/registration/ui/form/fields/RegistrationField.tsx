@@ -7,7 +7,6 @@ import type { ResolvedField } from "~/features/events/domain/form-schema/resolve
 import type { FormStateVisibility } from "~/features/events/domain/form-schema/state";
 import type { EngineClientConfig } from "~/features/events/domain/form-schema/types";
 
-import type { PublicRegistrationConfig } from "../../shared/registration-types";
 import type { RegistrationValues } from "../registration-form-state";
 import { ConfirmationField } from "./ConfirmationField";
 import { ConsentField } from "./ConsentField";
@@ -22,7 +21,6 @@ import { TicketField } from "./TicketField";
 
 interface RegistrationFieldProps {
   field: ResolvedField;
-  config: PublicRegistrationConfig;
   client: EngineClientConfig;
   values: RegistrationValues;
   state: FormStateVisibility;
@@ -33,43 +31,41 @@ interface RegistrationFieldProps {
 }
 
 function registrationControl(
-  { field, config, client, values, state, errors, initialized, required }: RegistrationFieldProps,
+  { field, client, values, state, errors, initialized, required }: RegistrationFieldProps,
   error: string | undefined,
 ): JSX.Element | null {
   switch (field.kind) {
     case FORM_FIELD_KIND.fullName: {
-      return <FullNameField field={field} config={config} error={error} />;
+      return <FullNameField field={field} error={error} />;
     }
     case FORM_FIELD_KIND.consent: {
-      return <ConsentField field={field} config={config} error={error} />;
+      return <ConsentField field={field} error={error} />;
     }
     case FORM_FIELD_KIND.contact: {
-      return <ContactField field={field} config={config} required={required} error={error} />;
+      return <ContactField field={field} required={required} error={error} />;
     }
     case FORM_FIELD_KIND.mail: {
-      return <MailField field={field} config={config} required={required} errors={errors} />;
+      return <MailField field={field} required={required} errors={errors} />;
     }
     case FORM_FIELD_KIND.confirmation: {
-      return <ConfirmationField field={field} config={config} error={error} />;
+      return <ConfirmationField field={field} error={error} />;
     }
     case FORM_FIELD_KIND.ticket: {
       return (
         <TicketField
           field={field}
-          config={config}
           required={required}
           error={error ?? errors[ticketFieldName(field.ticket.key)]}
         />
       );
     }
     case FORM_FIELD_KIND.custom: {
-      return <CustomField field={field} config={config} required={required} error={error} />;
+      return <CustomField field={field} required={required} error={error} />;
     }
     case FORM_FIELD_KIND.group: {
       return (
         <GroupField
           field={field}
-          config={config}
           client={client}
           values={values}
           state={state}
@@ -87,7 +83,6 @@ function registrationControl(
 /** Routes a resolved field to its dedicated control component. */
 export function RegistrationField({
   field,
-  config,
   client,
   values,
   state,
@@ -101,7 +96,7 @@ export function RegistrationField({
   return (
     <FieldShell fieldRef={field.ref} kind={field.kind} width={field.width} visible={visible}>
       {registrationControl(
-        { field, config, client, values, state, errors, initialized, visible, required },
+        { field, client, values, state, errors, initialized, visible, required },
         error,
       )}
     </FieldShell>

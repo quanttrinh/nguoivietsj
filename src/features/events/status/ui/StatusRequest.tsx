@@ -8,17 +8,11 @@ import { vstack } from "styled-system/patterns";
 import { STATUS_OTP_CODE_LENGTH } from "~/features/events/domain/status";
 import { statusViewPath } from "~/features/events/domain/status-paths";
 import { EMAIL_PATTERN } from "~/features/events/registration/ui/shared/contact-patterns";
-import type { StatusRequestLabels } from "~/generated/client/StatusRequest";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { focusControl, readControlValue } from "~/platform/client/form-controls";
 import { clientLogger } from "~/platform/client/logger";
-import type { Locale as DeclaredLocales } from "~/platform/i18n";
+import { useLocale, useT } from "~/platform/i18n/preact";
 import { noticeStyles } from "~/platform/ui/notice-styles";
-
-interface StatusRequestProps {
-  labels: StatusRequestLabels;
-  locale: DeclaredLocales;
-}
 
 type NoticeTone = "success" | "error";
 
@@ -50,7 +44,9 @@ const styles = {
   }),
 };
 
-export default function StatusRequest({ locale, labels }: StatusRequestProps): JSX.Element {
+export default function StatusRequest(): JSX.Element {
+  const t = useT();
+  const locale = useLocale();
   const registrationInput = useRef<HTMLQuiInputElement>(null);
   const emailInput = useRef<HTMLQuiInputElement>(null);
   const codeInput = useRef<HTMLQuiInputElement>(null);
@@ -67,10 +63,6 @@ export default function StatusRequest({ locale, labels }: StatusRequestProps): J
     noticeRef.current?.focus();
   }, [notice]);
 
-  function show(text: string, tone: NoticeTone): void {
-    setNotice({ message: text, tone });
-  }
-
   async function requestCode(event: Event): Promise<void> {
     event.preventDefault();
     const idValue = await readControlValue(registrationInput.current);
@@ -79,7 +71,7 @@ export default function StatusRequest({ locale, labels }: StatusRequestProps): J
     const email = emailValue.trim();
 
     if (id.length === 0 || email.length === 0) {
-      show(labels.engineRegistrationStatus.codeInvalid, "error");
+      setNotice({ message: t("engineRegistrationStatus.codeInvalid"), tone: "error" });
       return;
     }
 
@@ -90,7 +82,7 @@ export default function StatusRequest({ locale, labels }: StatusRequestProps): J
         }),
       );
 
-      show(labels.engineRegistrationStatus.codeSent, "success");
+      setNotice({ message: t("engineRegistrationStatus.codeSent"), tone: "success" });
       setRegistrationId(id);
       setCodeVisible(true);
       requestAnimationFrame(() => {
@@ -98,7 +90,10 @@ export default function StatusRequest({ locale, labels }: StatusRequestProps): J
       });
     } catch (error) {
       clientLogger.error(error);
-      show(apiErrorMessage(error, labels.engineRegistrationStatus.codeUnavailable), "error");
+      setNotice({
+        message: apiErrorMessage(error, t("engineRegistrationStatus.codeUnavailable")),
+        tone: "error",
+      });
     }
   }
 
@@ -108,7 +103,7 @@ export default function StatusRequest({ locale, labels }: StatusRequestProps): J
     const code = codeValue.trim();
 
     if (registrationId.length === 0 || code.length === 0) {
-      show(labels.engineRegistrationStatus.codeInvalid, "error");
+      setNotice({ message: t("engineRegistrationStatus.codeInvalid"), tone: "error" });
       return;
     }
 
@@ -122,7 +117,7 @@ export default function StatusRequest({ locale, labels }: StatusRequestProps): J
       await navigate(statusViewPath(locale));
     } catch (error) {
       clientLogger.error(error);
-      show(labels.engineRegistrationStatus.codeUnavailable, "error");
+      setNotice({ message: t("engineRegistrationStatus.codeUnavailable"), tone: "error" });
     }
   }
 
@@ -148,7 +143,7 @@ export default function StatusRequest({ locale, labels }: StatusRequestProps): J
         }}
       >
         <qui-field>
-          <qui-field-label>{labels.shared.registrationID}</qui-field-label>
+          <qui-field-label>{t("shared.registrationID")}</qui-field-label>
           <qui-input
             ref={registrationInput}
             id="status-registration-id"
@@ -158,7 +153,7 @@ export default function StatusRequest({ locale, labels }: StatusRequestProps): J
           />
         </qui-field>
         <qui-field>
-          <qui-field-label>{labels.engineRegistrationStatus.emailLabel}</qui-field-label>
+          <qui-field-label>{t("engineRegistrationStatus.emailLabel")}</qui-field-label>
           <qui-input
             ref={emailInput}
             id="status-email"
@@ -171,7 +166,7 @@ export default function StatusRequest({ locale, labels }: StatusRequestProps): J
           />
         </qui-field>
         <qui-button type="submit" variant="filled">
-          {labels.engineRegistrationStatus.requestCode}
+          {t("engineRegistrationStatus.requestCode")}
         </qui-button>
       </form>
 
@@ -184,7 +179,7 @@ export default function StatusRequest({ locale, labels }: StatusRequestProps): J
         }}
       >
         <qui-field>
-          <qui-field-label>{labels.engineRegistrationStatus.codeLabel}</qui-field-label>
+          <qui-field-label>{t("engineRegistrationStatus.codeLabel")}</qui-field-label>
           <qui-input
             ref={codeInput}
             id="status-code"
@@ -197,7 +192,7 @@ export default function StatusRequest({ locale, labels }: StatusRequestProps): J
           />
         </qui-field>
         <qui-button type="submit" variant="filled">
-          {labels.engineRegistrationStatus.verifyCode}
+          {t("engineRegistrationStatus.verifyCode")}
         </qui-button>
       </form>
     </>

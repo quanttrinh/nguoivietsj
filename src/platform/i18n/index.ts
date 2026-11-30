@@ -2,21 +2,17 @@
 import {
   defaultLocale,
   isLocale,
-  localeNames,
+  localeCodes,
   locales,
   type Locale,
-  type Messages,
-  type PickByPaths,
-  type Widen,
-} from "~/generated/i18n-types";
+} from "~/generated/i18n/locales";
 
-export { defaultLocale, localeNames, locales, type Locale } from "~/generated/i18n-types";
-export { isLocale } from "~/generated/i18n-types";
-
-/** Plain label strings for an explicit subset of message paths. */
-export type SubsetLabels<Paths extends Record<string, unknown>> = Widen<
-  PickByPaths<Messages, Paths>
->;
+export {
+  defaultLocale,
+  isLocale,
+  localeCodes as locales,
+  type Locale,
+} from "~/generated/i18n/locales";
 
 /** Extract the locale prefix from a pathname, falling back to the default locale. */
 export function getLocaleFromPath(pathname: string): Locale {
@@ -46,7 +42,7 @@ export function getLocalizedUrl(path: string, locale: string): string {
 }
 
 export function getLocaleName(locale: string): string {
-  return isLocale(locale) ? localeNames[locale] : locale;
+  return isLocale(locale) ? locales[locale] : locale;
 }
 
 /** All supported locales are left-to-right. */
@@ -74,5 +70,5 @@ export function resolveBrowserLocale(): Locale {
 
 /** Locale helpers for Astro frontmatter, derived from the request URL. */
 export function useLocale(url: URL): { locale: Locale; availableLocales: readonly Locale[] } {
-  return { locale: getLocaleFromPath(url.pathname), availableLocales: locales };
+  return { locale: getLocaleFromPath(url.pathname), availableLocales: localeCodes };
 }

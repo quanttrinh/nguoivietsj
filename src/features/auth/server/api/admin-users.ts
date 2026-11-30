@@ -2,6 +2,7 @@
 import { sValidator } from "@hono/standard-validator";
 import { type } from "arktype";
 import { APIError } from "better-auth/api";
+import type { UserWithRole } from "better-auth/plugins/admin";
 import { Hono } from "hono";
 
 import { can } from "~/features/auth/permissions";
@@ -11,9 +12,12 @@ import { requireAuth, requirePermission } from "~/features/auth/server/middlewar
 import { LIMITS } from "~/features/events/domain/limits";
 import { emailSchema } from "~/features/events/domain/schemas/common";
 import type { ApiPaginatedMeta } from "~/platform/contracts/response";
+import {
+  apiError,
+  dynamicApiError,
+} from "~/platform/server/api/helpers/responses/api-error-factory";
 import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
 import { forbidden } from "~/platform/server/api/helpers/responses/common-responses";
-import { sharedApiError } from "~/platform/server/api/helpers/responses/shared-api-error";
 import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
 import { serverLogger } from "~/platform/server/logger";
 import { isRecord } from "~/platform/utils/records";
@@ -72,7 +76,7 @@ function failureStatus(status: number | string): 400 | 401 | 403 | 404 | 409 | 5
   }
 }
 
-function userFailure(ctx: Parameters<typeof sharedApiError>[0], error: unknown) {
+function userFailure(ctx: Parameters<typeof apiError>[0], error: unknown) {
   if (error instanceof APIError) {
     const code =
       isRecord(error.body) && typeof error.body.code === "string"
@@ -83,10 +87,7 @@ function userFailure(ctx: Parameters<typeof sharedApiError>[0], error: unknown) 
         ? error.body.message
         : undefined;
 
-    return sharedApiError(ctx, code, {
-      status: failureStatus(error.status),
-      ...(message === undefined ? {} : { message }),
-    });
+    return dynamicApiError(ctx, code, failureStatus(error.status), { message });
   }
 
   serverLogger.error(
@@ -94,16 +95,10 @@ function userFailure(ctx: Parameters<typeof sharedApiError>[0], error: unknown) 
     "Admin user operation failed",
   );
 
-  return sharedApiError(ctx, "user_operation_failed", { status: 500 });
+  return apiError(ctx, "user_operation_failed", 500);
 }
 
-function userDto(user: {
-  id: string;
-  name: string;
-  email: string;
-  role?: string | undefined;
-  createdAt: Date;
-}) {
+function userDto(user: UserWithRole) {
   return {
     id: user.id,
     name: user.name,
@@ -120,8 +115,7 @@ export const adminUsers = new Hono<HonoEnv>()
     requirePermission({ user: ["list"] }),
     sValidator("query", usersQuerySchema, defaultValidationHandler),
     async (ctx) => {
-      const { page: requestedPage = 1, q, field = "email", role } = ctx.req.valid("query");
-      const page = requestedPage;
+      const { page = 1, q, field = "email", role } = ctx.req.valid("query");
       const pageSize = LIMITS.list.users;
       const query = (q ?? "").trim().slice(0, LIMITS.text.email);
 
@@ -205,7 +199,7 @@ export const adminUsers = new Hono<HonoEnv>()
       // The acting admin is always an admin, so only a self-demotion can leave
       // the installation without anyone able to manage users.
       if (body.role !== undefined && userId === user.id) {
-        return sharedApiError(ctx, "cannot_change_own_role", { status: 400 });
+        return apiError(ctx, "cannot_change_own_role", 400);
       }
 
       if (body.password !== undefined && !can(user.role, { user: ["set-password"] })) {
@@ -226,7 +220,7 @@ export const adminUsers = new Hono<HonoEnv>()
       }
 
       if (Object.keys(data).length === 0 && body.password === undefined) {
-        return sharedApiError(ctx, "user_update_empty", { status: 400 });
+        return apiError(ctx, "user_update_empty", 400);
       }
 
       try {

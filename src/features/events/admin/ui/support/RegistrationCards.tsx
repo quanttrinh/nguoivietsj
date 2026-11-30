@@ -10,32 +10,12 @@ import {
   ticketSummary,
 } from "~/features/events/domain/presentation";
 import type { CheckinRecord, PaymentRecord } from "~/features/events/domain/types";
-import type { Locale as DeclaredLocales, SubsetLabels } from "~/platform/i18n";
+import { useLocale, useT } from "~/platform/i18n/preact";
 
 import type { SupportData } from "./AdminSupport";
 
-/** The label subset the support mobile cards read. */
-type SupportCardLabels = SubsetLabels<{
-  engineAdmin: {
-    checkinFilter: true;
-    confirmPayment: true;
-    contact: true;
-    notAvailable: true;
-    ticketsTotal: true;
-    updatePayment: true;
-  };
-  shared: {
-    amountDue: true;
-    created: true;
-    payment: true;
-    qRCode: true;
-  };
-}>;
-
 export default function RegistrationCards({
   data,
-  locale,
-  labels,
   money,
   dateTime,
   eventId,
@@ -43,14 +23,14 @@ export default function RegistrationCards({
   onEdit,
 }: {
   data: SupportData;
-  locale: DeclaredLocales;
-  labels: SupportCardLabels;
   money: Intl.NumberFormat;
   dateTime: Intl.DateTimeFormat;
   eventId: string;
   paymentText: (payment: PaymentRecord | null, due: number) => string;
   onEdit: (registrationId: string) => void;
 }): JSX.Element {
+  const t = useT();
+  const locale = useLocale();
   const paymentsById = indexByRegistrationId<PaymentRecord>(data.payments);
   const checkinsById = indexByRegistrationId<CheckinRecord>(data.checkins);
 
@@ -82,7 +62,7 @@ export default function RegistrationCards({
                   params: new URLSearchParams({ registration: registration.id }),
                 })}
               >
-                {labels.shared.qRCode}
+                {t("shared.qRCode")}
               </a>
             </div>
             <p class={tableStyles.note}>
@@ -90,35 +70,35 @@ export default function RegistrationCards({
             </p>
             <div class={tableStyles.mobileCardGrid}>
               <div>
-                <span class={tableStyles.mobileCardLabel}>{labels.engineAdmin.contact}</span>
+                <span class={tableStyles.mobileCardLabel}>{t("engineAdmin.contact")}</span>
                 <span class={tableStyles.mobileCardValue}>
                   {registration.contacts.map((contact) => contactDisplay(contact)).join("; ")}
                 </span>
               </div>
               <div>
-                <span class={tableStyles.mobileCardLabel}>{labels.engineAdmin.ticketsTotal}</span>
+                <span class={tableStyles.mobileCardLabel}>{t("engineAdmin.ticketsTotal")}</span>
                 <span class={tableStyles.mobileCardValue}>
                   {ticketSummary(registration.tickets)}
                 </span>
               </div>
               <div>
-                <span class={tableStyles.mobileCardLabel}>{labels.shared.amountDue}</span>
+                <span class={tableStyles.mobileCardLabel}>{t("shared.amountDue")}</span>
                 <span class={tableStyles.mobileCardValue}>{money.format(due / 100)}</span>
               </div>
               <div>
-                <span class={tableStyles.mobileCardLabel}>{labels.shared.payment}</span>
+                <span class={tableStyles.mobileCardLabel}>{t("shared.payment")}</span>
                 <span class={tableStyles.mobileCardValue}>{paymentText(payment, due)}</span>
               </div>
               <div>
-                <span class={tableStyles.mobileCardLabel}>{labels.engineAdmin.checkinFilter}</span>
+                <span class={tableStyles.mobileCardLabel}>{t("engineAdmin.checkinFilter")}</span>
                 <span class={tableStyles.mobileCardValue}>
                   {checkin === null
-                    ? labels.engineAdmin.notAvailable
+                    ? t("engineAdmin.notAvailable")
                     : dateTime.format(new Date(checkin.checkedInAt))}
                 </span>
               </div>
               <div>
-                <span class={tableStyles.mobileCardLabel}>{labels.shared.created}</span>
+                <span class={tableStyles.mobileCardLabel}>{t("shared.created")}</span>
                 <span class={tableStyles.mobileCardValue}>
                   {dateTime.format(new Date(registration.createdAt))}
                 </span>
@@ -134,8 +114,8 @@ export default function RegistrationCards({
                   }}
                 >
                   {payment === null
-                    ? labels.engineAdmin.confirmPayment
-                    : labels.engineAdmin.updatePayment}
+                    ? t("engineAdmin.confirmPayment")
+                    : t("engineAdmin.updatePayment")}
                 </button>
               </p>
             )}

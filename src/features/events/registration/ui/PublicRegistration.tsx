@@ -5,14 +5,13 @@ import { useEffect, useState } from "preact/hooks";
 import type { ResolvedRegistrationForm } from "~/features/events/domain/form-schema";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
+import { useLocale, useT } from "~/platform/i18n/preact";
 
 import { Page } from "./page/RegistrationPage";
 import { registrationRequest } from "./shared/registration-endpoints";
 import { styles } from "./shared/registration-styles";
-import type { PublicRegistrationConfig } from "./shared/registration-types";
 
 interface Props {
-  config: PublicRegistrationConfig;
   preview?: boolean;
   staff?: boolean;
 }
@@ -60,14 +59,16 @@ async function loadRegistrationForm(
   return asResolvedRegistrationForm(payload.data.form);
 }
 
-export default function PublicRegistration({ config, preview, staff }: Props): JSX.Element | null {
+export default function PublicRegistration({ preview, staff }: Props): JSX.Element | null {
+  const t = useT();
+  const locale = useLocale();
   const [form, setForm] = useState<ResolvedRegistrationForm | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     const params = new URLSearchParams(globalThis.location.search);
     const request = registrationRequest(
-      { config, preview: preview ?? false, staff: staff ?? false },
+      { locale, preview: preview ?? false, staff: staff ?? false },
       params,
     );
     if (request === null) {
@@ -79,19 +80,17 @@ export default function PublicRegistration({ config, preview, staff }: Props): J
         const resolvedForm = await loadRegistrationForm(request);
         setForm(resolvedForm);
         if (resolvedForm !== null) {
-          document.title = `${resolvedForm.event.title} · ${config.labels.shared.yourRegistration}`;
+          document.title = `${resolvedForm.event.title} · ${t("shared.yourRegistration")}`;
         }
       } catch (error) {
         clientLogger.error(error);
         setForm(null);
-        setErrorMessage(
-          apiErrorMessage(error, config.labels.engineRegistration.event.unavailableBody),
-        );
+        setErrorMessage(apiErrorMessage(error, t("engineRegistration.event.unavailableBody")));
       } finally {
         setLoading(false);
       }
     })();
-  }, [config, preview, staff]);
+  }, [locale, preview, staff, t]);
 
   if (loading) {
     return null;
@@ -101,14 +100,14 @@ export default function PublicRegistration({ config, preview, staff }: Props): J
     return (
       <section class={styles.section}>
         <div class={styles.panel}>
-          <h1 class={styles.title}>{config.labels.engineRegistration.event.unavailable}</h1>
+          <h1 class={styles.title}>{t("engineRegistration.event.unavailable")}</h1>
           <p class={styles.cardDescription}>
-            {errorMessage ?? config.labels.engineRegistration.event.unavailableBody}
+            {errorMessage ?? t("engineRegistration.event.unavailableBody")}
           </p>
         </div>
       </section>
     );
   }
 
-  return <Page form={form} config={config} preview={preview} staff={staff} />;
+  return <Page form={form} preview={preview} staff={staff} />;
 }

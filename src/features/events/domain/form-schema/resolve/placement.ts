@@ -1,5 +1,4 @@
 // @boundary shared
-/* oxlint-disable eslint/max-params -- Placement checks take explicit sets and paths instead of a mutable context. */
 
 import {
   FORM_CONFIRMATION_MODE,

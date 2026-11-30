@@ -1,157 +1,108 @@
-import { describe, expect, test, vi } from "vitest";
+// @boundary shared
+import { describe, expect, test } from "vitest";
 
-import type { RegistrationPayload } from "~/features/events/registration/ui/form/registration-form-state";
+import { REGISTRATION_VALIDATION_CODE } from "~/features/events/domain/form-schema/constants";
 import {
-  postRegistration,
-  type RegistrationErrorMessages,
+  issueMessage,
+  issuesFromError,
+  mapIssues,
+  successResult,
 } from "~/features/events/registration/ui/form/registration-submit";
 
-function testMessages(): RegistrationErrorMessages {
-  return {
-    required: "msg:required",
-    fullName: "msg:fullName",
-    fullNameInvalid: "msg:fullNameInvalid",
-    email: "msg:email",
-    phone: "msg:phone",
-    postalCode: "msg:postalCode",
-    atLeastOneContact: "msg:atLeastOneContact",
-    atLeastOneTicket: "msg:atLeastOneTicket",
-    ticketLimit: "msg:ticketLimit",
-    ticketTypeLimit: "msg:ticketTypeLimit",
-    eventCapacity: "msg:eventCapacity",
-    duplicate: "msg:duplicate",
-    confirmationRequired: "msg:confirmationRequired",
-    confirmationContact: "msg:confirmationContact",
-    confirmationMultiple: "msg:confirmationMultiple",
-    confirmationNotAllowed: "msg:confirmationNotAllowed",
-    duplicateContact: "msg:duplicateContact",
-    invalidValue: "msg:invalidValue",
-    ticketUnavailable: "msg:ticketUnavailable",
-    groupOneOf: "msg:groupOneOf",
-    groupAtLeastOne: "msg:groupAtLeastOne",
-    groupAllOf: "msg:groupAllOf",
-    invalidNumber: "msg:invalidNumber",
-    invalidOption: "msg:invalidOption",
-    submit: "msg:submit",
-    invalidPayload: "msg:invalidPayload",
-    rateLimited: "msg:rateLimited",
-    turnstile: "msg:turnstile",
-    errorTitle: "msg:errorTitle",
-    warningTitle: "msg:warningTitle",
-    staffWarning: "msg:staffWarning",
-    staffConfirm: "msg:staffConfirm",
-  };
-}
+import { identityTranslator } from "../../helpers/translator";
 
-const payload: RegistrationPayload = {
-  fullName: "Test Attendee",
-  contacts: [],
-  tickets: [{ key: "general", quantity: 1 }],
-  consent: true,
-  formVersion: 1,
-  turnstileToken: "",
-  answers: {},
-  metadata: { locale: "en", source: "web" },
-};
+const t = identityTranslator();
 
-function errorResponse(body: unknown, status = 400): Response {
-  return Response.json(body, {
-    status,
-    headers: { "content-type": "application/json" },
+describe("registration submission helpers", () => {
+  test("maps every known validation code to its exact error key", () => {
+    const keys: Record<string, string> = {
+      required: "engineRegistration.errors.required",
+      invalid_email: "engineRegistration.errors.email",
+      invalid_phone: "engineRegistration.errors.phone",
+      invalid_postal_code: "engineRegistration.errors.postalCode",
+      invalid_number: "engineRegistration.errors.invalidNumber",
+      invalid_option: "engineRegistration.errors.invalidOption",
+      at_least_one_contact: "engineRegistration.errors.atLeastOneContact",
+      confirmation_required: "engineRegistration.errors.confirmationRequired",
+      confirmation_contact: "engineRegistration.errors.confirmationContact",
+      confirmation_multiple: "engineRegistration.errors.confirmationMultiple",
+      confirmation_not_allowed: "engineRegistration.errors.confirmationNotAllowed",
+      duplicate_contact: "engineRegistration.errors.duplicateContact",
+      group_one_of: "engineRegistration.errors.groupOneOf",
+      group_at_least_one: "engineRegistration.errors.groupAtLeastOne",
+      group_all_of: "engineRegistration.errors.groupAllOf",
+      ticket_unavailable: "engineRegistration.errors.ticketUnavailable",
+      unknown_answer: "engineRegistration.errors.invalidValue",
+      invalid_value: "engineRegistration.errors.invalidValue",
+    };
+
+    for (const code of Object.values(REGISTRATION_VALIDATION_CODE)) {
+      expect(issueMessage(code, t)).toBe(keys[code]);
+    }
   });
-}
 
-function mockFetch(body: unknown, status = 400) {
-  vi.spyOn(globalThis, "fetch").mockResolvedValue(errorResponse(body, status));
-}
-
-describe("registration submission failure mapping", () => {
-  test("maps issues from the API error envelope into field errors", async () => {
-    mockFetch({
-      status: "error",
-      data: null,
+  test("keeps well-formed issues and fills in bare field refs", () => {
+    const issues = issuesFromError({
       error: {
-        code: "event_invalid_payload",
-        message: "Invalid registration data",
         issues: [
           { ref: "contact.email", code: "invalid_email" },
-          { ref: "custom.company", code: "required" },
+          { ref: 42, code: "required" },
         ],
+        fields: ["contact.phone", "contact.email", ""],
       },
-      meta: {},
     });
 
-    const result = await postRegistration("demo", payload, testMessages());
-
-    expect(result.status).toBe("issues");
-    if (result.status !== "issues") {
-      return;
-    }
-
-    expect(result.errors).toEqual({
-      "contact.email": "msg:email",
-      "custom.company": "msg:required",
-    });
-    expect(result.first).toEqual({ ref: "contact.email", code: "invalid_email" });
-    expect(result.message).toBe("msg:email");
-    expect(result.issues).toEqual([
-      { code: "invalid_email", ref: "contact.email", message: "msg:email" },
-      { code: "required", ref: "custom.company", message: "msg:required" },
+    expect(issues).toEqual([
+      { ref: "contact.email", code: "invalid_email" },
+      { ref: "contact.phone", code: "invalid_value" },
     ]);
   });
 
-  test("ignores malformed issues but keeps valid ones from the envelope", async () => {
-    mockFetch({
-      status: "error",
-      data: null,
-      error: {
-        code: "event_invalid_payload",
-        issues: [{ ref: "contact.email", code: "invalid_email" }, { code: "required" }],
-      },
-      meta: {},
-    });
-
-    const result = await postRegistration("demo", payload, testMessages());
-
-    expect(result.status).toBe("issues");
-    if (result.status !== "issues") {
-      return;
-    }
-    expect(result.errors).toEqual({ "contact.email": "msg:email" });
+  test("returns no issues for malformed error envelopes", () => {
+    expect(issuesFromError(null)).toEqual([]);
+    expect(issuesFromError({ error: "nope" })).toEqual([]);
   });
 
-  test("surfaces envelope fields while preserving the server message", async () => {
-    mockFetch({
-      status: "error",
-      data: null,
-      error: {
-        code: "event_invalid_payload",
-        message: "Please select at least one ticket",
-        fields: ["tickets"],
-      },
-      meta: {},
+  test("localizes issues and reports the first message", () => {
+    const mapped = mapIssues(
+      [
+        { ref: "contact.email", code: "invalid_email" },
+        { ref: "custom.company", code: "required" },
+      ],
+      t,
+    );
+
+    expect(mapped).not.toBeNull();
+    expect(mapped?.first).toEqual({ ref: "contact.email", code: "invalid_email" });
+    expect(mapped?.message).toBe("engineRegistration.errors.email");
+    expect(mapped?.errors).toEqual({
+      "contact.email": "engineRegistration.errors.email",
+      "custom.company": "engineRegistration.errors.required",
     });
-
-    const result = await postRegistration("demo", payload, testMessages());
-
-    expect(result.status).toBe("issues");
-    if (result.status !== "issues") {
-      return;
-    }
-    expect(result.errors).toEqual({ tickets: "msg:invalidValue" });
-    expect(result.message).toBe("msg:invalidValue");
+    expect(mapped?.issues).toHaveLength(2);
   });
 
-  test("falls back to the generic submit message when no details are present", async () => {
-    mockFetch({
-      status: "error",
-      data: null,
-      error: { code: "event_registration_closed" },
-      meta: {},
+  test("returns null when there are no issues to map", () => {
+    expect(mapIssues([], t)).toBeNull();
+  });
+
+  test("maps a successful response into UI state", () => {
+    const result = successResult({
+      data: {
+        registration: { id: "reg_1", statusUrl: "/status" },
+        emailQueued: true,
+      },
+      meta: { warnings: [{ code: "warning", ref: "x", message: "m" }] },
     });
 
-    const result = await postRegistration("demo", payload, testMessages());
-
-    expect(result).toEqual({ status: "error", message: "msg:submit" });
+    expect(result).toEqual({
+      status: "success",
+      success: {
+        id: "reg_1",
+        statusUrl: "/status",
+        emailQueued: true,
+        warnings: [{ code: "warning", ref: "x", message: "m" }],
+      },
+    });
   });
 });

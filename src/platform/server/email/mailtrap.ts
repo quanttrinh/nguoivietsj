@@ -10,11 +10,7 @@ function workerHostname() {
   // The `typeof` guard keeps unit tests safe when the global is not injected.
   const origin = typeof __WORKER_ORIGIN__ === "string" ? __WORKER_ORIGIN__ : "http://localhost";
 
-  try {
-    return new URL(origin).hostname;
-  } catch {
-    return "localhost";
-  }
+  return URL.parse(origin)?.hostname ?? "localhost";
 }
 
 class MailtrapError extends EmailError {
@@ -35,11 +31,6 @@ async function send(env: EmailEnv, message: EmailMessage) {
   if (!isConfigured(env)) {
     throw new MailtrapError("mailtrap_not_configured", 0, false);
   }
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => {
-    controller.abort();
-  }, MAILTRAP_TIMEOUT_MS);
 
   const common = {
     from: {
@@ -72,7 +63,7 @@ async function send(env: EmailEnv, message: EmailMessage) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
-      signal: controller.signal,
+      signal: AbortSignal.timeout(MAILTRAP_TIMEOUT_MS),
     });
 
     if (response.ok) {
@@ -94,8 +85,6 @@ async function send(env: EmailEnv, message: EmailMessage) {
       0,
       true,
     );
-  } finally {
-    clearTimeout(timeout);
   }
 }
 

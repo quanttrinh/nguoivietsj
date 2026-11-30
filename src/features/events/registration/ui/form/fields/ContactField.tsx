@@ -9,13 +9,15 @@ import {
   PHONE_MASK,
 } from "~/features/events/registration/ui/shared/contact-patterns";
 import { stripNulishProps } from "~/platform/client/strip-props";
+import { useT } from "~/platform/i18n/preact";
 
 import type { FieldProps } from "./field-types";
 import { FieldFrame } from "./FieldPrimitives";
 
 type ContactFieldProps = FieldProps<ResolvedContactField>;
 
-export function ContactField({ field, config, required, error }: ContactFieldProps): JSX.Element {
+export function ContactField({ field, required, error }: ContactFieldProps): JSX.Element {
+  const t = useT();
   const phone = field.contact === "phone";
 
   return (
@@ -25,7 +27,7 @@ export function ContactField({ field, config, required, error }: ContactFieldPro
       required={required}
       help={field.help}
       error={error}
-      fallbackError={config.labels.engineRegistration.errors.required}
+      fallbackError={t("engineRegistration.errors.required")}
     >
       <qui-input
         name={contactFieldName(field.contact)}

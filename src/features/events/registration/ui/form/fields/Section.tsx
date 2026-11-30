@@ -7,7 +7,6 @@ import type { FormStateVisibility } from "~/features/events/domain/form-schema/s
 import type { EngineClientConfig } from "~/features/events/domain/form-schema/types";
 
 import { styles } from "../../shared/registration-styles";
-import type { PublicRegistrationConfig } from "../../shared/registration-types";
 import {
   fieldRequired,
   fieldVisible,
@@ -19,7 +18,6 @@ import { RegistrationField } from "./RegistrationField";
 
 interface SectionProps {
   section: ResolvedSection;
-  config: PublicRegistrationConfig;
   client: EngineClientConfig;
   values: RegistrationValues;
   state: FormStateVisibility;
@@ -29,7 +27,6 @@ interface SectionProps {
 
 export function Section({
   section,
-  config,
   client,
   values,
   state,
@@ -64,7 +61,6 @@ export function Section({
           <RegistrationField
             key={entry.field.ref}
             field={entry.field}
-            config={config}
             client={client}
             values={values}
             state={state}

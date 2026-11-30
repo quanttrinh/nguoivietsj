@@ -1,6 +1,5 @@
 // @boundary shared
 import { CONTACT_KIND } from "~/features/events/domain/constants";
-/* oxlint-disable eslint/max-params -- Resolver helpers take explicit schema maps and locale context. */
 import {
   FORM_FIELD_KIND,
   FORM_FIELD_WIDTH,

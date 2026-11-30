@@ -3,9 +3,8 @@ import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
 
 import { adminEventUrl } from "~/features/events/admin/ui/shared/routes";
-import type { AdminEventDetailLabels } from "~/generated/client/AdminEventDetail";
 import { apiClient } from "~/platform/client/api/client";
-import type { Locale as DeclaredLocales } from "~/platform/i18n";
+import { useLocale, useT } from "~/platform/i18n/preact";
 import { formatMoney } from "~/platform/utils/format";
 
 import { styles } from "./admin-detail-styles";
@@ -13,15 +12,9 @@ import { styles } from "./admin-detail-styles";
 const getOverview = apiClient.api.admin.events[":eventId"].overview.$get;
 type EventDetail = InferResponseType<typeof getOverview, 200>["data"]["event"];
 
-export function TicketTypesPanel({
-  locale,
-  labels,
-  current,
-}: {
-  locale: DeclaredLocales;
-  labels: AdminEventDetailLabels;
-  current: EventDetail;
-}): JSX.Element {
+export function TicketTypesPanel({ current }: { current: EventDetail }): JSX.Element {
+  const t = useT();
+  const locale = useLocale();
   const editHref = (key: string): string =>
     adminEventUrl(locale, {
       view: "ticket-type/edit",
@@ -32,7 +25,7 @@ export function TicketTypesPanel({
   return (
     <div class={styles.panel}>
       <div class={styles.panelHeading}>
-        <h2 class={styles.cardTitle}>{labels.engineAdmin.ticketTypes}</h2>
+        <h2 class={styles.cardTitle}>{t("engineAdmin.ticketTypes")}</h2>
         <qui-button
           href={adminEventUrl(locale, {
             view: "ticket-type/new",
@@ -41,23 +34,23 @@ export function TicketTypesPanel({
           variant="outlined"
           size="sm"
         >
-          {labels.engineAdmin.addTicketType}
+          {t("engineAdmin.addTicketType")}
         </qui-button>
       </div>
       {current.ticketTypes.length === 0 ? (
-        <p class={styles.empty}>{labels.engineAdmin.noTicketTypes}</p>
+        <p class={styles.empty}>{t("engineAdmin.noTicketTypes")}</p>
       ) : (
         <>
           <table class={styles.table}>
             <thead>
               <tr>
                 <th class={styles.th}>Key</th>
-                <th class={styles.th}>{labels.engineAdmin.status}</th>
-                <th class={styles.th}>{labels.shared.price}</th>
-                <th class={styles.th}>{labels.engineAdmin.minMax}</th>
-                <th class={styles.th}>{labels.engineAdmin.capacity}</th>
-                <th class={styles.th}>{labels.engineAdmin.remaining}</th>
-                <th class={styles.th}>{labels.shared.edit}</th>
+                <th class={styles.th}>{t("engineAdmin.status")}</th>
+                <th class={styles.th}>{t("shared.price")}</th>
+                <th class={styles.th}>{t("engineAdmin.minMax")}</th>
+                <th class={styles.th}>{t("engineAdmin.capacity")}</th>
+                <th class={styles.th}>{t("engineAdmin.remaining")}</th>
+                <th class={styles.th}>{t("shared.edit")}</th>
               </tr>
             </thead>
             <tbody>
@@ -66,7 +59,7 @@ export function TicketTypesPanel({
                   <td class={styles.td}>{ticket.key}</td>
                   <td class={styles.td}>
                     <span class={styles.badge}>
-                      {ticket.active ? labels.shared.active : labels.shared.archived}
+                      {ticket.active ? t("shared.active") : t("shared.archived")}
                     </span>
                   </td>
                   <td class={styles.td}>
@@ -83,7 +76,7 @@ export function TicketTypesPanel({
                   </td>
                   <td class={styles.td}>
                     <a class={styles.link} href={editHref(ticket.key)}>
-                      {labels.shared.edit}
+                      {t("shared.edit")}
                     </a>
                   </td>
                 </tr>
@@ -97,34 +90,34 @@ export function TicketTypesPanel({
                 <div class={styles.ticketCardHeader}>
                   <strong class={styles.ticketCardName}>{ticket.key}</strong>
                   <a class={styles.link} href={editHref(ticket.key)}>
-                    {labels.shared.edit}
+                    {t("shared.edit")}
                   </a>
                 </div>
                 <div class={styles.ticketCardGrid}>
                   <div>
-                    <span class={styles.ticketCardLabel}>{labels.engineAdmin.status}</span>
+                    <span class={styles.ticketCardLabel}>{t("engineAdmin.status")}</span>
                     <span class={`${styles.ticketCardValue} ${styles.badge}`}>
-                      {ticket.active ? labels.shared.active : labels.shared.archived}
+                      {ticket.active ? t("shared.active") : t("shared.archived")}
                     </span>
                   </div>
                   <div>
-                    <span class={styles.ticketCardLabel}>{labels.shared.price}</span>
+                    <span class={styles.ticketCardLabel}>{t("shared.price")}</span>
                     <span class={styles.ticketCardValue}>
                       {formatMoney(ticket.priceMinor, locale, current.limits.currency)}
                     </span>
                   </div>
                   <div>
-                    <span class={styles.ticketCardLabel}>{labels.engineAdmin.minMax}</span>
+                    <span class={styles.ticketCardLabel}>{t("engineAdmin.minMax")}</span>
                     <span class={styles.ticketCardValue}>
                       {ticket.minPerRegistration} / {ticket.maxPerRegistration ?? "∞"}
                     </span>
                   </div>
                   <div>
-                    <span class={styles.ticketCardLabel}>{labels.engineAdmin.capacity}</span>
+                    <span class={styles.ticketCardLabel}>{t("engineAdmin.capacity")}</span>
                     <span class={styles.ticketCardValue}>{ticket.capacity ?? "∞"}</span>
                   </div>
                   <div>
-                    <span class={styles.ticketCardLabel}>{labels.engineAdmin.remaining}</span>
+                    <span class={styles.ticketCardLabel}>{t("engineAdmin.remaining")}</span>
                     <span class={styles.ticketCardValue}>
                       {ticket.capacity === null
                         ? "∞"

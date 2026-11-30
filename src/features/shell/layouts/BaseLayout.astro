@@ -1,7 +1,9 @@
 ---
 // @boundary astro
+
+import { useT } from "virtual:i18n-picker";
+
 import SiteLayout from "~/features/shell/layouts/shared/SiteLayout.astro";
-import { localized as all } from "~/generated/client/all";
 import { useLocale, getLocalizedUrl } from "~/platform/i18n";
 
 interface Props {
@@ -12,19 +14,19 @@ interface Props {
 
 const { title, description, noindex = false }: Props = Astro.props;
 const { locale } = useLocale(Astro.url);
-const messages = all(locale);
+const t = useT(Astro.currentLocale);
 ---
 
 <SiteLayout
   title={title}
   description={description}
-  brand={messages.site.brand}
-  brandSubtitle={messages.site.brandSubtitle}
+  brand={t("site.brand")}
+  brandSubtitle={t("site.brandSubtitle")}
   homeHref={getLocalizedUrl("/", locale)}
   skipHref="#main"
-  skipLabel={messages.site.skipToContent}
-  languageLabel={messages.site.language}
-  builtBy={messages.site.builtBy}
+  skipLabel={t("site.skipToContent")}
+  languageLabel={t("site.language")}
+  builtBy={t("site.builtBy")}
   noindex={noindex}
 >
   <Fragment slot="header-actions">

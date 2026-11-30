@@ -4,7 +4,7 @@ import type { TypedResponse } from "hono/types";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { JSONParsed } from "hono/utils/types";
 
-import { LOCALE_VARY, NO_STORE } from "~/platform/contracts/headers";
+import { appendLocaleVary, NO_STORE } from "~/platform/server/api/headers";
 import type { ApiIssue, ApiMeta, ApiResponse } from "~/platform/contracts/response";
 
 function errorHeaders(headers?: Record<string, string>): Record<string, string> {
@@ -13,7 +13,7 @@ function errorHeaders(headers?: Record<string, string>): Record<string, string> 
   return {
     ...NO_STORE,
     ...headers,
-    vary: vary === undefined ? LOCALE_VARY.vary : `${vary}, ${LOCALE_VARY.vary}`,
+    vary: appendLocaleVary(vary),
   };
 }
 
@@ -113,7 +113,7 @@ export function apiPartial<TData>(
 }
 
 /** Build an error response. The generic layer never invents text or knows about catalogs. */
-export function apiError<TStatus extends ErrorStatus>(
+export function errorResponse<TStatus extends ErrorStatus>(
   ctx: Context,
   code: string,
   options: ApiErrorOptions<TStatus>,

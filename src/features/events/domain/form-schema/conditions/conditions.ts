@@ -1,6 +1,5 @@
 // @boundary shared
 import { CONTACT_KIND } from "~/features/events/domain/constants";
-/* oxlint-disable eslint/max-params -- Condition validation keeps explicit field and path inputs for clear issue paths. */
 import {
   conditionDepth,
   countConditionNodes,

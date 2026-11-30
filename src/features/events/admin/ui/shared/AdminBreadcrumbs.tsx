@@ -6,9 +6,9 @@ import { useEffect, useState } from "preact/hooks";
 import { css } from "styled-system/css";
 import { wrap } from "styled-system/patterns";
 import { localized } from "~/features/events/domain/localized";
-import type { Locale as DeclaredLocales } from "~/platform/i18n";
+import { useLocale, useT } from "~/platform/i18n/preact";
 
-import { type AdminBreadcrumbLabels, resolveAdminBreadcrumbs } from "./breadcrumbs";
+import { buildAdminBreadcrumbs } from "./admin-breadcrumbs";
 import { eventTitles } from "./event-titles";
 
 interface LocationState {
@@ -43,13 +43,8 @@ const styles = {
   separator: css({ color: "onSurfaceVariant", "&::before": { content: '"/"' } }),
 };
 
-function AdminBreadcrumbs({
-  locale,
-  labels,
-}: {
-  locale: DeclaredLocales;
-  labels: AdminBreadcrumbLabels;
-}): JSX.Element | null {
+function AdminBreadcrumbs(): JSX.Element | null {
+  const locale = useLocale();
   const [location, setLocation] = useState<LocationState>(() => readLocation());
   const titles = useStore(eventTitles);
 
@@ -81,12 +76,13 @@ function AdminBreadcrumbs({
     record === undefined
       ? null
       : localized(record.title, locale, record.slug, record.defaultLocale);
-  const crumbs = resolveAdminBreadcrumbs({
+  const t = useT();
+  const crumbs = buildAdminBreadcrumbs({
     locale,
     pathname: location.pathname,
     search: location.search,
-    labels,
     eventTitle,
+    t,
   });
 
   if (crumbs.length === 0) {

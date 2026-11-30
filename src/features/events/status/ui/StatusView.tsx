@@ -14,18 +14,12 @@ import {
   RegistrationOverviewCard,
   RegistrationTicketsCard,
 } from "~/features/events/registration/ui/shared/RegistrationOverviewCards";
-import type { StatusViewLabels } from "~/generated/client/StatusView";
 import { apiClient, readApiJson } from "~/platform/client/api/client";
 import { useApiQuery } from "~/platform/client/api/use-api-query";
-import type { Locale as DeclaredLocales } from "~/platform/i18n";
+import { useLocale, useT } from "~/platform/i18n/preact";
 import { guardPageStyles } from "~/platform/ui/guard-page-styles";
 import { QrImage } from "~/platform/ui/QrImage";
 import { dateTimeFormatter, moneyFormatter } from "~/platform/utils/format";
-
-interface StatusViewProps {
-  locale: DeclaredLocales;
-  labels: StatusViewLabels;
-}
 
 const getStatus = apiClient.api.events.status.$get;
 type StatusPayload = InferResponseType<typeof getStatus, 200>["data"];
@@ -66,26 +60,9 @@ const styles = {
   }),
 } as const;
 
-function paymentBadgeText(payload: StatusPayload, labels: StatusViewLabels) {
-  if (!payload.paid) {
-    return labels.shared.paymentPending;
-  }
-  return payload.payment === null
-    ? labels.shared.noPaymentRequired
-    : labels.shared.paymentConfirmed;
-}
-
-function QrPanel({
-  payload,
-  locale,
-  labels,
-  eventUrl,
-}: {
-  payload: StatusPayload;
-  locale: DeclaredLocales;
-  labels: StatusViewLabels;
-  eventUrl: string;
-}) {
+function QrPanel({ payload, eventUrl }: { payload: StatusPayload; eventUrl: string }) {
+  const t = useT();
+  const locale = useLocale();
   const qrSvg = payload.paid ? payload.qrSvg : null;
   const paidWithQr = qrSvg !== null;
 
@@ -94,22 +71,22 @@ function QrPanel({
       <div class={registrationViewStyles.cardHeader}>
         <h2 class={styles.cardTitle}>
           {paidWithQr
-            ? labels.engineRegistrationStatus.qrTitle
-            : labels.engineRegistrationStatus.paymentInstructions}
+            ? t("engineRegistrationStatus.qrTitle")
+            : t("engineRegistrationStatus.paymentInstructions")}
         </h2>
       </div>
       {paidWithQr ? (
         <>
           <QrImage class={styles.qr} svg={qrSvg} />
-          <p class={styles.intro}>{labels.engineRegistrationStatus.qrHelp}</p>
+          <p class={styles.intro}>{t("engineRegistrationStatus.qrHelp")}</p>
         </>
       ) : (
         <>
-          <p class={styles.intro}>{labels.engineRegistrationStatus.qrPending}</p>
+          <p class={styles.intro}>{t("engineRegistrationStatus.qrPending")}</p>
           {payload.event.payments.etransfer.enabled &&
           payload.event.payments.etransfer.email !== null ? (
             <p class={styles.value}>
-              {labels.engineRegistrationStatus.etransferInstruction}{" "}
+              {t("engineRegistrationStatus.etransferInstruction")}{" "}
               <a class={styles.link} href={`mailto:${payload.event.payments.etransfer.email}`}>
                 {payload.event.payments.etransfer.email}
               </a>
@@ -117,27 +94,37 @@ function QrPanel({
           ) : null}
           {payload.event.payments.cash.enabled && payload.event.payments.cash.address !== null ? (
             <p class={styles.value}>
-              {labels.shared.payInPersonAt} {payload.event.payments.cash.address}
+              {t("shared.payInPersonAt")} {payload.event.payments.cash.address}
             </p>
           ) : null}
           {!payload.event.payments.etransfer.enabled && !payload.event.payments.cash.enabled ? (
-            <p class={styles.value}>{labels.engineRegistrationStatus.noPaymentInstructions}</p>
+            <p class={styles.value}>{t("engineRegistrationStatus.noPaymentInstructions")}</p>
           ) : null}
         </>
       )}
       <div class={styles.actions}>
         <a class={styles.link} href={eventUrl}>
-          {labels.shared.backToEvent}
+          {t("shared.backToEvent")}
         </a>
         <a class={styles.link} href={`/${locale}/events/status`}>
-          {labels.engineRegistrationStatus.findAnother}
+          {t("engineRegistrationStatus.findAnother")}
         </a>
       </div>
     </div>
   );
 }
 
-export default function StatusView({ locale, labels }: StatusViewProps): JSX.Element | null {
+export default function StatusView(): JSX.Element | null {
+  const t = useT();
+  const locale = useLocale();
+
+  function paymentBadgeText(payload: StatusPayload) {
+    if (!payload.paid) {
+      return t("shared.paymentPending");
+    }
+    return payload.payment === null ? t("shared.noPaymentRequired") : t("shared.paymentConfirmed");
+  }
+
   const { data, error, loading } = useApiQuery("status", async () => {
     const payload = await readApiJson(await getStatus());
 
@@ -150,8 +137,8 @@ export default function StatusView({ locale, labels }: StatusViewProps): JSX.Ele
     }
 
     const title = localized(data.event.title, locale, "", data.event.defaultLocale);
-    document.title = `${labels.shared.yourRegistration}: ${title}`;
-  }, [data, locale, labels]);
+    document.title = `${t("shared.yourRegistration")}: ${title}`;
+  }, [data, locale, t]);
 
   if (loading) {
     return null;
@@ -161,10 +148,10 @@ export default function StatusView({ locale, labels }: StatusViewProps): JSX.Ele
     return (
       <section class={guardPageStyles.section}>
         <div class={guardPageStyles.panel} role="alert">
-          <h1 class={guardPageStyles.title}>{labels.engineRegistrationStatus.linkInvalidTitle}</h1>
-          <p class={guardPageStyles.message}>{labels.engineRegistrationStatus.linkInvalid}</p>
+          <h1 class={guardPageStyles.title}>{t("engineRegistrationStatus.linkInvalidTitle")}</h1>
+          <p class={guardPageStyles.message}>{t("engineRegistrationStatus.linkInvalid")}</p>
           <qui-button href={`/${locale}/events/status`} variant="filled">
-            {labels.engineRegistrationStatus.findAnother}
+            {t("engineRegistrationStatus.findAnother")}
           </qui-button>
         </div>
       </section>
@@ -184,46 +171,41 @@ export default function StatusView({ locale, labels }: StatusViewProps): JSX.Ele
   return (
     <section class={styles.section}>
       <div class={styles.top}>
-        <h1 class={styles.title}>{labels.shared.yourRegistration}</h1>
-        <p class={styles.intro}>{labels.engineRegistrationStatus.intro}</p>
-        <span class={styles.badge}>{paymentBadgeText(data, labels)}</span>
+        <h1 class={styles.title}>{t("shared.yourRegistration")}</h1>
+        <p class={styles.intro}>{t("engineRegistrationStatus.intro")}</p>
+        <span class={styles.badge}>{paymentBadgeText(data)}</span>
       </div>
       <div class={styles.grid}>
         <RegistrationOverviewCard
-          title={labels.shared.yourRegistration}
+          title={t("shared.yourRegistration")}
           eventTitle={title}
           registration={registration}
           payment={payment}
           amountDue={data.amountDue}
-          paymentStatusText={paymentBadgeText(data, labels)}
+          paymentStatusText={paymentBadgeText(data)}
           checkinStatusText={
             checkin === null
-              ? labels.shared.notCheckedIn
-              : `${labels.shared.checkedIn} · ${dateTime.format(new Date(checkin.checkedInAt))}`
+              ? t("shared.notCheckedIn")
+              : `${t("shared.checkedIn")} · ${dateTime.format(new Date(checkin.checkedInAt))}`
           }
           money={money}
           dateTime={dateTime}
-          labels={labels}
         />
-        <QrPanel payload={data} locale={locale} labels={labels} eventUrl={eventUrl} />
+        <QrPanel payload={data} eventUrl={eventUrl} />
       </div>
       <div class={styles.grid}>
-        <RegistrationContactsCard contacts={registration.contacts} labels={labels} />
+        <RegistrationContactsCard contacts={registration.contacts} />
         <RegistrationTicketsCard
           tickets={registration.tickets}
-          locale={locale}
           defaultLocale={data.event.defaultLocale}
           money={money}
-          labels={labels}
         />
         <RegistrationAnswersCard
           answers={registration.answers}
           answerFields={answerFields}
-          locale={locale}
           defaultLocale={data.event.defaultLocale}
-          labels={labels}
         />
-        <RegistrationMetadataCard metadata={registration.metadata} labels={labels} />
+        <RegistrationMetadataCard metadata={registration.metadata} />
       </div>
     </section>
   );

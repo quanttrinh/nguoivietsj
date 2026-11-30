@@ -1,6 +1,8 @@
 // @boundary server
 import { Hono } from "hono";
 
+import { NO_STORE } from "~/platform/server/api/headers";
+
 // Reuse the two probe statements across requests instead of preparing them on
 // every health check — those round trips are frequent and the budget is tight.
 const probes = new WeakMap<D1Database, D1PreparedStatement>();
@@ -25,14 +27,8 @@ export const health = new Hono<HonoEnv>().get("/", async (ctx) => {
   try {
     await Promise.all([probe(ctx.env.APP_DB).first(), probe(ctx.env.EVENT_ENGINE_DB).first()]);
   } catch {
-    return ctx.json(
-      { ok: false, app: false, events: false },
-      { status: 503, headers: { "cache-control": "no-store" } },
-    );
+    return ctx.json({ ok: false, app: false, events: false }, { status: 503, headers: NO_STORE });
   }
 
-  return ctx.json(
-    { ok: true, app: true, events: true },
-    { status: 200, headers: { "cache-control": "no-store" } },
-  );
+  return ctx.json({ ok: true, app: true, events: true }, { status: 200, headers: NO_STORE });
 });

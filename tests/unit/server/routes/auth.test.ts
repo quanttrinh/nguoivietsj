@@ -1,14 +1,16 @@
 import { describe, expect, test } from "vitest";
 
-import {
-  authMessage,
-  localizeAuthResponse,
-  resolveAuthLocale,
-} from "~/features/auth/server/api/auth";
+import { localizeAuthResponse } from "~/features/auth/server/api/auth";
+import { resolveRequestLocale } from "~/platform/i18n/resolve";
+import { messageFor } from "~/platform/server/api/helpers/responses/api-error-factory";
 
 import enMessages from "../../../../translations/en.json";
 import frMessages from "../../../../translations/fr.json";
 import viMessages from "../../../../translations/vi.json";
+
+function authLocale(inputRequest: Request): string {
+  return resolveRequestLocale(inputRequest, { allowQuery: true });
+}
 
 function request(url: string, headers?: HeadersInit): Request {
   return new Request(url, headers === undefined ? {} : { headers });
@@ -21,7 +23,7 @@ function jsonResponse(body: unknown, status = 400): Response {
 describe("auth locale resolution", () => {
   test("prefers an explicit supported query locale", () => {
     expect(
-      resolveAuthLocale(
+      authLocale(
         request("https://example.com/api/auth/sign-in?locale=fr", {
           "accept-language": "vi",
         }),
@@ -31,7 +33,7 @@ describe("auth locale resolution", () => {
 
   test("falls back to X-Locale", () => {
     expect(
-      resolveAuthLocale(
+      authLocale(
         request("https://example.com/api/auth/sign-in", {
           "x-locale": "vi",
           "accept-language": "fr",
@@ -42,7 +44,7 @@ describe("auth locale resolution", () => {
 
   test("uses Accept-Language with regional fallback", () => {
     expect(
-      resolveAuthLocale(
+      authLocale(
         request("https://example.com/api/auth/sign-in", {
           "accept-language": "fr-CA,fr;q=0.9,en;q=0.8",
         }),
@@ -52,7 +54,7 @@ describe("auth locale resolution", () => {
 
   test("orders Accept-Language by q value", () => {
     expect(
-      resolveAuthLocale(
+      authLocale(
         request("https://example.com/api/auth/sign-in", {
           "accept-language": "en;q=0.9, fr;q=1",
         }),
@@ -61,7 +63,7 @@ describe("auth locale resolution", () => {
   });
 
   test("defaults to the configured default locale", () => {
-    expect(resolveAuthLocale(request("https://example.com/api/auth/sign-in"))).toBe("en");
+    expect(authLocale(request("https://example.com/api/auth/sign-in"))).toBe("en");
   });
 });
 
@@ -121,6 +123,31 @@ describe("localizeAuthResponse", () => {
     await expect(response.json()).resolves.toEqual({ error: "not_found", message: "Custom" });
   });
 
+  test("returns a still-readable response when a JSON body is malformed", async () => {
+    const malformed = new Response('{ "code": ', {
+      status: 500,
+      headers: { "content-type": "application/json" },
+    });
+    const result = await localizeAuthResponse(
+      malformed,
+      request("https://example.com/api/auth/get-session"),
+    );
+
+    await expect(result.text()).resolves.toBe('{ "code": ');
+  });
+
+  test("returns the original response on a pass-through path", async () => {
+    const authored = jsonResponse({ error: "not_found", message: "Custom" }, 404);
+    authored.headers.set("content-length", "999");
+    const result = await localizeAuthResponse(
+      authored,
+      request("https://example.com/api/auth/sign-in?locale=fr"),
+    );
+
+    expect(result).toBe(authored);
+    expect(result.headers.get("content-length")).toBe("999");
+  });
+
   test("passes through successes and non-JSON responses", async () => {
     const success = jsonResponse({ status: "success" }, 200);
     const plain = new Response("plain", { status: 500, headers: { "content-type": "text/plain" } });
@@ -138,13 +165,13 @@ describe("generated API message catalog", () => {
     for (const locale of ["en", "fr", "vi"] as const) {
       const expected = all[locale].sharedApiMessages;
 
-      expect(authMessage("not_found", locale)).toBe(expected.not_found);
-      expect(authMessage("INVALID_EMAIL_OR_PASSWORD", locale)).toBe(
+      expect(messageFor("not_found", locale)).toBe(expected.not_found);
+      expect(messageFor("INVALID_EMAIL_OR_PASSWORD", locale)).toBe(
         expected.INVALID_EMAIL_OR_PASSWORD,
       );
-      expect(authMessage("INVALID_OTP", locale)).toBe(expected.INVALID_OTP);
-      expect(authMessage("OTP_EXPIRED", locale)).toBe(expected.OTP_EXPIRED);
-      expect(authMessage("TOO_MANY_ATTEMPTS", locale)).toBe(expected.TOO_MANY_ATTEMPTS);
+      expect(messageFor("INVALID_OTP", locale)).toBe(expected.INVALID_OTP);
+      expect(messageFor("OTP_EXPIRED", locale)).toBe(expected.OTP_EXPIRED);
+      expect(messageFor("TOO_MANY_ATTEMPTS", locale)).toBe(expected.TOO_MANY_ATTEMPTS);
     }
   });
 });

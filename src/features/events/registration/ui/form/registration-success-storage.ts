@@ -2,7 +2,12 @@
 import type { ApiIssue } from "~/platform/contracts/response";
 import { isRecord } from "~/platform/utils/records";
 
-import type { RegistrationSuccess } from "./registration-submit";
+export interface RegistrationSuccess {
+  id: string;
+  statusUrl?: string | undefined;
+  emailQueued: boolean;
+  warnings: ApiIssue[];
+}
 
 const STORAGE_PREFIX = "engine-registration-success";
 
