@@ -10,11 +10,12 @@ import {
   nullableTimestampSchema,
   urlSchema,
 } from "~/features/events/domain/schemas/common";
-import { localeSchema } from "~/generated/server/locale";
-import { defaultLocale } from "~/platform/i18n";
+import { defaultLocale, isLocale } from "~/platform/i18n";
 
 import { eventNotesSchema } from "./notes";
 import { ticketTypeSchema } from "./tickets";
+
+const localeSchema = type("string").narrow(isLocale);
 
 export const eventSlugSchema = type(`1 <= string <= ${LIMITS.event.slug}`).matching(
   /^[a-z0-9]+(?:-[a-z0-9]+)*$/u,

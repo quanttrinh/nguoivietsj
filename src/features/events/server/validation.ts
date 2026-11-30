@@ -155,7 +155,7 @@ function isSupportedTimezone(value: string) {
   try {
     // Constructing the formatter is the most reliable check: unlike
     // `supportedValuesOf("timeZone")`, it also accepts valid IANA aliases.
-    void new Intl.DateTimeFormat(undefined, { timeZone: value });
+    new Intl.DateTimeFormat(undefined, { timeZone: value }).resolvedOptions();
     return true;
   } catch {
     return false;

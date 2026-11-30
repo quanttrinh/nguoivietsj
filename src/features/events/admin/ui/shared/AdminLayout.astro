@@ -1,9 +1,10 @@
 ---
 // @boundary client
+
+import { useT } from "virtual:i18n-picker";
+
 import { css, cx } from "styled-system/css";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
-import { localized as breadcrumbLocalized } from "~/generated/client/AdminBreadcrumbs";
-import { localized as all } from "~/generated/client/all";
 import { useLocale } from "~/platform/i18n";
 
 import AdminAuthGate from "./AdminAuthGate.astro";
@@ -19,8 +20,7 @@ interface Props {
 
 const { title, description, noindex = false }: Props = Astro.props;
 const { locale } = useLocale(Astro.url);
-const content = all(locale);
-const breadcrumbLabels = breadcrumbLocalized(locale);
+const t = useT(Astro.currentLocale);
 
 const styles = {
   headerActions: css({ display: "flex", alignItems: "center", gap: "3" }),
@@ -33,20 +33,20 @@ const styles = {
 <BaseLayout title={title} description={description} noindex={noindex}>
   <Fragment slot="header-actions">
     <div data-admin-protected hidden class={cx(styles.headerActions, styles.protectedContent)}>
-      <AdminRefresh label={content.engineAdmin.refresh} />
+      <AdminRefresh label={t("engineAdmin.refresh")} />
       <AdminLogout locale={locale} />
     </div>
   </Fragment>
   <div data-admin-protected hidden class={styles.protectedContent}>
-    <AdminBreadcrumbs client:load locale={locale} labels={breadcrumbLabels} />
+    <AdminBreadcrumbs client:load />
   </div>
   <div data-admin-protected hidden class={styles.protectedContent}>
     <slot />
   </div>
   <AdminAuthGate
-    required={content.engineAdmin.authRequired}
-    message={content.engineAdmin.authRequiredMessage}
-    login={content.engineAdmin.login}
+    required={t("engineAdmin.authRequired")}
+    message={t("engineAdmin.authRequiredMessage")}
+    login={t("engineAdmin.login")}
     loginHref={`/${locale}/login`}
   />
   <script>

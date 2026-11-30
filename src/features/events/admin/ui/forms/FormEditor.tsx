@@ -11,17 +11,11 @@ import { FORM_VERSION_STATUS } from "~/features/events/domain/constants";
 import { MAX_FORM_SCHEMA_BYTES } from "~/features/events/domain/form-schema/limits";
 import { createStarterFormSchema } from "~/features/events/domain/form-schema/schema/starter";
 import { localized } from "~/features/events/domain/localized";
-import type { FormEditorLabels } from "~/generated/client/FormEditor";
 import { apiClient, apiErrorMessage, apiResponseMessage } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
-import type { Locale as DeclaredLocales } from "~/platform/i18n";
+import { useLocale, useT } from "~/platform/i18n/preact";
 import { isRecord } from "~/platform/utils/records";
-
-interface FormEditorProps {
-  locale: DeclaredLocales;
-  labels: FormEditorLabels;
-}
 
 const createFormVersion = apiClient.api.admin.events[":eventId"]["form-versions"].$post;
 
@@ -89,7 +83,9 @@ function parseSchema(text: string): JsonRecord | null {
   }
 }
 
-export function FormEditor({ locale, labels }: FormEditorProps): JSX.Element | null {
+export function FormEditor(): JSX.Element | null {
+  const t = useT();
+  const locale = useLocale();
   const [query, setQuery] = useState<{ eventId: string | null; version: string | null }>({
     eventId: null,
     version: null,
@@ -136,7 +132,7 @@ export function FormEditor({ locale, labels }: FormEditorProps): JSX.Element | n
 
     if (requestedVersion !== null && source === null) {
       setLoadFailed(true);
-      setNotice({ message: labels.engineAdmin.loadFailed, tone: "error" });
+      setNotice({ message: t("engineAdmin.loadFailed"), tone: "error" });
       return;
     }
 
@@ -154,7 +150,7 @@ export function FormEditor({ locale, labels }: FormEditorProps): JSX.Element | n
 
     const baseTitle = baseTitleRef.current ?? document.title;
     document.title = `${baseTitle}: ${localized(payload.event.title, locale, "")}`;
-  }, [payload, query.version, locale, labels.engineAdmin.loadFailed]);
+  }, [payload, query.version, locale, t]);
 
   useEffect(() => {
     if (notice !== null) {
@@ -175,7 +171,7 @@ export function FormEditor({ locale, labels }: FormEditorProps): JSX.Element | n
   if (query.eventId === null) {
     return (
       <p class={styles.notice} data-tone="error" role="alert">
-        {labels.engineAdmin.loadFailed}
+        {t("engineAdmin.loadFailed")}
       </p>
     );
   }
@@ -188,8 +184,8 @@ export function FormEditor({ locale, labels }: FormEditorProps): JSX.Element | n
     return (
       <p class={styles.notice} data-tone="error" role="alert">
         {error === null
-          ? labels.engineAdmin.loadFailed
-          : apiErrorMessage(error, labels.engineAdmin.loadFailed)}
+          ? t("engineAdmin.loadFailed")
+          : apiErrorMessage(error, t("engineAdmin.loadFailed"))}
       </p>
     );
   }
@@ -203,12 +199,12 @@ export function FormEditor({ locale, labels }: FormEditorProps): JSX.Element | n
     const parsed = parseSchema(schemaText);
 
     if (parsed === null) {
-      setNotice({ message: labels.engineAdmin.formatFailed, tone: "error" });
+      setNotice({ message: t("engineAdmin.formatFailed"), tone: "error" });
       return;
     }
 
     if (!Number.isInteger(nextVersion) || nextVersion < 1) {
-      setNotice({ message: labels.engineAdmin.saveFailed, tone: "error" });
+      setNotice({ message: t("engineAdmin.saveFailed"), tone: "error" });
       return;
     }
 
@@ -233,15 +229,15 @@ export function FormEditor({ locale, labels }: FormEditorProps): JSX.Element | n
             issues.length > 0
           ) {
             setNotice({
-              message: apiResponseMessage(body, labels.engineAdmin.formValidationFailed),
+              message: apiResponseMessage(body, t("engineAdmin.formValidationFailed")),
               tone: "error",
               issues,
             });
           } else {
             const fallback =
               status === FORM_VERSION_STATUS.published
-                ? labels.engineAdmin.formValidationFailed
-                : labels.engineAdmin.saveFailed;
+                ? t("engineAdmin.formValidationFailed")
+                : t("engineAdmin.saveFailed");
 
             setNotice({ message: apiResponseMessage(body, fallback), tone: "error" });
           }
@@ -253,8 +249,8 @@ export function FormEditor({ locale, labels }: FormEditorProps): JSX.Element | n
         setNotice({
           message:
             status === FORM_VERSION_STATUS.published
-              ? labels.engineAdmin.formSavedPublished
-              : labels.engineAdmin.formSavedDraft,
+              ? t("engineAdmin.formSavedPublished")
+              : t("engineAdmin.formSavedDraft"),
           tone: "success",
         });
         adminRefresh.afterFormVersionWrite(query.eventId ?? "");
@@ -268,7 +264,7 @@ export function FormEditor({ locale, labels }: FormEditorProps): JSX.Element | n
       } catch (error_) {
         clientLogger.error(error_);
         setNotice({
-          message: apiErrorMessage(error_, labels.engineAdmin.saveFailed),
+          message: apiErrorMessage(error_, t("engineAdmin.saveFailed")),
           tone: "error",
         });
       } finally {
@@ -312,53 +308,49 @@ export function FormEditor({ locale, labels }: FormEditorProps): JSX.Element | n
       </div>
 
       <div class={styles.panel}>
-        <h2 class={styles.sectionTitle}>{labels.engineAdmin.formSchema}</h2>
-        <p class={styles.sectionDescription}>{labels.engineAdmin.formEditorCopyNotice}</p>
+        <h2 class={styles.sectionTitle}>{t("engineAdmin.formSchema")}</h2>
+        <p class={styles.sectionDescription}>{t("engineAdmin.formEditorCopyNotice")}</p>
         <div class={styles.meta}>
           <span class={styles.badge}>
-            {labels.engineAdmin.sourceVersion}:{" "}
+            {t("engineAdmin.sourceVersion")}:{" "}
             <span>{sourceVersion === null ? "—" : sourceVersion}</span>
           </span>
           <span class={styles.badge}>
-            {labels.engineAdmin.newVersion}: <span>{nextVersion}</span>
+            {t("engineAdmin.newVersion")}: <span>{nextVersion}</span>
           </span>
           <span class={styles.badge}>
-            {labels.shared.active}: <span>{activeTickets}</span>
+            {t("shared.active")}: <span>{activeTickets}</span>
           </span>
         </div>
         {activeTickets === 0 ? (
           <p class={styles.notice} data-tone="error" role="alert">
-            {labels.engineAdmin.noTicketTypesForForm}
+            {t("engineAdmin.noTicketTypesForForm")}
           </p>
         ) : null}
 
         <qui-accordion collapsible class={styles.sectionBody}>
           <qui-accordion-item value="json-instructions">
             <qui-accordion-trigger>
-              {labels.engineAdmin.formSchemaInstructionsTitle}
+              {t("engineAdmin.formSchemaInstructionsTitle")}
             </qui-accordion-trigger>
             <qui-accordion-content>
               <div class={styles.instructions}>
                 <p class={styles.instructionsText}>
-                  {labels.engineAdmin.formSchemaInstructionsIntro}
+                  {t("engineAdmin.formSchemaInstructionsIntro")}
+                </p>
+                <p class={styles.instructionsText}>{t("engineAdmin.formSchemaInstructionsKeys")}</p>
+                <p class={styles.instructionsText}>{t("engineAdmin.formSchemaInstructionsRefs")}</p>
+                <p class={styles.instructionsText}>
+                  {t("engineAdmin.formSchemaInstructionsLocalized")}
                 </p>
                 <p class={styles.instructionsText}>
-                  {labels.engineAdmin.formSchemaInstructionsKeys}
+                  {t("engineAdmin.formSchemaInstructionsConditions")}
                 </p>
                 <p class={styles.instructionsText}>
-                  {labels.engineAdmin.formSchemaInstructionsRefs}
-                </p>
-                <p class={styles.instructionsText}>
-                  {labels.engineAdmin.formSchemaInstructionsLocalized}
-                </p>
-                <p class={styles.instructionsText}>
-                  {labels.engineAdmin.formSchemaInstructionsConditions}
-                </p>
-                <p class={styles.instructionsText}>
-                  {labels.engineAdmin.formSchemaInstructionsValidation}
+                  {t("engineAdmin.formSchemaInstructionsValidation")}
                 </p>
                 <div>
-                  <p class={styles.label}>{labels.engineAdmin.formSchemaInstructionsExample}</p>
+                  <p class={styles.label}>{t("engineAdmin.formSchemaInstructionsExample")}</p>
                   <pre class={styles.instructionsCode}>
                     <code>{FORM_SCHEMA_EXAMPLE}</code>
                   </pre>
@@ -369,7 +361,7 @@ export function FormEditor({ locale, labels }: FormEditorProps): JSX.Element | n
         </qui-accordion>
 
         <qui-field class={`${styles.field} ${styles.sectionBody}`}>
-          <qui-field-label>{labels.engineAdmin.formSchema}</qui-field-label>
+          <qui-field-label>{t("engineAdmin.formSchema")}</qui-field-label>
           <qui-textarea
             id="engine-form-schema"
             value={schemaText}
@@ -381,7 +373,7 @@ export function FormEditor({ locale, labels }: FormEditorProps): JSX.Element | n
               setSchemaText(event.detail.value);
             }}
           />
-          <qui-field-helper-text>{labels.engineAdmin.formSchemaHelp}</qui-field-helper-text>
+          <qui-field-helper-text>{t("engineAdmin.formSchemaHelp")}</qui-field-helper-text>
         </qui-field>
 
         <div class={styles.actions}>
@@ -391,7 +383,7 @@ export function FormEditor({ locale, labels }: FormEditorProps): JSX.Element | n
               const parsed = parseSchema(schemaText);
 
               if (parsed === null) {
-                setNotice({ message: labels.engineAdmin.formatFailed, tone: "error" });
+                setNotice({ message: t("engineAdmin.formatFailed"), tone: "error" });
                 return;
               }
 
@@ -399,7 +391,7 @@ export function FormEditor({ locale, labels }: FormEditorProps): JSX.Element | n
               setNotice(null);
             }}
           >
-            {labels.engineAdmin.formatJson}
+            {t("engineAdmin.formatJson")}
           </qui-button>
           <qui-button
             type="button"
@@ -409,7 +401,7 @@ export function FormEditor({ locale, labels }: FormEditorProps): JSX.Element | n
               submit(FORM_VERSION_STATUS.draft);
             }}
           >
-            {saving === "draft" ? labels.shared.saving : labels.engineAdmin.saveDraft}
+            {saving === "draft" ? t("shared.saving") : t("engineAdmin.saveDraft")}
           </qui-button>
           <qui-button
             type="button"
@@ -419,10 +411,10 @@ export function FormEditor({ locale, labels }: FormEditorProps): JSX.Element | n
               submit(FORM_VERSION_STATUS.published);
             }}
           >
-            {saving === "published" ? labels.shared.saving : labels.engineAdmin.publishForm}
+            {saving === "published" ? t("shared.saving") : t("engineAdmin.publishForm")}
           </qui-button>
           <qui-button href={detailUrl} variant="outlined">
-            {labels.shared.cancel}
+            {t("shared.cancel")}
           </qui-button>
         </div>
       </div>

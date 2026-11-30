@@ -1,11 +1,13 @@
 ---
 // @boundary astro
+
+import { useT } from "virtual:i18n-picker";
+
 import AdminHomeCards from "~/features/events/admin/ui/shared/AdminHomeCards";
 import AdminLayout from "~/features/events/admin/ui/shared/AdminLayout.astro";
 import AdminPageHeader from "~/features/events/admin/ui/shared/AdminPageHeader.astro";
 import { adminCatalogUrl, adminUsersUrl } from "~/features/events/admin/ui/shared/routes";
 import { adminPageStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
-import { localized as all } from "~/generated/client/all";
 import { locales, useLocale } from "~/platform/i18n";
 import Panel from "~/platform/ui/Panel.astro";
 
@@ -14,40 +16,40 @@ export function getStaticPaths(): { params: { locale: string } }[] {
 }
 
 const { locale } = useLocale(Astro.url);
-const content = all(locale);
+const t = useT(Astro.currentLocale);
 
 const cards = [
   {
     href: adminUsersUrl(locale),
-    title: content.shared.userManagement,
-    help: content.engineAdmin.manageUsersHelp,
-    action: content.engineAdmin.openSection,
+    title: t("shared.userManagement"),
+    help: t("engineAdmin.manageUsersHelp"),
+    action: t("engineAdmin.openSection"),
     permission: "users" as const,
   },
   {
     href: adminCatalogUrl(locale),
-    title: content.shared.eventManagement,
-    help: content.engineAdmin.manageEventsHelp,
-    action: content.engineAdmin.openSection,
+    title: t("shared.eventManagement"),
+    help: t("engineAdmin.manageEventsHelp"),
+    action: t("engineAdmin.openSection"),
     permission: "events" as const,
   },
 ];
 ---
 
 <AdminLayout
-  title={content.shared.administration}
-  description={content.engineAdmin.adminHomeIntro}
+  title={t("shared.administration")}
+  description={t("engineAdmin.adminHomeIntro")}
   noindex
 >
   <section class={adminPageStyles.section} id="engine-admin-home">
     <AdminPageHeader
       locale={locale}
-      title={content.shared.administration}
-      intro={content.engineAdmin.adminHomeIntro}
+      title={t("shared.administration")}
+      intro={t("engineAdmin.adminHomeIntro")}
     />
 
     <Panel padding="lg">
-      <AdminHomeCards client:load cards={cards} empty={content.engineAdmin.noAdminSections} />
+      <AdminHomeCards client:load cards={cards} empty={t("engineAdmin.noAdminSections")} />
     </Panel>
   </section>
 </AdminLayout>

@@ -4,10 +4,10 @@ import type { JSX } from "preact";
 
 import { can } from "~/features/auth/permissions";
 import { adminEventUrl } from "~/features/events/admin/ui/shared/routes";
+import { eventStatusLabel } from "~/features/events/domain/event-status-label";
 import { localized } from "~/features/events/domain/localized";
-import type { AdminEventDetailLabels } from "~/generated/client/AdminEventDetail";
 import { apiClient } from "~/platform/client/api/client";
-import type { Locale as DeclaredLocales } from "~/platform/i18n";
+import { useLocale, useT } from "~/platform/i18n/preact";
 import { dateTimeFormatter } from "~/platform/utils/format";
 
 import EventTitle from "../shared/EventTitle";
@@ -17,20 +17,19 @@ const getOverview = apiClient.api.admin.events[":eventId"].overview.$get;
 type EventDetail = InferResponseType<typeof getOverview, 200>["data"]["event"];
 
 export function EventDetailHeader({
-  locale,
-  labels,
   current,
   role,
   notice,
   onArchive,
 }: {
-  locale: DeclaredLocales;
-  labels: AdminEventDetailLabels;
   current: EventDetail;
   role: string | null;
   notice: string | null;
   onArchive: () => void;
 }): JSX.Element {
+  const t = useT();
+  const locale = useLocale();
+
   const canCreateEvent = can(role, { event: ["create"] });
   const canEditEvent = can(role, { event: ["update"] });
   const canReadForm = can(role, { eventForm: ["read"] });
@@ -48,28 +47,28 @@ export function EventDetailHeader({
         />
         <div class={styles.metaList}>
           <div class={styles.metaRow}>
-            <span class={styles.metaLabel}>{labels.engineAdmin.status}</span>
-            <span class={styles.badge}>{labels.shared[current.status]}</span>
+            <span class={styles.metaLabel}>{t("engineAdmin.status")}</span>
+            <span class={styles.badge}>{eventStatusLabel(current.status, t)}</span>
           </div>
           <div class={styles.metaRow}>
-            <span class={styles.metaLabel}>{labels.engineAdmin.slug}</span>
+            <span class={styles.metaLabel}>{t("engineAdmin.slug")}</span>
             <span>{current.slug}</span>
           </div>
           <div class={styles.metaRow}>
-            <span class={styles.metaLabel}>{labels.engineAdmin.defaultLocale}</span>
+            <span class={styles.metaLabel}>{t("engineAdmin.defaultLocale")}</span>
             <span>{current.defaultLocale.toUpperCase()}</span>
           </div>
           <div class={styles.metaRow}>
-            <span class={styles.metaLabel}>{labels.engineAdmin.registrationCount}</span>
+            <span class={styles.metaLabel}>{t("engineAdmin.registrationCount")}</span>
             <span>{current.registrationCount}</span>
           </div>
           <div class={styles.metaRow}>
-            <span class={styles.metaLabel}>{labels.engineAdmin.ticketsTotal}</span>
+            <span class={styles.metaLabel}>{t("engineAdmin.ticketsTotal")}</span>
             <span>{current.ticketsTotal}</span>
           </div>
           {current.startsAt === null ? null : (
             <div class={styles.metaRow}>
-              <span class={styles.metaLabel}>{labels.engineAdmin.eventDate}</span>
+              <span class={styles.metaLabel}>{t("engineAdmin.eventDate")}</span>
               <span>
                 {dateTimeFormatter(locale, current.timezone).format(new Date(current.startsAt))}
               </span>
@@ -79,7 +78,7 @@ export function EventDetailHeader({
       </section>
 
       <section class={`${styles.panel} ${styles.actionsCard}`}>
-        <h2 class={styles.cardTitle}>{labels.engineAdmin.actions}</h2>
+        <h2 class={styles.cardTitle}>{t("engineAdmin.actions")}</h2>
         <div class={styles.actions}>
           {canEditEvent ? (
             <qui-button
@@ -89,7 +88,7 @@ export function EventDetailHeader({
               })}
               variant="filled"
             >
-              {labels.shared.editEvent}
+              {t("shared.editEvent")}
             </qui-button>
           ) : null}
           {canReadForm ? (
@@ -100,7 +99,7 @@ export function EventDetailHeader({
               })}
               variant="outlined"
             >
-              {labels.shared.newFormVersion}
+              {t("shared.newFormVersion")}
             </qui-button>
           ) : null}
           {canReadCheckin ? (
@@ -111,7 +110,7 @@ export function EventDetailHeader({
               })}
               variant="outlined"
             >
-              {labels.shared.checkIn}
+              {t("shared.checkIn")}
             </qui-button>
           ) : null}
           {canReadSupport ? (
@@ -122,7 +121,7 @@ export function EventDetailHeader({
               })}
               variant="outlined"
             >
-              {labels.engineAdmin.supportLink}
+              {t("engineAdmin.supportLink")}
             </qui-button>
           ) : null}
           {canReadActivity ? (
@@ -133,7 +132,7 @@ export function EventDetailHeader({
               })}
               variant="outlined"
             >
-              {labels.shared.activity}
+              {t("shared.activity")}
             </qui-button>
           ) : null}
           {canCreateEvent ? (
@@ -144,7 +143,7 @@ export function EventDetailHeader({
               })}
               variant="outlined"
             >
-              {labels.shared.cloneEvent}
+              {t("shared.cloneEvent")}
             </qui-button>
           ) : null}
           {current.enabled && (current.status === "upcoming" || current.status === "active") ? (
@@ -152,12 +151,12 @@ export function EventDetailHeader({
               href={`/${locale}/events/registration?slug=${current.slug}`}
               variant="outlined"
             >
-              {labels.engineAdmin.viewPublicPage}
+              {t("engineAdmin.viewPublicPage")}
             </qui-button>
           ) : null}
           {canEditEvent && current.status !== "archived" ? (
             <qui-button class={styles.dangerButton} variant="text" onClick={onArchive}>
-              {labels.engineAdmin.archiveEvent}
+              {t("engineAdmin.archiveEvent")}
             </qui-button>
           ) : null}
         </div>

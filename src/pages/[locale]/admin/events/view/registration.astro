@@ -1,11 +1,12 @@
 ---
 // @boundary astro
+
+import { useT } from "virtual:i18n-picker";
+
 import AdminRegistration from "~/features/events/admin/ui/registration/AdminRegistration";
 import AdminLayout from "~/features/events/admin/ui/shared/AdminLayout.astro";
 import AdminPageHeader from "~/features/events/admin/ui/shared/AdminPageHeader.astro";
 import { adminPageStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
-import { localized } from "~/generated/client/AdminRegistration";
-import { localized as all } from "~/generated/client/all";
 import { locales, useLocale } from "~/platform/i18n";
 import Panel from "~/platform/ui/Panel.astro";
 
@@ -14,13 +15,12 @@ export function getStaticPaths(): { params: { locale: string } }[] {
 }
 
 const { locale } = useLocale(Astro.url);
-const content = all(locale);
-const view = localized(locale);
+const t = useT(Astro.currentLocale);
 ---
 
 <AdminLayout
-  title={content.shared.registrationDetails}
-  description={content.engineAdmin.registrationDetailIntro}
+  title={t("shared.registrationDetails")}
+  description={t("engineAdmin.registrationDetailIntro")}
   noindex
 >
   <section class={adminPageStyles.section} id="engine-admin-registration">
@@ -29,10 +29,10 @@ const view = localized(locale);
       title=""
       titleId="engine-registration-detail-title"
       preserveTitle
-      intro={content.engineAdmin.registrationDetailIntro}
+      intro={t("engineAdmin.registrationDetailIntro")}
     />
     <Panel padding="lg">
-      <AdminRegistration client:load locale={locale} labels={view} />
+      <AdminRegistration client:load />
     </Panel>
   </section>
 </AdminLayout>

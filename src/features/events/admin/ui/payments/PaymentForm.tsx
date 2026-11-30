@@ -6,12 +6,10 @@ import { vstack, wrap } from "styled-system/patterns";
 import { adminRefresh } from "~/features/events/admin/ui/shared/queries";
 import { MAX_PAYMENT_NOTE_LENGTH } from "~/features/events/domain/limits";
 import type { PaymentRecord } from "~/features/events/domain/types";
-import type { PaymentFormLabels } from "~/generated/client/PaymentForm";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
 import { clientLogger } from "~/platform/client/logger";
-
-export type { PaymentFormLabels } from "~/generated/client/PaymentForm";
+import { useT } from "~/platform/i18n/preact";
 
 export type PaymentResultKind = "saved" | "removed" | "email_failed" | "failed";
 
@@ -36,15 +34,14 @@ export default function PaymentForm({
   eventId,
   registrationId,
   payment,
-  labels,
   onResult,
 }: {
   eventId: string;
   registrationId: string;
   payment: PaymentRecord | null;
-  labels: PaymentFormLabels;
   onResult?: (result: PaymentResult) => void;
 }): JSX.Element {
+  const t = useT();
   const [method, setMethod] = useState<"cash" | "etransfer" | "other">(payment?.method ?? "cash");
   const [pending, setPending] = useState(false);
 
@@ -57,7 +54,7 @@ export default function PaymentForm({
     const form = event.currentTarget;
 
     if (!(form instanceof HTMLFormElement) || pending) {
-      report("failed", labels.engineAdmin.paymentFailed, "error");
+      report("failed", t("engineAdmin.paymentFailed"), "error");
       return;
     }
 
@@ -65,11 +62,11 @@ export default function PaymentForm({
     const note = readFormValue(form, "note").trim();
 
     if (nextMethod !== "cash" && nextMethod !== "etransfer" && nextMethod !== "other") {
-      report("failed", labels.engineAdmin.paymentFailed, "error");
+      report("failed", t("engineAdmin.paymentFailed"), "error");
       return;
     }
     if (nextMethod === "other" && note.length === 0) {
-      report("failed", labels.engineAdmin.paymentNoteRequired, "error");
+      report("failed", t("engineAdmin.paymentNoteRequired"), "error");
       return;
     }
 
@@ -85,13 +82,13 @@ export default function PaymentForm({
       adminRefresh.afterPaymentWrite(eventId);
 
       if (body.data.created && !body.data.emailQueued) {
-        report("email_failed", labels.engineAdmin.paymentEmailFailed, "error");
+        report("email_failed", t("engineAdmin.paymentEmailFailed"), "error");
       } else {
-        report("saved", labels.engineAdmin.paymentSaved, "success");
+        report("saved", t("engineAdmin.paymentSaved"), "success");
       }
     } catch (error) {
       clientLogger.error(error);
-      report("failed", apiErrorMessage(error, labels.engineAdmin.paymentFailed), "error");
+      report("failed", apiErrorMessage(error, t("engineAdmin.paymentFailed")), "error");
     } finally {
       setPending(false);
     }
@@ -99,7 +96,7 @@ export default function PaymentForm({
 
   async function remove() {
     // oxlint-disable-next-line eslint/no-alert -- Removing a payment needs confirmation.
-    if (pending || !globalThis.confirm(labels.engineAdmin.removePaymentConfirm)) {
+    if (pending || !globalThis.confirm(t("engineAdmin.removePaymentConfirm"))) {
       return;
     }
 
@@ -108,10 +105,10 @@ export default function PaymentForm({
       await readApiJson(await removePaymentRecord({ param: { eventId, registrationId } }));
 
       adminRefresh.afterPaymentWrite(eventId);
-      report("removed", labels.engineAdmin.paymentRemoved, "success");
+      report("removed", t("engineAdmin.paymentRemoved"), "success");
     } catch (error) {
       clientLogger.error(error);
-      report("failed", apiErrorMessage(error, labels.engineAdmin.paymentFailed), "error");
+      report("failed", apiErrorMessage(error, t("engineAdmin.paymentFailed")), "error");
     } finally {
       setPending(false);
     }
@@ -119,9 +116,9 @@ export default function PaymentForm({
 
   const submitLabel = (() => {
     if (pending) {
-      return labels.shared.saving;
+      return t("shared.saving");
     }
-    return payment === null ? labels.engineAdmin.confirmPayment : labels.engineAdmin.updatePayment;
+    return payment === null ? t("engineAdmin.confirmPayment") : t("engineAdmin.updatePayment");
   })();
 
   return (
@@ -132,7 +129,7 @@ export default function PaymentForm({
       }}
     >
       <qui-field class={styles.field}>
-        <qui-field-label>{labels.engineAdmin.paymentMethod}</qui-field-label>
+        <qui-field-label>{t("engineAdmin.paymentMethod")}</qui-field-label>
         <qui-select
           name="method"
           defaultValue={[method]}
@@ -141,13 +138,13 @@ export default function PaymentForm({
             setMethod(next === "cash" || next === "etransfer" || next === "other" ? next : "cash");
           }}
         >
-          <qui-option value="cash">{labels.shared.cash}</qui-option>
-          <qui-option value="etransfer">{labels.shared.eTransfer}</qui-option>
-          <qui-option value="other">{labels.shared.other}</qui-option>
+          <qui-option value="cash">{t("shared.cash")}</qui-option>
+          <qui-option value="etransfer">{t("shared.eTransfer")}</qui-option>
+          <qui-option value="other">{t("shared.other")}</qui-option>
         </qui-select>
       </qui-field>
       <qui-field class={styles.field}>
-        <qui-field-label>{labels.engineAdmin.paymentNote}</qui-field-label>
+        <qui-field-label>{t("engineAdmin.paymentNote")}</qui-field-label>
         <qui-input
           name="note"
           maxLength={MAX_PAYMENT_NOTE_LENGTH}
@@ -155,7 +152,7 @@ export default function PaymentForm({
           defaultValue={payment?.note ?? ""}
         />
         {method === "other" ? (
-          <qui-field-helper-text>{labels.engineAdmin.otherPaymentNoteHelp}</qui-field-helper-text>
+          <qui-field-helper-text>{t("engineAdmin.otherPaymentNoteHelp")}</qui-field-helper-text>
         ) : null}
       </qui-field>
       <div class={styles.actions}>
@@ -171,7 +168,7 @@ export default function PaymentForm({
               void remove();
             }}
           >
-            {labels.engineAdmin.removePayment}
+            {t("engineAdmin.removePayment")}
           </qui-button>
         )}
       </div>

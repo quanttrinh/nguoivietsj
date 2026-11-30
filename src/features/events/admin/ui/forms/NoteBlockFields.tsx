@@ -7,35 +7,35 @@ import {
   MAX_NOTE_PARAGRAPH_LENGTH,
 } from "~/features/events/domain/limits";
 import type { EventNoteBlock } from "~/features/events/domain/types";
-import type { EventFormLabels } from "~/generated/client/EventForm";
-
-function typeLabel(block: EventNoteBlock, labels: EventFormLabels) {
-  if (block.type === "paragraph") {
-    return labels.engineAdmin.noteParagraph;
-  }
-
-  if (block.type === "bullets") {
-    return labels.engineAdmin.noteBullets;
-  }
-
-  return labels.engineAdmin.noteLink;
-}
+import { useT } from "~/platform/i18n/preact";
 
 export function NoteBlockFields({
   block,
-  labels,
   onChange,
   onMoveUp,
   onMoveDown,
   onRemove,
 }: {
   block: EventNoteBlock;
-  labels: EventFormLabels;
   onChange: (next: EventNoteBlock) => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
   onRemove: () => void;
 }): JSX.Element {
+  const t = useT();
+
+  function typeLabel(noteBlock: EventNoteBlock) {
+    if (noteBlock.type === "paragraph") {
+      return t("engineAdmin.noteParagraph");
+    }
+
+    if (noteBlock.type === "bullets") {
+      return t("engineAdmin.noteBullets");
+    }
+
+    return t("engineAdmin.noteLink");
+  }
+
   const link = block.type === "link" ? block : null;
 
   const renderEditor = (): JSX.Element | null => {
@@ -43,7 +43,7 @@ export function NoteBlockFields({
       case "paragraph": {
         return (
           <qui-field class={styles.field}>
-            <qui-field-label>{labels.engineAdmin.noteText}</qui-field-label>
+            <qui-field-label>{t("engineAdmin.noteText")}</qui-field-label>
             <qui-textarea
               value={block.text}
               rows={3}
@@ -58,7 +58,7 @@ export function NoteBlockFields({
       case "bullets": {
         return (
           <qui-field class={styles.field}>
-            <qui-field-label>{labels.engineAdmin.noteText}</qui-field-label>
+            <qui-field-label>{t("engineAdmin.noteText")}</qui-field-label>
             <qui-textarea
               value={block.items.join("\n")}
               rows={3}
@@ -70,7 +70,7 @@ export function NoteBlockFields({
                 });
               }}
             />
-            <qui-field-helper-text>{labels.engineAdmin.noteBulletsHelp}</qui-field-helper-text>
+            <qui-field-helper-text>{t("engineAdmin.noteBulletsHelp")}</qui-field-helper-text>
           </qui-field>
         );
       }
@@ -78,7 +78,7 @@ export function NoteBlockFields({
         return link === null ? null : (
           <div class={styles.fieldGrid}>
             <qui-field class={styles.field}>
-              <qui-field-label>{labels.engineAdmin.noteLabel}</qui-field-label>
+              <qui-field-label>{t("engineAdmin.noteLabel")}</qui-field-label>
               <qui-input
                 value={link.label}
                 onvaluechange={(event) => {
@@ -87,7 +87,7 @@ export function NoteBlockFields({
               />
             </qui-field>
             <qui-field class={styles.field}>
-              <qui-field-label>{labels.engineAdmin.noteUrl}</qui-field-label>
+              <qui-field-label>{t("engineAdmin.noteUrl")}</qui-field-label>
               <qui-input
                 value={link.href}
                 inputModeHint="url"
@@ -108,16 +108,16 @@ export function NoteBlockFields({
   return (
     <div class={styles.ticketCard} data-note-block data-note-type={block.type}>
       <div class={styles.noteBlockHeader}>
-        <h3 class={styles.ticketTitle}>{typeLabel(block, labels)}</h3>
+        <h3 class={styles.ticketTitle}>{typeLabel(block)}</h3>
         <div class={styles.noteBlockActions}>
           <qui-button variant="text" size="sm" onClick={onMoveUp}>
-            {labels.engineAdmin.moveUp}
+            {t("engineAdmin.moveUp")}
           </qui-button>
           <qui-button variant="text" size="sm" onClick={onMoveDown}>
-            {labels.engineAdmin.moveDown}
+            {t("engineAdmin.moveDown")}
           </qui-button>
           <qui-button variant="text" size="sm" onClick={onRemove}>
-            {labels.shared.remove}
+            {t("shared.remove")}
           </qui-button>
         </div>
       </div>

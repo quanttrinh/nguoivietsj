@@ -8,21 +8,10 @@ import { localized } from "~/features/events/domain/localized";
 import type { PublicEventSummary } from "~/features/events/domain/types";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
-import type { Locale as DeclaredLocales } from "~/platform/i18n";
+import { useLocale, useT } from "~/platform/i18n/preact";
 import { dateTimeFormatter } from "~/platform/utils/format";
 
 const getEvents = apiClient.api.events.$get;
-
-interface EventListProps {
-  locale: DeclaredLocales;
-  messages: {
-    noEvents: string;
-    unavailable: string;
-    viewEvent: string;
-    register: string;
-    registrationClosed: string;
-  };
-}
 
 type State =
   | { kind: "loading" }
@@ -82,15 +71,9 @@ function formatStart(event: PublicEventSummary, locale: string) {
   }
 }
 
-function EventCard({
-  event,
-  locale,
-  messages,
-}: {
-  event: PublicEventSummary;
-  locale: DeclaredLocales;
-  messages: EventListProps["messages"];
-}) {
+function EventCard({ event }: { event: PublicEventSummary }) {
+  const t = useT();
+  const locale = useLocale();
   const when = formatStart(event, locale);
   const summary = localized(event.summary, locale, "", event.defaultLocale);
   const href = `/${locale}/events/registration?${new URLSearchParams({ slug: event.slug }).toString()}`;
@@ -106,16 +89,17 @@ function EventCard({
       <div class={styles.meta}>
         {when === null ? null : <span>{when}</span>}
         <span class={styles.badge}>
-          {event.registrationOpen ? messages.register : messages.registrationClosed}
+          {event.registrationOpen ? t("shared.register") : t("engineEvents.registrationClosed")}
         </span>
       </div>
-      <span class={styles.cta}>{messages.viewEvent}</span>
+      <span class={styles.cta}>{t("engineEvents.viewEvent")}</span>
     </a>
   );
 }
 
 /** Public event list, loaded from the cached `GET /api/events` endpoint. */
-export default function EventList({ locale, messages }: EventListProps): JSX.Element | null {
+export default function EventList(): JSX.Element | null {
+  const t = useT();
   const [state, setState] = useState<State>({ kind: "loading" });
 
   useEffect(() => {
@@ -125,10 +109,10 @@ export default function EventList({ locale, messages }: EventListProps): JSX.Ele
         setState({ kind: "ready", events: payload.data.events });
       } catch (error: unknown) {
         clientLogger.error(error);
-        setState({ kind: "error", message: apiErrorMessage(error, messages.unavailable) });
+        setState({ kind: "error", message: apiErrorMessage(error, t("engineEvents.unavailable")) });
       }
     })();
-  }, [messages.unavailable]);
+  }, [t]);
 
   if (state.kind === "loading") {
     return null;
@@ -137,7 +121,7 @@ export default function EventList({ locale, messages }: EventListProps): JSX.Ele
   if (state.kind === "error" || state.events.length === 0) {
     return (
       <p class={styles.message} role="status">
-        {state.kind === "error" ? state.message : messages.noEvents}
+        {state.kind === "error" ? state.message : t("engineEvents.noEvents")}
       </p>
     );
   }
@@ -145,7 +129,7 @@ export default function EventList({ locale, messages }: EventListProps): JSX.Ele
   return (
     <div class={styles.list}>
       {state.events.map((event) => (
-        <EventCard key={event.id} event={event} locale={locale} messages={messages} />
+        <EventCard key={event.id} event={event} />
       ))}
     </div>
   );

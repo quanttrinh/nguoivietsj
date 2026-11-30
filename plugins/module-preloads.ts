@@ -1,5 +1,7 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion -- HTML namespaces are narrowed at this build-tool boundary. */
 import { readFile, readdir, writeFile } from "node:fs/promises";
+import nodePath from "node:path";
+import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
 import type { AstroIntegration } from "astro";
@@ -376,21 +378,10 @@ async function withModulePreloads(html: string, root: URL, page: PageContext): P
 }
 
 async function htmlFiles(dir: URL): Promise<URL[]> {
-  const entries = await readdir(dir, { withFileTypes: true });
-  const files = await Promise.all(
-    entries.map(async (entry) => {
-      const url = new URL(entry.isDirectory() ? `${entry.name}/` : entry.name, dir);
-
-      if (entry.isDirectory()) {
-        const nested = await htmlFiles(url);
-        return nested;
-      }
-
-      return entry.name.endsWith(".html") ? [url] : [];
-    }),
-  );
-
-  return files.flat();
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+  return entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".html"))
+    .map((entry) => pathToFileURL(nodePath.join(entry.parentPath, entry.name)));
 }
 
 function pagePath(file: URL, root: URL): string {

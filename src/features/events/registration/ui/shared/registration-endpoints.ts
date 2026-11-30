@@ -1,8 +1,8 @@
 // @boundary client
-import type { PublicRegistrationConfig } from "./registration-types";
+import type { Locale } from "~/platform/i18n";
 
 interface Props {
-  config: PublicRegistrationConfig;
+  locale: Locale;
   preview?: boolean;
   staff?: boolean;
 }
@@ -26,7 +26,7 @@ export function registrationRequest(
     return {
       kind: props.staff === true ? "staff" : "preview",
       eventId,
-      locale: props.config.locale,
+      locale: props.locale,
       version: params.get("version"),
     };
   }
@@ -37,5 +37,5 @@ export function registrationRequest(
     return null;
   }
 
-  return { kind: "public", slug, locale: props.config.locale };
+  return { kind: "public", slug, locale: props.locale };
 }

@@ -1,5 +1,4 @@
 // @boundary shared
-/* oxlint-disable eslint/max-params -- Localized resolution keeps explicit locale/fallback context. */
 
 import type { LocalizedText } from "~/features/events/domain/types";
 import { defaultLocale } from "~/platform/i18n";

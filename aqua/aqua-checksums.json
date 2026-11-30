@@ -21,43 +21,68 @@
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/aubepkg/aube/v2.11.0/aube-v2.11.0-aarch64-apple-darwin.tar.gz",
-      "checksum": "30924B4AFA4E47E308AF74277FA6C318214B12E78583A93B49011118AC8E5CA7",
+      "id": "github_release/github.com/aubepkg/aube/v2.11.1/aube-v2.11.1-aarch64-apple-darwin.tar.gz",
+      "checksum": "FA91D4BF473BFE7A50AAB86C031E194D0E38B4A1324304FF73E9B22CDBC8EF9A",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/aubepkg/aube/v2.11.0/aube-v2.11.0-aarch64-unknown-linux-musl.tar.gz",
-      "checksum": "2C68858AFE1C382E3067259F7A171C4F4FAE8D56BD5731C6B1C5B463A0A0E57A",
+      "id": "github_release/github.com/aubepkg/aube/v2.11.1/aube-v2.11.1-aarch64-unknown-linux-musl.tar.gz",
+      "checksum": "A22226B9B041FA619DD83F94715A1BFD22A3790759CC3113F23B9FB2A599F1EF",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/aubepkg/aube/v2.11.0/aube-v2.11.0-x86_64-unknown-linux-musl.tar.gz",
-      "checksum": "D6F5174431ACE30275EC76887FE28DBF7C4B295E7B621D9706015ED47636C442",
+      "id": "github_release/github.com/aubepkg/aube/v2.11.1/aube-v2.11.1-x86_64-unknown-linux-musl.tar.gz",
+      "checksum": "1D669E0F8B7E120C23FD7520A20CEBF1C8B3A2F7BD0EDDF4DA6ADE3A66E78663",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/opentofu/opentofu/v1.13.9/tofu_1.13.9_darwin_amd64.tar.gz",
-      "checksum": "347E2E5A2CFE2F368829572D308B2E7C1E0486B20A1779090FF06360F7551E4F",
+      "id": "github_release/github.com/microsoft/apm/v0.38.1/apm-darwin-arm64.tar.gz",
+      "checksum": "8497CE4E2237C099DB21E0FCFAC1D175E9E80146CE66DF63A5BFF4990A5EEE2A",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/opentofu/opentofu/v1.13.9/tofu_1.13.9_darwin_arm64.tar.gz",
-      "checksum": "496F4C3064B5C3BFF79174B3DAE4FAAF65A66774EB8E2BF074F895412C5F124F",
+      "id": "github_release/github.com/microsoft/apm/v0.38.1/apm-darwin-x86_64.tar.gz",
+      "checksum": "01E8111818E4E67EB4C34877F20E7437FF228D2B8C257407B88812673705AD0F",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/opentofu/opentofu/v1.13.9/tofu_1.13.9_linux_amd64.tar.gz",
-      "checksum": "B34B327CC1EF07178207B6F2CD1F5276537D3E5B7BE316500F6DAC50D4C0A857",
+      "id": "github_release/github.com/microsoft/apm/v0.38.1/apm-linux-arm64.tar.gz",
+      "checksum": "D43A93B4C6CE4B0590B048BA8CB29EE525CFDD08321697B16462A6CDA2475917",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/opentofu/opentofu/v1.13.9/tofu_1.13.9_linux_arm64.tar.gz",
-      "checksum": "5DC196DDE75B667E4806D358310EC96742774CD0993C54C1237EFEE5644B69B8",
+      "id": "github_release/github.com/microsoft/apm/v0.38.1/apm-linux-x86_64.tar.gz",
+      "checksum": "D4E5C6AA121E89E6B0A36734DA73C6D90BAD561D129A0BF4F023D6F5C72CB55F",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/opentofu/opentofu/v1.13.9/tofu_1.13.9_windows_amd64.tar.gz",
-      "checksum": "E0772C2FB51E68B58F8DAD47452AE965478B696CFA4C42054B1DA5B7538DF4EF",
+      "id": "github_release/github.com/microsoft/apm/v0.38.1/apm-windows-x86_64.zip",
+      "checksum": "0E96D0A17BD6C1D550B5BCAD1AA845DDCC6D2E0564C3EF42CF96485396720853",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/opentofu/opentofu/v1.13.10/tofu_1.13.10_darwin_amd64.tar.gz",
+      "checksum": "996B3A4EA0C531E4BFC6CF7D4A819417AC119B88646DBF2A855CA8E2518B575F",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/opentofu/opentofu/v1.13.10/tofu_1.13.10_darwin_arm64.tar.gz",
+      "checksum": "72D39C8492F04BB0FB1642615AD29FDFE35E6A344BD2AD425C5BC8559E7E2B61",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/opentofu/opentofu/v1.13.10/tofu_1.13.10_linux_amd64.tar.gz",
+      "checksum": "F606B6117EE03177374806D56D580BDE7B512AFF69F86D2B9F3148DCED4CA375",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/opentofu/opentofu/v1.13.10/tofu_1.13.10_linux_arm64.tar.gz",
+      "checksum": "9DCDABF93C5209FEAA35A7BB6D41F4D71B0880C4C4DFAF275D612F5B6FACC28A",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/opentofu/opentofu/v1.13.10/tofu_1.13.10_windows_amd64.tar.gz",
+      "checksum": "943F81AB34CCF0245DC3FBF52EEBBACD7FED7FEC0CE5078376FFE4EC21D57F6C",
       "algorithm": "sha256"
     },
     {
@@ -96,8 +121,8 @@
       "algorithm": "sha256"
     },
     {
-      "id": "registries/github_content/github.com/aquaproj/aqua-registry/v4.589.0/registry.yaml",
-      "checksum": "E785A69E1CEF8A92F09079E96B7156FA4515255FEE4D58C1E9DCDAB23D96DCA2",
+      "id": "registries/github_content/github.com/aquaproj/aqua-registry/v4.596.0/registry.yaml",
+      "checksum": "6BA12426C6B8A03CDF60963E23BD6782DC660B68DDF4CCCC072B3F973D0DC4B3",
       "algorithm": "sha256"
     }
   ]

@@ -1,21 +1,19 @@
 ---
 // @boundary astro
+
+import { useT } from "virtual:i18n-picker";
+
 import AdminEventDetail from "~/features/events/admin/ui/detail/AdminEventDetail";
 import AdminLayout from "~/features/events/admin/ui/shared/AdminLayout.astro";
-import { localized } from "~/generated/client/AdminEventDetail";
-import { localized as all } from "~/generated/client/all";
-import { locales, useLocale } from "~/platform/i18n";
+import { locales } from "~/platform/i18n";
 
 export function getStaticPaths(): { params: { locale: string } }[] {
   return locales.map((locale) => ({ params: { locale } }));
 }
 
-const { locale } = useLocale(Astro.url);
-const content = all(locale);
-
-const labels = localized(locale);
+const t = useT(Astro.currentLocale);
 ---
 
-<AdminLayout title={content.shared.event} description={content.engineAdmin.intro} noindex>
-  <AdminEventDetail client:load locale={locale} labels={labels} />
+<AdminLayout title={t("shared.event")} description={t("engineAdmin.intro")} noindex>
+  <AdminEventDetail client:load />
 </AdminLayout>

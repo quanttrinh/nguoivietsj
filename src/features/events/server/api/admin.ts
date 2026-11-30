@@ -43,6 +43,7 @@ import {
   validateTicketTypes,
 } from "~/features/events/server/validation";
 import { isLocale } from "~/platform/i18n";
+import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
 import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
 import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
 import {
@@ -60,7 +61,6 @@ import { serverLogger } from "~/platform/server/logger";
 import { clientKey, rateLimit } from "~/platform/server/middleware/rate-limit";
 import { isRecord } from "~/platform/utils/records";
 
-import { eventApiError } from "./event-errors";
 import { registrationFailureResponse } from "./registration-errors";
 
 const eventParamSchema = type({
@@ -103,9 +103,7 @@ const previewQuerySchema = type({
 });
 
 function eventNotFound(ctx: Context) {
-  return eventApiError(ctx, "event_not_found", {
-    status: 404,
-  });
+  return apiError(ctx, "event_not_found", 404);
 }
 
 /** Ticket pricing and capacity require an explicit ticket-read grant. */
@@ -123,28 +121,19 @@ const paymentToggleRateLimit = rateLimit({
 });
 
 function registrationNotFound(ctx: Context) {
-  return eventApiError(ctx, "event_registration_not_found", {
-    status: 404,
-  });
+  return apiError(ctx, "event_registration_not_found", 404);
 }
 
 function invalidPayload(ctx: Context, fields: string[]) {
-  return eventApiError(ctx, "event_invalid_payload", {
-    status: 400,
-    fields,
-  });
+  return apiError(ctx, "event_invalid_payload", 400, { fields });
 }
 
 function formNotFound(ctx: Context) {
-  return eventApiError(ctx, "event_form_not_found", {
-    status: 404,
-  });
+  return apiError(ctx, "event_form_not_found", 404);
 }
 
 function invalidFormSchema(ctx: Context) {
-  return eventApiError(ctx, "event_invalid_form_schema", {
-    status: 400,
-  });
+  return apiError(ctx, "event_invalid_form_schema", 400);
 }
 
 function placesTicketType(schema: Record<string, unknown>, key: string) {
@@ -248,15 +237,11 @@ export const adminEvents = new Hono<HonoEnv>()
           databaseCode === DATABASE_ERROR.eventConflict ||
           databaseCode === DATABASE_ERROR.uniqueConstraint
         ) {
-          return eventApiError(ctx, "event_exists", {
-            status: 409,
-          });
+          return apiError(ctx, "event_exists", 409);
         }
 
         serverLogger.error(error, "Failed to create event");
-        return eventApiError(ctx, "event_create_failed", {
-          status: 500,
-        });
+        return apiError(ctx, "event_create_failed", 500);
       }
     },
   )
@@ -326,15 +311,11 @@ export const adminEvents = new Hono<HonoEnv>()
           databaseCode === DATABASE_ERROR.eventConflict ||
           databaseCode === DATABASE_ERROR.uniqueConstraint
         ) {
-          return eventApiError(ctx, "event_exists", {
-            status: 409,
-          });
+          return apiError(ctx, "event_exists", 409);
         }
 
         serverLogger.error(error, "Failed to update event");
-        return eventApiError(ctx, "event_update_failed", {
-          status: 500,
-        });
+        return apiError(ctx, "event_update_failed", 500);
       }
     },
   )
@@ -454,8 +435,7 @@ export const adminEvents = new Hono<HonoEnv>()
       });
 
       if (validation.errors.length > 0) {
-        return eventApiError(ctx, "event_invalid_form_schema", {
-          status: 400,
+        return apiError(ctx, "event_invalid_form_schema", 400, {
           fields: invalidFields(validation.errors.map((issue) => issue.path)),
           issues: validation.errors,
         });
@@ -475,15 +455,11 @@ export const adminEvents = new Hono<HonoEnv>()
         );
       } catch (error) {
         if (classifyDatabaseError(error).code === DATABASE_ERROR.uniqueConstraint) {
-          return eventApiError(ctx, "event_form_version_exists", {
-            status: 409,
-          });
+          return apiError(ctx, "event_form_version_exists", 409);
         }
 
         serverLogger.error(error, "Failed to create form version");
-        return eventApiError(ctx, "event_form_version_create_failed", {
-          status: 500,
-        });
+        return apiError(ctx, "event_form_version_create_failed", 500);
       }
     },
   )
@@ -620,17 +596,13 @@ export const adminEvents = new Hono<HonoEnv>()
         return registrationNotFound(ctx);
       }
       if (!isRegistrationPaid(payment, registrationAmountDue(registration))) {
-        return eventApiError(ctx, "event_payment_required", {
-          status: 402,
-        });
+        return apiError(ctx, "event_payment_required", 402);
       }
 
       const result = await getCheckinRepository(engineDb).create(eventId, registrationId);
 
       if (result === null) {
-        return eventApiError(ctx, "event_checkin_failed", {
-          status: 500,
-        });
+        return apiError(ctx, "event_checkin_failed", 500);
       }
 
       const payload = {
@@ -660,9 +632,7 @@ export const adminEvents = new Hono<HonoEnv>()
 
       return removed
         ? apiSuccess(ctx, { removed: true })
-        : eventApiError(ctx, "event_checkin_not_found", {
-            status: 404,
-          });
+        : apiError(ctx, "event_checkin_not_found", 404);
     },
   )
   .post(
@@ -703,9 +673,7 @@ export const adminEvents = new Hono<HonoEnv>()
       });
 
       if (result === null) {
-        return eventApiError(ctx, "event_payment_update_failed", {
-          status: 500,
-        });
+        return apiError(ctx, "event_payment_update_failed", 500);
       }
 
       const { payment, created } = result;
@@ -753,9 +721,7 @@ export const adminEvents = new Hono<HonoEnv>()
 
       return removed
         ? apiSuccess(ctx, { removed: true })
-        : eventApiError(ctx, "event_payment_not_found", {
-            status: 404,
-          });
+        : apiError(ctx, "event_payment_not_found", 404);
     },
   )
   .post(
@@ -878,9 +844,7 @@ export const adminEvents = new Hono<HonoEnv>()
       const existing = await getTicketTypeRepository(engineDb).findByKey(eventId, ticketType.key);
 
       if (existing !== null) {
-        return eventApiError(ctx, "event_ticket_type_exists", {
-          status: 409,
-        });
+        return apiError(ctx, "event_ticket_type_exists", 409);
       }
 
       // A key hit proves the event exists; only a miss needs the event check.
@@ -896,9 +860,7 @@ export const adminEvents = new Hono<HonoEnv>()
         );
       } catch (error) {
         serverLogger.error(error, "Failed to create ticket type");
-        return eventApiError(ctx, "event_ticket_type_create_failed", {
-          status: 500,
-        });
+        return apiError(ctx, "event_ticket_type_create_failed", 500);
       }
     },
   )
@@ -920,9 +882,7 @@ export const adminEvents = new Hono<HonoEnv>()
           return eventNotFound(ctx);
         }
 
-        return eventApiError(ctx, "event_ticket_type_not_found", {
-          status: 404,
-        });
+        return apiError(ctx, "event_ticket_type_not_found", 404);
       }
 
       const input = mergeTicketType(current, body);
@@ -935,10 +895,7 @@ export const adminEvents = new Hono<HonoEnv>()
         const publishedForm = await getFormVersionRepository(engineDb).findPublished(eventId);
 
         if (publishedForm !== null && !placesTicketType(publishedForm.schema, key)) {
-          return eventApiError(ctx, "event_form_update_required", {
-            status: 409,
-            fields: ["active"],
-          });
+          return apiError(ctx, "event_form_update_required", 409, { fields: ["active"] });
         }
       }
 
@@ -954,9 +911,7 @@ export const adminEvents = new Hono<HonoEnv>()
         });
       } catch (error) {
         serverLogger.error(error, "Failed to update ticket type");
-        return eventApiError(ctx, "event_ticket_type_update_failed", {
-          status: 500,
-        });
+        return apiError(ctx, "event_ticket_type_update_failed", 500);
       }
     },
   );

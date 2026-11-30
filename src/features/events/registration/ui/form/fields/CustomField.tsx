@@ -6,6 +6,7 @@ import { customRef } from "~/features/events/domain/form-schema/refs";
 import type { ResolvedCustomField } from "~/features/events/domain/form-schema/resolve/resolve";
 import { defaultValueText } from "~/features/events/domain/presentation";
 import { stripNulishProps } from "~/platform/client/strip-props";
+import { useT } from "~/platform/i18n/preact";
 
 import type { FieldProps } from "./field-types";
 import { FieldFrame } from "./FieldPrimitives";
@@ -119,7 +120,8 @@ function CustomControl({
   return null;
 }
 
-export function CustomField({ field, config, required, error }: CustomFieldProps): JSX.Element {
+export function CustomField({ field, required, error }: CustomFieldProps): JSX.Element {
+  const t = useT();
   const name = customRef(field.key);
   const defaultValue =
     field.defaultValue == null ? undefined : defaultValueText(field.defaultValue);
@@ -132,7 +134,7 @@ export function CustomField({ field, config, required, error }: CustomFieldProps
       required={required}
       help={field.help}
       error={error}
-      fallbackError={config.labels.engineRegistration.errors.required}
+      fallbackError={t("engineRegistration.errors.required")}
       customType={field.type}
     >
       {checkbox ? (

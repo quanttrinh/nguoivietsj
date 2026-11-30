@@ -15,20 +15,16 @@ import {
   RegistrationOverviewCard,
   RegistrationTicketsCard,
 } from "~/features/events/registration/ui/shared/RegistrationOverviewCards";
-import type { AdminRegistrationLabels } from "~/generated/client/AdminRegistration";
 import { apiErrorMessage } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
-import type { Locale as DeclaredLocales } from "~/platform/i18n";
+import { useLocale, useT } from "~/platform/i18n/preact";
 import { dateTimeFormatter, moneyFormatter } from "~/platform/utils/format";
 
 import EventTitle from "../shared/EventTitle";
 
-interface AdminRegistrationProps {
-  locale: DeclaredLocales;
-  labels: AdminRegistrationLabels;
-}
-
-export default function AdminRegistration({ locale, labels }: AdminRegistrationProps): JSX.Element {
+export default function AdminRegistration(): JSX.Element {
+  const t = useT();
+  const locale = useLocale();
   const [params, setParams] = useState<{ eventId: string; registrationId: string } | null>();
 
   useEffect(() => {
@@ -53,20 +49,20 @@ export default function AdminRegistration({ locale, labels }: AdminRegistrationP
 
     const title = localized(payload.event.title, locale, "", payload.event.defaultLocale);
 
-    document.title = `${labels.shared.registrationDetails}: ${title}`;
-  }, [payload, locale, labels]);
+    document.title = `${t("shared.registrationDetails")}: ${title}`;
+  }, [payload, locale, t]);
 
   if (params === undefined || loading) {
-    return <p class={styles.note}>{labels.engineAdmin.loading}</p>;
+    return <p class={styles.note}>{t("engineAdmin.loading")}</p>;
   }
   if (params === null) {
-    return <p class={styles.error}>{labels.engineAdmin.registrationNotFound}</p>;
+    return <p class={styles.error}>{t("engineAdmin.registrationNotFound")}</p>;
   }
   if (error !== null && payload === null) {
-    return <p class={styles.error}>{apiErrorMessage(error, labels.engineAdmin.loadFailed)}</p>;
+    return <p class={styles.error}>{apiErrorMessage(error, t("engineAdmin.loadFailed"))}</p>;
   }
   if (payload === null) {
-    return <p class={styles.note}>{labels.engineAdmin.loading}</p>;
+    return <p class={styles.note}>{t("engineAdmin.loading")}</p>;
   }
 
   const { registration, payment, checkin, answerFields } = payload;
@@ -82,24 +78,23 @@ export default function AdminRegistration({ locale, labels }: AdminRegistrationP
         class={css({ textStyle: { base: "headline-sm", md: "headline-md" } })}
       />
       <RegistrationOverviewCard
-        title={labels.shared.registrationDetails}
+        title={t("shared.registrationDetails")}
         eventTitle={eventTitle}
         registration={registration}
         payment={payment}
         amountDue={payload.amountDue}
         paymentStatusText={registrationPaymentStatusText(payment, payload.amountDue, {
-          paid: labels.engineAdmin.paid,
-          unpaid: labels.engineAdmin.unpaid,
-          noPaymentRequired: labels.shared.noPaymentRequired,
+          paid: t("engineAdmin.paid"),
+          unpaid: t("engineAdmin.unpaid"),
+          noPaymentRequired: t("shared.noPaymentRequired"),
         })}
         checkinStatusText={
           checkin === null
-            ? labels.shared.notCheckedIn
-            : `${labels.shared.checkedIn} · ${dateTime.format(new Date(checkin.checkedInAt))}`
+            ? t("shared.notCheckedIn")
+            : `${t("shared.checkedIn")} · ${dateTime.format(new Date(checkin.checkedInAt))}`
         }
         money={money}
         dateTime={dateTime}
-        labels={labels}
         actions={
           <>
             <a
@@ -110,7 +105,7 @@ export default function AdminRegistration({ locale, labels }: AdminRegistrationP
                 params: new URLSearchParams({ registration: registration.id }),
               })}
             >
-              {labels.shared.qRCode}
+              {t("shared.qRCode")}
             </a>
             <a
               class={styles.link}
@@ -119,28 +114,24 @@ export default function AdminRegistration({ locale, labels }: AdminRegistrationP
                 eventId: payload.event.id,
               })}
             >
-              {labels.engineAdmin.supportLink}
+              {t("engineAdmin.supportLink")}
             </a>
           </>
         }
       />
       <div class={styles.grid}>
-        <RegistrationContactsCard contacts={registration.contacts} labels={labels} />
+        <RegistrationContactsCard contacts={registration.contacts} />
         <RegistrationTicketsCard
           tickets={registration.tickets}
-          locale={locale}
           defaultLocale={payload.event.defaultLocale}
           money={money}
-          labels={labels}
         />
         <RegistrationAnswersCard
           answers={registration.answers}
           answerFields={answerFields}
-          locale={locale}
           defaultLocale={payload.event.defaultLocale}
-          labels={labels}
         />
-        <RegistrationMetadataCard metadata={registration.metadata} labels={labels} />
+        <RegistrationMetadataCard metadata={registration.metadata} />
       </div>
     </div>
   );

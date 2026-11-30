@@ -1,4 +1,5 @@
 // @boundary server
+import { LRUCache } from "lru-cache";
 import { encodeQR } from "qr";
 
 const QR_BORDER = 2;
@@ -11,44 +12,9 @@ const EMAIL_QR_SCALE = 6;
  */
 const QR_MEMO_LIMIT = 256;
 
-interface QrMemo<TRender> {
-  get: (id: string) => TRender | undefined;
-  set: (id: string, value: TRender) => void;
-}
-
-/** Bounded LRU memo around a deterministic, id-keyed renderer. */
-function createQrMemo<TRender>(): QrMemo<TRender> {
-  const entries = new Map<string, TRender>();
-
-  return {
-    get: (id: string): TRender | undefined => {
-      const value = entries.get(id);
-
-      if (value === undefined) {
-        return undefined;
-      }
-
-      // Re-insert so the least-recently-used entry is evicted first.
-      entries.delete(id);
-      entries.set(id, value);
-      return value;
-    },
-    set: (id: string, value: TRender) => {
-      entries.set(id, value);
-
-      if (entries.size > QR_MEMO_LIMIT) {
-        const oldest = entries.keys().next().value;
-
-        if (oldest !== undefined) {
-          entries.delete(oldest);
-        }
-      }
-    },
-  };
-}
-
-const gifMemo = createQrMemo<Uint8Array>();
-const svgMemo = createQrMemo<string>();
+/** Bounded LRU memos around deterministic, id-keyed renderers. */
+const gifMemo = new LRUCache<string, Uint8Array>({ max: QR_MEMO_LIMIT });
+const svgMemo = new LRUCache<string, string>({ max: QR_MEMO_LIMIT });
 
 /** Render the check-in QR used by the payment email. */
 export function createCheckinQrGif(registrationId: string): Uint8Array {

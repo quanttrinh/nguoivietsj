@@ -97,6 +97,35 @@
       "description": "Major updates require dashboard approval.",
       "matchUpdateTypes": ["major"],
       "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Group ArkType packages with their APM skill; Renovate needs the apm CLI on its runner.",
+      "groupName": "ArkType",
+      "matchDepNames": ["arktype", "@ark/aot", "/^arktypeio/"],
+      "automerge": false
+    },
+    {
+      "description": "Group Hono packages with their APM skill.",
+      "groupName": "Hono",
+      "matchDepNames": ["hono", "@hono/standard-validator", "/^honojs/"],
+      "automerge": false
+    },
+    {
+      "description": "Group Cloudflare packages with their APM skills.",
+      "groupName": "Cloudflare",
+      "matchDepNames": [
+        "wrangler",
+        "@cloudflare/workers-types",
+        "@astrojs/cloudflare",
+        "/^cloudflare/"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Group the paired design skills.",
+      "groupName": "Design",
+      "matchDepNames": ["/^pbakaus/", "/^vercel-labs/"],
+      "automerge": false
     }
   ],
   "semanticCommits": "enabled",

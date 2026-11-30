@@ -11,57 +11,9 @@ import type {
   RegistrationRecord,
   RegistrationTicketRecord,
 } from "~/features/events/domain/types";
-import type { Locale as DeclaredLocales, SubsetLabels } from "~/platform/i18n";
+import { useLocale, useT } from "~/platform/i18n/preact";
 
 import { registrationViewStyles as styles } from "./registration-overview-styles";
-
-/**
- * The label subset the overview cards read. Islands pass their generated
- * labels directly because they are structural supersets of this shape.
- */
-export type RegistrationOverviewLabels = SubsetLabels<{
-  engineAdmin: {
-    addressLine1: true;
-    addressLine2: true;
-    answerKey: true;
-    answerValue: true;
-    confirmationContact: true;
-    contactLabel: true;
-    contacts: true;
-    customAnswers: true;
-    formVersion: true;
-    mail: true;
-    metadata: true;
-    noAnswers: true;
-    noContacts: true;
-    paymentConfirmedAt: true;
-    paymentMethod: true;
-    paymentNote: true;
-    phone: true;
-    postalCode: true;
-    primaryContact: true;
-    province: true;
-    quantity: true;
-    registrationId: true;
-    unitPrice: true;
-  };
-  shared: {
-    amountDue: true;
-    amountPaid: true;
-    cash: true;
-    checkedIn: true;
-    city: true;
-    country: true;
-    created: true;
-    eTransfer: true;
-    email: true;
-    event: true;
-    name: true;
-    other: true;
-    payment: true;
-    tickets: true;
-  };
-}>;
 
 interface AnswerFieldView {
   key: string;
@@ -106,7 +58,6 @@ export function RegistrationOverviewCard({
   checkinStatusText,
   money,
   dateTime,
-  labels,
   title,
   actions,
 }: {
@@ -118,44 +69,44 @@ export function RegistrationOverviewCard({
   checkinStatusText: string;
   money: Intl.NumberFormat;
   dateTime: Intl.DateTimeFormat;
-  labels: RegistrationOverviewLabels;
   title?: string;
   actions?: ComponentChildren;
 }): JSX.Element {
+  const t = useT();
   return (
-    <Card title={title ?? labels.shared.name}>
+    <Card title={title ?? t("shared.name")}>
       <dl class={styles.details}>
-        <DetailRow term={labels.shared.event}>{eventTitle}</DetailRow>
-        <DetailRow term={labels.shared.name}>{registration.fullName}</DetailRow>
-        <DetailRow term={labels.engineAdmin.registrationId}>
+        <DetailRow term={t("shared.event")}>{eventTitle}</DetailRow>
+        <DetailRow term={t("shared.name")}>{registration.fullName}</DetailRow>
+        <DetailRow term={t("engineAdmin.registrationId")}>
           <code class={styles.code}>{registration.id}</code>
         </DetailRow>
-        <DetailRow term={labels.shared.created}>
+        <DetailRow term={t("shared.created")}>
           {dateTime.format(new Date(registration.createdAt))}
         </DetailRow>
-        <DetailRow term={labels.engineAdmin.formVersion}>
+        <DetailRow term={t("engineAdmin.formVersion")}>
           {registration.formVersion === null ? "—" : String(registration.formVersion)}
         </DetailRow>
-        <DetailRow term={labels.shared.amountDue}>{money.format(amountDue / 100)}</DetailRow>
-        <DetailRow term={labels.shared.payment}>{paymentStatusText}</DetailRow>
-        <DetailRow term={labels.shared.checkedIn}>{checkinStatusText}</DetailRow>
+        <DetailRow term={t("shared.amountDue")}>{money.format(amountDue / 100)}</DetailRow>
+        <DetailRow term={t("shared.payment")}>{paymentStatusText}</DetailRow>
+        <DetailRow term={t("shared.checkedIn")}>{checkinStatusText}</DetailRow>
         {payment === null ? null : (
           <>
-            <DetailRow term={labels.shared.amountPaid}>
+            <DetailRow term={t("shared.amountPaid")}>
               {money.format(payment.amountMinor / 100)}
             </DetailRow>
-            <DetailRow term={labels.engineAdmin.paymentMethod}>
+            <DetailRow term={t("engineAdmin.paymentMethod")}>
               {paymentMethodLabel(payment.method, {
-                cash: labels.shared.cash,
-                eTransfer: labels.shared.eTransfer,
-                other: labels.shared.other,
+                cash: t("shared.cash"),
+                eTransfer: t("shared.eTransfer"),
+                other: t("shared.other"),
               })}
             </DetailRow>
-            <DetailRow term={labels.engineAdmin.paymentConfirmedAt}>
+            <DetailRow term={t("engineAdmin.paymentConfirmedAt")}>
               {dateTime.format(new Date(payment.updatedAt))}
             </DetailRow>
             {payment.note === null || payment.note.length === 0 ? null : (
-              <DetailRow term={labels.engineAdmin.paymentNote}>{payment.note}</DetailRow>
+              <DetailRow term={t("engineAdmin.paymentNote")}>{payment.note}</DetailRow>
             )}
           </>
         )}
@@ -165,86 +116,83 @@ export function RegistrationOverviewCard({
   );
 }
 
-function contactFields(
-  contact: RegistrationContactRecord,
-  labels: RegistrationOverviewLabels,
-): [string, string][] {
-  const fields: [string, string][] = [];
-
-  if (contact.emailAddress !== null) {
-    fields.push([labels.shared.email, contact.emailAddress]);
-  }
-  if (contact.phoneNumber !== null) {
-    fields.push([labels.engineAdmin.phone, contact.phoneNumber]);
-  }
-  if ((contact.addressLine1 ?? "").length > 0) {
-    fields.push([labels.engineAdmin.addressLine1, contact.addressLine1 ?? ""]);
-  }
-  if (contact.addressLine2 !== null) {
-    fields.push([labels.engineAdmin.addressLine2, contact.addressLine2]);
-  }
-  if ((contact.city ?? "").length > 0) {
-    fields.push([labels.shared.city, contact.city ?? ""]);
-  }
-  if ((contact.province ?? "").length > 0) {
-    fields.push([labels.engineAdmin.province, contact.province ?? ""]);
-  }
-  if ((contact.postalCode ?? "").length > 0) {
-    fields.push([labels.engineAdmin.postalCode, contact.postalCode ?? ""]);
-  }
-  if ((contact.country ?? "").length > 0) {
-    fields.push([labels.shared.country, contact.country ?? ""]);
-  }
-  if (contact.label !== null) {
-    fields.push([labels.engineAdmin.contactLabel, contact.label]);
-  }
-
-  for (const [key, value] of Object.entries(contact.value)) {
-    fields.push([key, defaultValueText(value)]);
-  }
-
-  return fields;
-}
-
-function contactKindLabel(kind: string, labels: RegistrationOverviewLabels) {
-  if (kind === CONTACT_KIND.email) {
-    return labels.shared.email;
-  }
-  if (kind === CONTACT_KIND.phone) {
-    return labels.engineAdmin.phone;
-  }
-  return labels.engineAdmin.mail;
-}
-
 export function RegistrationContactsCard({
   contacts,
-  labels,
 }: {
   contacts: RegistrationContactRecord[];
-  labels: RegistrationOverviewLabels;
 }): JSX.Element {
+  const t = useT();
+
+  function contactFields(contact: RegistrationContactRecord): [string, string][] {
+    const fields: [string, string][] = [];
+
+    if (contact.emailAddress !== null) {
+      fields.push([t("shared.email"), contact.emailAddress]);
+    }
+    if (contact.phoneNumber !== null) {
+      fields.push([t("engineAdmin.phone"), contact.phoneNumber]);
+    }
+    if ((contact.addressLine1 ?? "").length > 0) {
+      fields.push([t("engineAdmin.addressLine1"), contact.addressLine1 ?? ""]);
+    }
+    if (contact.addressLine2 !== null) {
+      fields.push([t("engineAdmin.addressLine2"), contact.addressLine2]);
+    }
+    if ((contact.city ?? "").length > 0) {
+      fields.push([t("shared.city"), contact.city ?? ""]);
+    }
+    if ((contact.province ?? "").length > 0) {
+      fields.push([t("engineAdmin.province"), contact.province ?? ""]);
+    }
+    if ((contact.postalCode ?? "").length > 0) {
+      fields.push([t("engineAdmin.postalCode"), contact.postalCode ?? ""]);
+    }
+    if ((contact.country ?? "").length > 0) {
+      fields.push([t("shared.country"), contact.country ?? ""]);
+    }
+    if (contact.label !== null) {
+      fields.push([t("engineAdmin.contactLabel"), contact.label]);
+    }
+
+    for (const [key, value] of Object.entries(contact.value)) {
+      fields.push([key, defaultValueText(value)]);
+    }
+
+    return fields;
+  }
+
+  function contactKindLabel(kind: string) {
+    if (kind === CONTACT_KIND.email) {
+      return t("shared.email");
+    }
+    if (kind === CONTACT_KIND.phone) {
+      return t("engineAdmin.phone");
+    }
+    return t("engineAdmin.mail");
+  }
+
   return (
-    <Card title={labels.engineAdmin.contacts} count={contacts.length}>
+    <Card title={t("engineAdmin.contacts")} count={contacts.length}>
       {contacts.length === 0 ? (
-        <p class={styles.empty}>{labels.engineAdmin.noContacts}</p>
+        <p class={styles.empty}>{t("engineAdmin.noContacts")}</p>
       ) : (
         <div class={styles.section}>
           {contacts.map((contact) => {
-            const kind = contactKindLabel(contact.kind, labels);
+            const kind = contactKindLabel(contact.kind);
 
             return (
               <div key={contact.id}>
                 <div class={styles.badgeRow}>
                   <span class={styles.badgeAccent}>{kind}</span>
                   {contact.isPrimary ? (
-                    <span class={styles.badge}>{labels.engineAdmin.primaryContact}</span>
+                    <span class={styles.badge}>{t("engineAdmin.primaryContact")}</span>
                   ) : null}
                   {contact.isConfirmation ? (
-                    <span class={styles.badge}>{labels.engineAdmin.confirmationContact}</span>
+                    <span class={styles.badge}>{t("engineAdmin.confirmationContact")}</span>
                   ) : null}
                 </div>
                 <dl class={styles.details}>
-                  {contactFields(contact, labels).map(([term, value]) => (
+                  {contactFields(contact).map(([term, value]) => (
                     <DetailRow key={`${term}-${value}`} term={term}>
                       {value}
                     </DetailRow>
@@ -261,28 +209,26 @@ export function RegistrationContactsCard({
 
 export function RegistrationTicketsCard({
   tickets,
-  locale,
   defaultLocale,
   money,
-  labels,
 }: {
   tickets: RegistrationTicketRecord[];
-  locale: DeclaredLocales;
   defaultLocale: string;
   money: Intl.NumberFormat;
-  labels: RegistrationOverviewLabels;
 }): JSX.Element {
+  const t = useT();
+  const locale = useLocale();
   return (
-    <Card title={labels.shared.tickets} count={tickets.length}>
+    <Card title={t("shared.tickets")} count={tickets.length}>
       {tickets.length === 0 ? (
         <p class={styles.empty}>—</p>
       ) : (
         <table class={styles.table}>
           <thead>
             <tr>
-              <th class={styles.th}>{labels.shared.tickets}</th>
-              <th class={styles.th}>{labels.engineAdmin.quantity}</th>
-              <th class={styles.th}>{labels.engineAdmin.unitPrice}</th>
+              <th class={styles.th}>{t("shared.tickets")}</th>
+              <th class={styles.th}>{t("engineAdmin.quantity")}</th>
+              <th class={styles.th}>{t("engineAdmin.unitPrice")}</th>
             </tr>
           </thead>
           <tbody>
@@ -308,29 +254,27 @@ export function RegistrationTicketsCard({
 export function RegistrationAnswersCard({
   answers,
   answerFields,
-  locale,
   defaultLocale,
-  labels,
 }: {
   answers: Record<string, unknown>;
   answerFields: readonly AnswerFieldView[];
-  locale: DeclaredLocales;
   defaultLocale: string;
-  labels: RegistrationOverviewLabels;
 }): JSX.Element {
+  const t = useT();
+  const locale = useLocale();
   const entries = Object.entries(answers);
   const fields = new Map(answerFields.map((field) => [field.key, field]));
 
   return (
-    <Card title={labels.engineAdmin.customAnswers} count={entries.length}>
+    <Card title={t("engineAdmin.customAnswers")} count={entries.length}>
       {entries.length === 0 ? (
-        <p class={styles.empty}>{labels.engineAdmin.noAnswers}</p>
+        <p class={styles.empty}>{t("engineAdmin.noAnswers")}</p>
       ) : (
         <table class={styles.table}>
           <thead>
             <tr>
-              <th class={styles.th}>{labels.engineAdmin.answerKey}</th>
-              <th class={styles.th}>{labels.engineAdmin.answerValue}</th>
+              <th class={styles.th}>{t("engineAdmin.answerKey")}</th>
+              <th class={styles.th}>{t("engineAdmin.answerValue")}</th>
             </tr>
           </thead>
           <tbody>
@@ -362,15 +306,14 @@ export function RegistrationAnswersCard({
 
 export function RegistrationMetadataCard({
   metadata,
-  labels,
 }: {
   metadata: Record<string, unknown>;
-  labels: RegistrationOverviewLabels;
 }): JSX.Element {
+  const t = useT();
   const entries = Object.entries(metadata);
 
   return (
-    <Card title={labels.engineAdmin.metadata} count={entries.length}>
+    <Card title={t("engineAdmin.metadata")} count={entries.length}>
       {entries.length === 0 ? (
         <p class={styles.empty}>—</p>
       ) : (

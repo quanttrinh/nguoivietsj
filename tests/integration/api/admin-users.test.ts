@@ -511,7 +511,9 @@ async function mountMockedRouter(
   vi.resetModules();
   try {
     const { adminUsers } = await import("~/features/auth/server/api/admin-users");
-    return new Hono().route("/api/admin/users", adminUsers);
+    const app = new Hono();
+    app.route("/api/admin/users", adminUsers);
+    return app;
   } finally {
     vi.doUnmock("~/features/auth/server/auth");
     vi.doUnmock("~/features/auth/server/middleware");

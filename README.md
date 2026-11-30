@@ -27,6 +27,19 @@ requesting a one-time code sent to your email. Event list:
 `plugins/i18n.ts`; `doppler run -- aube install` also supplies the GitHub Packages
 token for the private Qui packages.
 
+## Agent setup
+
+Coding-agent skills and MCP servers are pinned with [APM](https://microsoft.github.io/apm/) in
+`apm.yml` and `apm.lock.yaml`. The devcontainer installs them automatically; for a local checkout,
+install the aqua tools and then run `apm install --frozen`.
+
+- Skills are deployed to `.agents/skills/` (and `.claude/skills/` for Claude Code).
+- MCP servers are declared once and written for Copilot, Claude Code, Codex and OpenCode
+  (`opencode.json`, `.mcp.json`, `.codex/config.toml`). Remote servers use OAuth — sign in from
+  your harness (`/mcps` in OpenCode).
+- CI runs `apm audit --ci` to catch drift, and Renovate groups skill bumps with the corresponding
+  library updates. See [AGENTS.md](./AGENTS.md) before changing agent config.
+
 ## Common commands
 
 | Command                                                   | Purpose                              |

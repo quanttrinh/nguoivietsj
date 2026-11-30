@@ -7,18 +7,12 @@ import { css } from "styled-system/css";
 import { vstack, wrap } from "styled-system/patterns";
 import { adminQueries } from "~/features/events/admin/ui/shared/queries";
 import { adminEventUrl } from "~/features/events/admin/ui/shared/routes";
-import type { AdminQrLabels } from "~/generated/client/AdminQr";
 import { apiClient, apiErrorMessage } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
-import type { Locale as DeclaredLocales } from "~/platform/i18n";
+import { useLocale, useT } from "~/platform/i18n/preact";
 import { QrImage } from "~/platform/ui/QrImage";
 
 import EventTitle from "../shared/EventTitle";
-
-interface AdminQrProps {
-  labels: AdminQrLabels;
-  locale: DeclaredLocales;
-}
 
 const getRegistrationQr =
   apiClient.api.admin.events[":eventId"].registrations[":registrationId"].qr.$get;
@@ -76,25 +70,26 @@ interface ContentInput {
   data: QrResponse | null;
   error: unknown;
   loading: boolean;
-  locale: DeclaredLocales;
-  labels: AdminQrLabels;
 }
 
-function contentFor({ params, data, error, loading, locale, labels }: ContentInput) {
+function QrContent({ params, data, error, loading }: ContentInput): JSX.Element {
+  const t = useT();
+  const locale = useLocale();
+
   if (params === undefined || loading) {
-    return <p class={styles.notice}>{labels.engineAdmin.loading}</p>;
+    return <p class={styles.notice}>{t("engineAdmin.loading")}</p>;
   }
 
   if (params === null) {
-    return <p class={styles.notice}>{labels.engineCheckin.registrationNotFound}</p>;
+    return <p class={styles.notice}>{t("engineCheckin.registrationNotFound")}</p>;
   }
 
   if (error !== null && data === null) {
-    return <p class={styles.notice}>{apiErrorMessage(error, labels.engineAdmin.loadFailed)}</p>;
+    return <p class={styles.notice}>{apiErrorMessage(error, t("engineAdmin.loadFailed"))}</p>;
   }
 
   if (data === null) {
-    return <p class={styles.notice}>{labels.engineAdmin.loading}</p>;
+    return <p class={styles.notice}>{t("engineAdmin.loading")}</p>;
   }
 
   return (
@@ -102,12 +97,12 @@ function contentFor({ params, data, error, loading, locale, labels }: ContentInp
       <div class={styles.body}>
         {data.qrAvailable && data.qrSvg !== null ? (
           <>
-            <p class={styles.help}>{labels.engineCheckin.qrHelp}</p>
+            <p class={styles.help}>{t("engineCheckin.qrHelp")}</p>
             <QrImage class={styles.qr} svg={data.qrSvg} />
             <p class={styles.name}>{data.registration.fullName}</p>
           </>
         ) : (
-          <p class={styles.notice}>{labels.engineCheckin.paymentPendingQr}</p>
+          <p class={styles.notice}>{t("engineCheckin.paymentPendingQr")}</p>
         )}
       </div>
       <div class={styles.actions}>
@@ -117,7 +112,7 @@ function contentFor({ params, data, error, loading, locale, labels }: ContentInp
             globalThis.print();
           }}
         >
-          {labels.engineCheckin.printQr}
+          {t("engineCheckin.printQr")}
         </qui-button>
         <qui-button
           variant="outlined"
@@ -126,14 +121,16 @@ function contentFor({ params, data, error, loading, locale, labels }: ContentInp
             eventId: params.eventId,
           })}
         >
-          {labels.engineCheckin.openScanner}
+          {t("engineCheckin.openScanner")}
         </qui-button>
       </div>
     </>
   );
 }
 
-export default function AdminQr({ locale, labels }: AdminQrProps): JSX.Element {
+export default function AdminQr(): JSX.Element {
+  const t = useT();
+  const locale = useLocale();
   const [params, setParams] = useState<
     { eventId: string; registrationId: string } | null | undefined
   >();
@@ -154,23 +151,14 @@ export default function AdminQr({ locale, labels }: AdminQrProps): JSX.Element {
       return;
     }
 
-    document.title = `${labels.engineCheckin.qrTitle}: ${data.registration.fullName}`;
-  }, [data, locale, labels]);
-
-  const content = contentFor({
-    params,
-    data,
-    error,
-    loading,
-    locale,
-    labels,
-  });
+    document.title = `${t("engineCheckin.qrTitle")}: ${data.registration.fullName}`;
+  }, [data, locale, t]);
 
   return (
     <div class={styles.shell}>
       <div class={styles.card}>
         <EventTitle locale={locale} class={styles.title} />
-        {content}
+        <QrContent params={params} data={data} error={error} loading={loading} />
       </div>
     </div>
   );

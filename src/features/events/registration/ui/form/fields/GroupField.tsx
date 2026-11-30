@@ -12,9 +12,9 @@ import type {
 } from "~/features/events/domain/form-schema/resolve/resolve";
 import type { FormStateVisibility } from "~/features/events/domain/form-schema/state";
 import type { EngineClientConfig } from "~/features/events/domain/form-schema/types";
+import { useT } from "~/platform/i18n/preact";
 
 import { styles } from "../../shared/registration-styles";
-import type { PublicRegistrationConfig } from "../../shared/registration-types";
 import {
   fieldRequired,
   fieldVisible,
@@ -27,7 +27,6 @@ import { GroupMember } from "./GroupMember";
 
 interface GroupFieldProps {
   field: ResolvedGroupField;
-  config: PublicRegistrationConfig;
   client: EngineClientConfig;
   values: RegistrationValues;
   state: FormStateVisibility;
@@ -47,13 +46,13 @@ function usesRadioRenderer(group: ResolvedGroup) {
 
 export function GroupField({
   field,
-  config,
   client,
   values,
   state,
   errors,
   initialized,
 }: GroupFieldProps): JSX.Element {
+  const t = useT();
   const { group } = field;
   const context: RegistrationFieldContext = {
     values,
@@ -90,7 +89,7 @@ export function GroupField({
             defaultValue={initialSelected}
           >
             {group.mode === FORM_GROUP_MODE.oneOf && !group.required ? (
-              <qui-radio value="">{config.labels.engineRegistration.groups.none}</qui-radio>
+              <qui-radio value="">{t("engineRegistration.groups.none")}</qui-radio>
             ) : null}
             {group.options.map((option) => (
               <qui-radio key={option.ref} value={option.ref}>
@@ -113,7 +112,6 @@ export function GroupField({
                 >
                   <GroupMember
                     member={item}
-                    config={config}
                     required={fieldRequired(item.ref, context)}
                     error={errors[item.ref]}
                     errors={errors}
@@ -138,7 +136,6 @@ export function GroupField({
               >
                 <GroupMember
                   member={item}
-                  config={config}
                   required={fieldRequired(item.ref, context)}
                   error={errors[item.ref]}
                   errors={errors}

@@ -1,11 +1,12 @@
 ---
 // @boundary astro
+
+import { useT } from "virtual:i18n-picker";
+
 import AdminLayout from "~/features/events/admin/ui/shared/AdminLayout.astro";
 import AdminPageHeader from "~/features/events/admin/ui/shared/AdminPageHeader.astro";
 import { adminPageStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import AdminUsers from "~/features/events/admin/ui/users/AdminUsers";
-import { localized } from "~/generated/client/AdminUsers";
-import { localized as all } from "~/generated/client/all";
 import { locales, useLocale } from "~/platform/i18n";
 
 export function getStaticPaths(): { params: { locale: string } }[] {
@@ -13,27 +14,20 @@ export function getStaticPaths(): { params: { locale: string } }[] {
 }
 
 const { locale } = useLocale(Astro.url);
-const content = all(locale);
-
-const view = localized(locale);
+const t = useT(Astro.currentLocale);
 ---
 
 <AdminLayout
-  title={content.shared.userManagement}
-  description={content.engineAdmin.userManagementIntro}
+  title={t("shared.userManagement")}
+  description={t("engineAdmin.userManagementIntro")}
   noindex
 >
   <section class={adminPageStyles.section} id="engine-admin-users">
     <AdminPageHeader
       locale={locale}
-      title={content.shared.userManagement}
-      intro={content.engineAdmin.userManagementIntro}
+      title={t("shared.userManagement")}
+      intro={t("engineAdmin.userManagementIntro")}
     />
-    <AdminUsers
-      client:load
-      locale={locale}
-      labels={view}
-      pageOfParts={[...content.engineAdmin.pageOfParts]}
-    />
+    <AdminUsers client:load />
   </section>
 </AdminLayout>

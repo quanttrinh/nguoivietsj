@@ -7,37 +7,43 @@ import type {
   ResolvedTicketType,
 } from "~/features/events/domain/form-schema/resolve/resolve";
 import { MAX_TICKETS_PER_REGISTRATION } from "~/features/events/domain/limits";
+import { useLocale, useT } from "~/platform/i18n/preact";
 import { formatMoney } from "~/platform/utils/format";
 
-import type { PublicRegistrationConfig } from "../../shared/registration-types";
 import type { FieldProps } from "./field-types";
 import { TextField } from "./FieldPrimitives";
 
 type TicketFieldProps = FieldProps<ResolvedTicketField>;
 
-function ticketHelper(ticket: ResolvedTicketType, config: PublicRegistrationConfig) {
-  const parts = [
-    ticket.priceMinor === 0
-      ? config.labels.engineRegistration.event.free
-      : formatMoney(ticket.priceMinor, config.locale, ticket.currency),
-  ];
+export function TicketField({ field, error }: TicketFieldProps): JSX.Element {
+  const locale = useLocale();
+  const t = useT();
+  const [remainingBefore = "", remainingAfter = ""] = t.list(
+    "engineRegistration.event.remainingParts",
+  );
 
-  if (ticket.remaining !== null) {
-    parts.push(
-      ticket.remaining === 0
-        ? config.labels.engineRegistration.event.soldOut
-        : `${config.labels.engineRegistration.event.remainingParts[0]}${ticket.remaining}${config.labels.engineRegistration.event.remainingParts[1]}`,
-    );
+  function ticketHelp(ticket: ResolvedTicketType) {
+    const parts = [
+      ticket.priceMinor === 0
+        ? t("engineRegistration.event.free")
+        : formatMoney(ticket.priceMinor, locale, ticket.currency),
+    ];
+
+    if (ticket.remaining !== null) {
+      parts.push(
+        ticket.remaining === 0
+          ? t("engineRegistration.event.soldOut")
+          : `${remainingBefore}${ticket.remaining}${remainingAfter}`,
+      );
+    }
+
+    if (ticket.maxPerRegistration !== null) {
+      parts.push(String(ticket.maxPerRegistration));
+    }
+
+    return parts.join(" · ");
   }
 
-  if (ticket.maxPerRegistration !== null) {
-    parts.push(String(ticket.maxPerRegistration));
-  }
-
-  return parts.join(" · ");
-}
-
-export function TicketField({ field, config, error }: TicketFieldProps): JSX.Element {
   const ticket = field.ticket;
   const max = Math.min(
     ticket.maxPerRegistration ?? MAX_TICKETS_PER_REGISTRATION,
@@ -56,9 +62,9 @@ export function TicketField({ field, config, error }: TicketFieldProps): JSX.Ele
       max={max}
       step={1}
       defaultValue={String(ticket.defaultQuantity)}
-      help={ticketHelper(ticket, config)}
+      help={ticketHelp(ticket)}
       error={error}
-      fallbackError={config.labels.engineRegistration.errors.required}
+      fallbackError={t("engineRegistration.errors.required")}
     />
   );
 }

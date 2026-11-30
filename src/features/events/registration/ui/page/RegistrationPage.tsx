@@ -3,24 +3,23 @@ import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 
 import type { ResolvedRegistrationForm } from "~/features/events/domain/form-schema/resolve/resolve";
+import { useT } from "~/platform/i18n/preact";
 
 import { readRegistrationSuccess } from "../form/registration-success-storage";
 import { RegistrationForm } from "../form/RegistrationForm";
 import { styles } from "../shared/registration-styles";
-import type { PublicRegistrationConfig } from "../shared/registration-types";
 import { InfoBlock } from "./RegistrationInfo";
 
 export function Page({
   form,
-  config,
   preview,
   staff: staffProp,
 }: {
   form: ResolvedRegistrationForm;
-  config: PublicRegistrationConfig;
   preview?: boolean | undefined;
   staff?: boolean | undefined;
 }): JSX.Element {
+  const t = useT();
   const staff = staffProp === true;
   const storedSuccess =
     !("location" in globalThis) ||
@@ -28,21 +27,18 @@ export function Page({
       ? null
       : readRegistrationSuccess(staff, form.event.id);
   const [completed, setCompleted] = useState(storedSuccess !== null);
-  const messages = config.labels;
-  let heading = staff
-    ? config.labels.engineRegistration.form.staffTitle
-    : config.labels.shared.yourRegistration;
+  let heading = staff ? t("engineRegistration.form.staffTitle") : t("shared.yourRegistration");
   let description = staff
-    ? config.labels.engineRegistration.form.staffDescription
-    : config.labels.engineRegistration.form.description;
+    ? t("engineRegistration.form.staffDescription")
+    : t("engineRegistration.form.description");
 
   if (completed) {
     heading = staff
-      ? messages.engineRegistration.success.staffTitle
-      : messages.engineRegistration.success.title;
+      ? t("engineRegistration.success.staffTitle")
+      : t("engineRegistration.success.title");
     description = staff
-      ? messages.engineRegistration.success.staffBody
-      : messages.engineRegistration.success.body;
+      ? t("engineRegistration.success.staffBody")
+      : t("engineRegistration.success.body");
   }
 
   return (
@@ -52,7 +48,7 @@ export function Page({
           <h1 class={styles.title}>{form.event.title}</h1>
           {form.event.summary.length > 0 ? <p class={styles.lead}>{form.event.summary}</p> : null}
         </div>
-        <InfoBlock form={form} config={config} />
+        <InfoBlock form={form} />
       </div>
 
       <div class={styles.panel}>
@@ -64,7 +60,6 @@ export function Page({
         {form.event.registrationOpen || staff || completed ? (
           <RegistrationForm
             form={form}
-            config={config}
             preview={preview ?? false}
             staff={staff}
             initialSuccess={storedSuccess}
@@ -74,9 +69,9 @@ export function Page({
           />
         ) : (
           <div class={styles.errorBox} role="alert">
-            <strong>{config.labels.engineRegistration.event.registrationClosed}</strong>
+            <strong>{t("engineRegistration.event.registrationClosed")}</strong>
             <br />
-            {config.labels.engineRegistration.event.registrationClosedBody}
+            {t("engineRegistration.event.registrationClosedBody")}
           </div>
         )}
       </div>

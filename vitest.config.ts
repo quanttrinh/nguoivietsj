@@ -64,6 +64,7 @@ export default defineConfig({
     projects: [
       {
         ...shared,
+        ...preact,
         test: {
           name: "unit",
           environment: "node",

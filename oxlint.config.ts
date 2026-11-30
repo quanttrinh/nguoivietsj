@@ -91,7 +91,7 @@ export default defineConfig({
     "eslint/complexity": ["error", 60],
     "eslint/id-length": [
       "error",
-      { min: 2, max: 40, exceptions: ["_", "h", "M"], properties: "never" },
+      { min: 2, max: 40, exceptions: ["_", "h", "M", "t"], properties: "never" },
     ],
     "eslint/max-lines": ["warn", { max: 600, skipBlankLines: true, skipComments: true }],
     "eslint/max-lines-per-function": [
@@ -100,6 +100,8 @@ export default defineConfig({
     ],
     "eslint/max-statements": ["error", 80],
     "eslint/require-await": "off",
+    "eslint/max-params": ["error", { max: 6 }],
+    "eslint/no-continue": "off",
 
     // --- Import ------------------------------------------------------------
     "import/exports-last": "off",
@@ -184,6 +186,9 @@ export default defineConfig({
     "reports/",
     "test-results/",
     "playwright-report/",
+    ".agents/",
+    ".claude/",
+    ".codex/",
   ],
   overrides: [
     {

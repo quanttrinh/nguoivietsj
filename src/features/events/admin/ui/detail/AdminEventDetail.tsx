@@ -7,21 +7,17 @@ import { can } from "~/features/auth/permissions";
 import { adminQueries, adminRefresh } from "~/features/events/admin/ui/shared/queries";
 import { adminCatalogUrl } from "~/features/events/admin/ui/shared/routes";
 import { localized } from "~/features/events/domain/localized";
-import type { AdminEventDetailLabels } from "~/generated/client/AdminEventDetail";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
-import type { Locale as DeclaredLocales } from "~/platform/i18n";
+import { useLocale, useT } from "~/platform/i18n/preact";
 
 import { styles } from "./admin-detail-styles";
 import { EventDetailHeader } from "./EventDetailHeader";
 import { TicketTypesPanel } from "./TicketTypesPanel";
 
-interface Props {
-  locale: DeclaredLocales;
-  labels: AdminEventDetailLabels;
-}
-
-export default function AdminEventDetail({ locale, labels }: Props): JSX.Element | null {
+export default function AdminEventDetail(): JSX.Element | null {
+  const t = useT();
+  const locale = useLocale();
   const [eventId, setEventId] = useState<string | null | undefined>();
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -41,9 +37,9 @@ export default function AdminEventDetail({ locale, labels }: Props): JSX.Element
   let error: string | null = null;
 
   if (eventId === null) {
-    error = labels.engineAdmin.eventNotFound;
+    error = t("engineAdmin.eventNotFound");
   } else if (queryError !== null) {
-    error = apiErrorMessage(queryError, labels.engineAdmin.loadFailed);
+    error = apiErrorMessage(queryError, t("engineAdmin.loadFailed"));
   }
 
   useEffect(() => {
@@ -51,12 +47,12 @@ export default function AdminEventDetail({ locale, labels }: Props): JSX.Element
       return;
     }
 
-    document.title = `${labels.shared.event}: ${localized(current.title, locale, current.slug)}`;
-  }, [current, labels.shared.event, locale]);
+    document.title = `${t("shared.event")}: ${localized(current.title, locale, current.slug)}`;
+  }, [current, locale, t]);
 
   async function archiveEvent(): Promise<void> {
     // oxlint-disable-next-line eslint/no-alert -- Admin-only destructive confirmation is sufficient.
-    if (current === null || !globalThis.confirm(labels.engineAdmin.archiveEventConfirm)) {
+    if (current === null || !globalThis.confirm(t("engineAdmin.archiveEventConfirm"))) {
       return;
     }
     setNotice(null);
@@ -74,7 +70,7 @@ export default function AdminEventDetail({ locale, labels }: Props): JSX.Element
       adminRefresh.afterArchive(current.id);
       await navigate(adminCatalogUrl(locale));
     } catch (archiveError) {
-      setNotice(apiErrorMessage(archiveError, labels.engineAdmin.archiveEventFailed));
+      setNotice(apiErrorMessage(archiveError, t("engineAdmin.archiveEventFailed")));
     }
   }
   if (eventId === undefined || loading) {
@@ -86,16 +82,12 @@ export default function AdminEventDetail({ locale, labels }: Props): JSX.Element
       {error === null && current !== null ? (
         <>
           <EventDetailHeader
-            locale={locale}
-            labels={labels}
             current={current}
             role={role}
             notice={notice}
             onArchive={() => void archiveEvent()}
           />
-          {canReadTickets ? (
-            <TicketTypesPanel locale={locale} labels={labels} current={current} />
-          ) : null}
+          {canReadTickets ? <TicketTypesPanel current={current} /> : null}
         </>
       ) : null}
       {error && <p class={styles.error}>{error}</p>}

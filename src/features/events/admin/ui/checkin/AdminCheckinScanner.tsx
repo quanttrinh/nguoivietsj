@@ -7,7 +7,6 @@ import { css } from "styled-system/css";
 import { vstack } from "styled-system/patterns";
 import { adminRefresh } from "~/features/events/admin/ui/shared/queries";
 import { ticketSummary } from "~/features/events/domain/presentation";
-import type { AdminCheckinScannerLabels as AdminCheckinLabels } from "~/generated/client/AdminCheckinScanner";
 import {
   apiClient,
   apiErrorMessage,
@@ -16,15 +15,11 @@ import {
 } from "~/platform/client/api/client";
 import { focusControl, readFormValue } from "~/platform/client/form-controls";
 import { clientLogger } from "~/platform/client/logger";
-import { defaultLocale, type Locale as DeclaredLocales } from "~/platform/i18n";
+import { defaultLocale } from "~/platform/i18n";
+import { useT } from "~/platform/i18n/preact";
 import { noticeStyles } from "~/platform/ui/notice-styles";
 import { dateTimeFormatter } from "~/platform/utils/format";
 import { isUuidV7 } from "~/platform/utils/uuid";
-
-interface AdminCheckinProps {
-  labels: AdminCheckinLabels;
-  locale: DeclaredLocales;
-}
 
 interface CheckinRegistration {
   id: string;
@@ -130,7 +125,8 @@ function scannerText(result: string | (string | Error)[]) {
   return result.find((value): value is string => typeof value === "string") ?? null;
 }
 
-export default function AdminCheckinScanner({ labels }: AdminCheckinProps): JSX.Element {
+export default function AdminCheckinScanner(): JSX.Element {
+  const t = useT();
   const [eventId, setEventId] = useState<string | null | undefined>();
   const [notice, setNotice] = useState<NoticeState | null>(null);
   const [result, setResult] = useState<CheckinResult | null>(null);
@@ -182,10 +178,6 @@ export default function AdminCheckinScanner({ labels }: AdminCheckinProps): JSX.
     }
   }, [result]);
 
-  function show(message: string, tone: NoticeTone): void {
-    setNotice({ message, tone });
-  }
-
   async function checkIn(value: string): Promise<void> {
     if (busy) {
       return;
@@ -194,12 +186,12 @@ export default function AdminCheckinScanner({ labels }: AdminCheckinProps): JSX.
     const registrationId = extractRegistrationId(value);
 
     if (registrationId === null) {
-      show(labels.engineCheckin.invalidCode, "error");
+      setNotice({ message: t("engineCheckin.invalidCode"), tone: "error" });
       return;
     }
 
     if (eventId == null) {
-      show(labels.engineCheckin.checkinFailed, "error");
+      setNotice({ message: t("engineCheckin.checkinFailed"), tone: "error" });
       return;
     }
 
@@ -216,7 +208,10 @@ export default function AdminCheckinScanner({ labels }: AdminCheckinProps): JSX.
       if (!response.ok) {
         const body = await response.json();
 
-        show(apiResponseMessage(body, labels.engineCheckin.checkinFailed), "error");
+        setNotice({
+          message: apiResponseMessage(body, t("engineCheckin.checkinFailed")),
+          tone: "error",
+        });
         return;
       }
 
@@ -231,7 +226,10 @@ export default function AdminCheckinScanner({ labels }: AdminCheckinProps): JSX.
       adminRefresh.afterCheckinWrite(eventId);
     } catch (error) {
       clientLogger.error(error);
-      show(apiErrorMessage(error, labels.engineCheckin.checkinFailed), "error");
+      setNotice({
+        message: apiErrorMessage(error, t("engineCheckin.checkinFailed")),
+        tone: "error",
+      });
     } finally {
       setBusy(false);
     }
@@ -244,7 +242,7 @@ export default function AdminCheckinScanner({ labels }: AdminCheckinProps): JSX.
 
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- omitted on insecure origins, despite lib.dom.
     if (navigator.mediaDevices?.getUserMedia === undefined) {
-      show(labels.engineCheckin.cameraUnsupported, "error");
+      setNotice({ message: t("engineCheckin.cameraUnsupported"), tone: "error" });
       focusControl(manualInputRef.current);
       return;
     }
@@ -326,7 +324,7 @@ export default function AdminCheckinScanner({ labels }: AdminCheckinProps): JSX.
       }
 
       setScanning(false);
-      show(labels.engineCheckin.cameraError, "error");
+      setNotice({ message: t("engineCheckin.cameraError"), tone: "error" });
       focusControl(manualInputRef.current);
     }
   }
@@ -350,11 +348,11 @@ export default function AdminCheckinScanner({ labels }: AdminCheckinProps): JSX.
       );
 
       setResult(null);
-      show(labels.engineCheckin.undoSuccess, "success");
+      setNotice({ message: t("engineCheckin.undoSuccess"), tone: "success" });
       adminRefresh.afterCheckinWrite(eventId);
     } catch (error) {
       clientLogger.error(error);
-      show(apiErrorMessage(error, labels.engineCheckin.undoFailed), "error");
+      setNotice({ message: apiErrorMessage(error, t("engineCheckin.undoFailed")), tone: "error" });
     } finally {
       setBusy(false);
     }
@@ -373,8 +371,8 @@ export default function AdminCheckinScanner({ labels }: AdminCheckinProps): JSX.
 
   return (
     <div class={styles.scanner}>
-      <h2 class={styles.sectionTitle}>{labels.engineCheckin.scannerTitle}</h2>
-      <p class={styles.sectionDescription}>{labels.engineCheckin.scannerHelp}</p>
+      <h2 class={styles.sectionTitle}>{t("engineCheckin.scannerTitle")}</h2>
+      <p class={styles.sectionDescription}>{t("engineCheckin.scannerHelp")}</p>
 
       <div
         ref={noticeRef}
@@ -398,10 +396,10 @@ export default function AdminCheckinScanner({ labels }: AdminCheckinProps): JSX.
             void startCamera();
           }}
         >
-          {labels.engineCheckin.startCamera}
+          {t("engineCheckin.startCamera")}
         </qui-button>
         <qui-button type="button" variant="outlined" disabled={!scanning} onClick={stopCamera}>
-          {labels.engineCheckin.stopCamera}
+          {t("engineCheckin.stopCamera")}
         </qui-button>
       </div>
 
@@ -415,17 +413,17 @@ export default function AdminCheckinScanner({ labels }: AdminCheckinProps): JSX.
         }}
       >
         <qui-field class={styles.field}>
-          <qui-field-label>{labels.shared.registrationID}</qui-field-label>
+          <qui-field-label>{t("shared.registrationID")}</qui-field-label>
           <qui-input
             ref={manualInputRef}
             name="registrationId"
-            placeholder={labels.engineCheckin.manualPlaceholder}
+            placeholder={t("engineCheckin.manualPlaceholder")}
             autocomplete="off"
           />
         </qui-field>
         <div class={styles.actions}>
           <qui-button type="submit" variant="outlined">
-            {labels.engineCheckin.lookUp}
+            {t("engineCheckin.lookUp")}
           </qui-button>
         </div>
       </form>
@@ -435,11 +433,11 @@ export default function AdminCheckinScanner({ labels }: AdminCheckinProps): JSX.
           <h2 class={styles.resultName}>{result.registration.fullName}</h2>
           <p class={styles.resultText}>
             {result.alreadyCheckedIn
-              ? labels.engineCheckin.alreadyCheckedIn
-              : labels.engineCheckin.checkinSuccess}
+              ? t("engineCheckin.alreadyCheckedIn")
+              : t("engineCheckin.checkinSuccess")}
           </p>
           <p class={styles.resultText}>
-            {labels.shared.checkedInAt}: {formatDate(result.checkin.checkedInAt)}
+            {t("shared.checkedInAt")}: {formatDate(result.checkin.checkedInAt)}
           </p>
           <p class={styles.resultTickets}>{ticketSummary(result.registration.tickets)}</p>
           <div class={styles.actions}>
@@ -451,10 +449,10 @@ export default function AdminCheckinScanner({ labels }: AdminCheckinProps): JSX.
                 void undo();
               }}
             >
-              {labels.engineCheckin.undo}
+              {t("engineCheckin.undo")}
             </qui-button>
             <qui-button type="button" variant="filled" onClick={scanAgain}>
-              {labels.engineCheckin.scanAgain}
+              {t("engineCheckin.scanAgain")}
             </qui-button>
           </div>
         </div>

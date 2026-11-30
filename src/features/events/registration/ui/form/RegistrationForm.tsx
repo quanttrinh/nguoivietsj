@@ -1,13 +1,16 @@
 // @boundary client
+
+import { TURNSTILE_SITE_KEY } from "astro:env/client";
 /* oxlint-disable eslint/max-lines-per-function -- registration form owns hydration, validation, submission, and success state. */
 import type { JSX } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import type { ResolvedRegistrationForm } from "~/features/events/domain/form-schema/resolve/resolve";
+import { REGISTRATION_TURNSTILE_ACTION } from "~/features/events/domain/registration";
 import type { ApiIssue } from "~/platform/contracts/response";
+import { useT } from "~/platform/i18n/preact";
 
 import { styles } from "../shared/registration-styles";
-import type { PublicRegistrationConfig } from "../shared/registration-types";
 import { Section } from "./fields/Section";
 import {
   buildPayload,
@@ -18,16 +21,13 @@ import {
   type RegistrationValues,
 } from "./registration-form-state";
 import { useTurnstileWidget } from "./registration-hooks";
-import {
-  postRegistration,
-  postStaffRegistration,
-  type RegistrationSuccess as RegistrationSuccessState,
-} from "./registration-submit";
+import { postRegistration, postStaffRegistration } from "./registration-submit";
 import {
   markRegistrationCompleteUrl,
+  type RegistrationSuccess,
   writeRegistrationSuccess,
 } from "./registration-success-storage";
-import { RegistrationSuccess } from "./RegistrationSuccess";
+import { RegistrationSuccess as RegistrationSuccessPanel } from "./RegistrationSuccess";
 
 interface Notice {
   message: string;
@@ -37,19 +37,18 @@ interface Notice {
 
 export function RegistrationForm({
   form,
-  config: publicConfig,
   preview,
   staff,
   initialSuccess,
   onSuccess,
 }: {
   form: ResolvedRegistrationForm;
-  config: PublicRegistrationConfig;
   preview: boolean;
   staff: boolean;
-  initialSuccess?: RegistrationSuccessState | null | undefined;
+  initialSuccess?: RegistrationSuccess | null | undefined;
   onSuccess?: (() => void) | undefined;
 }): JSX.Element {
+  const t = useT();
   const formRef = useRef<HTMLFormElement | null>(null);
   const noticeRef = useRef<HTMLDivElement | null>(null);
   const successRef = useRef<HTMLDivElement | null>(null);
@@ -62,10 +61,9 @@ export function RegistrationForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<Notice | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [success, setSuccess] = useState<RegistrationSuccessState | null>(initialSuccess ?? null);
+  const [success, setSuccess] = useState<RegistrationSuccess | null>(initialSuccess ?? null);
   const client = form.client;
-  const messages = publicConfig.labels.engineRegistration.errors;
-  const showTurnstile = !preview && !staff && publicConfig.turnstile.siteKey.length > 0;
+  const showTurnstile = !preview && !staff && TURNSTILE_SITE_KEY.length > 0;
   const state = useMemo(() => computeState(values, client), [values, client]);
 
   useEffect((): void => {
@@ -137,8 +135,8 @@ export function RegistrationForm({
   ): Promise<void> => {
     setSubmitting(true);
     const result = staff
-      ? await postStaffRegistration(form.event.id, payload, messages)
-      : await postRegistration(form.event.slug, payload, messages);
+      ? await postStaffRegistration(form.event.id, payload, t)
+      : await postRegistration(form.event.slug, payload, t);
 
     if (result.status === "success") {
       writeRegistrationSuccess(staff, form.event.id, result.success);
@@ -185,7 +183,7 @@ export function RegistrationForm({
 
     if (staff) {
       // oxlint-disable-next-line eslint/no-alert -- Staff bypass confirmation uses the native prompt.
-      if (!globalThis.confirm(messages.staffConfirm)) {
+      if (!globalThis.confirm(t("engineRegistration.errors.staffConfirm"))) {
         return;
       }
     } else {
@@ -194,7 +192,7 @@ export function RegistrationForm({
       }
 
       if (turnstileRef.current !== null && current.get("turnstileToken").length === 0) {
-        setNotice({ message: messages.turnstile, tone: "error" });
+        setNotice({ message: t("engineRegistration.errors.turnstile"), tone: "error" });
         return;
       }
     }
@@ -203,12 +201,12 @@ export function RegistrationForm({
 
     if (!staff) {
       if (payload.contacts.length === 0) {
-        setNotice({ message: messages.atLeastOneContact, tone: "error" });
+        setNotice({ message: t("engineRegistration.errors.atLeastOneContact"), tone: "error" });
         return;
       }
 
       if (!payload.tickets.some((ticket) => ticket.quantity > 0)) {
-        setNotice({ message: messages.atLeastOneTicket, tone: "error" });
+        setNotice({ message: t("engineRegistration.errors.atLeastOneTicket"), tone: "error" });
         return;
       }
     }
@@ -237,7 +235,7 @@ export function RegistrationForm({
         tabIndex={-1}
         ref={successRef}
       >
-        <RegistrationSuccess success={success} config={publicConfig} staff={staff} />
+        <RegistrationSuccessPanel success={success} staff={staff} />
       </div>
     );
   }
@@ -246,13 +244,13 @@ export function RegistrationForm({
     <>
       {preview ? (
         <div class={styles.errorBox} role="status">
-          {publicConfig.labels.shared.previewOnlySubmissionIsDisabled}
+          {t("shared.previewOnlySubmissionIsDisabled")}
         </div>
       ) : null}
 
       {staff ? (
         <div class={styles.errorBox} role="status">
-          {messages.staffWarning}
+          {t("engineRegistration.errors.staffWarning")}
         </div>
       ) : null}
 
@@ -278,7 +276,7 @@ export function RegistrationForm({
         >
           {notice === null ? null : (
             <>
-              <strong class={styles.errorTitle}>{messages.errorTitle}</strong>
+              <strong class={styles.errorTitle}>{t("engineRegistration.errors.errorTitle")}</strong>
               <span>{notice.message}</span>
               {notice.issues?.slice(1).map((issue) => (
                 <span key={`${issue.code}:${issue.ref ?? issue.path ?? issue.message ?? "issue"}`}>
@@ -289,14 +287,13 @@ export function RegistrationForm({
           )}
         </div>
         <noscript class={styles.notice}>
-          <p class={styles.text}>{publicConfig.labels.engineRegistration.form.noscript}</p>
+          <p class={styles.text}>{t("engineRegistration.form.noscript")}</p>
         </noscript>
 
         {form.sections.map((section) => (
           <Section
             key={section.key}
             section={section}
-            config={publicConfig}
             client={client}
             values={values}
             state={state}
@@ -310,8 +307,8 @@ export function RegistrationForm({
             ref={turnstileRef}
             class={styles.turnstile}
             data-turnstile
-            data-sitekey={publicConfig.turnstile.siteKey}
-            data-action={publicConfig.turnstile.action}
+            data-sitekey={TURNSTILE_SITE_KEY}
+            data-action={REGISTRATION_TURNSTILE_ACTION}
           />
         ) : null}
 
@@ -324,9 +321,7 @@ export function RegistrationForm({
               size="lg"
               disabled={submitting}
             >
-              {submitting
-                ? publicConfig.labels.engineRegistration.form.submitting
-                : publicConfig.labels.shared.register}
+              {submitting ? t("engineRegistration.form.submitting") : t("shared.register")}
             </qui-button>
           </div>
         )}

@@ -3,9 +3,8 @@ import type { JSX } from "preact";
 
 import { adminStyles as styles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import type { TicketTypeInput, TicketTypeRecord } from "~/features/events/domain/types";
-import type { EventFormLabels } from "~/generated/client/EventForm";
-import type { TicketTypeFormLabels } from "~/generated/client/TicketTypeForm";
 import { locales, defaultLocale } from "~/platform/i18n";
+import { useT } from "~/platform/i18n/preact";
 
 export interface TicketTypeDraft {
   key: string;
@@ -109,19 +108,18 @@ export function ticketInput(draft: TicketTypeDraft, includeKey: boolean): Ticket
 
 export function TicketTypeFields({
   draft,
-  labels,
   removable,
   keyReadOnly,
   onChange,
   onRemove,
 }: {
   draft: TicketTypeDraft;
-  labels: TicketTypeFormLabels | EventFormLabels;
   removable?: boolean;
   keyReadOnly?: boolean;
   onChange: (next: TicketTypeDraft) => void;
   onRemove?: () => void;
 }): JSX.Element {
+  const t = useT();
   const update = (patch: Partial<TicketTypeDraft>): void => {
     onChange({ ...draft, ...patch });
   };
@@ -135,17 +133,17 @@ export function TicketTypeFields({
   return (
     <div class={styles.ticketCard} data-ticket>
       <div class={styles.ticketHeader}>
-        <h3 class={styles.ticketTitle}>{labels.engineAdmin.ticketTypes}</h3>
+        <h3 class={styles.ticketTitle}>{t("engineAdmin.ticketTypes")}</h3>
         {removable === true ? (
           <qui-button variant="text" size="sm" onClick={onRemove}>
-            {labels.shared.remove}
+            {t("shared.remove")}
           </qui-button>
         ) : null}
       </div>
 
       <div class={styles.fieldGrid}>
         <qui-field class={styles.field}>
-          <qui-field-label>{labels.engineAdmin.ticketKey}</qui-field-label>
+          <qui-field-label>{t("engineAdmin.ticketKey")}</qui-field-label>
           <qui-input
             value={draft.key}
             inputPattern="[a-z][a-z0-9_]{0,63}"
@@ -159,7 +157,7 @@ export function TicketTypeFields({
         </qui-field>
 
         <qui-field class={styles.field}>
-          <qui-field-label>{labels.engineAdmin.priceMinor}</qui-field-label>
+          <qui-field-label>{t("engineAdmin.priceMinor")}</qui-field-label>
           <qui-input
             value={draft.priceMinor}
             inputType="number"
@@ -171,13 +169,13 @@ export function TicketTypeFields({
               update({ priceMinor: event.detail.value });
             }}
           />
-          <qui-field-helper-text>{labels.engineAdmin.priceMinorHelp}</qui-field-helper-text>
+          <qui-field-helper-text>{t("engineAdmin.priceMinorHelp")}</qui-field-helper-text>
         </qui-field>
 
         {locales.map((language) => (
           <qui-field key={language} class={styles.field}>
             <qui-field-label>
-              {labels.engineAdmin.ticketLabel} · {language}
+              {t("engineAdmin.ticketLabel")} · {language}
             </qui-field-label>
             <qui-input
               value={draft.label[language] ?? ""}
@@ -192,7 +190,7 @@ export function TicketTypeFields({
         {locales.map((language) => (
           <qui-field key={language} class={styles.field}>
             <qui-field-label>
-              {labels.engineAdmin.ticketDescription} · {language}
+              {t("engineAdmin.ticketDescription")} · {language}
             </qui-field-label>
             <qui-input
               value={draft.description[language] ?? ""}
@@ -206,7 +204,7 @@ export function TicketTypeFields({
 
       <div class={styles.fieldGrid}>
         <qui-field class={styles.field}>
-          <qui-field-label>{labels.engineAdmin.minPerRegistration}</qui-field-label>
+          <qui-field-label>{t("engineAdmin.minPerRegistration")}</qui-field-label>
           <qui-input
             value={draft.minPerRegistration}
             inputType="number"
@@ -221,7 +219,7 @@ export function TicketTypeFields({
         </qui-field>
 
         <qui-field class={styles.field}>
-          <qui-field-label>{labels.engineAdmin.maxPerRegistration}</qui-field-label>
+          <qui-field-label>{t("engineAdmin.maxPerRegistration")}</qui-field-label>
           <qui-input
             value={draft.maxPerRegistration}
             inputType="number"
@@ -232,11 +230,11 @@ export function TicketTypeFields({
               update({ maxPerRegistration: event.detail.value });
             }}
           />
-          <qui-field-helper-text>{labels.engineAdmin.noLimit}</qui-field-helper-text>
+          <qui-field-helper-text>{t("engineAdmin.noLimit")}</qui-field-helper-text>
         </qui-field>
 
         <qui-field class={styles.field}>
-          <qui-field-label>{labels.engineAdmin.defaultQuantity}</qui-field-label>
+          <qui-field-label>{t("engineAdmin.defaultQuantity")}</qui-field-label>
           <qui-input
             value={draft.defaultQuantity}
             inputType="number"
@@ -251,7 +249,7 @@ export function TicketTypeFields({
         </qui-field>
 
         <qui-field class={styles.field}>
-          <qui-field-label>{labels.engineAdmin.capacity}</qui-field-label>
+          <qui-field-label>{t("engineAdmin.capacity")}</qui-field-label>
           <qui-input
             value={draft.capacity}
             inputType="number"
@@ -262,11 +260,11 @@ export function TicketTypeFields({
               update({ capacity: event.detail.value });
             }}
           />
-          <qui-field-helper-text>{labels.engineAdmin.noLimit}</qui-field-helper-text>
+          <qui-field-helper-text>{t("engineAdmin.noLimit")}</qui-field-helper-text>
         </qui-field>
 
         <qui-field class={styles.field}>
-          <qui-field-label>{labels.engineAdmin.sortOrder}</qui-field-label>
+          <qui-field-label>{t("engineAdmin.sortOrder")}</qui-field-label>
           <qui-input
             value={draft.sortOrder}
             inputType="number"
@@ -281,7 +279,7 @@ export function TicketTypeFields({
 
         <qui-checkbox
           checked={draft.active}
-          label={labels.shared.active}
+          label={t("shared.active")}
           oncheckedchange={(event) => {
             update({ active: event.detail.checked === true });
           }}

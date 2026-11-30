@@ -1,5 +1,6 @@
 // @boundary server
 import { type } from "arktype";
+import { LRUCache } from "lru-cache";
 
 import { formSchemaSchema } from "~/features/events/domain/form-schema/schema/schema";
 import type { LocalizedText } from "~/features/events/domain/types";
@@ -15,22 +16,15 @@ export interface AnswerFieldView {
  * stable cache key. The cap bounds memory to the small set of recent versions.
  */
 const ANSWER_FIELDS_CACHE_LIMIT = 128;
-const answerFieldsCache = new Map<string, readonly AnswerFieldView[]>();
+const answerFieldsCache = new LRUCache<string, readonly AnswerFieldView[]>({
+  max: ANSWER_FIELDS_CACHE_LIMIT,
+});
 
 function remember(key: string, fields: AnswerFieldView[]): readonly AnswerFieldView[] {
   // Callers only serialize these fields, so share one frozen array instead of
   // copying it on every cache hit.
   const shared = Object.freeze(fields);
   answerFieldsCache.set(key, shared);
-
-  if (answerFieldsCache.size > ANSWER_FIELDS_CACHE_LIMIT) {
-    const oldest = answerFieldsCache.keys().next().value;
-
-    if (oldest !== undefined) {
-      answerFieldsCache.delete(oldest);
-    }
-  }
-
   return shared;
 }
 

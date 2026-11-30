@@ -3,7 +3,7 @@ import type { Context } from "hono";
 
 import type { ApiIssue } from "~/platform/contracts/response";
 
-import { sharedApiError } from "../responses/shared-api-error";
+import { apiError } from "../responses/api-error-factory";
 
 /**
  * Shape of the failure hook result passed by `@hono/standard-validator`: the
@@ -59,5 +59,5 @@ export function defaultValidationHandler(
     };
   });
 
-  return sharedApiError(ctx, "bad_request", { status: 400, fields, issues });
+  return apiError(ctx, "bad_request", 400, { fields, issues });
 }

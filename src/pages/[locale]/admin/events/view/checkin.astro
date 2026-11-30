@@ -1,12 +1,13 @@
 ---
 // @boundary astro
+
+import { useT } from "virtual:i18n-picker";
+
 import AdminCheckinScanner from "~/features/events/admin/ui/checkin/AdminCheckinScanner";
 import AdminEventTitleLoader from "~/features/events/admin/ui/shared/AdminEventTitleLoader.astro";
 import AdminLayout from "~/features/events/admin/ui/shared/AdminLayout.astro";
 import AdminPageHeader from "~/features/events/admin/ui/shared/AdminPageHeader.astro";
 import { adminPageStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
-import { localized } from "~/generated/client/AdminCheckinScanner";
-import { localized as all } from "~/generated/client/all";
 import { locales, useLocale } from "~/platform/i18n";
 import Panel from "~/platform/ui/Panel.astro";
 
@@ -15,16 +16,14 @@ export function getStaticPaths(): { params: { locale: string } }[] {
 }
 
 const { locale } = useLocale(Astro.url);
-const content = all(locale);
+const t = useT(Astro.currentLocale);
 
 const styles = {
   section: adminPageStyles.section,
 };
-
-const view = localized(locale);
 ---
 
-<AdminLayout title={content.engineCheckin.title} description={content.engineCheckin.intro} noindex>
+<AdminLayout title={t("engineCheckin.title")} description={t("engineCheckin.intro")} noindex>
   <section class={styles.section} id="engine-admin-checkin">
     <AdminEventTitleLoader />
     <AdminPageHeader
@@ -32,11 +31,11 @@ const view = localized(locale);
       title=""
       titleId="engine-checkin-title"
       preserveTitle
-      intro={content.engineCheckin.intro}
+      intro={t("engineCheckin.intro")}
     />
 
     <Panel padding="lg">
-      <AdminCheckinScanner client:load locale={locale} labels={view} />
+      <AdminCheckinScanner client:load />
     </Panel>
   </section>
 </AdminLayout>

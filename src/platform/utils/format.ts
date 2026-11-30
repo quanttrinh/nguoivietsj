@@ -1,40 +1,15 @@
 // @boundary shared
+import { boundedCache } from "./cache";
 /** Shared locale-aware formatting helpers. */
 
 const MAX_CACHED_FORMATTERS = 100;
 
-const dateFormatters = new Map<string, Intl.DateTimeFormat>();
-const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
-const moneyFormatters = new Map<string, Intl.NumberFormat>();
+const dateFormatters = boundedCache<string, Intl.DateTimeFormat>(MAX_CACHED_FORMATTERS);
+const dateTimeFormatters = boundedCache<string, Intl.DateTimeFormat>(MAX_CACHED_FORMATTERS);
+const moneyFormatters = boundedCache<string, Intl.NumberFormat>(MAX_CACHED_FORMATTERS);
 
 function cacheKey(locale: string, suffix: string) {
   return `${locale}\u0000${suffix}`;
-}
-
-function cached<TValue>(cache: Map<string, TValue>, key: string, create: () => TValue): TValue {
-  const existing = cache.get(key);
-
-  if (existing !== undefined) {
-    // Refresh insertion order so the least recently used formatter is evicted first.
-    cache.delete(key);
-    cache.set(key, existing);
-    return existing;
-  }
-
-  const created = create();
-  cache.set(key, created);
-
-  while (cache.size > MAX_CACHED_FORMATTERS) {
-    const oldest = cache.keys().next().value;
-
-    if (oldest === undefined) {
-      break;
-    }
-
-    cache.delete(oldest);
-  }
-
-  return created;
 }
 
 function createDateTimeFormatter(
@@ -87,13 +62,13 @@ function createMoneyFormatter(locale: string, currency: string): Intl.NumberForm
 }
 
 export function dateFormatter(locale: string, timeZone?: string): Intl.DateTimeFormat {
-  return cached(dateFormatters, cacheKey(locale, timeZone ?? ""), () =>
+  return dateFormatters.getOrSet(cacheKey(locale, timeZone ?? ""), () =>
     createDateTimeFormatter(locale, timeZone, { dateStyle: "medium" }),
   );
 }
 
 export function dateTimeFormatter(locale: string, timeZone?: string): Intl.DateTimeFormat {
-  return cached(dateTimeFormatters, cacheKey(locale, timeZone ?? ""), () =>
+  return dateTimeFormatters.getOrSet(cacheKey(locale, timeZone ?? ""), () =>
     createDateTimeFormatter(locale, timeZone, {
       dateStyle: "medium",
       timeStyle: "short",
@@ -102,7 +77,7 @@ export function dateTimeFormatter(locale: string, timeZone?: string): Intl.DateT
 }
 
 export function moneyFormatter(locale: string, currency: string): Intl.NumberFormat {
-  return cached(moneyFormatters, cacheKey(locale, currency), () =>
+  return moneyFormatters.getOrSet(cacheKey(locale, currency), () =>
     createMoneyFormatter(locale, currency),
   );
 }

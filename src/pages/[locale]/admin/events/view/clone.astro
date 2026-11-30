@@ -1,10 +1,12 @@
 ---
 // @boundary astro
-import EventForm from "~/features/events/admin/ui/forms/EventForm.astro";
+
+import { useT } from "virtual:i18n-picker";
+
+import EventFormIsland from "~/features/events/admin/ui/forms/EventForm.tsx";
 import AdminLayout from "~/features/events/admin/ui/shared/AdminLayout.astro";
 import AdminPageHeader from "~/features/events/admin/ui/shared/AdminPageHeader.astro";
 import { adminPageStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
-import { localized as all } from "~/generated/client/all";
 import { locales, useLocale } from "~/platform/i18n";
 
 export function getStaticPaths(): { params: { locale: string } }[] {
@@ -12,17 +14,13 @@ export function getStaticPaths(): { params: { locale: string } }[] {
 }
 
 const { locale } = useLocale(Astro.url);
-const content = all(locale);
+const t = useT(Astro.currentLocale);
 ---
 
-<AdminLayout
-  title={content.shared.cloneEvent}
-  description={content.engineAdmin.cloneEventIntro}
-  noindex
->
+<AdminLayout title={t("shared.cloneEvent")} description={t("engineAdmin.cloneEventIntro")} noindex>
   <section class={adminPageStyles.section}>
     <AdminPageHeader locale={locale} title="" titleId="engine-clone-title" preserveTitle />
 
-    <EventForm locale={locale} mode="clone" />
+    <EventFormIsland client:only="preact" mode="clone" />
   </section>
 </AdminLayout>

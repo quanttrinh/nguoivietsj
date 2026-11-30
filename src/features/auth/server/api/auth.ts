@@ -3,23 +3,13 @@ import { Hono, type Context } from "hono";
 import { routePath } from "hono/route";
 
 import { auth } from "~/features/auth/server/auth";
-import { LOCALE_VARY } from "~/platform/contracts/headers";
+import { resolveRequestLocale } from "~/platform/i18n/resolve";
+import { appendLocaleVary } from "~/platform/server/api/headers";
 import { cachedJsonObject } from "~/platform/server/api/helpers/request-body";
-import {
-  resolveAuthLocale as resolveLocale,
-  sharedMessage,
-} from "~/platform/server/api/helpers/responses/shared-api-error";
+import { messageFor } from "~/platform/server/api/helpers/responses/api-error-factory";
 import { getTracing, withTracingSpan } from "~/platform/server/api/helpers/tracing";
 import { bodyEmailKey, clientKey, rateLimit } from "~/platform/server/middleware/rate-limit";
 import { isRecord } from "~/platform/utils/records";
-
-export function resolveAuthLocale(request: Request): string {
-  return resolveLocale(request);
-}
-
-export function authMessage(code: string, locale: string): string {
-  return sharedMessage(code, locale);
-}
 
 export async function localizeAuthResponse(
   response: Response,
@@ -68,12 +58,12 @@ export async function localizeAuthResponse(
   const headers = new Headers(response.headers);
   headers.delete("content-length");
 
-  const vary = headers.get("vary");
+  headers.set("vary", appendLocaleVary(headers.get("vary") ?? undefined));
 
-  headers.set("vary", vary === null ? LOCALE_VARY.vary : `${vary}, ${LOCALE_VARY.vary}`);
+  const message = messageFor(code, resolveRequestLocale(request, { allowQuery: true }));
 
   return Response.json(
-    { ...body, message: authMessage(code, resolveAuthLocale(request)) },
+    { ...body, message },
     { status: response.status, statusText: response.statusText, headers },
   );
 }

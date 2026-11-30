@@ -1,6 +1,5 @@
 // @boundary shared
 import { type } from "arktype";
-/* oxlint-disable eslint/max-params, eslint/no-continue -- Form validation passes explicit schema maps and skips non-applicable fields. */
 
 import { CONTACT_KIND } from "~/features/events/domain/constants";
 import {
