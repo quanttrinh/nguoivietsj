@@ -66,13 +66,6 @@ check "wrangler_template_vars" {
   }
 }
 
-# The OTP email is the primary sign-in method, so its old two-factor resource
-# address is moved rather than destroyed when the template was renamed.
-moved {
-  from = mailtrap_email_template.this["MAILTRAP_TEMPLATE_TWO_FACTOR_CODE"]
-  to   = mailtrap_email_template.this["MAILTRAP_TEMPLATE_SIGN_IN_CODE"]
-}
-
 resource "mailtrap_email_template" "this" {
   for_each = toset(local.template_var_names)
 
