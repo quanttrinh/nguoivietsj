@@ -4,8 +4,8 @@ import type { TypedResponse } from "hono/types";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { JSONParsed } from "hono/utils/types";
 
-import { appendLocaleVary, NO_STORE } from "~/platform/server/api/headers";
 import type { ApiIssue, ApiMeta, ApiResponse } from "~/platform/contracts/response";
+import { appendLocaleVary, NO_STORE } from "~/platform/server/api/headers";
 
 function errorHeaders(headers?: Record<string, string>): Record<string, string> {
   const vary = headers?.vary;

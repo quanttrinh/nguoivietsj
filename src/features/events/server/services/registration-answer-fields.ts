@@ -16,7 +16,9 @@ export interface AnswerFieldView {
  * stable cache key. The cap bounds memory to the small set of recent versions.
  */
 const ANSWER_FIELDS_CACHE_LIMIT = 128;
-const answerFieldsCache = new LRUCache<string, readonly AnswerFieldView[]>({ max: ANSWER_FIELDS_CACHE_LIMIT });
+const answerFieldsCache = new LRUCache<string, readonly AnswerFieldView[]>({
+  max: ANSWER_FIELDS_CACHE_LIMIT,
+});
 
 function remember(key: string, fields: AnswerFieldView[]): readonly AnswerFieldView[] {
   // Callers only serialize these fields, so share one frozen array instead of

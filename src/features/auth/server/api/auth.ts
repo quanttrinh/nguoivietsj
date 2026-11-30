@@ -3,8 +3,8 @@ import { Hono, type Context } from "hono";
 import { routePath } from "hono/route";
 
 import { auth } from "~/features/auth/server/auth";
-import { appendLocaleVary } from "~/platform/server/api/headers";
 import { resolveRequestLocale } from "~/platform/i18n/resolve";
+import { appendLocaleVary } from "~/platform/server/api/headers";
 import { cachedJsonObject } from "~/platform/server/api/helpers/request-body";
 import { messageFor } from "~/platform/server/api/helpers/responses/api-error-factory";
 import { getTracing, withTracingSpan } from "~/platform/server/api/helpers/tracing";
