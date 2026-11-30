@@ -120,6 +120,12 @@
         "/^cloudflare/"
       ],
       "automerge": false
+    },
+    {
+      "description": "Group the paired design skills.",
+      "groupName": "Design",
+      "matchDepNames": ["/^pbakaus/", "/^vercel-labs/"],
+      "automerge": false
     }
   ],
   "semanticCommits": "enabled",
