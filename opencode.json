@@ -5,6 +5,10 @@
       "astro-docs": {
         "type": "remote",
         "url": "https://mcp.docs.astro.build/mcp"
+      },
+      "cloudflare": {
+        "type": "remote",
+        "url": "https://mcp.cloudflare.com/mcp"
       }
     }
   }
