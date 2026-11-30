@@ -46,6 +46,11 @@
       "algorithm": "sha256"
     },
     {
+      "id": "github_release/github.com/opentofu/opentofu/v1.13.10/tofu_1.13.10_linux_amd64.tar.gz",
+      "checksum": "F606B6117EE03177374806D56D580BDE7B512AFF69F86D2B9F3148DCED4CA375",
+      "algorithm": "sha256"
+    },
+    {
       "id": "github_release/github.com/opentofu/opentofu/v1.13.9/tofu_1.13.9_darwin_amd64.tar.gz",
       "checksum": "347E2E5A2CFE2F368829572D308B2E7C1E0486B20A1779090FF06360F7551E4F",
       "algorithm": "sha256"
