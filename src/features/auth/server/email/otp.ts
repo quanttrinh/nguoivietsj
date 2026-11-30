@@ -21,7 +21,7 @@ export interface OtpEmailJob {
 
 type OtpTemplate = "signInCode";
 
-/** The sender identity for OTP emails; the domain comes from the Worker origin. */
+/** The sender identity for OTP emails; the domain comes from the configured sending domain. */
 const AUTH_EMAIL_FROM = { local: "no-reply", name: "Người Việt SJ" } as const;
 
 /** The single place where the email-OTP template and identity are bound. */

@@ -23,7 +23,7 @@ type EventEmailEnv = Pick<EmailEnv, "EMAIL_PROVIDER"> & {
   MAILTRAP_TEMPLATE_STATUS_OTP?: string;
 };
 
-/** The sender identity for event emails; the domain comes from the Worker origin. */
+/** The sender identity for event emails; the domain comes from the configured sending domain. */
 const EVENT_EMAIL_FROM = { local: "events", name: "Người Việt SJ Events" } as const;
 
 type EventTemplate = "registrationReceived" | "paymentConfirmed" | "statusOtp";

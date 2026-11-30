@@ -129,14 +129,14 @@ describe("Mailtrap template payloads", () => {
     });
   });
 
-  test("composes the sender address from the Worker origin and bound identity", async () => {
+  test("uses the configured sending domain and builds the template payload", async () => {
     const fetchMock = stubFetch();
-    vi.stubGlobal("__WORKER_ORIGIN__", "https://nguoivietsj.ca");
+    vi.stubGlobal("__WORKER_ORIGIN__", "https://staging.nguoivietsj.ca");
     vi.when(fetchMock)
       .calledWith(API_URL, ANY_INIT)
       .thenResolve(new Response(null, { status: 200 }));
 
-    await mailtrapProvider.send(env(), templateMessage);
+    await mailtrapProvider.send(env({ MAILTRAP_FROM_DOMAIN: "nguoivietsj.ca" }), templateMessage);
 
     expect(fetchMock).toHaveBeenCalledOnce();
     const [url, init] = fetchMock.mock.calls[0] ?? [];
@@ -162,6 +162,20 @@ describe("Mailtrap template payloads", () => {
     for (const key of ["subject", "html", "text"]) {
       expect(body).not.toHaveProperty(key);
     }
+  });
+
+  test("falls back to the Worker origin when no sending domain is configured", async () => {
+    const fetchMock = stubFetch();
+    vi.stubGlobal("__WORKER_ORIGIN__", "https://nguoivietsj.ca");
+    vi.when(fetchMock)
+      .calledWith(API_URL, ANY_INIT)
+      .thenResolve(new Response(null, { status: 200 }));
+
+    await mailtrapProvider.send(env(), templateMessage);
+
+    expect(requestBody(fetchMock.mock.calls[0]?.[1])).toMatchObject({
+      from: { email: "events@nguoivietsj.ca", name: "Test Events" },
+    });
   });
 
   test("uses a fallback display name when the bound name is empty", async () => {

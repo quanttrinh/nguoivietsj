@@ -11,7 +11,7 @@ export interface EmailEnv {
   [key: string]: string | undefined;
 }
 
-/** Sender identity supplied by a domain; the transport appends the Worker domain. */
+/** Sender identity supplied by a domain; the transport appends the configured sending domain. */
 export interface EmailFrom {
   local: string;
   name: string;

@@ -15,6 +15,16 @@ function workerHostname() {
   }
 }
 
+/**
+ * Domain appended to sender local parts. Environments share one verified
+ * Mailtrap sending domain, so this must not follow the Worker's own hostname
+ * (a staging subdomain is not authorized to send).
+ */
+function fromDomain(env: EmailEnv) {
+  const configured = coalesceString(env.MAILTRAP_FROM_DOMAIN);
+  return configured.length > 0 ? configured : workerHostname();
+}
+
 class MailtrapError extends EmailError {
   constructor(message: string, status: number, retryable: boolean) {
     super(message, status, retryable);
@@ -36,9 +46,10 @@ async function send(env: EmailEnv, message: EmailMessage) {
     throw new MailtrapError("mailtrap_not_configured", 0, false);
   }
 
+  const domain = fromDomain(env);
   const common = {
     from: {
-      email: `${message.from.email}@${workerHostname()}`,
+      email: `${message.from.email}@${domain}`,
       name: coalesceString(message.from.name, "Event registration"),
     },
     to: message.to.map((recipient) => ({ email: recipient.email })),
