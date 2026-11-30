@@ -27,6 +27,10 @@ jobs:
       - uses: ./.github/actions/setup-deps
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_READ_TOKEN }}
+      - name: Agent dependencies
+        run: |
+          apm install --frozen
+          apm audit --ci
       - name: Cache Playwright browsers
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:

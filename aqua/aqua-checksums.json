@@ -41,6 +41,11 @@
       "algorithm": "sha256"
     },
     {
+      "id": "github_release/github.com/microsoft/apm/v0.38.1/apm-linux-x86_64.tar.gz",
+      "checksum": "D4E5C6AA121E89E6B0A36734DA73C6D90BAD561D129A0BF4F023D6F5C72CB55F",
+      "algorithm": "sha256"
+    },
+    {
       "id": "github_release/github.com/opentofu/opentofu/v1.13.9/tofu_1.13.9_darwin_amd64.tar.gz",
       "checksum": "347E2E5A2CFE2F368829572D308B2E7C1E0486B20A1779090FF06360F7551E4F",
       "algorithm": "sha256"

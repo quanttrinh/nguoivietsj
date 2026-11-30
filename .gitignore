@@ -46,3 +46,7 @@ __screenshots__/
 __traces__/
 
 *.cpuprofile
+
+
+# APM dependencies
+apm_modules/

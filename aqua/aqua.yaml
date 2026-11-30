@@ -12,6 +12,7 @@ registries:
 packages:
   - name: aubepkg/aube@v2.11.1
     registry: local
+  - name: microsoft/apm@v0.38.1
   - name: nodejs/node@v26.13.1
   - name: opentofu/opentofu@v1.13.10
   - name: DopplerHQ/cli@3.77.1
