@@ -8,10 +8,9 @@ import Qui from "@quanttrinh/qui-unplugin";
 import { defineConfig, envField } from "astro/config";
 
 import { i18nConfig } from "./i18n.config";
-import { CSP_CONFIG } from "./plugins/csp-astro";
 import { i18nIntegration } from "./plugins/i18n";
 import { modulePreloads } from "./plugins/module-preloads";
-import { securityHeadersFile } from "./plugins/security-headers-file";
+import { security } from "./plugins/security";
 import { workerOrigin } from "./plugins/worker-origin";
 
 const wranglerConfigName = process.env.WRANGLER_CONFIG ?? "wrangler.json";
@@ -27,9 +26,6 @@ export default defineConfig({
     locales: Object.keys(i18nConfig.locales),
     routing: { prefixDefaultLocale: true },
   },
-  security: {
-    csp: CSP_CONFIG,
-  },
   env: {
     schema: {
       TURNSTILE_SITE_KEY: envField.string({ context: "client", access: "public" }),
@@ -42,10 +38,10 @@ export default defineConfig({
     },
   },
   integrations: [
+    security({ headersFileName: "_headers" }),
     preact(),
     i18nIntegration(i18nConfig),
     workerOrigin({ configPath: wranglerConfigPath }),
-    securityHeadersFile({ fileName: "_headers" }),
     modulePreloads({
       global: {
         preload: ["astro:transitions/client", "preact", "~/platform/client/api/client"],
