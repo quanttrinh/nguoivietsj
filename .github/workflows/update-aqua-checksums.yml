@@ -1,0 +1,24 @@
+name: Update aqua checksums
+
+on:
+  pull_request:
+    paths:
+      - aqua/aqua.yaml
+      - aqua/aqua-checksums.json
+      - aqua/registry.yaml
+
+permissions:
+  contents: write
+
+jobs:
+  update-aqua-checksums:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    uses: aquaproj/update-checksum-workflow/.github/workflows/update-checksum.yaml@d3ab3ae1f9db2320a23efeaf9baaafeaae45af56 # v1.0.6
+    with:
+      aqua_version: v2.66.1
+      working_directory: aqua
+      aqua_policy_config: aqua-policy.yaml
+      policy_allow: aqua-policy.yaml
+      prune: true
+    secrets:
+      gh_token: ${{ secrets.GITHUB_TOKEN }}
