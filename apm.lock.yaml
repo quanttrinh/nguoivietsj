@@ -1,5 +1,5 @@
 lockfile_version: '4'
-apm_version: 0.38.1
+apm_version: 0.39.3
 manifest_targets:
 - claude
 - codex
@@ -43,7 +43,7 @@ dependencies:
 - repo_url: cloudflare/skills
   name: cloudflare
   host: github.com
-  resolved_commit: ff191de7d903788eceaf516a514ae7d3b56b924a
+  resolved_commit: 2487fd59c1c1dea517350e38d0a80ec13e03ee30
   resolved_ref: main
   version: unknown
   virtual_path: skills/cloudflare
@@ -316,7 +316,7 @@ dependencies:
   - .claude/skills/cloudflare/references/workflows/patterns.md
   deployed_file_hashes:
     .agents/skills/cloudflare/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-    .agents/skills/cloudflare/SKILL.md: sha256:42635e09c9bfae76366ba72d7876b441fee48c67f4915ec7356c721ecb759322
+    .agents/skills/cloudflare/SKILL.md: sha256:3e81d274d2c2157959c3c372f865182ac4ec2f9352558fab45767b5734d7669e
     .agents/skills/cloudflare/references/ai-gateway/README.md: sha256:87498b44d8f22ef991b426b8d779ab58ab40f781bbcf917c8224ecb348caee80
     .agents/skills/cloudflare/references/ai-gateway/configuration.md: sha256:57179b9afe4d7910c0b8c9fb4fd456d212468d2d845532bfc51ea6976a72e437
     .agents/skills/cloudflare/references/ai-gateway/dynamic-routing.md: sha256:36d77e7fead198ee26519390662f70d8fbb4a7c9f00d2fb91a85a241b7e29fbe
@@ -447,7 +447,7 @@ dependencies:
     .agents/skills/cloudflare/references/workflows/gotchas.md: sha256:178152af4c810ec7104e4459bc883b0730c06de213b25ae86b8bcd06c7259f1a
     .agents/skills/cloudflare/references/workflows/patterns.md: sha256:91ea4976873dc1737173f23762b433e6fdbd3ed8ab989189490325eaeb66815f
     .claude/skills/cloudflare/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-    .claude/skills/cloudflare/SKILL.md: sha256:42635e09c9bfae76366ba72d7876b441fee48c67f4915ec7356c721ecb759322
+    .claude/skills/cloudflare/SKILL.md: sha256:3e81d274d2c2157959c3c372f865182ac4ec2f9352558fab45767b5734d7669e
     .claude/skills/cloudflare/references/ai-gateway/README.md: sha256:87498b44d8f22ef991b426b8d779ab58ab40f781bbcf917c8224ecb348caee80
     .claude/skills/cloudflare/references/ai-gateway/configuration.md: sha256:57179b9afe4d7910c0b8c9fb4fd456d212468d2d845532bfc51ea6976a72e437
     .claude/skills/cloudflare/references/ai-gateway/dynamic-routing.md: sha256:36d77e7fead198ee26519390662f70d8fbb4a7c9f00d2fb91a85a241b7e29fbe
@@ -577,7 +577,7 @@ dependencies:
     .claude/skills/cloudflare/references/workflows/configuration.md: sha256:297b59fc474f885a6c313212bc22b3485642495dced1ab4919da57c6223a2563
     .claude/skills/cloudflare/references/workflows/gotchas.md: sha256:178152af4c810ec7104e4459bc883b0730c06de213b25ae86b8bcd06c7259f1a
     .claude/skills/cloudflare/references/workflows/patterns.md: sha256:91ea4976873dc1737173f23762b433e6fdbd3ed8ab989189490325eaeb66815f
-  content_hash: sha256:cd98b2aca6d5f93e85ec918363bfb9e0bb8842bb479f5f1142f7642ebad59d26
+  content_hash: sha256:c702ba5f2493f4160da300376205e91ce2344ec9a7a27459740e5bffc7c18191
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -585,7 +585,7 @@ dependencies:
 - repo_url: cloudflare/skills
   name: frameworks-on-cloudflare
   host: github.com
-  resolved_commit: ff191de7d903788eceaf516a514ae7d3b56b924a
+  resolved_commit: 2487fd59c1c1dea517350e38d0a80ec13e03ee30
   resolved_ref: main
   version: unknown
   virtual_path: skills/frameworks-on-cloudflare
@@ -615,7 +615,7 @@ dependencies:
 - repo_url: cloudflare/skills
   name: workers-best-practices
   host: github.com
-  resolved_commit: ff191de7d903788eceaf516a514ae7d3b56b924a
+  resolved_commit: 2487fd59c1c1dea517350e38d0a80ec13e03ee30
   resolved_ref: main
   version: unknown
   virtual_path: skills/workers-best-practices
@@ -657,7 +657,7 @@ dependencies:
 - repo_url: cloudflare/skills
   name: wrangler
   host: github.com
-  resolved_commit: ff191de7d903788eceaf516a514ae7d3b56b924a
+  resolved_commit: 2487fd59c1c1dea517350e38d0a80ec13e03ee30
   resolved_ref: main
   version: unknown
   virtual_path: skills/wrangler
@@ -1102,7 +1102,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:42635e09c9bfae76366ba72d7876b441fee48c67f4915ec7356c721ecb759322
+  content_hash: sha256:3e81d274d2c2157959c3c372f865182ac4ec2f9352558fab45767b5734d7669e
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/ai-gateway/README.md
@@ -3163,7 +3163,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:42635e09c9bfae76366ba72d7876b441fee48c67f4915ec7356c721ecb759322
+  content_hash: sha256:3e81d274d2c2157959c3c372f865182ac4ec2f9352558fab45767b5734d7669e
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/ai-gateway/README.md
