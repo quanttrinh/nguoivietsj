@@ -36,7 +36,7 @@
     "test:coverage": "vitest run --project unit --project integration --coverage"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "14.4.9",
+    "@astrojs/cloudflare": "14.4.10",
     "@astrojs/preact": "6.1.6",
     "@better-auth/drizzle-adapter": "1.7.29",
     "@hono/standard-validator": "0.4.1",
@@ -59,7 +59,7 @@
     "@ark/aot": "3.0.0-rc.12",
     "@astrojs/check": "0.9.12",
     "@astrojs/compiler-rs": "0.5.3",
-    "@cloudflare/workers-types": "5.20261127.1",
+    "@cloudflare/workers-types": "5.20261201.1",
     "@fast-check/vitest": "0.6.0",
     "@hono/cli": "1.0.0-rc.9",
     "@pandacss/dev": "2.6.0",
@@ -86,7 +86,7 @@
     "vite": "8.4.0",
     "vitest": "5.1.2",
     "vitest-browser-preact": "2.0.0",
-    "wrangler": "4.169.1"
+    "wrangler": "4.170.0"
   },
   "engines": {
     "node": "v26.13.1"
