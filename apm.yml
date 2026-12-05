@@ -10,7 +10,7 @@ dependencies:
     - cloudflare/skills/skills/frameworks-on-cloudflare#main
     - cloudflare/skills/skills/workers-best-practices#main
     - cloudflare/skills/skills/wrangler#main
-    - pbakaus/impeccable/.agents/skills/impeccable#skill-v4.12.0
+    - pbakaus/impeccable/.agents/skills/impeccable#skill-v4.13.0
     - vercel-labs/agent-skills/skills/web-design-guidelines#main
   mcp:
     - name: astro-docs
