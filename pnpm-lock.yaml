@@ -76,8 +76,8 @@ importers:
         specifier: 5.20261127.1
         version: 5.20261127.1
       '@fast-check/vitest':
-        specifier: 0.6.0
-        version: 0.6.0(vitest@5.1.2)
+        specifier: 0.6.1
+        version: 0.6.1(vitest@5.1.2)
       '@hono/cli':
         specifier: 1.0.0-rc.9
         version: 1.0.0-rc.9(@types/node@26.6.11)
@@ -1179,8 +1179,8 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@fast-check/vitest@0.6.0':
-    resolution: {integrity: sha512-X3A1Ndio77TDU/pktvFFLVVDbrBoRVcgt6bPDsVOOYVqXxBjxvI4VKy8MgSUn4PJzikvRb8LM3IAlbiqpNMfCQ==}
+  '@fast-check/vitest@0.6.1':
+    resolution: {integrity: sha512-lwv+s3tsXbmttfGS3LSEDH4OI2dGugJReJY+8DZyP4sJP+ysZ0UZO3bhWFhEMANqaHB0H5n6hnQBfVf2OjAi7w==}
     peerDependencies:
       vitest: ^4.1.0 || ^5.0.0
 
@@ -6674,7 +6674,7 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@fast-check/vitest@0.6.0(vitest@5.1.2)':
+  '@fast-check/vitest@0.6.1(vitest@5.1.2)':
     dependencies:
       fast-check: 4.11.0
       vitest: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
