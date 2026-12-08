@@ -498,19 +498,33 @@
     "verifyCode": "Ouvrir le statut"
   },
   "home": {
-    "event": {
-      "cta": "Voir les événements",
-      "description": "Parcourez les rassemblements, célébrations et programmes à venir de la communauté vietnamienne de Saint John.",
-      "eyebrow": "Événements à venir",
-      "title": "Découvrez les événements communautaires"
-    },
-    "eyebrow": "Communauté · Culture · Connexion",
-    "heading": "Bienvenue dans la communauté vietnamienne de Saint John",
-    "intro": "Rassemblons-nous, préservons notre culture et créons des souvenirs durables avec nos voisins et nos amis.",
+    "heading": "Communauté vietnamienne à Saint John.",
+    "intro": "Nous organisons des événements, partageons des repas et faisons une place aux familles et aux amis vietnamiens. Tout le monde est bienvenu.",
     "meta": {
-      "description": "Un espace pour la communauté vietnamienne de Saint John.",
+      "description": "Une association communautaire pour les familles et les amis vietnamiens de Saint John.",
       "title": "Người Việt SJ"
-    }
+    },
+    "next": {
+      "cta": "S'inscrire au prochain événement",
+      "title": "Le prochain événement.",
+      "wip": "Les détails du prochain événement sont en préparation. Revenez bientôt."
+    },
+    "notes": {
+      "title": "À propos",
+      "what": {
+        "body": "Nous organisons des événements autour de la nourriture et de la culture, avec une place pour chaque génération.",
+        "title": "Ce que nous faisons"
+      },
+      "who": {
+        "body": "Des familles, des étudiants, des nouveaux arrivants et des voisins vietnamiens à Saint John.",
+        "title": "Qui nous sommes"
+      }
+    },
+    "log": {
+      "title": "Le journal",
+      "wip": "Les archives communautaires sont en préparation. Les événements passés, les photos et les récits apparaîtront ici."
+    },
+    "wipLabel": "En cours"
   },
   "login": {
     "codeHeading": "Saisissez votre code de connexion",

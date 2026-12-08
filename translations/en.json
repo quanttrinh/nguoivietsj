@@ -498,19 +498,33 @@
     "verifyCode": "Open status page"
   },
   "home": {
-    "event": {
-      "cta": "Browse events",
-      "description": "Browse upcoming gatherings, celebrations, and programs from the Vietnamese community in Saint John.",
-      "eyebrow": "Upcoming events",
-      "title": "Discover community events"
-    },
-    "eyebrow": "Community · Culture · Connection",
-    "heading": "Welcome to the Vietnamese community in Saint John",
-    "intro": "Come together, preserve our culture, and create lasting memories with neighbours and friends.",
+    "heading": "Vietnamese community in Saint John.",
+    "intro": "We host events, share food, and make room for Vietnamese families and friends. Everyone is welcome.",
     "meta": {
-      "description": "A home for the Vietnamese community in Saint John.",
+      "description": "A community association for Vietnamese families and friends in Saint John.",
       "title": "Người Việt SJ"
-    }
+    },
+    "next": {
+      "cta": "Register for the next event",
+      "title": "The next event.",
+      "wip": "Details for the next event are being prepared. Check back soon."
+    },
+    "notes": {
+      "title": "About",
+      "what": {
+        "body": "We host events around food and culture, with room for every generation.",
+        "title": "What we do"
+      },
+      "who": {
+        "body": "Vietnamese families, students, newcomers, and neighbours in Saint John.",
+        "title": "Who we are"
+      }
+    },
+    "log": {
+      "title": "The log",
+      "wip": "The community archive is being prepared. Past events, photos, and stories will appear here."
+    },
+    "wipLabel": "WIP"
   },
   "login": {
     "codeHeading": "Enter your sign-in code",

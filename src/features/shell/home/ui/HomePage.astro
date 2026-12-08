@@ -4,35 +4,29 @@
 import { useT } from "virtual:i18n-picker";
 
 import { css } from "styled-system/css";
-import { circle, flex, grid, hstack, stack, vstack } from "styled-system/patterns";
+import { grid, vstack } from "styled-system/patterns";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
-import { useLocale, getLocalizedUrl } from "~/platform/i18n";
-import Eyebrow from "~/platform/ui/Eyebrow.astro";
+import { getLocalizedUrl, useLocale } from "~/platform/i18n";
 
 const { locale } = useLocale(Astro.url);
 const t = useT(Astro.currentLocale);
-const registrationHref = getLocalizedUrl("/events/", locale);
+const registrationHref = getLocalizedUrl("/events/registration", locale);
+const monthLabels = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, "0"));
 
 const styles = {
   hero: grid({
-    position: "relative",
-    isolation: "isolate",
-    overflow: "hidden",
-    gap: { base: "8", lg: "12" },
-    gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "minmax(0, 1.15fr) minmax(0, 0.85fr)" },
-    alignItems: "center",
-    paddingBlockStart: { base: "6", md: "12" },
-    paddingBlockEnd: { base: "8", md: "16" },
+    gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "1.08fr 0.92fr" },
+    gap: { base: "10", lg: "16" },
+    alignItems: "start",
+    paddingBlockStart: { base: "8", md: "12" },
+    paddingBlockEnd: { base: "8", md: "10" },
   }),
-  copy: vstack({
-    alignItems: "flex-start",
-    gap: "5",
-  }),
+  copy: vstack({ alignItems: "flex-start", gap: "5" }),
   title: css({
     margin: "0",
     maxWidth: "2xl",
     fontFamily: "display",
-    fontSize: { base: "5xl", md: "6xl" },
+    fontSize: { base: "5xl", md: "6xl", xl: "7xl" },
     lineHeight: "none",
     letterSpacing: "tight",
     fontWeight: "bold",
@@ -41,49 +35,142 @@ const styles = {
   }),
   intro: css({
     margin: "0",
-    maxWidth: "2xl",
+    maxWidth: "xl",
     fontSize: { base: "lg", md: "xl" },
     lineHeight: "relaxed",
     color: "onSurfaceVariant",
     textWrap: "pretty",
   }),
-  eventCard: stack({
-    position: "relative",
-    gap: "4",
+  chart: css({
+    display: "block",
+    padding: { base: "5", md: "6" },
+    borderWidth: "thin",
+    borderStyle: "solid",
+    borderColor: "outlineVariant",
     borderRadius: "2xl",
     backgroundColor: "surfaceContainerLowest",
-    padding: { base: "5", sm: "7" },
-    boxShadow: "lg",
+    "&::part(root)": {
+      gap: "0",
+      padding: "0",
+      borderWidth: "0",
+      backgroundColor: "transparent",
+    },
   }),
-  eventTop: hstack({
-    justify: "space-between",
-    gap: "3",
-  }),
-  eventDot: circle({
-    size: "2.5",
-    backgroundColor: "tertiary",
-    boxShadow: "sm",
-  }),
-  eventTitle: css({
+  chartTitle: css({
     margin: "0",
     fontFamily: "display",
-    fontSize: { base: "2xl", sm: "3xl" },
+    fontSize: "3xl",
     lineHeight: "tight",
     letterSpacing: "tight",
     color: "onSurface",
-    textWrap: "balance",
   }),
-  eventDescription: css({
+  chartWip: css({
+    display: "flex",
+    flexDirection: { base: "column", sm: "row" },
+    alignItems: { base: "flex-start", sm: "baseline" },
+    gap: "3",
     margin: "0",
+    marginBlockStart: "4",
+    fontSize: "sm",
+    lineHeight: "relaxed",
+    color: "onSurfaceVariant",
+  }),
+  wipLabel: css({
+    fontSize: "xs",
+    fontWeight: "bold",
+    letterSpacing: "widest",
+    textTransform: "uppercase",
+    color: "primary",
+  }),
+  tide: css({ marginBlockStart: "5" }),
+  tideSvg: css({ display: "block", width: "full", height: "auto" }),
+  tideHarbour: css({ stroke: "harbour.800" }),
+  tideGold: css({ stroke: "gold.400" }),
+  tideMonths: grid({
+    gridTemplateColumns: "repeat(12, minmax(0, 1fr))",
+    gap: "0",
+    marginBlockStart: "2",
+    color: "onSurfaceVariant",
+    fontSize: "xs",
+    letterSpacing: "wide",
+    textTransform: "uppercase",
+  }),
+  tideMonth: css({
+    "&:nth-child(even)": { color: "outline" },
+  }),
+  notes: css({
+    marginBlockStart: "10",
+    paddingBlockStart: "8",
+    borderTopWidth: "thin",
+    borderColor: "outlineVariant",
+  }),
+  notesTitle: css({ marginBlockEnd: "6" }),
+  sectionTitle: css({
+    margin: "0",
+    fontFamily: "display",
+    fontSize: { base: "3xl", md: "4xl" },
+    lineHeight: "none",
+    letterSpacing: "tight",
+    color: "onSurface",
+  }),
+  notesGrid: grid({
+    gridTemplateColumns: { base: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
+    gap: { base: "0", md: "0" },
+    alignItems: "stretch",
+  }),
+  note: css({
+    paddingBlock: { base: "6", md: "0" },
+    paddingInline: { base: "0", md: "8" },
+    borderTopWidth: { base: "thin", md: "0" },
+    borderLeftWidth: { base: "0", md: "thin" },
+    borderColor: "outlineVariant",
+    "&:first-child": {
+      paddingBlockStart: "0",
+      paddingInlineStart: "0",
+      borderTopWidth: "0",
+      borderLeftWidth: "0",
+    },
+  }),
+  noteTitle: css({
+    margin: "0",
+    fontFamily: "display",
+    fontSize: "xl",
+    fontWeight: "bold",
+    letterSpacing: "tight",
+    color: "onSurface",
+  }),
+  noteBody: css({
+    maxWidth: "30ch",
+    marginBlockStart: "3",
+    marginBlockEnd: "0",
     fontSize: "sm",
     lineHeight: "relaxed",
     color: "onSurfaceVariant",
     textWrap: "pretty",
   }),
-  eventLink: flex({
-    display: "inline-flex",
-    alignSelf: "flex-start",
-    marginBlockStart: "1",
+  log: css({
+    marginBlockStart: "10",
+    paddingBlockStart: "8",
+    borderTopWidth: "thin",
+    borderColor: "outlineVariant",
+  }),
+  logWip: css({
+    display: "flex",
+    flexDirection: { base: "column", sm: "row" },
+    alignItems: { base: "flex-start", sm: "center" },
+    gap: "3",
+    marginBlockStart: "4",
+    padding: "5",
+    borderWidth: "thin",
+    borderStyle: "dashed",
+    borderColor: "outlineVariant",
+    borderRadius: "xl",
+  }),
+  logWipBody: css({
+    margin: "0",
+    fontSize: "sm",
+    lineHeight: "relaxed",
+    color: "onSurfaceVariant",
   }),
 };
 ---
@@ -91,29 +178,70 @@ const styles = {
 <BaseLayout title={t("home.meta.title")} description={t("home.meta.description")}>
   <section class={styles.hero}>
     <div class={styles.copy}>
-      <Eyebrow tone="primary">{t("home.eyebrow")}</Eyebrow>
       <h1 class={styles.title}>{t("home.heading")}</h1>
       <p class={styles.intro}>{t("home.intro")}</p>
+      <qui-button href={registrationHref} variant="filled" size="lg">
+        {t("home.next.cta")}
+      </qui-button>
     </div>
 
-    <div class={styles.eventCard}>
-      <div class={styles.eventTop}>
-        <Eyebrow as="span" tone="tertiary">
-          {t("home.event.eyebrow")}
-        </Eyebrow>
-        <span class={styles.eventDot} aria-hidden="true"></span>
+    <qui-card variant="outlined" class={styles.chart}>
+      <h2 slot="title" class={styles.chartTitle}>
+        {t("home.next.title")}
+      </h2>
+      <p slot="description" class={styles.chartWip}>
+        <span class={styles.wipLabel}>{t("home.wipLabel")}</span>
+        {t("home.next.wip")}
+      </p>
+      <div class={styles.tide} aria-hidden="true">
+        <svg class={styles.tideSvg} viewBox="0 0 460 110">
+          <path
+            class={styles.tideHarbour}
+            d="M0 76 C 38 76 52 44 92 44 S 146 84 188 78 S 250 42 292 48 S 350 82 394 64 S 438 24 460 30"
+            fill="none"
+            stroke-width="1.5"
+            opacity="0.55"
+          ></path>
+          <path
+            class={styles.tideGold}
+            d="M0 94 C 60 94 78 66 128 66 S 206 98 260 90 S 334 62 386 72 S 442 46 460 48"
+            fill="none"
+            stroke-width="1"
+            opacity="0.7"
+          ></path>
+        </svg>
+        <div class={styles.tideMonths}>
+          {monthLabels.map((label) => (
+            <span class={styles.tideMonth}>{label}</span>
+          ))}
+        </div>
       </div>
-      <h2 class={styles.eventTitle}>{t("home.event.title")}</h2>
-      <p class={styles.eventDescription}>{t("home.event.description")}</p>
-      <div class={styles.eventLink}>
-        <qui-button href={registrationHref} variant="filled">
-          {t("home.event.cta")}
-        </qui-button>
-      </div>
+    </qui-card>
+  </section>
+
+  <section class={styles.notes}>
+    <h2 class:list={[styles.sectionTitle, styles.notesTitle]}>{t("home.notes.title")}</h2>
+    <div class={styles.notesGrid}>
+      <article class={styles.note}>
+        <h3 class={styles.noteTitle}>{t("home.notes.who.title")}</h3>
+        <p class={styles.noteBody}>{t("home.notes.who.body")}</p>
+      </article>
+      <article class={styles.note}>
+        <h3 class={styles.noteTitle}>{t("home.notes.what.title")}</h3>
+        <p class={styles.noteBody}>{t("home.notes.what.body")}</p>
+      </article>
+    </div>
+  </section>
+
+  <section class={styles.log}>
+    <h2 class={styles.sectionTitle}>{t("home.log.title")}</h2>
+    <div class={styles.logWip}>
+      <span class={styles.wipLabel}>{t("home.wipLabel")}</span>
+      <p class={styles.logWipBody}>{t("home.log.wip")}</p>
     </div>
   </section>
 
   <script>
-    import "virtual:qui/register?components=qui-button";
+    import "virtual:qui/register?components=qui-card,qui-button";
   </script>
 </BaseLayout>

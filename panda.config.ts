@@ -96,6 +96,13 @@ export default defineConfig({
             400: { value: "#d9ae4a" },
             700: { value: "#9a741f" },
           },
+          harbour: {
+            50: { value: "#eef3f6" },
+            100: { value: "#d7e3ea" },
+            700: { value: "#2b4a5e" },
+            800: { value: "#1f3a4d" },
+            900: { value: "#142836" },
+          },
         },
         fonts: {
           display: {

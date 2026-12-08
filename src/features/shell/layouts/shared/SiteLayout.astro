@@ -118,38 +118,40 @@ const styles = {
     width: { base: "full", md: "auto" },
   }),
   languageNav: hstack({
-    gap: "1",
-    borderRadius: "full",
-    borderWidth: "thin",
-    borderStyle: "solid",
-    borderColor: "outlineVariant",
-    backgroundColor: "surfaceContainerLowest",
-    padding: "1",
-    boxShadow: "xs",
+    gap: "2",
     flexShrink: 1,
     maxWidth: "full",
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
   }),
   languageLabel: visuallyHidden(),
+  languageSeparator: css({
+    color: "outline",
+    fontSize: "xs",
+    lineHeight: "none",
+    userSelect: "none",
+  }),
   languageLink: css({
-    borderRadius: "full",
-    paddingInline: { base: "2", md: "3" },
-    paddingBlock: "1.5",
+    paddingBlock: "1",
     fontSize: "xs",
     whiteSpace: "nowrap",
-    fontWeight: "semibold",
+    fontWeight: "medium",
     color: "onSurfaceVariant",
     textDecoration: "none",
-    _hover: { backgroundColor: "surfaceContainerHigh", color: "onSurface" },
+    _hover: { color: "primary" },
     _focusVisible: {
       outlineWidth: "thick",
       outlineStyle: "solid",
       outlineColor: "primary",
-      outlineOffset: "0.5",
+      outlineOffset: "2",
     },
     '&[aria-current="page"]': {
-      backgroundColor: "primary",
-      color: "onPrimary",
-      _hover: { backgroundColor: "primaryContainer", color: "onPrimaryContainer" },
+      color: "onSurface",
+      fontWeight: "bold",
+      textDecoration: "underline",
+      textDecorationThickness: "1px",
+      textUnderlineOffset: "4px",
+      _hover: { color: "primary" },
     },
   }),
   main: container({
@@ -234,17 +236,24 @@ const styles = {
           <slot name="header-actions" />
           <nav class={styles.languageNav} aria-label={languageLabel}>
             <span class={styles.languageLabel}>{languageLabel}</span>
-            {availableLocales.map((item) => (
-              <a
-                class={styles.languageLink}
-                href={languageHref(item)}
-                data-language-link
-                hreflang={item}
-                lang={item}
-                aria-current={item === locale ? "page" : undefined}
-              >
-                {capitalize(getLocaleName(item))}
-              </a>
+            {availableLocales.map((item, index) => (
+              <>
+                {index > 0 ? (
+                  <span class={styles.languageSeparator} aria-hidden="true">
+                    |
+                  </span>
+                ) : null}
+                <a
+                  class={styles.languageLink}
+                  href={languageHref(item)}
+                  data-language-link
+                  hreflang={item}
+                  lang={item}
+                  aria-current={item === locale ? "page" : undefined}
+                >
+                  {capitalize(getLocaleName(item))}
+                </a>
+              </>
             ))}
           </nav>
         </div>

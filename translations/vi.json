@@ -498,19 +498,33 @@
     "verifyCode": "Mở trang trạng thái"
   },
   "home": {
-    "event": {
-      "cta": "Xem sự kiện",
-      "description": "Xem các buổi gặp gỡ, lễ hội và chương trình sắp tới của cộng đồng người Việt tại Saint John.",
-      "eyebrow": "Sự kiện sắp tới",
-      "title": "Khám phá các sự kiện cộng đồng"
-    },
-    "eyebrow": "Cộng đồng · Văn hóa · Kết nối",
-    "heading": "Chào mừng đến với cộng đồng người Việt tại Saint John",
-    "intro": "Cùng gắn kết, gìn giữ văn hóa và tạo nên những kỷ niệm đáng nhớ với bà con và bạn bè.",
+    "heading": "Cộng đồng người Việt tại Saint John.",
+    "intro": "Chúng tôi tổ chức những sự kiện, chia sẻ bữa ăn và dành chỗ cho các gia đình, bạn bè người Việt. Mọi người đều được chào đón.",
     "meta": {
-      "description": "Một mái nhà cho cộng đồng người Việt tại Saint John.",
+      "description": "Một hội đoàn cộng đồng cho các gia đình và bạn bè người Việt tại Saint John.",
       "title": "Người Việt SJ"
-    }
+    },
+    "next": {
+      "cta": "Đăng ký sự kiện tiếp theo",
+      "title": "Sự kiện tiếp theo.",
+      "wip": "Thông tin sự kiện đang được chuẩn bị. Hãy quay lại sớm."
+    },
+    "notes": {
+      "title": "Giới thiệu",
+      "what": {
+        "body": "Chúng tôi tổ chức những sự kiện quanh ẩm thực và văn hóa, dành chỗ cho mọi thế hệ.",
+        "title": "Chúng tôi làm gì"
+      },
+      "who": {
+        "body": "Những gia đình, sinh viên, người mới đến và người hàng xóm người Việt tại Saint John.",
+        "title": "Chúng tôi là ai"
+      }
+    },
+    "log": {
+      "title": "Nhật ký",
+      "wip": "Kho lưu trữ cộng đồng đang được chuẩn bị. Những sự kiện trước, hình ảnh và câu chuyện sẽ xuất hiện ở đây."
+    },
+    "wipLabel": "Đang thực hiện"
   },
   "login": {
     "codeHeading": "Nhập mã đăng nhập",
