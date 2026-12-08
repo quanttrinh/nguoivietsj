@@ -1,0 +1,11 @@
+# Temporary: the API and staff pages are disabled without changing Worker code.
+# Rewriting to a missing path (_disabled) serves the existing 404 page.
+# To re-enable the API, remove the /api* rule and restore run_worker_first in wrangler.json.
+/api* /_disabled 200
+/:locale/admin* /_disabled 200
+/:locale/login* /_disabled 200
+
+# Temporary: the public events section is served by the old Google Apps Script
+# app until the new events engine is ready. Delete this file and redeploy to
+# restore the internal events pages.
+/:locale/events* https://script.google.com/macros/s/AKfycbyKtM-UCNtX9I1Ko3dvbNOlkNVxfi0iJJ3ikweajmQvJiXt7jcy5l3FyuklNq92449WWA/exec?route_path=%2Fregistration 302
