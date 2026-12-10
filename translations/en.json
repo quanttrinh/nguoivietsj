@@ -526,6 +526,14 @@
     },
     "wipLabel": "WIP"
   },
+  "inAppBrowser": {
+    "title": "Open this page in your browser",
+    "message": "You're using an in-app browser. Some parts of this page may not work correctly.",
+    "instructions": "Tap the three-dot menu in the browser bar, then choose “Open in Safari” (iPhone) or “Open in Chrome” (Android).",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "dismiss": "Dismiss"
+  },
   "login": {
     "codeHeading": "Enter your sign-in code",
     "codeHintEmail": "We emailed you a 6-digit code. It expires in 10 minutes.",

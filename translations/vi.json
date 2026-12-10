@@ -526,6 +526,14 @@
     },
     "wipLabel": "Đang thực hiện"
   },
+  "inAppBrowser": {
+    "title": "Mở trang này trong trình duyệt",
+    "message": "Bạn đang dùng trình duyệt tích hợp. Một số phần của trang có thể không hoạt động đúng.",
+    "instructions": "Nhấn menu ba chấm trên thanh trình duyệt, sau đó chọn “Mở trong Safari” (iPhone) hoặc “Mở trong Chrome” (Android).",
+    "copy": "Sao chép liên kết",
+    "copied": "Đã sao chép",
+    "dismiss": "Đóng"
+  },
   "login": {
     "codeHeading": "Nhập mã đăng nhập",
     "codeHintEmail": "Chúng tôi đã gửi mã gồm 6 chữ số qua email. Mã hết hạn sau 10 phút.",

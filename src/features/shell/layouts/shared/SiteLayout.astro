@@ -17,6 +17,7 @@ import Eyebrow from "~/platform/ui/Eyebrow.astro";
 import packageJson from "../../../../../package.json";
 import favicon from "../../../../assets/favicon.png";
 import logoSrc from "../../../../assets/logo.png";
+import InAppBrowserNotice from "./InAppBrowserNotice.astro";
 
 import appStylesUrl from "../../../../app.css?url";
 import themeStylesUrl from "@quanttrinh/qui/theme.css?url";
@@ -269,6 +270,8 @@ const styles = {
         <span class={styles.footerCopyright}>© {copyrightYear}</span>
       </footer>
     </div>
+
+    <InAppBrowserNotice />
 
     <script>
       import { PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN } from "astro:env/client";

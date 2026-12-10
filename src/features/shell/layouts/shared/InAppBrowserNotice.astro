@@ -1,0 +1,161 @@
+---
+// @boundary client
+import { useT } from "virtual:i18n-picker";
+
+import { css } from "styled-system/css";
+
+const t = useT(Astro.currentLocale);
+
+const styles = {
+  notice: css({
+    position: "fixed",
+    insetBlockStart: "50%",
+    insetInlineStart: "50%",
+    transform: "translate(-50%, -50%)",
+    zIndex: 50,
+    display: "block",
+    width: { base: "calc(100% - 2rem)", md: "sm" },
+    maxWidth: "full",
+    maxHeight: "calc(100dvh - 2rem)",
+    overflowY: "auto",
+    "&::part(root)": {
+      padding: "5",
+      gap: "0",
+      borderColor: "outline",
+    },
+  }),
+  title: css({
+    margin: "0",
+    fontFamily: "display",
+    fontSize: "lg",
+    fontWeight: "bold",
+    letterSpacing: "tight",
+    color: "onSurface",
+  }),
+  message: css({
+    margin: "0",
+    marginBlockStart: "3",
+    fontSize: "sm",
+    lineHeight: "relaxed",
+    color: "onSurfaceVariant",
+  }),
+  instructions: css({
+    margin: "0",
+    marginBlockStart: "3",
+    fontSize: "xs",
+    lineHeight: "relaxed",
+    color: "onSurfaceVariant",
+  }),
+  actions: css({
+    display: "flex",
+    alignItems: "center",
+    gap: "2",
+    flexWrap: "wrap",
+    width: "full",
+    marginBlockStart: "3",
+  }),
+};
+---
+
+<qui-card
+  class={styles.notice}
+  data-in-app-browser
+  data-copied-label={t("inAppBrowser.copied")}
+  hidden
+  role="status"
+  variant="outlined"
+>
+  <h2 slot="title" class={styles.title}>
+    {t("inAppBrowser.title")}
+  </h2>
+  <p slot="description" class={styles.message}>
+    {t("inAppBrowser.message")}
+  </p>
+  <p class={styles.instructions}>{t("inAppBrowser.instructions")}</p>
+  <div slot="actions" class={styles.actions}>
+    <qui-button variant="filled" size="md" data-copy>
+      {t("inAppBrowser.copy")}
+    </qui-button>
+    <qui-button variant="text" size="md" data-dismiss>
+      {t("inAppBrowser.dismiss")}
+    </qui-button>
+  </div>
+</qui-card>
+
+<script>
+  (() => {
+    const FACEBOOK_IN_APP = /FBAN|FBAV|FB_IAB|FBIOS|FB4A/iu;
+    const STORAGE_KEY = "in-app-browser-notice";
+    const DISMISSED = "dismissed";
+
+    function isDismissed(): boolean {
+      try {
+        return globalThis.sessionStorage.getItem(STORAGE_KEY) === DISMISSED;
+      } catch {
+        return false;
+      }
+    }
+
+    function rememberDismissed(): void {
+      try {
+        globalThis.sessionStorage.setItem(STORAGE_KEY, DISMISSED);
+      } catch {
+        // Storage can be unavailable in private or restricted browsing contexts.
+      }
+    }
+
+    function showNotice(): void {
+      const notice = document.querySelector<HTMLElement>("[data-in-app-browser]");
+
+      if (notice === null || notice.dataset.ready === "true") {
+        return;
+      }
+
+      notice.dataset.ready = "true";
+
+      if (!FACEBOOK_IN_APP.test(globalThis.navigator.userAgent) || isDismissed()) {
+        return;
+      }
+
+      notice.hidden = false;
+      void import("virtual:qui/register?components=qui-card,qui-button");
+    }
+
+    async function copyLink(notice: HTMLElement, button: HTMLElement): Promise<void> {
+      try {
+        await globalThis.navigator.clipboard.writeText(globalThis.location.href);
+        button.textContent = notice.dataset.copiedLabel ?? button.textContent;
+        button.setAttribute("disabled", "");
+      } catch {
+        // Clipboard access can be denied inside an in-app browser.
+      }
+    }
+
+    document.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) {
+        return;
+      }
+
+      const notice = event.target.closest<HTMLElement>("[data-in-app-browser]");
+
+      if (notice === null) {
+        return;
+      }
+
+      if (event.target.closest("[data-dismiss]") !== null) {
+        notice.hidden = true;
+        rememberDismissed();
+        return;
+      }
+
+      const copy = event.target.closest("[data-copy]");
+
+      if (copy instanceof HTMLElement && !copy.hasAttribute("disabled")) {
+        void copyLink(notice, copy);
+      }
+    });
+
+    showNotice();
+    document.addEventListener("astro:page-load", showNotice);
+  })();
+</script>

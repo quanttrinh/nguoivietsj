@@ -526,6 +526,14 @@
     },
     "wipLabel": "En cours"
   },
+  "inAppBrowser": {
+    "title": "Ouvrez cette page dans votre navigateur",
+    "message": "Vous utilisez un navigateur intégré. Certaines parties de cette page peuvent ne pas fonctionner correctement.",
+    "instructions": "Touchez le menu à trois points dans la barre du navigateur, puis choisissez « Ouvrir dans Safari » (iPhone) ou « Ouvrir dans Chrome » (Android).",
+    "copy": "Copier le lien",
+    "copied": "Lien copié",
+    "dismiss": "Fermer"
+  },
   "login": {
     "codeHeading": "Saisissez votre code de connexion",
     "codeHintEmail": "Nous vous avons envoyé un code à 6 chiffres. Il expire dans 10 minutes.",
