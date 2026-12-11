@@ -1,5 +1,5 @@
 lockfile_version: '4'
-apm_version: 0.38.1
+apm_version: 0.40.1
 manifest_targets:
 - claude
 - codex
@@ -43,7 +43,7 @@ dependencies:
 - repo_url: cloudflare/skills
   name: cloudflare
   host: github.com
-  resolved_commit: ff191de7d903788eceaf516a514ae7d3b56b924a
+  resolved_commit: a1a43d22585ad23bc4e51dc45dd70be030315939
   resolved_ref: main
   version: unknown
   virtual_path: skills/cloudflare
@@ -316,7 +316,7 @@ dependencies:
   - .claude/skills/cloudflare/references/workflows/patterns.md
   deployed_file_hashes:
     .agents/skills/cloudflare/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-    .agents/skills/cloudflare/SKILL.md: sha256:42635e09c9bfae76366ba72d7876b441fee48c67f4915ec7356c721ecb759322
+    .agents/skills/cloudflare/SKILL.md: sha256:0813f3c81589db1246f9d42b8119bb380dbe4645a40e6c5947429b1feaf5b08f
     .agents/skills/cloudflare/references/ai-gateway/README.md: sha256:87498b44d8f22ef991b426b8d779ab58ab40f781bbcf917c8224ecb348caee80
     .agents/skills/cloudflare/references/ai-gateway/configuration.md: sha256:57179b9afe4d7910c0b8c9fb4fd456d212468d2d845532bfc51ea6976a72e437
     .agents/skills/cloudflare/references/ai-gateway/dynamic-routing.md: sha256:36d77e7fead198ee26519390662f70d8fbb4a7c9f00d2fb91a85a241b7e29fbe
@@ -447,7 +447,7 @@ dependencies:
     .agents/skills/cloudflare/references/workflows/gotchas.md: sha256:178152af4c810ec7104e4459bc883b0730c06de213b25ae86b8bcd06c7259f1a
     .agents/skills/cloudflare/references/workflows/patterns.md: sha256:91ea4976873dc1737173f23762b433e6fdbd3ed8ab989189490325eaeb66815f
     .claude/skills/cloudflare/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-    .claude/skills/cloudflare/SKILL.md: sha256:42635e09c9bfae76366ba72d7876b441fee48c67f4915ec7356c721ecb759322
+    .claude/skills/cloudflare/SKILL.md: sha256:0813f3c81589db1246f9d42b8119bb380dbe4645a40e6c5947429b1feaf5b08f
     .claude/skills/cloudflare/references/ai-gateway/README.md: sha256:87498b44d8f22ef991b426b8d779ab58ab40f781bbcf917c8224ecb348caee80
     .claude/skills/cloudflare/references/ai-gateway/configuration.md: sha256:57179b9afe4d7910c0b8c9fb4fd456d212468d2d845532bfc51ea6976a72e437
     .claude/skills/cloudflare/references/ai-gateway/dynamic-routing.md: sha256:36d77e7fead198ee26519390662f70d8fbb4a7c9f00d2fb91a85a241b7e29fbe
@@ -577,7 +577,7 @@ dependencies:
     .claude/skills/cloudflare/references/workflows/configuration.md: sha256:297b59fc474f885a6c313212bc22b3485642495dced1ab4919da57c6223a2563
     .claude/skills/cloudflare/references/workflows/gotchas.md: sha256:178152af4c810ec7104e4459bc883b0730c06de213b25ae86b8bcd06c7259f1a
     .claude/skills/cloudflare/references/workflows/patterns.md: sha256:91ea4976873dc1737173f23762b433e6fdbd3ed8ab989189490325eaeb66815f
-  content_hash: sha256:cd98b2aca6d5f93e85ec918363bfb9e0bb8842bb479f5f1142f7642ebad59d26
+  content_hash: sha256:7afa8c3cee587ea6957be2546fdb5656ce45280309da9441bf29c876fab3cc32
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -585,7 +585,7 @@ dependencies:
 - repo_url: cloudflare/skills
   name: frameworks-on-cloudflare
   host: github.com
-  resolved_commit: ff191de7d903788eceaf516a514ae7d3b56b924a
+  resolved_commit: a1a43d22585ad23bc4e51dc45dd70be030315939
   resolved_ref: main
   version: unknown
   virtual_path: skills/frameworks-on-cloudflare
@@ -615,7 +615,7 @@ dependencies:
 - repo_url: cloudflare/skills
   name: workers-best-practices
   host: github.com
-  resolved_commit: ff191de7d903788eceaf516a514ae7d3b56b924a
+  resolved_commit: a1a43d22585ad23bc4e51dc45dd70be030315939
   resolved_ref: main
   version: unknown
   virtual_path: skills/workers-best-practices
@@ -657,7 +657,7 @@ dependencies:
 - repo_url: cloudflare/skills
   name: wrangler
   host: github.com
-  resolved_commit: ff191de7d903788eceaf516a514ae7d3b56b924a
+  resolved_commit: a1a43d22585ad23bc4e51dc45dd70be030315939
   resolved_ref: main
   version: unknown
   virtual_path: skills/wrangler
@@ -1011,7 +1011,7 @@ dependencies:
 - repo_url: vercel-labs/agent-skills
   name: web-design-guidelines
   host: github.com
-  resolved_commit: 5a37a6329fbad3666c3207392a6a7c0110e92efb
+  resolved_commit: 18e8440f8e9eebe072fe1617bf19af957e942a97
   resolved_ref: main
   version: unknown
   virtual_path: skills/web-design-guidelines
@@ -1102,7 +1102,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:42635e09c9bfae76366ba72d7876b441fee48c67f4915ec7356c721ecb759322
+  content_hash: sha256:0813f3c81589db1246f9d42b8119bb380dbe4645a40e6c5947429b1feaf5b08f
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/ai-gateway/README.md
@@ -3163,7 +3163,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:42635e09c9bfae76366ba72d7876b441fee48c67f4915ec7356c721ecb759322
+  content_hash: sha256:0813f3c81589db1246f9d42b8119bb380dbe4645a40e6c5947429b1feaf5b08f
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/ai-gateway/README.md
