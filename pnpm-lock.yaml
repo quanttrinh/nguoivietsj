@@ -79,8 +79,8 @@ importers:
         specifier: 0.6.2
         version: 0.6.2(vitest@5.1.2)
       '@hono/cli':
-        specifier: 1.0.0-rc.9
-        version: 1.0.0-rc.9(@types/node@26.6.11)
+        specifier: 1.0.0
+        version: 1.0.0(@types/node@26.6.11)
       '@pandacss/dev':
         specifier: 2.6.0
         version: 2.6.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(postcss@8.5.34)
@@ -1184,8 +1184,8 @@ packages:
     peerDependencies:
       vitest: ^4.1.0 || ^5.0.0
 
-  '@hono/cli@1.0.0-rc.9':
-    resolution: {integrity: sha512-YbbNdmDjtZxwVOPPhq+dE3Y4BR/pSDiSquAiGfay4dMJsA/ExwfnR/ORRy0tbAsQnxq2d5oU9L6NbGJHJLEFxA==}
+  '@hono/cli@1.0.0':
+    resolution: {integrity: sha512-jmUhgD2PY5xQVhwd/EA9evfT51VmNX/PBpkNXtd4Z7bH/H4jsA6O3QPna2wOwgDyDH6sPz2qHrX8ozo07IIh6A==}
     engines: {node: '>=22.15.0'}
     hasBin: true
 
@@ -6679,7 +6679,7 @@ snapshots:
       fast-check: 4.11.0
       vitest: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
-  '@hono/cli@1.0.0-rc.9(@types/node@26.6.11)':
+  '@hono/cli@1.0.0(@types/node@26.6.11)':
     dependencies:
       '@bluwy/giget-core': 0.1.7
       '@inquirer/select': 5.3.1(@types/node@26.6.11)
