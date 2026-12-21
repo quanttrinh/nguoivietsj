@@ -1,5 +1,5 @@
 lockfile_version: '4'
-apm_version: 0.38.1
+apm_version: 1.0.0
 manifest_targets:
 - claude
 - codex
@@ -43,7 +43,7 @@ dependencies:
 - repo_url: cloudflare/skills
   name: cloudflare
   host: github.com
-  resolved_commit: ff191de7d903788eceaf516a514ae7d3b56b924a
+  resolved_commit: 632f781b4a1f889050af7dbf70e83375135ba1ad
   resolved_ref: main
   version: unknown
   virtual_path: skills/cloudflare
@@ -316,13 +316,13 @@ dependencies:
   - .claude/skills/cloudflare/references/workflows/patterns.md
   deployed_file_hashes:
     .agents/skills/cloudflare/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-    .agents/skills/cloudflare/SKILL.md: sha256:42635e09c9bfae76366ba72d7876b441fee48c67f4915ec7356c721ecb759322
+    .agents/skills/cloudflare/SKILL.md: sha256:b0fe2717858521a8e20b24dfe1a88087dee83577a897ac09c999f5746aa32703
     .agents/skills/cloudflare/references/ai-gateway/README.md: sha256:87498b44d8f22ef991b426b8d779ab58ab40f781bbcf917c8224ecb348caee80
-    .agents/skills/cloudflare/references/ai-gateway/configuration.md: sha256:57179b9afe4d7910c0b8c9fb4fd456d212468d2d845532bfc51ea6976a72e437
-    .agents/skills/cloudflare/references/ai-gateway/dynamic-routing.md: sha256:36d77e7fead198ee26519390662f70d8fbb4a7c9f00d2fb91a85a241b7e29fbe
+    .agents/skills/cloudflare/references/ai-gateway/configuration.md: sha256:730a5eeb2839a8e1852d0b50f88cd1c49af9c27e07988ba6df4f5b6f0bac19f5
+    .agents/skills/cloudflare/references/ai-gateway/dynamic-routing.md: sha256:dbf1c6efabbc80b1d5e82e9c3a0fb97e4eb3ec16cd868a0ad79c605f66d2e487
     .agents/skills/cloudflare/references/ai-gateway/features.md: sha256:3f3882f0b55c998ecb1a6a6f8af6c52f71d9f0189d338c19dc8c13db7c1b4249
-    .agents/skills/cloudflare/references/ai-gateway/sdk-integration.md: sha256:aa119c35f1b095ac43c0be0343638a1dd196339d37d9ab7e0f9f91ebc45ba89f
-    .agents/skills/cloudflare/references/ai-gateway/troubleshooting.md: sha256:f8ce0d939bbe94336b04f944f50b7ab19a7d1f37c258aa116e8409a6cf4702d1
+    .agents/skills/cloudflare/references/ai-gateway/sdk-integration.md: sha256:02ddb57d53deeb811183b41e9b898916c53e3b56b8be92d4dee75a2dfc9341c4
+    .agents/skills/cloudflare/references/ai-gateway/troubleshooting.md: sha256:3e9a459ae3486d58d58ff38f043b0e85a783a3da6787de64986dac600dee89ee
     .agents/skills/cloudflare/references/ai-search/README.md: sha256:e556d9df7242231cc91ab55722e4570e71281363ffdf0fe33c584ab51f28d22a
     .agents/skills/cloudflare/references/ai-search/api.md: sha256:d7d636f23d518a057950e623e15706a417bdfe867e4b2c2a7cac2a574c047c3d
     .agents/skills/cloudflare/references/ai-search/configuration.md: sha256:ad630849a5db7d3fa370d7106891c88fafffbede2af9d5fec66e0a6de3581ab7
@@ -335,27 +335,27 @@ dependencies:
     .agents/skills/cloudflare/references/bindings/patterns.md: sha256:3febffffb2480603368f23923867b7e9c7af110689d661decf1a4ba8194b762f
     .agents/skills/cloudflare/references/browser-rendering/README.md: sha256:9f02f2fedbbda127bba359e43cd07cdc52583164ef813b2ea93a1d476acec09b
     .agents/skills/cloudflare/references/browser-rendering/api.md: sha256:8b54c5124e32019131b1d427305c9df0eccf0d0aebefc43a2ee14b4b6068304f
-    .agents/skills/cloudflare/references/browser-rendering/configuration.md: sha256:9a39bfde2b7d473ecc005f1e087135b5184f7e06b2b629a21d12f857e106d135
-    .agents/skills/cloudflare/references/browser-rendering/gotchas.md: sha256:09f50f8dea338c8b619928f033724c7e88ee8ee46b1105fed0eb9238de96d1c0
+    .agents/skills/cloudflare/references/browser-rendering/configuration.md: sha256:97c6c06fdbb5fe8f95b9797f303531e2219f351b196ac001aaaf2627e9eab55d
+    .agents/skills/cloudflare/references/browser-rendering/gotchas.md: sha256:fccdd456a3c20857a283bfe6465db962d91a3656235a5aa80dc7a46cfb7793da
     .agents/skills/cloudflare/references/browser-rendering/patterns.md: sha256:62b3f6dd3feeaa1d405ca43daa4aa7e35fbbe07b7a5c333e6713f07342bb009c
-    .agents/skills/cloudflare/references/containers/README.md: sha256:fa69d8c24140d92bb2b5c909b16c369da1edb201b145b68f10185fcd9123c1ad
-    .agents/skills/cloudflare/references/containers/api.md: sha256:75831ca0f21a7a6648d1c66bdf11e85db2f93e9c0e8cbe0eb4b681bf94ca0c8c
-    .agents/skills/cloudflare/references/containers/configuration.md: sha256:ed5c7ec3f5428001c6954fff3abb423b6dfcd50951f1919bb2f47721aab10cf9
-    .agents/skills/cloudflare/references/containers/gotchas.md: sha256:272f593b1047ef2280775b1ebc37a683a1ef39cd80e4728617a6ece3541b5949
-    .agents/skills/cloudflare/references/containers/patterns.md: sha256:f3daeee64d20ff904f4a8e21c85ba8fc4b5c241161febfcb468514084734c662
+    .agents/skills/cloudflare/references/containers/README.md: sha256:a195b97e1b02fec51420cdd811f3ffb7d3cfc0348c563e5bc2e07aad62603a97
+    .agents/skills/cloudflare/references/containers/api.md: sha256:1a39095498f42eeb66927fc51264eabe61ffd201b73b135b122bd2b8b66385f2
+    .agents/skills/cloudflare/references/containers/configuration.md: sha256:117259f41d8018d2bc0ce8f8621e1729201ca9150ff206bd40c7ee663b9f6e64
+    .agents/skills/cloudflare/references/containers/gotchas.md: sha256:376589e45c3f9d27c891fd0f985b27f112c20ef557192cf83a234ea00c72ca2d
+    .agents/skills/cloudflare/references/containers/patterns.md: sha256:dbb2a488d0fb75d5e822071a92c692699b3483c00c1b446fb8f2020bb881b182
     .agents/skills/cloudflare/references/cron-triggers/README.md: sha256:d724efb8824b6fcd3ac65089b8a2f35ec4961bd5b54f63cb31974b1655229565
     .agents/skills/cloudflare/references/cron-triggers/api.md: sha256:ccefaace648f6da1b846d3ea7b4f03e4b19d2d84b65c147ac32e871dd17d2b0d
     .agents/skills/cloudflare/references/cron-triggers/configuration.md: sha256:4f7c1e7ef5ec5a28451f015cfb7e6f0b5c810147da24e6429a8fe0bb2d7600d2
     .agents/skills/cloudflare/references/cron-triggers/gotchas.md: sha256:e4537fe0a884e1ac467446dced294128075598f2d7162021a43a6adcb5ea610e
     .agents/skills/cloudflare/references/cron-triggers/patterns.md: sha256:5dca8dae0b8c35c142e1eb6e39816968d41f52bcdb81bcc3c114d3b94bef4c00
     .agents/skills/cloudflare/references/d1/README.md: sha256:347ea7c6b9d6ac23b2d5ffeb9b1999d846171e8cd7d3d3ce90f4e9971b536fcf
-    .agents/skills/cloudflare/references/d1/api.md: sha256:493f0ba467577578d4baf00df83d4ae561a6c2557fb767dd13ca6c6dbe04fa8d
-    .agents/skills/cloudflare/references/d1/configuration.md: sha256:14d5d69ebe2aa0276c4c52b079fb1784c24dfc02db01114a83102f211b7f809c
+    .agents/skills/cloudflare/references/d1/api.md: sha256:554d2e44ed907fe597b76368b9f9744f9fb4d189aad7bc91d0d865a38aa403ff
+    .agents/skills/cloudflare/references/d1/configuration.md: sha256:89f6ddc7eb1995cb616d7ae36c479c3891227337856cc8cb629811fa83e00589
     .agents/skills/cloudflare/references/d1/gotchas.md: sha256:49d0dddf3549f88419911d4e15db404ac7c7cc4452bc9fe2d6a87c76adbbfb66
     .agents/skills/cloudflare/references/d1/patterns.md: sha256:dd4bad7c7dc0c61fd081e6cb2edb9c1898c3bd3b3a17d301cd22c997d4088e79
     .agents/skills/cloudflare/references/hyperdrive/README.md: sha256:d02307c2b912e2e39f0ca45e5d9ba30878efa6d9974d7afa2ffe4817ff7352ed
     .agents/skills/cloudflare/references/hyperdrive/api.md: sha256:076723505ca605827042f2094456e4421af3258e06f0592a3519227f17630c57
-    .agents/skills/cloudflare/references/hyperdrive/configuration.md: sha256:d58c2a0b7f96580f2417ba78a2476848da6feafc70b6ff59dbd3efaf86fff281
+    .agents/skills/cloudflare/references/hyperdrive/configuration.md: sha256:cd0999f8afe3b58ec0caa82541878eb09f5f1a61a12defdd2fc9380916e8a3da
     .agents/skills/cloudflare/references/hyperdrive/gotchas.md: sha256:e733f059104c0647550ad2c59c23eb8fb666bf0dfba84208da3f62ad8bd219bf
     .agents/skills/cloudflare/references/hyperdrive/patterns.md: sha256:47ead78cd1b86acc52194de4cf94b7e6297cd74fdc33797275353fc8b2d9677c
     .agents/skills/cloudflare/references/images/README.md: sha256:d53622e2cb9dcc2c2ffadf57a030ea17a6f4d89e910f987d82b05c364be137cf
@@ -364,15 +364,15 @@ dependencies:
     .agents/skills/cloudflare/references/images/gotchas.md: sha256:0ea3c3102fa8cdf913299711491cdbfc590f52e4655931dedc0661523f7cc13b
     .agents/skills/cloudflare/references/images/patterns.md: sha256:f9b90bfb22521249919e1398726b248219bf6fa080a749af2b8cc403eeafd32e
     .agents/skills/cloudflare/references/kv/README.md: sha256:5646cca1a630d61d69da22161ade1aa588ae7c8e330e5358b7f369d710ef69bb
-    .agents/skills/cloudflare/references/kv/api.md: sha256:cf0443db52986571d27cb4de78fa2455d85736b953f472cde22b447741000b12
-    .agents/skills/cloudflare/references/kv/configuration.md: sha256:2e37441f4f51ca04eeba85233f8c7878a0336bc11c4b928be5dc4b5736880a18
+    .agents/skills/cloudflare/references/kv/api.md: sha256:941bdc99c1369dc93c43366f6538eebfcbdb99ff989306e28e11255daf246697
+    .agents/skills/cloudflare/references/kv/configuration.md: sha256:f4184c419e907ff67ef33c5f5b88553b001f0130c14546e06d7ff4fa63d217f2
     .agents/skills/cloudflare/references/kv/gotchas.md: sha256:d89b1a9d16abe805f168b64d89173de7e6f2c0583d572290c2cde19ebd1ba091
     .agents/skills/cloudflare/references/kv/patterns.md: sha256:d967bb515b3f8596f3efcd567e5a0a87f6c8bd7cce751bb0fc713d2ae843632a
-    .agents/skills/cloudflare/references/miniflare/README.md: sha256:c5fe599a6a10c2d73e8475489125ce0a0e2632c9f8c2d76b8713d3453386aee9
+    .agents/skills/cloudflare/references/miniflare/README.md: sha256:353c726b5e4b252901c4650f1e1755a89bf6c6f248fcec70ac2e9758971efbf7
     .agents/skills/cloudflare/references/miniflare/api.md: sha256:96410f7e05d6413930c53b1b70aa0d9de68b0081786f6fca76e321d0c4bc7f3d
-    .agents/skills/cloudflare/references/miniflare/configuration.md: sha256:a74010b43f388c4240ff554a2cbebe23ce8a4b3f1459fffa8334862e775f13ad
-    .agents/skills/cloudflare/references/miniflare/gotchas.md: sha256:d360d41dc8819babdcfb136cd036fabaa3fdfd5929c2d1d4e428d1529cbde53b
-    .agents/skills/cloudflare/references/miniflare/patterns.md: sha256:9074209c3f01a38897fd99470c8b0e82ff7e295f024b6806d360738a5a1e5699
+    .agents/skills/cloudflare/references/miniflare/configuration.md: sha256:844a14a117dcec45c657bc562b0b35aac04d12a27a7b7692405dc92afd1000c0
+    .agents/skills/cloudflare/references/miniflare/gotchas.md: sha256:42dec8c5747a053a879eb28ad1f5e09f18cf14bc81a1652f7bc20fb9e99839d4
+    .agents/skills/cloudflare/references/miniflare/patterns.md: sha256:afa967d3ba9b01ab057d683b6b92b4a961738da19873cb76f1cedb629561e572
     .agents/skills/cloudflare/references/observability/README.md: sha256:7a89cc5ce7aa8faa1f1e36ed8d4d4f42313f7bb3a45b6203f3c1f9bd37180792
     .agents/skills/cloudflare/references/observability/api.md: sha256:168510bf1bc1d0cb8a4e16d7bfdec76f8ca02c3379ebe9cd1167e2043268874b
     .agents/skills/cloudflare/references/observability/configuration.md: sha256:5c0187482a0dc128321c5ac846011084bedf131e75090f6a84899b7e43bec2ed
@@ -394,14 +394,14 @@ dependencies:
     .agents/skills/cloudflare/references/queues/gotchas.md: sha256:5c0460026c0b31252e0182afac257c80237fdd1ee421beacba1cb274320e26a6
     .agents/skills/cloudflare/references/queues/patterns.md: sha256:4c5dbae635292fdf293fa59c367ffd6da0cea7d76669f4d2f06415b44712b2e7
     .agents/skills/cloudflare/references/r2/README.md: sha256:66ae4811c899fd61b5e12238c70f981624da003146c698c2c81919933c20f2d3
-    .agents/skills/cloudflare/references/r2/api.md: sha256:ca3f6167c4b077a32790cdfdc5cba441f34abd73f786275f4f16ef010d7eb298
-    .agents/skills/cloudflare/references/r2/configuration.md: sha256:baad95428dceb82e43a54549e2771f159601965ef7b2af40357809fc97eb3323
-    .agents/skills/cloudflare/references/r2/gotchas.md: sha256:366335b981812c8061e442f8fdf8153096bd7a7b49102a1cc417c89aebdeb0ac
+    .agents/skills/cloudflare/references/r2/api.md: sha256:53885985d170f8a73027ee9a5af847764d3f59060e236d120c1ebf2fddbb0f3e
+    .agents/skills/cloudflare/references/r2/configuration.md: sha256:e961825596a90a49f1529b778f066aba260dd53917d9150869d5a12297927fef
+    .agents/skills/cloudflare/references/r2/gotchas.md: sha256:90ce92ef7765dfdb9478c57b16b081c6d6d2bb9cc0dbdad4069a1061690ee1ac
     .agents/skills/cloudflare/references/r2/patterns.md: sha256:ecc1b176ea100388d8a273b277efa26bfdbe8996afed43715ab1788dd9a0d667
     .agents/skills/cloudflare/references/secrets-store/README.md: sha256:d4acb33b2a998867d020f68612404c8f3cf3db7e36cbd6e50f23c29b1b61817c
-    .agents/skills/cloudflare/references/secrets-store/api.md: sha256:cabc5f6f1e0ca9ee063af3e60415e240ba06ef031597573a343197a9d4209d62
+    .agents/skills/cloudflare/references/secrets-store/api.md: sha256:2ad7f7167efbfc6f6a41f9f36af7ebd8c32acdebb8c5dbac0c9d7ae2f49ae867
     .agents/skills/cloudflare/references/secrets-store/configuration.md: sha256:d62d66496d3459af92192f5880344d31f2c637e753a6c98da474f3fc800469d9
-    .agents/skills/cloudflare/references/secrets-store/gotchas.md: sha256:d31bdbb33f57c785d98c4e6524acde4560890dc6af0080d5046b5664775d1c09
+    .agents/skills/cloudflare/references/secrets-store/gotchas.md: sha256:932c27b12e62f9211f36b9e210ea12b4225a000415ac70c2ca4b6f7cf0f9f104
     .agents/skills/cloudflare/references/secrets-store/patterns.md: sha256:c5bb3578306be1f5d49261faf7805d838d04d02389d5c77c5810043d7273418d
     .agents/skills/cloudflare/references/skill-feedback.md: sha256:599b623d74db11fa30118ba1d5cd147eb155118202a3c788fd2c39d7ee1a85fe
     .agents/skills/cloudflare/references/static-assets/README.md: sha256:a89c2c6d79651aac203f75dd08cc2e97bbc5d1688c481ca15fc67808f5a5e324
@@ -410,8 +410,8 @@ dependencies:
     .agents/skills/cloudflare/references/static-assets/gotchas.md: sha256:80bcccc104703ea3308324488e79c24e1acf4c79adead5bc2511b3b51840b004
     .agents/skills/cloudflare/references/static-assets/patterns.md: sha256:d225146151494401e78433c753910cdef0e8afac7fdc5b2a4350ef0a6d7cc883
     .agents/skills/cloudflare/references/stream/README.md: sha256:f651e6b9277980113d3ba26e0b43e46ef557c7bfd205b841be5ac84cf0f92cfd
-    .agents/skills/cloudflare/references/stream/api-live.md: sha256:a4e4447963d925822ffd91141df9d8cf0a65e08c0ae3deb3d5c01acbdc3b50fa
-    .agents/skills/cloudflare/references/stream/api.md: sha256:92e5c17d066653e6c6bf8b62df5d2b507a6547b9dbb4826053375c0c9bb3d988
+    .agents/skills/cloudflare/references/stream/api-live.md: sha256:810b8567e7956dea126d9d62139686c99ec64ed34d1dd7079cf97a7269558bd8
+    .agents/skills/cloudflare/references/stream/api.md: sha256:a64914f271e73a7ee6984a8ad64bba4a5023fe404cc40aafe12148883d422d16
     .agents/skills/cloudflare/references/stream/configuration.md: sha256:64ce3745c29e8ba1b81de5c1a55f730aa49a91c70d032b722551561138295d2c
     .agents/skills/cloudflare/references/stream/gotchas.md: sha256:ee50e8e05f6aeefb568df9ffc7dcb105f17126929701b2c8624660443fb13951
     .agents/skills/cloudflare/references/stream/patterns.md: sha256:8112ea776016d8351298fd7e6757c19844ab02b81e23e06e5d4675e74b74e5df
@@ -421,14 +421,14 @@ dependencies:
     .agents/skills/cloudflare/references/tail-workers/gotchas.md: sha256:f46f67a06f6f63beb58ede8510d8c7a1c5cefcfc266e014ca6501ba85d621a23
     .agents/skills/cloudflare/references/tail-workers/patterns.md: sha256:b1590c904e881ded5f9e3cc73591890ac0ae1ab9c06d5b8318174b4c02597937
     .agents/skills/cloudflare/references/tunnel/README.md: sha256:587de0ca649e3ceb123c4076ee17f71b1e87a82384306cc5cd2fda95b1bd26b2
-    .agents/skills/cloudflare/references/tunnel/api.md: sha256:5116dc1e5f061b48192cbb00f6374c30f17a47f9aa680dd3d10719f01311aef5
+    .agents/skills/cloudflare/references/tunnel/api.md: sha256:34ddb754f12197ff8275c05a47c2e0a73ae8f083969f293849b6303c1af8ff6a
     .agents/skills/cloudflare/references/tunnel/configuration.md: sha256:9e1af9503876caffe91a773b4c4ad7d0767e130db46b020334b1aeb6e9eb3371
     .agents/skills/cloudflare/references/tunnel/gotchas.md: sha256:3e87041cfe5ba891260bc90ced81db6701cb4c28e349efc308c7db618b8750a4
     .agents/skills/cloudflare/references/tunnel/networking.md: sha256:21ef941081debc3a4ab46dc4227557f303302a9cb80e5e74b51fce8c49c56c9a
     .agents/skills/cloudflare/references/tunnel/patterns.md: sha256:bb18ec9c06422599cea57cd4c992c4e991c35fd42ef2d1cdce35c5523b5cda61
     .agents/skills/cloudflare/references/vectorize/README.md: sha256:5552d78b49b9fd8b309e443d5a1d632d9f229693e3d71115a4482df792f27cd9
-    .agents/skills/cloudflare/references/vectorize/api.md: sha256:b965c61a025d48c5ac3c056ddede548707d2f1c9672106b2406038cb4e6d336d
-    .agents/skills/cloudflare/references/vectorize/configuration.md: sha256:add15c7dd611fd7cd683068de5fef6d59586bbf2f3fa7a2f3bee22821194e87b
+    .agents/skills/cloudflare/references/vectorize/api.md: sha256:00491120d36d56deccfc1c1095dae28b595df8263bca0748bde1feb601eaa5bb
+    .agents/skills/cloudflare/references/vectorize/configuration.md: sha256:d62f209c52affa2e554f7ae4166f180892bba795eaaa0360e09e64edfbf11582
     .agents/skills/cloudflare/references/vectorize/gotchas.md: sha256:69fde81568edc8004574497ab3e31f3537bac1025990a71081364eeaea2ee9cb
     .agents/skills/cloudflare/references/vectorize/patterns.md: sha256:d4efda851fce5e77889a18d5d04654ee40012256accfc9f9c0dc46212b694dd6
     .agents/skills/cloudflare/references/waf/README.md: sha256:9cad587f05a333bd82f4b95f446778e34c3ae886d75498470ebc9bfdf9598ddd
@@ -437,23 +437,23 @@ dependencies:
     .agents/skills/cloudflare/references/waf/gotchas.md: sha256:d9f68c3f9492ba4e09d7d9014dfaca011b27f9a3ca92b88bbd119a951fb84eaa
     .agents/skills/cloudflare/references/waf/patterns.md: sha256:c3c99dcbffdd6842952c23a8014da74465783af451fb4916f012f64532254329
     .agents/skills/cloudflare/references/workers-ai/README.md: sha256:5ac3782a02b880a811567aabc03e39ac5191ff7284eb84966e3457481bd0ee78
-    .agents/skills/cloudflare/references/workers-ai/api.md: sha256:fc0b5f7f0d0ddca28277a57abbbba09a13bd7b41da4bf6d62f7b4e0aefce07f7
+    .agents/skills/cloudflare/references/workers-ai/api.md: sha256:90bd94aa41d8b22aac1b212a37d4de325e0ccf0211f5062b91ec217322195940
     .agents/skills/cloudflare/references/workers-ai/configuration.md: sha256:14ed0fae276fcd69809a01086a36476f5a8d69ad83a03d8479a5b8c119f6e3f3
     .agents/skills/cloudflare/references/workers-ai/gotchas.md: sha256:e26ae077e6eff63f18f5a4244300a4f03e4721b8108dfa040347d221b386f411
-    .agents/skills/cloudflare/references/workers-ai/patterns.md: sha256:2e2c94762ff0687393c6b6397e473f0ca6678d3e6862af166071db34d5c3f8bb
+    .agents/skills/cloudflare/references/workers-ai/patterns.md: sha256:8b88df5057cfa1800aed1555b50380ab1207bf9b116fdf9ed2674eb42d13abfc
     .agents/skills/cloudflare/references/workflows/README.md: sha256:7cca0a3ab3b69d07b0e88fb5210dee620d728a930632c4bc9679d30178da9d74
-    .agents/skills/cloudflare/references/workflows/api.md: sha256:322efb2052b95557a4735bb3418d584e003ce989ffabc6385dc294d2709603f7
+    .agents/skills/cloudflare/references/workflows/api.md: sha256:56295f97179e0fd0c9d23917b1c0c7b2b0890d6bc639cabd227de289b5970b55
     .agents/skills/cloudflare/references/workflows/configuration.md: sha256:297b59fc474f885a6c313212bc22b3485642495dced1ab4919da57c6223a2563
-    .agents/skills/cloudflare/references/workflows/gotchas.md: sha256:178152af4c810ec7104e4459bc883b0730c06de213b25ae86b8bcd06c7259f1a
+    .agents/skills/cloudflare/references/workflows/gotchas.md: sha256:c79c9d5fd29d6332349cb341c02a4b9f1305d7bf94df3f612d99c05f9a22e8a5
     .agents/skills/cloudflare/references/workflows/patterns.md: sha256:91ea4976873dc1737173f23762b433e6fdbd3ed8ab989189490325eaeb66815f
     .claude/skills/cloudflare/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-    .claude/skills/cloudflare/SKILL.md: sha256:42635e09c9bfae76366ba72d7876b441fee48c67f4915ec7356c721ecb759322
+    .claude/skills/cloudflare/SKILL.md: sha256:b0fe2717858521a8e20b24dfe1a88087dee83577a897ac09c999f5746aa32703
     .claude/skills/cloudflare/references/ai-gateway/README.md: sha256:87498b44d8f22ef991b426b8d779ab58ab40f781bbcf917c8224ecb348caee80
-    .claude/skills/cloudflare/references/ai-gateway/configuration.md: sha256:57179b9afe4d7910c0b8c9fb4fd456d212468d2d845532bfc51ea6976a72e437
-    .claude/skills/cloudflare/references/ai-gateway/dynamic-routing.md: sha256:36d77e7fead198ee26519390662f70d8fbb4a7c9f00d2fb91a85a241b7e29fbe
+    .claude/skills/cloudflare/references/ai-gateway/configuration.md: sha256:730a5eeb2839a8e1852d0b50f88cd1c49af9c27e07988ba6df4f5b6f0bac19f5
+    .claude/skills/cloudflare/references/ai-gateway/dynamic-routing.md: sha256:dbf1c6efabbc80b1d5e82e9c3a0fb97e4eb3ec16cd868a0ad79c605f66d2e487
     .claude/skills/cloudflare/references/ai-gateway/features.md: sha256:3f3882f0b55c998ecb1a6a6f8af6c52f71d9f0189d338c19dc8c13db7c1b4249
-    .claude/skills/cloudflare/references/ai-gateway/sdk-integration.md: sha256:aa119c35f1b095ac43c0be0343638a1dd196339d37d9ab7e0f9f91ebc45ba89f
-    .claude/skills/cloudflare/references/ai-gateway/troubleshooting.md: sha256:f8ce0d939bbe94336b04f944f50b7ab19a7d1f37c258aa116e8409a6cf4702d1
+    .claude/skills/cloudflare/references/ai-gateway/sdk-integration.md: sha256:02ddb57d53deeb811183b41e9b898916c53e3b56b8be92d4dee75a2dfc9341c4
+    .claude/skills/cloudflare/references/ai-gateway/troubleshooting.md: sha256:3e9a459ae3486d58d58ff38f043b0e85a783a3da6787de64986dac600dee89ee
     .claude/skills/cloudflare/references/ai-search/README.md: sha256:e556d9df7242231cc91ab55722e4570e71281363ffdf0fe33c584ab51f28d22a
     .claude/skills/cloudflare/references/ai-search/api.md: sha256:d7d636f23d518a057950e623e15706a417bdfe867e4b2c2a7cac2a574c047c3d
     .claude/skills/cloudflare/references/ai-search/configuration.md: sha256:ad630849a5db7d3fa370d7106891c88fafffbede2af9d5fec66e0a6de3581ab7
@@ -466,27 +466,27 @@ dependencies:
     .claude/skills/cloudflare/references/bindings/patterns.md: sha256:3febffffb2480603368f23923867b7e9c7af110689d661decf1a4ba8194b762f
     .claude/skills/cloudflare/references/browser-rendering/README.md: sha256:9f02f2fedbbda127bba359e43cd07cdc52583164ef813b2ea93a1d476acec09b
     .claude/skills/cloudflare/references/browser-rendering/api.md: sha256:8b54c5124e32019131b1d427305c9df0eccf0d0aebefc43a2ee14b4b6068304f
-    .claude/skills/cloudflare/references/browser-rendering/configuration.md: sha256:9a39bfde2b7d473ecc005f1e087135b5184f7e06b2b629a21d12f857e106d135
-    .claude/skills/cloudflare/references/browser-rendering/gotchas.md: sha256:09f50f8dea338c8b619928f033724c7e88ee8ee46b1105fed0eb9238de96d1c0
+    .claude/skills/cloudflare/references/browser-rendering/configuration.md: sha256:97c6c06fdbb5fe8f95b9797f303531e2219f351b196ac001aaaf2627e9eab55d
+    .claude/skills/cloudflare/references/browser-rendering/gotchas.md: sha256:fccdd456a3c20857a283bfe6465db962d91a3656235a5aa80dc7a46cfb7793da
     .claude/skills/cloudflare/references/browser-rendering/patterns.md: sha256:62b3f6dd3feeaa1d405ca43daa4aa7e35fbbe07b7a5c333e6713f07342bb009c
-    .claude/skills/cloudflare/references/containers/README.md: sha256:fa69d8c24140d92bb2b5c909b16c369da1edb201b145b68f10185fcd9123c1ad
-    .claude/skills/cloudflare/references/containers/api.md: sha256:75831ca0f21a7a6648d1c66bdf11e85db2f93e9c0e8cbe0eb4b681bf94ca0c8c
-    .claude/skills/cloudflare/references/containers/configuration.md: sha256:ed5c7ec3f5428001c6954fff3abb423b6dfcd50951f1919bb2f47721aab10cf9
-    .claude/skills/cloudflare/references/containers/gotchas.md: sha256:272f593b1047ef2280775b1ebc37a683a1ef39cd80e4728617a6ece3541b5949
-    .claude/skills/cloudflare/references/containers/patterns.md: sha256:f3daeee64d20ff904f4a8e21c85ba8fc4b5c241161febfcb468514084734c662
+    .claude/skills/cloudflare/references/containers/README.md: sha256:a195b97e1b02fec51420cdd811f3ffb7d3cfc0348c563e5bc2e07aad62603a97
+    .claude/skills/cloudflare/references/containers/api.md: sha256:1a39095498f42eeb66927fc51264eabe61ffd201b73b135b122bd2b8b66385f2
+    .claude/skills/cloudflare/references/containers/configuration.md: sha256:117259f41d8018d2bc0ce8f8621e1729201ca9150ff206bd40c7ee663b9f6e64
+    .claude/skills/cloudflare/references/containers/gotchas.md: sha256:376589e45c3f9d27c891fd0f985b27f112c20ef557192cf83a234ea00c72ca2d
+    .claude/skills/cloudflare/references/containers/patterns.md: sha256:dbb2a488d0fb75d5e822071a92c692699b3483c00c1b446fb8f2020bb881b182
     .claude/skills/cloudflare/references/cron-triggers/README.md: sha256:d724efb8824b6fcd3ac65089b8a2f35ec4961bd5b54f63cb31974b1655229565
     .claude/skills/cloudflare/references/cron-triggers/api.md: sha256:ccefaace648f6da1b846d3ea7b4f03e4b19d2d84b65c147ac32e871dd17d2b0d
     .claude/skills/cloudflare/references/cron-triggers/configuration.md: sha256:4f7c1e7ef5ec5a28451f015cfb7e6f0b5c810147da24e6429a8fe0bb2d7600d2
     .claude/skills/cloudflare/references/cron-triggers/gotchas.md: sha256:e4537fe0a884e1ac467446dced294128075598f2d7162021a43a6adcb5ea610e
     .claude/skills/cloudflare/references/cron-triggers/patterns.md: sha256:5dca8dae0b8c35c142e1eb6e39816968d41f52bcdb81bcc3c114d3b94bef4c00
     .claude/skills/cloudflare/references/d1/README.md: sha256:347ea7c6b9d6ac23b2d5ffeb9b1999d846171e8cd7d3d3ce90f4e9971b536fcf
-    .claude/skills/cloudflare/references/d1/api.md: sha256:493f0ba467577578d4baf00df83d4ae561a6c2557fb767dd13ca6c6dbe04fa8d
-    .claude/skills/cloudflare/references/d1/configuration.md: sha256:14d5d69ebe2aa0276c4c52b079fb1784c24dfc02db01114a83102f211b7f809c
+    .claude/skills/cloudflare/references/d1/api.md: sha256:554d2e44ed907fe597b76368b9f9744f9fb4d189aad7bc91d0d865a38aa403ff
+    .claude/skills/cloudflare/references/d1/configuration.md: sha256:89f6ddc7eb1995cb616d7ae36c479c3891227337856cc8cb629811fa83e00589
     .claude/skills/cloudflare/references/d1/gotchas.md: sha256:49d0dddf3549f88419911d4e15db404ac7c7cc4452bc9fe2d6a87c76adbbfb66
     .claude/skills/cloudflare/references/d1/patterns.md: sha256:dd4bad7c7dc0c61fd081e6cb2edb9c1898c3bd3b3a17d301cd22c997d4088e79
     .claude/skills/cloudflare/references/hyperdrive/README.md: sha256:d02307c2b912e2e39f0ca45e5d9ba30878efa6d9974d7afa2ffe4817ff7352ed
     .claude/skills/cloudflare/references/hyperdrive/api.md: sha256:076723505ca605827042f2094456e4421af3258e06f0592a3519227f17630c57
-    .claude/skills/cloudflare/references/hyperdrive/configuration.md: sha256:d58c2a0b7f96580f2417ba78a2476848da6feafc70b6ff59dbd3efaf86fff281
+    .claude/skills/cloudflare/references/hyperdrive/configuration.md: sha256:cd0999f8afe3b58ec0caa82541878eb09f5f1a61a12defdd2fc9380916e8a3da
     .claude/skills/cloudflare/references/hyperdrive/gotchas.md: sha256:e733f059104c0647550ad2c59c23eb8fb666bf0dfba84208da3f62ad8bd219bf
     .claude/skills/cloudflare/references/hyperdrive/patterns.md: sha256:47ead78cd1b86acc52194de4cf94b7e6297cd74fdc33797275353fc8b2d9677c
     .claude/skills/cloudflare/references/images/README.md: sha256:d53622e2cb9dcc2c2ffadf57a030ea17a6f4d89e910f987d82b05c364be137cf
@@ -495,15 +495,15 @@ dependencies:
     .claude/skills/cloudflare/references/images/gotchas.md: sha256:0ea3c3102fa8cdf913299711491cdbfc590f52e4655931dedc0661523f7cc13b
     .claude/skills/cloudflare/references/images/patterns.md: sha256:f9b90bfb22521249919e1398726b248219bf6fa080a749af2b8cc403eeafd32e
     .claude/skills/cloudflare/references/kv/README.md: sha256:5646cca1a630d61d69da22161ade1aa588ae7c8e330e5358b7f369d710ef69bb
-    .claude/skills/cloudflare/references/kv/api.md: sha256:cf0443db52986571d27cb4de78fa2455d85736b953f472cde22b447741000b12
-    .claude/skills/cloudflare/references/kv/configuration.md: sha256:2e37441f4f51ca04eeba85233f8c7878a0336bc11c4b928be5dc4b5736880a18
+    .claude/skills/cloudflare/references/kv/api.md: sha256:941bdc99c1369dc93c43366f6538eebfcbdb99ff989306e28e11255daf246697
+    .claude/skills/cloudflare/references/kv/configuration.md: sha256:f4184c419e907ff67ef33c5f5b88553b001f0130c14546e06d7ff4fa63d217f2
     .claude/skills/cloudflare/references/kv/gotchas.md: sha256:d89b1a9d16abe805f168b64d89173de7e6f2c0583d572290c2cde19ebd1ba091
     .claude/skills/cloudflare/references/kv/patterns.md: sha256:d967bb515b3f8596f3efcd567e5a0a87f6c8bd7cce751bb0fc713d2ae843632a
-    .claude/skills/cloudflare/references/miniflare/README.md: sha256:c5fe599a6a10c2d73e8475489125ce0a0e2632c9f8c2d76b8713d3453386aee9
+    .claude/skills/cloudflare/references/miniflare/README.md: sha256:353c726b5e4b252901c4650f1e1755a89bf6c6f248fcec70ac2e9758971efbf7
     .claude/skills/cloudflare/references/miniflare/api.md: sha256:96410f7e05d6413930c53b1b70aa0d9de68b0081786f6fca76e321d0c4bc7f3d
-    .claude/skills/cloudflare/references/miniflare/configuration.md: sha256:a74010b43f388c4240ff554a2cbebe23ce8a4b3f1459fffa8334862e775f13ad
-    .claude/skills/cloudflare/references/miniflare/gotchas.md: sha256:d360d41dc8819babdcfb136cd036fabaa3fdfd5929c2d1d4e428d1529cbde53b
-    .claude/skills/cloudflare/references/miniflare/patterns.md: sha256:9074209c3f01a38897fd99470c8b0e82ff7e295f024b6806d360738a5a1e5699
+    .claude/skills/cloudflare/references/miniflare/configuration.md: sha256:844a14a117dcec45c657bc562b0b35aac04d12a27a7b7692405dc92afd1000c0
+    .claude/skills/cloudflare/references/miniflare/gotchas.md: sha256:42dec8c5747a053a879eb28ad1f5e09f18cf14bc81a1652f7bc20fb9e99839d4
+    .claude/skills/cloudflare/references/miniflare/patterns.md: sha256:afa967d3ba9b01ab057d683b6b92b4a961738da19873cb76f1cedb629561e572
     .claude/skills/cloudflare/references/observability/README.md: sha256:7a89cc5ce7aa8faa1f1e36ed8d4d4f42313f7bb3a45b6203f3c1f9bd37180792
     .claude/skills/cloudflare/references/observability/api.md: sha256:168510bf1bc1d0cb8a4e16d7bfdec76f8ca02c3379ebe9cd1167e2043268874b
     .claude/skills/cloudflare/references/observability/configuration.md: sha256:5c0187482a0dc128321c5ac846011084bedf131e75090f6a84899b7e43bec2ed
@@ -525,14 +525,14 @@ dependencies:
     .claude/skills/cloudflare/references/queues/gotchas.md: sha256:5c0460026c0b31252e0182afac257c80237fdd1ee421beacba1cb274320e26a6
     .claude/skills/cloudflare/references/queues/patterns.md: sha256:4c5dbae635292fdf293fa59c367ffd6da0cea7d76669f4d2f06415b44712b2e7
     .claude/skills/cloudflare/references/r2/README.md: sha256:66ae4811c899fd61b5e12238c70f981624da003146c698c2c81919933c20f2d3
-    .claude/skills/cloudflare/references/r2/api.md: sha256:ca3f6167c4b077a32790cdfdc5cba441f34abd73f786275f4f16ef010d7eb298
-    .claude/skills/cloudflare/references/r2/configuration.md: sha256:baad95428dceb82e43a54549e2771f159601965ef7b2af40357809fc97eb3323
-    .claude/skills/cloudflare/references/r2/gotchas.md: sha256:366335b981812c8061e442f8fdf8153096bd7a7b49102a1cc417c89aebdeb0ac
+    .claude/skills/cloudflare/references/r2/api.md: sha256:53885985d170f8a73027ee9a5af847764d3f59060e236d120c1ebf2fddbb0f3e
+    .claude/skills/cloudflare/references/r2/configuration.md: sha256:e961825596a90a49f1529b778f066aba260dd53917d9150869d5a12297927fef
+    .claude/skills/cloudflare/references/r2/gotchas.md: sha256:90ce92ef7765dfdb9478c57b16b081c6d6d2bb9cc0dbdad4069a1061690ee1ac
     .claude/skills/cloudflare/references/r2/patterns.md: sha256:ecc1b176ea100388d8a273b277efa26bfdbe8996afed43715ab1788dd9a0d667
     .claude/skills/cloudflare/references/secrets-store/README.md: sha256:d4acb33b2a998867d020f68612404c8f3cf3db7e36cbd6e50f23c29b1b61817c
-    .claude/skills/cloudflare/references/secrets-store/api.md: sha256:cabc5f6f1e0ca9ee063af3e60415e240ba06ef031597573a343197a9d4209d62
+    .claude/skills/cloudflare/references/secrets-store/api.md: sha256:2ad7f7167efbfc6f6a41f9f36af7ebd8c32acdebb8c5dbac0c9d7ae2f49ae867
     .claude/skills/cloudflare/references/secrets-store/configuration.md: sha256:d62d66496d3459af92192f5880344d31f2c637e753a6c98da474f3fc800469d9
-    .claude/skills/cloudflare/references/secrets-store/gotchas.md: sha256:d31bdbb33f57c785d98c4e6524acde4560890dc6af0080d5046b5664775d1c09
+    .claude/skills/cloudflare/references/secrets-store/gotchas.md: sha256:932c27b12e62f9211f36b9e210ea12b4225a000415ac70c2ca4b6f7cf0f9f104
     .claude/skills/cloudflare/references/secrets-store/patterns.md: sha256:c5bb3578306be1f5d49261faf7805d838d04d02389d5c77c5810043d7273418d
     .claude/skills/cloudflare/references/skill-feedback.md: sha256:599b623d74db11fa30118ba1d5cd147eb155118202a3c788fd2c39d7ee1a85fe
     .claude/skills/cloudflare/references/static-assets/README.md: sha256:a89c2c6d79651aac203f75dd08cc2e97bbc5d1688c481ca15fc67808f5a5e324
@@ -541,8 +541,8 @@ dependencies:
     .claude/skills/cloudflare/references/static-assets/gotchas.md: sha256:80bcccc104703ea3308324488e79c24e1acf4c79adead5bc2511b3b51840b004
     .claude/skills/cloudflare/references/static-assets/patterns.md: sha256:d225146151494401e78433c753910cdef0e8afac7fdc5b2a4350ef0a6d7cc883
     .claude/skills/cloudflare/references/stream/README.md: sha256:f651e6b9277980113d3ba26e0b43e46ef557c7bfd205b841be5ac84cf0f92cfd
-    .claude/skills/cloudflare/references/stream/api-live.md: sha256:a4e4447963d925822ffd91141df9d8cf0a65e08c0ae3deb3d5c01acbdc3b50fa
-    .claude/skills/cloudflare/references/stream/api.md: sha256:92e5c17d066653e6c6bf8b62df5d2b507a6547b9dbb4826053375c0c9bb3d988
+    .claude/skills/cloudflare/references/stream/api-live.md: sha256:810b8567e7956dea126d9d62139686c99ec64ed34d1dd7079cf97a7269558bd8
+    .claude/skills/cloudflare/references/stream/api.md: sha256:a64914f271e73a7ee6984a8ad64bba4a5023fe404cc40aafe12148883d422d16
     .claude/skills/cloudflare/references/stream/configuration.md: sha256:64ce3745c29e8ba1b81de5c1a55f730aa49a91c70d032b722551561138295d2c
     .claude/skills/cloudflare/references/stream/gotchas.md: sha256:ee50e8e05f6aeefb568df9ffc7dcb105f17126929701b2c8624660443fb13951
     .claude/skills/cloudflare/references/stream/patterns.md: sha256:8112ea776016d8351298fd7e6757c19844ab02b81e23e06e5d4675e74b74e5df
@@ -552,14 +552,14 @@ dependencies:
     .claude/skills/cloudflare/references/tail-workers/gotchas.md: sha256:f46f67a06f6f63beb58ede8510d8c7a1c5cefcfc266e014ca6501ba85d621a23
     .claude/skills/cloudflare/references/tail-workers/patterns.md: sha256:b1590c904e881ded5f9e3cc73591890ac0ae1ab9c06d5b8318174b4c02597937
     .claude/skills/cloudflare/references/tunnel/README.md: sha256:587de0ca649e3ceb123c4076ee17f71b1e87a82384306cc5cd2fda95b1bd26b2
-    .claude/skills/cloudflare/references/tunnel/api.md: sha256:5116dc1e5f061b48192cbb00f6374c30f17a47f9aa680dd3d10719f01311aef5
+    .claude/skills/cloudflare/references/tunnel/api.md: sha256:34ddb754f12197ff8275c05a47c2e0a73ae8f083969f293849b6303c1af8ff6a
     .claude/skills/cloudflare/references/tunnel/configuration.md: sha256:9e1af9503876caffe91a773b4c4ad7d0767e130db46b020334b1aeb6e9eb3371
     .claude/skills/cloudflare/references/tunnel/gotchas.md: sha256:3e87041cfe5ba891260bc90ced81db6701cb4c28e349efc308c7db618b8750a4
     .claude/skills/cloudflare/references/tunnel/networking.md: sha256:21ef941081debc3a4ab46dc4227557f303302a9cb80e5e74b51fce8c49c56c9a
     .claude/skills/cloudflare/references/tunnel/patterns.md: sha256:bb18ec9c06422599cea57cd4c992c4e991c35fd42ef2d1cdce35c5523b5cda61
     .claude/skills/cloudflare/references/vectorize/README.md: sha256:5552d78b49b9fd8b309e443d5a1d632d9f229693e3d71115a4482df792f27cd9
-    .claude/skills/cloudflare/references/vectorize/api.md: sha256:b965c61a025d48c5ac3c056ddede548707d2f1c9672106b2406038cb4e6d336d
-    .claude/skills/cloudflare/references/vectorize/configuration.md: sha256:add15c7dd611fd7cd683068de5fef6d59586bbf2f3fa7a2f3bee22821194e87b
+    .claude/skills/cloudflare/references/vectorize/api.md: sha256:00491120d36d56deccfc1c1095dae28b595df8263bca0748bde1feb601eaa5bb
+    .claude/skills/cloudflare/references/vectorize/configuration.md: sha256:d62f209c52affa2e554f7ae4166f180892bba795eaaa0360e09e64edfbf11582
     .claude/skills/cloudflare/references/vectorize/gotchas.md: sha256:69fde81568edc8004574497ab3e31f3537bac1025990a71081364eeaea2ee9cb
     .claude/skills/cloudflare/references/vectorize/patterns.md: sha256:d4efda851fce5e77889a18d5d04654ee40012256accfc9f9c0dc46212b694dd6
     .claude/skills/cloudflare/references/waf/README.md: sha256:9cad587f05a333bd82f4b95f446778e34c3ae886d75498470ebc9bfdf9598ddd
@@ -568,16 +568,16 @@ dependencies:
     .claude/skills/cloudflare/references/waf/gotchas.md: sha256:d9f68c3f9492ba4e09d7d9014dfaca011b27f9a3ca92b88bbd119a951fb84eaa
     .claude/skills/cloudflare/references/waf/patterns.md: sha256:c3c99dcbffdd6842952c23a8014da74465783af451fb4916f012f64532254329
     .claude/skills/cloudflare/references/workers-ai/README.md: sha256:5ac3782a02b880a811567aabc03e39ac5191ff7284eb84966e3457481bd0ee78
-    .claude/skills/cloudflare/references/workers-ai/api.md: sha256:fc0b5f7f0d0ddca28277a57abbbba09a13bd7b41da4bf6d62f7b4e0aefce07f7
+    .claude/skills/cloudflare/references/workers-ai/api.md: sha256:90bd94aa41d8b22aac1b212a37d4de325e0ccf0211f5062b91ec217322195940
     .claude/skills/cloudflare/references/workers-ai/configuration.md: sha256:14ed0fae276fcd69809a01086a36476f5a8d69ad83a03d8479a5b8c119f6e3f3
     .claude/skills/cloudflare/references/workers-ai/gotchas.md: sha256:e26ae077e6eff63f18f5a4244300a4f03e4721b8108dfa040347d221b386f411
-    .claude/skills/cloudflare/references/workers-ai/patterns.md: sha256:2e2c94762ff0687393c6b6397e473f0ca6678d3e6862af166071db34d5c3f8bb
+    .claude/skills/cloudflare/references/workers-ai/patterns.md: sha256:8b88df5057cfa1800aed1555b50380ab1207bf9b116fdf9ed2674eb42d13abfc
     .claude/skills/cloudflare/references/workflows/README.md: sha256:7cca0a3ab3b69d07b0e88fb5210dee620d728a930632c4bc9679d30178da9d74
-    .claude/skills/cloudflare/references/workflows/api.md: sha256:322efb2052b95557a4735bb3418d584e003ce989ffabc6385dc294d2709603f7
+    .claude/skills/cloudflare/references/workflows/api.md: sha256:56295f97179e0fd0c9d23917b1c0c7b2b0890d6bc639cabd227de289b5970b55
     .claude/skills/cloudflare/references/workflows/configuration.md: sha256:297b59fc474f885a6c313212bc22b3485642495dced1ab4919da57c6223a2563
-    .claude/skills/cloudflare/references/workflows/gotchas.md: sha256:178152af4c810ec7104e4459bc883b0730c06de213b25ae86b8bcd06c7259f1a
+    .claude/skills/cloudflare/references/workflows/gotchas.md: sha256:c79c9d5fd29d6332349cb341c02a4b9f1305d7bf94df3f612d99c05f9a22e8a5
     .claude/skills/cloudflare/references/workflows/patterns.md: sha256:91ea4976873dc1737173f23762b433e6fdbd3ed8ab989189490325eaeb66815f
-  content_hash: sha256:cd98b2aca6d5f93e85ec918363bfb9e0bb8842bb479f5f1142f7642ebad59d26
+  content_hash: sha256:9028a5c82137af98ce1c6532359dc725a03c7f31a4c1e80c3bc7df11146ce16a
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -585,7 +585,7 @@ dependencies:
 - repo_url: cloudflare/skills
   name: frameworks-on-cloudflare
   host: github.com
-  resolved_commit: ff191de7d903788eceaf516a514ae7d3b56b924a
+  resolved_commit: 632f781b4a1f889050af7dbf70e83375135ba1ad
   resolved_ref: main
   version: unknown
   virtual_path: skills/frameworks-on-cloudflare
@@ -602,12 +602,12 @@ dependencies:
   - .claude/skills/frameworks-on-cloudflare/references/skill-feedback.md
   deployed_file_hashes:
     .agents/skills/frameworks-on-cloudflare/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-    .agents/skills/frameworks-on-cloudflare/SKILL.md: sha256:0edfc9c8090988c32b76a0be007264073a67be1c8623b72c172976d510eccda4
+    .agents/skills/frameworks-on-cloudflare/SKILL.md: sha256:7647e89de06cd1c9794f90b52fea99f9ac9cc2b886231309887cea6108b1f724
     .agents/skills/frameworks-on-cloudflare/references/skill-feedback.md: sha256:cef5673f1445b52c6da179d2e87471bc46a035f81844cb5e5fddcaaefcd03bf9
     .claude/skills/frameworks-on-cloudflare/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-    .claude/skills/frameworks-on-cloudflare/SKILL.md: sha256:0edfc9c8090988c32b76a0be007264073a67be1c8623b72c172976d510eccda4
+    .claude/skills/frameworks-on-cloudflare/SKILL.md: sha256:7647e89de06cd1c9794f90b52fea99f9ac9cc2b886231309887cea6108b1f724
     .claude/skills/frameworks-on-cloudflare/references/skill-feedback.md: sha256:cef5673f1445b52c6da179d2e87471bc46a035f81844cb5e5fddcaaefcd03bf9
-  content_hash: sha256:f5ddbc688916f6ec92a2ccef90ed1dad125c006f1656ff442951250924d7ab04
+  content_hash: sha256:9e9cb7fc8e26a7c90bb0adb6de59efee4ed1069e2f323d949d868b916069e76b
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -615,7 +615,7 @@ dependencies:
 - repo_url: cloudflare/skills
   name: workers-best-practices
   host: github.com
-  resolved_commit: ff191de7d903788eceaf516a514ae7d3b56b924a
+  resolved_commit: 632f781b4a1f889050af7dbf70e83375135ba1ad
   resolved_ref: main
   version: unknown
   virtual_path: skills/workers-best-practices
@@ -638,18 +638,18 @@ dependencies:
   - .claude/skills/workers-best-practices/references/skill-feedback.md
   deployed_file_hashes:
     .agents/skills/workers-best-practices/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-    .agents/skills/workers-best-practices/SKILL.md: sha256:01c452fd0b6b3caeb4c3b06f87893e52d8e95e32f691911c1644060e00dafa0e
+    .agents/skills/workers-best-practices/SKILL.md: sha256:9d536f865544f4bb91e5f98efdffe9f66318d40e50876fd65076ba157fca6557
     .agents/skills/workers-best-practices/references/configuration.md: sha256:d6153120cb3b5301652ca3dcafe5f729be1723a7d8b099c866e66be314c78de0
     .agents/skills/workers-best-practices/references/platform-apis.md: sha256:9ca9f5a7a82f92de45d310f5e2ee05aa464ddb7a63a737529caa17fff3660f28
     .agents/skills/workers-best-practices/references/runtime-patterns.md: sha256:455e270a6a2cb6aaf8db7c7690e6963688ea73602993edd9eb97293de0e36c14
     .agents/skills/workers-best-practices/references/skill-feedback.md: sha256:7bc7ac3c0ba025e3d89d4672c734d5359f748cdfc70628028e27e626422a0655
     .claude/skills/workers-best-practices/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-    .claude/skills/workers-best-practices/SKILL.md: sha256:01c452fd0b6b3caeb4c3b06f87893e52d8e95e32f691911c1644060e00dafa0e
+    .claude/skills/workers-best-practices/SKILL.md: sha256:9d536f865544f4bb91e5f98efdffe9f66318d40e50876fd65076ba157fca6557
     .claude/skills/workers-best-practices/references/configuration.md: sha256:d6153120cb3b5301652ca3dcafe5f729be1723a7d8b099c866e66be314c78de0
     .claude/skills/workers-best-practices/references/platform-apis.md: sha256:9ca9f5a7a82f92de45d310f5e2ee05aa464ddb7a63a737529caa17fff3660f28
     .claude/skills/workers-best-practices/references/runtime-patterns.md: sha256:455e270a6a2cb6aaf8db7c7690e6963688ea73602993edd9eb97293de0e36c14
     .claude/skills/workers-best-practices/references/skill-feedback.md: sha256:7bc7ac3c0ba025e3d89d4672c734d5359f748cdfc70628028e27e626422a0655
-  content_hash: sha256:cfb141821f70940a10d415b2d859af5527ae20260904232b90a93a625c87de86
+  content_hash: sha256:3b797e682ef700e5da5e205709c5626a47c0b0bf1060b9d0a6d3ab995652a18e
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -657,7 +657,7 @@ dependencies:
 - repo_url: cloudflare/skills
   name: wrangler
   host: github.com
-  resolved_commit: ff191de7d903788eceaf516a514ae7d3b56b924a
+  resolved_commit: 632f781b4a1f889050af7dbf70e83375135ba1ad
   resolved_ref: main
   version: unknown
   virtual_path: skills/wrangler
@@ -674,12 +674,12 @@ dependencies:
   - .claude/skills/wrangler/references/skill-feedback.md
   deployed_file_hashes:
     .agents/skills/wrangler/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-    .agents/skills/wrangler/SKILL.md: sha256:a39de5c69f50e88759736a6ec7ad07f402c15f7a58a3224bcf979dce42013b13
+    .agents/skills/wrangler/SKILL.md: sha256:b9640d33242a454ea1bdf007175e49e5419c6ba16f6b998e6ca0995d2bef5b7b
     .agents/skills/wrangler/references/skill-feedback.md: sha256:f24d02c8beebbc7484c7c9d42e957e7b58c92bcf80798e8b86111b850913a57a
     .claude/skills/wrangler/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-    .claude/skills/wrangler/SKILL.md: sha256:a39de5c69f50e88759736a6ec7ad07f402c15f7a58a3224bcf979dce42013b13
+    .claude/skills/wrangler/SKILL.md: sha256:b9640d33242a454ea1bdf007175e49e5419c6ba16f6b998e6ca0995d2bef5b7b
     .claude/skills/wrangler/references/skill-feedback.md: sha256:f24d02c8beebbc7484c7c9d42e957e7b58c92bcf80798e8b86111b850913a57a
-  content_hash: sha256:b5969526733ff90d57ad499a6ebdc2547bb070d37e017dd695b0fa08fedc9707
+  content_hash: sha256:95ccdf63622bf0515b6fd2a0c2f6ceea6cd148000bc644953a6e2f6b711f2a5c
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -1011,7 +1011,7 @@ dependencies:
 - repo_url: vercel-labs/agent-skills
   name: web-design-guidelines
   host: github.com
-  resolved_commit: 5a37a6329fbad3666c3207392a6a7c0110e92efb
+  resolved_commit: 18e8440f8e9eebe072fe1617bf19af957e942a97
   resolved_ref: main
   version: unknown
   virtual_path: skills/web-design-guidelines
@@ -1102,7 +1102,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:42635e09c9bfae76366ba72d7876b441fee48c67f4915ec7356c721ecb759322
+  content_hash: sha256:b0fe2717858521a8e20b24dfe1a88087dee83577a897ac09c999f5746aa32703
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/ai-gateway/README.md
@@ -1120,7 +1120,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:57179b9afe4d7910c0b8c9fb4fd456d212468d2d845532bfc51ea6976a72e437
+  content_hash: sha256:730a5eeb2839a8e1852d0b50f88cd1c49af9c27e07988ba6df4f5b6f0bac19f5
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/ai-gateway/dynamic-routing.md
@@ -1129,7 +1129,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:36d77e7fead198ee26519390662f70d8fbb4a7c9f00d2fb91a85a241b7e29fbe
+  content_hash: sha256:dbf1c6efabbc80b1d5e82e9c3a0fb97e4eb3ec16cd868a0ad79c605f66d2e487
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/ai-gateway/features.md
@@ -1147,7 +1147,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:aa119c35f1b095ac43c0be0343638a1dd196339d37d9ab7e0f9f91ebc45ba89f
+  content_hash: sha256:02ddb57d53deeb811183b41e9b898916c53e3b56b8be92d4dee75a2dfc9341c4
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/ai-gateway/troubleshooting.md
@@ -1156,7 +1156,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:f8ce0d939bbe94336b04f944f50b7ab19a7d1f37c258aa116e8409a6cf4702d1
+  content_hash: sha256:3e9a459ae3486d58d58ff38f043b0e85a783a3da6787de64986dac600dee89ee
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/ai-search/README.md
@@ -1273,7 +1273,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:9a39bfde2b7d473ecc005f1e087135b5184f7e06b2b629a21d12f857e106d135
+  content_hash: sha256:97c6c06fdbb5fe8f95b9797f303531e2219f351b196ac001aaaf2627e9eab55d
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/browser-rendering/gotchas.md
@@ -1282,7 +1282,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:09f50f8dea338c8b619928f033724c7e88ee8ee46b1105fed0eb9238de96d1c0
+  content_hash: sha256:fccdd456a3c20857a283bfe6465db962d91a3656235a5aa80dc7a46cfb7793da
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/browser-rendering/patterns.md
@@ -1300,7 +1300,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:fa69d8c24140d92bb2b5c909b16c369da1edb201b145b68f10185fcd9123c1ad
+  content_hash: sha256:a195b97e1b02fec51420cdd811f3ffb7d3cfc0348c563e5bc2e07aad62603a97
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/containers/api.md
@@ -1309,7 +1309,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:75831ca0f21a7a6648d1c66bdf11e85db2f93e9c0e8cbe0eb4b681bf94ca0c8c
+  content_hash: sha256:1a39095498f42eeb66927fc51264eabe61ffd201b73b135b122bd2b8b66385f2
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/containers/configuration.md
@@ -1318,7 +1318,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:ed5c7ec3f5428001c6954fff3abb423b6dfcd50951f1919bb2f47721aab10cf9
+  content_hash: sha256:117259f41d8018d2bc0ce8f8621e1729201ca9150ff206bd40c7ee663b9f6e64
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/containers/gotchas.md
@@ -1327,7 +1327,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:272f593b1047ef2280775b1ebc37a683a1ef39cd80e4728617a6ece3541b5949
+  content_hash: sha256:376589e45c3f9d27c891fd0f985b27f112c20ef557192cf83a234ea00c72ca2d
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/containers/patterns.md
@@ -1336,7 +1336,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:f3daeee64d20ff904f4a8e21c85ba8fc4b5c241161febfcb468514084734c662
+  content_hash: sha256:dbb2a488d0fb75d5e822071a92c692699b3483c00c1b446fb8f2020bb881b182
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/cron-triggers/README.md
@@ -1399,7 +1399,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:493f0ba467577578d4baf00df83d4ae561a6c2557fb767dd13ca6c6dbe04fa8d
+  content_hash: sha256:554d2e44ed907fe597b76368b9f9744f9fb4d189aad7bc91d0d865a38aa403ff
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/d1/configuration.md
@@ -1408,7 +1408,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:14d5d69ebe2aa0276c4c52b079fb1784c24dfc02db01114a83102f211b7f809c
+  content_hash: sha256:89f6ddc7eb1995cb616d7ae36c479c3891227337856cc8cb629811fa83e00589
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/d1/gotchas.md
@@ -1453,7 +1453,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:d58c2a0b7f96580f2417ba78a2476848da6feafc70b6ff59dbd3efaf86fff281
+  content_hash: sha256:cd0999f8afe3b58ec0caa82541878eb09f5f1a61a12defdd2fc9380916e8a3da
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/hyperdrive/gotchas.md
@@ -1534,7 +1534,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:cf0443db52986571d27cb4de78fa2455d85736b953f472cde22b447741000b12
+  content_hash: sha256:941bdc99c1369dc93c43366f6538eebfcbdb99ff989306e28e11255daf246697
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/kv/configuration.md
@@ -1543,7 +1543,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:2e37441f4f51ca04eeba85233f8c7878a0336bc11c4b928be5dc4b5736880a18
+  content_hash: sha256:f4184c419e907ff67ef33c5f5b88553b001f0130c14546e06d7ff4fa63d217f2
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/kv/gotchas.md
@@ -1570,7 +1570,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:c5fe599a6a10c2d73e8475489125ce0a0e2632c9f8c2d76b8713d3453386aee9
+  content_hash: sha256:353c726b5e4b252901c4650f1e1755a89bf6c6f248fcec70ac2e9758971efbf7
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/miniflare/api.md
@@ -1588,7 +1588,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:a74010b43f388c4240ff554a2cbebe23ce8a4b3f1459fffa8334862e775f13ad
+  content_hash: sha256:844a14a117dcec45c657bc562b0b35aac04d12a27a7b7692405dc92afd1000c0
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/miniflare/gotchas.md
@@ -1597,7 +1597,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:d360d41dc8819babdcfb136cd036fabaa3fdfd5929c2d1d4e428d1529cbde53b
+  content_hash: sha256:42dec8c5747a053a879eb28ad1f5e09f18cf14bc81a1652f7bc20fb9e99839d4
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/miniflare/patterns.md
@@ -1606,7 +1606,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:9074209c3f01a38897fd99470c8b0e82ff7e295f024b6806d360738a5a1e5699
+  content_hash: sha256:afa967d3ba9b01ab057d683b6b92b4a961738da19873cb76f1cedb629561e572
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/observability/README.md
@@ -1804,7 +1804,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:ca3f6167c4b077a32790cdfdc5cba441f34abd73f786275f4f16ef010d7eb298
+  content_hash: sha256:53885985d170f8a73027ee9a5af847764d3f59060e236d120c1ebf2fddbb0f3e
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/r2/configuration.md
@@ -1813,7 +1813,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:baad95428dceb82e43a54549e2771f159601965ef7b2af40357809fc97eb3323
+  content_hash: sha256:e961825596a90a49f1529b778f066aba260dd53917d9150869d5a12297927fef
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/r2/gotchas.md
@@ -1822,7 +1822,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:366335b981812c8061e442f8fdf8153096bd7a7b49102a1cc417c89aebdeb0ac
+  content_hash: sha256:90ce92ef7765dfdb9478c57b16b081c6d6d2bb9cc0dbdad4069a1061690ee1ac
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/r2/patterns.md
@@ -1849,7 +1849,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:cabc5f6f1e0ca9ee063af3e60415e240ba06ef031597573a343197a9d4209d62
+  content_hash: sha256:2ad7f7167efbfc6f6a41f9f36af7ebd8c32acdebb8c5dbac0c9d7ae2f49ae867
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/secrets-store/configuration.md
@@ -1867,7 +1867,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:d31bdbb33f57c785d98c4e6524acde4560890dc6af0080d5046b5664775d1c09
+  content_hash: sha256:932c27b12e62f9211f36b9e210ea12b4225a000415ac70c2ca4b6f7cf0f9f104
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/secrets-store/patterns.md
@@ -1948,7 +1948,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:a4e4447963d925822ffd91141df9d8cf0a65e08c0ae3deb3d5c01acbdc3b50fa
+  content_hash: sha256:810b8567e7956dea126d9d62139686c99ec64ed34d1dd7079cf97a7269558bd8
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/stream/api.md
@@ -1957,7 +1957,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:92e5c17d066653e6c6bf8b62df5d2b507a6547b9dbb4826053375c0c9bb3d988
+  content_hash: sha256:a64914f271e73a7ee6984a8ad64bba4a5023fe404cc40aafe12148883d422d16
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/stream/configuration.md
@@ -2047,7 +2047,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:5116dc1e5f061b48192cbb00f6374c30f17a47f9aa680dd3d10719f01311aef5
+  content_hash: sha256:34ddb754f12197ff8275c05a47c2e0a73ae8f083969f293849b6303c1af8ff6a
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/tunnel/configuration.md
@@ -2101,7 +2101,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:b965c61a025d48c5ac3c056ddede548707d2f1c9672106b2406038cb4e6d336d
+  content_hash: sha256:00491120d36d56deccfc1c1095dae28b595df8263bca0748bde1feb601eaa5bb
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/vectorize/configuration.md
@@ -2110,7 +2110,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:add15c7dd611fd7cd683068de5fef6d59586bbf2f3fa7a2f3bee22821194e87b
+  content_hash: sha256:d62f209c52affa2e554f7ae4166f180892bba795eaaa0360e09e64edfbf11582
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/vectorize/gotchas.md
@@ -2191,7 +2191,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:fc0b5f7f0d0ddca28277a57abbbba09a13bd7b41da4bf6d62f7b4e0aefce07f7
+  content_hash: sha256:90bd94aa41d8b22aac1b212a37d4de325e0ccf0211f5062b91ec217322195940
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/workers-ai/configuration.md
@@ -2218,7 +2218,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:2e2c94762ff0687393c6b6397e473f0ca6678d3e6862af166071db34d5c3f8bb
+  content_hash: sha256:8b88df5057cfa1800aed1555b50380ab1207bf9b116fdf9ed2674eb42d13abfc
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/workflows/README.md
@@ -2236,7 +2236,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:322efb2052b95557a4735bb3418d584e003ce989ffabc6385dc294d2709603f7
+  content_hash: sha256:56295f97179e0fd0c9d23917b1c0c7b2b0890d6bc639cabd227de289b5970b55
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/workflows/configuration.md
@@ -2254,7 +2254,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:178152af4c810ec7104e4459bc883b0730c06de213b25ae86b8bcd06c7259f1a
+  content_hash: sha256:c79c9d5fd29d6332349cb341c02a4b9f1305d7bf94df3f612d99c05f9a22e8a5
 - kind: project-relative
   target: claude
   value: .claude/skills/cloudflare/references/workflows/patterns.md
@@ -2290,7 +2290,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/frameworks-on-cloudflare
   active_owner: cloudflare/skills/skills/frameworks-on-cloudflare
-  content_hash: sha256:0edfc9c8090988c32b76a0be007264073a67be1c8623b72c172976d510eccda4
+  content_hash: sha256:7647e89de06cd1c9794f90b52fea99f9ac9cc2b886231309887cea6108b1f724
 - kind: project-relative
   target: claude
   value: .claude/skills/frameworks-on-cloudflare/references/skill-feedback.md
@@ -3019,7 +3019,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/workers-best-practices
   active_owner: cloudflare/skills/skills/workers-best-practices
-  content_hash: sha256:01c452fd0b6b3caeb4c3b06f87893e52d8e95e32f691911c1644060e00dafa0e
+  content_hash: sha256:9d536f865544f4bb91e5f98efdffe9f66318d40e50876fd65076ba157fca6557
 - kind: project-relative
   target: claude
   value: .claude/skills/workers-best-practices/references/configuration.md
@@ -3082,7 +3082,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/wrangler
   active_owner: cloudflare/skills/skills/wrangler
-  content_hash: sha256:a39de5c69f50e88759736a6ec7ad07f402c15f7a58a3224bcf979dce42013b13
+  content_hash: sha256:b9640d33242a454ea1bdf007175e49e5419c6ba16f6b998e6ca0995d2bef5b7b
 - kind: project-relative
   target: claude
   value: .claude/skills/wrangler/references/skill-feedback.md
@@ -3163,7 +3163,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:42635e09c9bfae76366ba72d7876b441fee48c67f4915ec7356c721ecb759322
+  content_hash: sha256:b0fe2717858521a8e20b24dfe1a88087dee83577a897ac09c999f5746aa32703
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/ai-gateway/README.md
@@ -3181,7 +3181,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:57179b9afe4d7910c0b8c9fb4fd456d212468d2d845532bfc51ea6976a72e437
+  content_hash: sha256:730a5eeb2839a8e1852d0b50f88cd1c49af9c27e07988ba6df4f5b6f0bac19f5
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/ai-gateway/dynamic-routing.md
@@ -3190,7 +3190,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:36d77e7fead198ee26519390662f70d8fbb4a7c9f00d2fb91a85a241b7e29fbe
+  content_hash: sha256:dbf1c6efabbc80b1d5e82e9c3a0fb97e4eb3ec16cd868a0ad79c605f66d2e487
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/ai-gateway/features.md
@@ -3208,7 +3208,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:aa119c35f1b095ac43c0be0343638a1dd196339d37d9ab7e0f9f91ebc45ba89f
+  content_hash: sha256:02ddb57d53deeb811183b41e9b898916c53e3b56b8be92d4dee75a2dfc9341c4
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/ai-gateway/troubleshooting.md
@@ -3217,7 +3217,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:f8ce0d939bbe94336b04f944f50b7ab19a7d1f37c258aa116e8409a6cf4702d1
+  content_hash: sha256:3e9a459ae3486d58d58ff38f043b0e85a783a3da6787de64986dac600dee89ee
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/ai-search/README.md
@@ -3334,7 +3334,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:9a39bfde2b7d473ecc005f1e087135b5184f7e06b2b629a21d12f857e106d135
+  content_hash: sha256:97c6c06fdbb5fe8f95b9797f303531e2219f351b196ac001aaaf2627e9eab55d
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/browser-rendering/gotchas.md
@@ -3343,7 +3343,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:09f50f8dea338c8b619928f033724c7e88ee8ee46b1105fed0eb9238de96d1c0
+  content_hash: sha256:fccdd456a3c20857a283bfe6465db962d91a3656235a5aa80dc7a46cfb7793da
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/browser-rendering/patterns.md
@@ -3361,7 +3361,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:fa69d8c24140d92bb2b5c909b16c369da1edb201b145b68f10185fcd9123c1ad
+  content_hash: sha256:a195b97e1b02fec51420cdd811f3ffb7d3cfc0348c563e5bc2e07aad62603a97
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/containers/api.md
@@ -3370,7 +3370,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:75831ca0f21a7a6648d1c66bdf11e85db2f93e9c0e8cbe0eb4b681bf94ca0c8c
+  content_hash: sha256:1a39095498f42eeb66927fc51264eabe61ffd201b73b135b122bd2b8b66385f2
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/containers/configuration.md
@@ -3379,7 +3379,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:ed5c7ec3f5428001c6954fff3abb423b6dfcd50951f1919bb2f47721aab10cf9
+  content_hash: sha256:117259f41d8018d2bc0ce8f8621e1729201ca9150ff206bd40c7ee663b9f6e64
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/containers/gotchas.md
@@ -3388,7 +3388,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:272f593b1047ef2280775b1ebc37a683a1ef39cd80e4728617a6ece3541b5949
+  content_hash: sha256:376589e45c3f9d27c891fd0f985b27f112c20ef557192cf83a234ea00c72ca2d
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/containers/patterns.md
@@ -3397,7 +3397,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:f3daeee64d20ff904f4a8e21c85ba8fc4b5c241161febfcb468514084734c662
+  content_hash: sha256:dbb2a488d0fb75d5e822071a92c692699b3483c00c1b446fb8f2020bb881b182
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/cron-triggers/README.md
@@ -3460,7 +3460,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:493f0ba467577578d4baf00df83d4ae561a6c2557fb767dd13ca6c6dbe04fa8d
+  content_hash: sha256:554d2e44ed907fe597b76368b9f9744f9fb4d189aad7bc91d0d865a38aa403ff
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/d1/configuration.md
@@ -3469,7 +3469,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:14d5d69ebe2aa0276c4c52b079fb1784c24dfc02db01114a83102f211b7f809c
+  content_hash: sha256:89f6ddc7eb1995cb616d7ae36c479c3891227337856cc8cb629811fa83e00589
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/d1/gotchas.md
@@ -3514,7 +3514,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:d58c2a0b7f96580f2417ba78a2476848da6feafc70b6ff59dbd3efaf86fff281
+  content_hash: sha256:cd0999f8afe3b58ec0caa82541878eb09f5f1a61a12defdd2fc9380916e8a3da
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/hyperdrive/gotchas.md
@@ -3595,7 +3595,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:cf0443db52986571d27cb4de78fa2455d85736b953f472cde22b447741000b12
+  content_hash: sha256:941bdc99c1369dc93c43366f6538eebfcbdb99ff989306e28e11255daf246697
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/kv/configuration.md
@@ -3604,7 +3604,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:2e37441f4f51ca04eeba85233f8c7878a0336bc11c4b928be5dc4b5736880a18
+  content_hash: sha256:f4184c419e907ff67ef33c5f5b88553b001f0130c14546e06d7ff4fa63d217f2
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/kv/gotchas.md
@@ -3631,7 +3631,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:c5fe599a6a10c2d73e8475489125ce0a0e2632c9f8c2d76b8713d3453386aee9
+  content_hash: sha256:353c726b5e4b252901c4650f1e1755a89bf6c6f248fcec70ac2e9758971efbf7
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/miniflare/api.md
@@ -3649,7 +3649,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:a74010b43f388c4240ff554a2cbebe23ce8a4b3f1459fffa8334862e775f13ad
+  content_hash: sha256:844a14a117dcec45c657bc562b0b35aac04d12a27a7b7692405dc92afd1000c0
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/miniflare/gotchas.md
@@ -3658,7 +3658,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:d360d41dc8819babdcfb136cd036fabaa3fdfd5929c2d1d4e428d1529cbde53b
+  content_hash: sha256:42dec8c5747a053a879eb28ad1f5e09f18cf14bc81a1652f7bc20fb9e99839d4
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/miniflare/patterns.md
@@ -3667,7 +3667,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:9074209c3f01a38897fd99470c8b0e82ff7e295f024b6806d360738a5a1e5699
+  content_hash: sha256:afa967d3ba9b01ab057d683b6b92b4a961738da19873cb76f1cedb629561e572
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/observability/README.md
@@ -3865,7 +3865,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:ca3f6167c4b077a32790cdfdc5cba441f34abd73f786275f4f16ef010d7eb298
+  content_hash: sha256:53885985d170f8a73027ee9a5af847764d3f59060e236d120c1ebf2fddbb0f3e
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/r2/configuration.md
@@ -3874,7 +3874,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:baad95428dceb82e43a54549e2771f159601965ef7b2af40357809fc97eb3323
+  content_hash: sha256:e961825596a90a49f1529b778f066aba260dd53917d9150869d5a12297927fef
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/r2/gotchas.md
@@ -3883,7 +3883,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:366335b981812c8061e442f8fdf8153096bd7a7b49102a1cc417c89aebdeb0ac
+  content_hash: sha256:90ce92ef7765dfdb9478c57b16b081c6d6d2bb9cc0dbdad4069a1061690ee1ac
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/r2/patterns.md
@@ -3910,7 +3910,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:cabc5f6f1e0ca9ee063af3e60415e240ba06ef031597573a343197a9d4209d62
+  content_hash: sha256:2ad7f7167efbfc6f6a41f9f36af7ebd8c32acdebb8c5dbac0c9d7ae2f49ae867
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/secrets-store/configuration.md
@@ -3928,7 +3928,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:d31bdbb33f57c785d98c4e6524acde4560890dc6af0080d5046b5664775d1c09
+  content_hash: sha256:932c27b12e62f9211f36b9e210ea12b4225a000415ac70c2ca4b6f7cf0f9f104
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/secrets-store/patterns.md
@@ -4009,7 +4009,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:a4e4447963d925822ffd91141df9d8cf0a65e08c0ae3deb3d5c01acbdc3b50fa
+  content_hash: sha256:810b8567e7956dea126d9d62139686c99ec64ed34d1dd7079cf97a7269558bd8
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/stream/api.md
@@ -4018,7 +4018,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:92e5c17d066653e6c6bf8b62df5d2b507a6547b9dbb4826053375c0c9bb3d988
+  content_hash: sha256:a64914f271e73a7ee6984a8ad64bba4a5023fe404cc40aafe12148883d422d16
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/stream/configuration.md
@@ -4108,7 +4108,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:5116dc1e5f061b48192cbb00f6374c30f17a47f9aa680dd3d10719f01311aef5
+  content_hash: sha256:34ddb754f12197ff8275c05a47c2e0a73ae8f083969f293849b6303c1af8ff6a
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/tunnel/configuration.md
@@ -4162,7 +4162,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:b965c61a025d48c5ac3c056ddede548707d2f1c9672106b2406038cb4e6d336d
+  content_hash: sha256:00491120d36d56deccfc1c1095dae28b595df8263bca0748bde1feb601eaa5bb
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/vectorize/configuration.md
@@ -4171,7 +4171,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:add15c7dd611fd7cd683068de5fef6d59586bbf2f3fa7a2f3bee22821194e87b
+  content_hash: sha256:d62f209c52affa2e554f7ae4166f180892bba795eaaa0360e09e64edfbf11582
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/vectorize/gotchas.md
@@ -4252,7 +4252,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:fc0b5f7f0d0ddca28277a57abbbba09a13bd7b41da4bf6d62f7b4e0aefce07f7
+  content_hash: sha256:90bd94aa41d8b22aac1b212a37d4de325e0ccf0211f5062b91ec217322195940
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/workers-ai/configuration.md
@@ -4279,7 +4279,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:2e2c94762ff0687393c6b6397e473f0ca6678d3e6862af166071db34d5c3f8bb
+  content_hash: sha256:8b88df5057cfa1800aed1555b50380ab1207bf9b116fdf9ed2674eb42d13abfc
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/workflows/README.md
@@ -4297,7 +4297,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:322efb2052b95557a4735bb3418d584e003ce989ffabc6385dc294d2709603f7
+  content_hash: sha256:56295f97179e0fd0c9d23917b1c0c7b2b0890d6bc639cabd227de289b5970b55
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/workflows/configuration.md
@@ -4315,7 +4315,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/cloudflare
   active_owner: cloudflare/skills/skills/cloudflare
-  content_hash: sha256:178152af4c810ec7104e4459bc883b0730c06de213b25ae86b8bcd06c7259f1a
+  content_hash: sha256:c79c9d5fd29d6332349cb341c02a4b9f1305d7bf94df3f612d99c05f9a22e8a5
 - kind: project-relative
   target: codex
   value: .agents/skills/cloudflare/references/workflows/patterns.md
@@ -4351,7 +4351,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/frameworks-on-cloudflare
   active_owner: cloudflare/skills/skills/frameworks-on-cloudflare
-  content_hash: sha256:0edfc9c8090988c32b76a0be007264073a67be1c8623b72c172976d510eccda4
+  content_hash: sha256:7647e89de06cd1c9794f90b52fea99f9ac9cc2b886231309887cea6108b1f724
 - kind: project-relative
   target: codex
   value: .agents/skills/frameworks-on-cloudflare/references/skill-feedback.md
@@ -5080,7 +5080,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/workers-best-practices
   active_owner: cloudflare/skills/skills/workers-best-practices
-  content_hash: sha256:01c452fd0b6b3caeb4c3b06f87893e52d8e95e32f691911c1644060e00dafa0e
+  content_hash: sha256:9d536f865544f4bb91e5f98efdffe9f66318d40e50876fd65076ba157fca6557
 - kind: project-relative
   target: codex
   value: .agents/skills/workers-best-practices/references/configuration.md
@@ -5143,7 +5143,7 @@ deployments:
   owners:
   - cloudflare/skills/skills/wrangler
   active_owner: cloudflare/skills/skills/wrangler
-  content_hash: sha256:a39de5c69f50e88759736a6ec7ad07f402c15f7a58a3224bcf979dce42013b13
+  content_hash: sha256:b9640d33242a454ea1bdf007175e49e5419c6ba16f6b998e6ca0995d2bef5b7b
 - kind: project-relative
   target: codex
   value: .agents/skills/wrangler/references/skill-feedback.md
