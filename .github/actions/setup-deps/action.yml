@@ -27,7 +27,7 @@ runs:
       if: inputs.install-tools == 'true'
       uses: aquaproj/aqua-installer@b8be739961814ee66b9e0d505f4d5de0d2eff047 # v4.1.2
       with:
-        aqua_version: v2.66.1
+        aqua_version: v2.66.7
         working_directory: aqua
         policy_allow: aqua-policy.yaml
         aqua_opts: ""
