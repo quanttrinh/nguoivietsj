@@ -7,6 +7,7 @@ import type { ResolvedCustomField } from "~/features/events/domain/form-schema/r
 import { defaultValueText } from "~/features/events/domain/presentation";
 import { stripNulishProps } from "~/platform/client/strip-props";
 import { useT } from "~/platform/i18n/preact";
+import "~/platform/ui/define-form-controls";
 
 import type { FieldProps } from "./field-types";
 import { FieldFrame } from "./FieldPrimitives";
@@ -73,10 +74,9 @@ function CustomControl({
 
   if (field.type === FORM_CUSTOM_FIELD_TYPE.number) {
     return (
-      <qui-input
+      <qui-number-input
         name={name}
-        inputType="number"
-        inputModeHint="numeric"
+        integer={field.step === null || Number.isInteger(field.step)}
         defaultValue={defaultValue ?? ""}
         required={required}
         {...stripNulishProps({
@@ -92,10 +92,10 @@ function CustomControl({
     return (
       <qui-select
         name={name}
-        placeholder={field.placeholder ?? ""}
         required={required}
         defaultValue={defaultValue === undefined ? [] : [defaultValue]}
       >
+        {field.placeholder ? <span slot="placeholder">{field.placeholder}</span> : null}
         {field.options.map((option) => (
           <qui-option key={option.value} value={option.value}>
             {option.label}

@@ -10,6 +10,7 @@ import {
 } from "~/features/events/registration/ui/shared/contact-patterns";
 import { stripNulishProps } from "~/platform/client/strip-props";
 import { useT } from "~/platform/i18n/preact";
+import "~/platform/ui/define-form-controls";
 
 import type { FieldProps } from "./field-types";
 import { FieldFrame } from "./FieldPrimitives";

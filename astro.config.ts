@@ -4,12 +4,12 @@ import { precompile } from "@ark/aot/unplugin";
 import cloudflare from "@astrojs/cloudflare";
 import preact from "@astrojs/preact";
 import pandacss from "@pandacss/vite";
-import Qui from "@quanttrinh/qui-unplugin";
-import { defineConfig, envField } from "astro/config";
+import { defineConfig, envField, fontProviders } from "astro/config";
 
 import { i18nConfig } from "./i18n.config";
 import { i18nIntegration } from "./plugins/i18n";
 import { modulePreloads } from "./plugins/module-preloads";
+import { quiSsr } from "./plugins/qui-ssr";
 import { security } from "./plugins/security";
 import { workerOrigin } from "./plugins/worker-origin";
 
@@ -42,6 +42,7 @@ export default defineConfig({
     preact(),
     i18nIntegration(i18nConfig),
     workerOrigin({ configPath: wranglerConfigPath }),
+    quiSsr(),
     modulePreloads({
       global: {
         preload: ["astro:transitions/client", "preact", "~/platform/client/api/client"],
@@ -56,8 +57,19 @@ export default defineConfig({
   build: {
     inlineStylesheets: "never",
   },
+  fonts: [
+    {
+      name: "Literata",
+      cssVariable: "--font-literata",
+      provider: fontProviders.fontsource(),
+      weights: ["400 700"],
+      styles: ["normal"],
+      subsets: ["latin", "latin-ext", "vietnamese"],
+      fallbacks: ["Georgia", "serif"],
+    },
+  ],
   vite: {
-    plugins: [precompile.vite(), pandacss({ transform: true }), Qui.vite({ styles: false })],
+    plugins: [precompile.vite(), pandacss({ transform: true })],
     resolve: {
       tsconfigPaths: true,
     },

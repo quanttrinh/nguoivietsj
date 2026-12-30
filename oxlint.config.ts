@@ -107,6 +107,7 @@ export default defineConfig({
     "import/exports-last": "off",
     "import/group-exports": "off",
     "import/max-dependencies": "off",
+    "import/no-unassigned-import": ["error", { allow: ["~/platform/ui/define-form-controls"] }],
     "import/no-named-export": "off",
     "import/no-relative-parent-imports": "off",
     "import/prefer-default-export": "off",

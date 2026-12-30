@@ -10,6 +10,7 @@ import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/c
 import { readFormValue } from "~/platform/client/form-controls";
 import { clientLogger } from "~/platform/client/logger";
 import { useT } from "~/platform/i18n/preact";
+import "~/platform/ui/define-form-controls";
 
 export type PaymentResultKind = "saved" | "removed" | "email_failed" | "failed";
 

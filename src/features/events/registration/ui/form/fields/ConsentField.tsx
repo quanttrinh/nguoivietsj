@@ -4,6 +4,7 @@ import type { JSX } from "preact";
 import { FORM_REF_PREFIX } from "~/features/events/domain/form-schema/constants";
 import type { ResolvedConsentField } from "~/features/events/domain/form-schema/resolve/resolve";
 import { useT } from "~/platform/i18n/preact";
+import "~/platform/ui/define-form-controls";
 
 import { FieldFrame } from "./FieldPrimitives";
 

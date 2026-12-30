@@ -15,6 +15,7 @@ import {
 } from "~/features/events/domain/limits";
 import { stripNulishProps } from "~/platform/client/strip-props";
 import { useT } from "~/platform/i18n/preact";
+import "~/platform/ui/define-form-controls";
 
 import { styles } from "../../shared/registration-styles";
 import type { FieldErrors, FieldProps } from "./field-types";

@@ -9,7 +9,6 @@ import StatusRequest from "~/features/events/status/ui/StatusRequest";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
 import { locales, useLocale } from "~/platform/i18n";
 import Panel from "~/platform/ui/Panel.astro";
-import QuiFormRuntime from "~/platform/ui/QuiFormRuntime.astro";
 
 export function getStaticPaths(): { params: { locale: string } }[] {
   return locales.map((locale) => ({ params: { locale } }));
@@ -55,6 +54,4 @@ const styles = {
       <StatusRequest client:load />
     </Panel>
   </section>
-
-  <QuiFormRuntime />
 </BaseLayout>

@@ -36,6 +36,7 @@ import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
 import { defaultLocale, locales } from "~/platform/i18n";
 import { useLocale, useT } from "~/platform/i18n/preact";
+import "~/platform/ui/define-form-controls";
 
 import { NoteBlockFields } from "./NoteBlockFields";
 import {
@@ -475,10 +476,10 @@ function EventFormBody({
               </qui-field>
               <qui-field class={styles.field}>
                 <qui-field-label>{t("engineAdmin.editionYear")}</qui-field-label>
-                <qui-input
+                <qui-number-input
                   name="editionYear"
-                  inputType="number"
-                  inputModeHint="numeric"
+                  integer
+                  noGrouping
                   min={2000}
                   max={2100}
                   step={1}
@@ -665,10 +666,9 @@ function EventFormBody({
           </qui-field>
           <qui-field class={styles.field}>
             <qui-field-label>{t("engineAdmin.maxTicketsPerRegistration")}</qui-field-label>
-            <qui-input
+            <qui-number-input
               name="maxTicketsPerRegistration"
-              inputType="number"
-              inputModeHint="numeric"
+              integer
               min={0}
               step={1}
               defaultValue={
@@ -681,10 +681,9 @@ function EventFormBody({
           </qui-field>
           <qui-field class={styles.field}>
             <qui-field-label>{t("engineAdmin.maxTotalTickets")}</qui-field-label>
-            <qui-input
+            <qui-number-input
               name="maxTotalTickets"
-              inputType="number"
-              inputModeHint="numeric"
+              integer
               min={0}
               step={1}
               defaultValue={

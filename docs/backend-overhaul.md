@@ -4,7 +4,8 @@ Tracks the plan, decisions and progress for the backend and infrastructure rebui
 
 - **Branch:** `refactor/backend` (local, push only when asked)
 - **Started:** 2026-12-30
-- **Status:** step 1 in progress
+- **Status:** qui upgrade and theme done, foundation nearly done. Next is the single database, then sign-in
+- **Before merging:** `pnpm-lock.yaml` must be updated, which needs access to the private qui package
 - **Constraints:** there is no live production data, so the schema and databases can be replaced freely. Everything must run on the Workers free plan
 
 ## Releases
@@ -31,11 +32,11 @@ The first release replaces the old Google registration page. Anything not listed
 - [x] Tables and shared functions for emailed codes and sessions, used by staff sign-in and the status page
 - [x] Tables for emails and the audit log
 - [x] Triggers for capacity, tickets sold, amount paid and check-in
-- [ ] Update Hono to 5 and ArkType to 3 stable
-- [ ] Replace `jose` with the built-in base64 methods, and `lru-cache` with the app's own cache helper
+- [x] Update Hono to 5 and ArkType to 3 stable
+- [x] Replace `jose` with the built-in base64 methods, and `lru-cache` with the app's own cache helper
 - [ ] One database binding, one fresh migration and new seed data
-- [ ] `app.onError` with one error type and the localized JSON response
-- [ ] Health check that reports the database correctly
+- [x] `app.onError` with one error type and the localized JSON response
+- [x] Health check that reports the database correctly
 
 ### 2. Features
 
@@ -335,6 +336,7 @@ Tasks:
 ## Test results
 
 - **Baseline:** 848 unit and integration tests pass on `main` without the private qui packages.
+- **After the qui upgrade:** 894 unit and integration tests, the browser test, lint, types, `astro check` and the build pass. In Chrome, sign-in, registration, both dialogs and a payment work against local D1.
 - **Updated Hono, ArkType and Better Auth:** the same 848 tests pass without code changes. Lint and build are still to run.
 - **Draft model in local D1:** duplicates, sold-out tickets, repeat check-ins and rollback behaved correctly. With about 5,000 registrations, search took 2 ms and removing them all took 2.1 s.
 - **Committed tables:** the generated migration applies in local D1. 18 tests cover holds, capacity and registration rules.
@@ -346,7 +348,7 @@ The API tests change with the schema. Each step should end with the full suite p
 
 ## Open items
 
-- [ ] Doppler and access to the private qui package on the Mac, needed for lint, `astro check` and the build
+- [ ] Access to the private qui package on the Mac, needed to update `pnpm-lock.yaml`. Until then, a fresh install from the lockfile fails
 - [ ] Decide on `libphonenumber-js` for phone numbers
 - [ ] Load test on staging before a large event
 
@@ -362,21 +364,23 @@ The API tests change with the schema. Each step should end with the full suite p
 
 ## Frontend overhaul
 
-`@quanttrinh/qui@1.0.0-rc.1` is published, so this can start. The app is on `0.9.3`.
+The look in the event page and check-in mockups is approved: terracotta event header with a photo and serif title, tickets, form and total in one white panel, a fixed register bar on phones, and plain compact staff screens.
 
 ### 1. Upgrade qui
 
-Its own branch from `main`, because it doesn't touch the new backend files and can ship first. Behaviour stays the same.
+On the same branch as everything else. Behaviour stays the same.
 
-- [ ] Pin `1.0.0-rc.1`, and remove `@quanttrinh/qui-unplugin` and `Qui.vite()`. Load components with `@quanttrinh/qui/loader`
-- [ ] Remove the `theme.css` link. `app.css` already imports `styles.css`, which now holds the theme, and stays the one `data-qui-styles` stylesheet
-- [ ] Add the Astro types beside the Preact ones
-- [ ] Render components in the built HTML, so they are styled before JavaScript loads. qui's own site uses middleware. Check that its 550 KB renderer stays out of the Worker, and otherwise run it as a build step before the page's security hashes are made
-- [ ] Remove `QuiFormRuntime.astro`. `qui-button` now submits forms itself
-- [ ] Two dialogs: drop `qui-dialog-content`, use `closedby="closerequest"`, and replace the two `qui-icon` elements with `<svg>`
-- [ ] 10 number fields become `qui-number-input`, with `integer` for whole numbers and `no-grouping` for the year
-- [ ] Checkbox, radio and select text moves into content and slots
-- [ ] Forms show errors through one shared `invalid` handler, because `invalid` no longer blocks sending
+- [x] Pin `1.0.0-rc.1`, and remove `@quanttrinh/qui-unplugin` and `Qui.vite()`. Load components with `@quanttrinh/qui/loader`
+- [x] Remove the `theme.css` link. `app.css` already imports `styles.css`, which now holds the theme, and stays the one `data-qui-styles` stylesheet
+- [x] Add the Astro types beside the Preact ones
+- [x] Render components in the built HTML with a build step (`plugins/qui-ssr.ts`), so they are styled before JavaScript loads and the 550 KB renderer stays out of the Worker
+- [x] Remove `QuiFormRuntime.astro`. `qui-button` now submits forms itself
+- [x] Two dialogs: drop `qui-dialog-content`, use `closedby="closerequest"`, and replace the two `qui-icon` elements with `<svg>`
+- [x] 10 number fields become `qui-number-input`, with `integer` for whole numbers and `no-grouping` for the year
+- [x] Checkbox, radio and select text moves into content and slots
+- [x] Define form controls before Preact renders them (`define-form-controls.ts`). The loader alone runs too late, and starting values were lost
+- [x] Prerendered inputs use attribute names such as `max-length`, because hydration doesn't set properties
+- [x] Forms keep using the browser's own `reportValidity()`, so no shared `invalid` handler is needed
 - [ ] Check `::part()` styles and the fixed light colours against the new design
 
 ### 2. Styling
@@ -390,11 +394,12 @@ qui controls and theme ─► src/platform/ui components ─► pages
 - [ ] Shared components: page header, panel, section, form field, notice, action row, table, empty state and confirmation dialog. Use `qui-card`, `qui-field` and `qui-dialog` inside them where they fit
 - [ ] Replace the copied styles. Panels, fields, notices and action rows are each defined several times, and the table styles are defined twice
 - [ ] Panda recipes for variants such as notice tone and panel size. Page files keep only layout
-- [ ] Set the theme with `--qui-seed: #b63817`, and keep only the overrides the brand needs: cream surfaces, jade and gold. There are 28 fixed colours today
-- [ ] Remove the unused brand palettes. Only two of their colours are used
+- [x] Set the theme in `app.css`, outside the CSS layers so it wins over qui's. The seed alone gives a muted brick, so the brand colours stay as overrides
+- [x] Headings in Literata through Astro's font support, because the old serif lacked some Vietnamese letters
+- [x] Remove the unused brand palettes. Only two of their colours are used
 - [ ] Small set of text sizes. There are more than 20 text styles today
 - [ ] One table that turns into cards on phones with CSS, instead of building both versions
-- [ ] Decide on dark mode once the theme uses the seed colour
+- [x] Light mode only
 - [ ] Hidden page showing every shared component and state, for checking changes. Not published
 
 ### 3. Structure

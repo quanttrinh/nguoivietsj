@@ -16,6 +16,7 @@ import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useT } from "~/platform/i18n/preact";
 import { isRecord } from "~/platform/utils/records";
+import "~/platform/ui/define-form-controls";
 
 const createFormVersion = apiClient.api.admin.events[":eventId"]["form-versions"].$post;
 

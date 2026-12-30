@@ -8,6 +8,7 @@ import {
 } from "~/features/events/domain/limits";
 import type { EventNoteBlock } from "~/features/events/domain/types";
 import { useT } from "~/platform/i18n/preact";
+import "~/platform/ui/define-form-controls";
 
 export function NoteBlockFields({
   block,

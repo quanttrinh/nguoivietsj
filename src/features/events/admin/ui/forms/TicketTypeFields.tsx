@@ -5,6 +5,7 @@ import { adminStyles as styles } from "~/features/events/admin/ui/shared/styles/
 import type { TicketTypeInput, TicketTypeRecord } from "~/features/events/domain/types";
 import { locales, defaultLocale } from "~/platform/i18n";
 import { useT } from "~/platform/i18n/preact";
+import "~/platform/ui/define-form-controls";
 
 export interface TicketTypeDraft {
   key: string;
@@ -158,10 +159,9 @@ export function TicketTypeFields({
 
         <qui-field class={styles.field}>
           <qui-field-label>{t("engineAdmin.priceMinor")}</qui-field-label>
-          <qui-input
+          <qui-number-input
             value={draft.priceMinor}
-            inputType="number"
-            inputModeHint="numeric"
+            integer
             min={0}
             step={1}
             required
@@ -205,10 +205,9 @@ export function TicketTypeFields({
       <div class={styles.fieldGrid}>
         <qui-field class={styles.field}>
           <qui-field-label>{t("engineAdmin.minPerRegistration")}</qui-field-label>
-          <qui-input
+          <qui-number-input
             value={draft.minPerRegistration}
-            inputType="number"
-            inputModeHint="numeric"
+            integer
             min={0}
             step={1}
             required
@@ -220,10 +219,9 @@ export function TicketTypeFields({
 
         <qui-field class={styles.field}>
           <qui-field-label>{t("engineAdmin.maxPerRegistration")}</qui-field-label>
-          <qui-input
+          <qui-number-input
             value={draft.maxPerRegistration}
-            inputType="number"
-            inputModeHint="numeric"
+            integer
             min={0}
             step={1}
             onvaluechange={(event) => {
@@ -235,10 +233,9 @@ export function TicketTypeFields({
 
         <qui-field class={styles.field}>
           <qui-field-label>{t("engineAdmin.defaultQuantity")}</qui-field-label>
-          <qui-input
+          <qui-number-input
             value={draft.defaultQuantity}
-            inputType="number"
-            inputModeHint="numeric"
+            integer
             min={0}
             step={1}
             required
@@ -250,10 +247,9 @@ export function TicketTypeFields({
 
         <qui-field class={styles.field}>
           <qui-field-label>{t("engineAdmin.capacity")}</qui-field-label>
-          <qui-input
+          <qui-number-input
             value={draft.capacity}
-            inputType="number"
-            inputModeHint="numeric"
+            integer
             min={0}
             step={1}
             onvaluechange={(event) => {
@@ -265,10 +261,9 @@ export function TicketTypeFields({
 
         <qui-field class={styles.field}>
           <qui-field-label>{t("engineAdmin.sortOrder")}</qui-field-label>
-          <qui-input
+          <qui-number-input
             value={draft.sortOrder}
-            inputType="number"
-            inputModeHint="numeric"
+            integer
             step={1}
             required
             onvaluechange={(event) => {
@@ -279,11 +274,12 @@ export function TicketTypeFields({
 
         <qui-checkbox
           checked={draft.active}
-          label={t("shared.active")}
           oncheckedchange={(event) => {
-            update({ active: event.detail.checked === true });
+            update({ active: event.detail.checked });
           }}
-        />
+        >
+          {t("shared.active")}
+        </qui-checkbox>
       </div>
     </div>
   );

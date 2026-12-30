@@ -1,3 +1,32 @@
 @import "@quanttrinh/qui/styles.css";
 
 @layer reset, base, tokens, recipes, utilities;
+
+/* Outside the layers, so these replace the colours Qui derives from the seed. */
+:root {
+  color-scheme: light;
+  --qui-seed: #b63817;
+  --md-sys-color-primary: #b63817;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #ffe3d8;
+  --md-sys-color-on-primary-container: #5c1d10;
+  --md-sys-color-secondary: #87641a;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #fbf0d4;
+  --md-sys-color-on-secondary-container: #5c1d10;
+  --md-sys-color-tertiary: #2f6b49;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #d8ecdf;
+  --md-sys-color-on-tertiary-container: #1c3a29;
+  --md-sys-color-surface: #fffaf3;
+  --md-sys-color-on-surface: #1c1917;
+  --md-sys-color-surface-variant: #f5eee6;
+  --md-sys-color-on-surface-variant: #57534e;
+  --md-sys-color-outline: #8a817a;
+  --md-sys-color-outline-variant: #e6dace;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #fff8f0;
+  --md-sys-color-surface-container: #fdf3e9;
+  --md-sys-color-surface-container-high: #f8ece0;
+  --md-sys-color-surface-container-highest: #f3e5d8;
+}

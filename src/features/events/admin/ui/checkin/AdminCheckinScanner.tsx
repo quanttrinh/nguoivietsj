@@ -20,6 +20,7 @@ import { useT } from "~/platform/i18n/preact";
 import { noticeStyles } from "~/platform/ui/notice-styles";
 import { dateTimeFormatter } from "~/platform/utils/format";
 import { isUuidV7 } from "~/platform/utils/uuid";
+import "~/platform/ui/define-form-controls";
 
 interface CheckinRegistration {
   id: string;

@@ -2,7 +2,7 @@
 import { navigate } from "astro:transitions/client";
 import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 
 import { grid, hstack, wrap } from "styled-system/patterns";
 import PaymentForm, { type PaymentResult } from "~/features/events/admin/ui/payments/PaymentForm";
@@ -28,8 +28,10 @@ import type { CheckinRecord, PaymentRecord } from "~/features/events/domain/type
 import { apiClient, apiErrorMessage } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useT } from "~/platform/i18n/preact";
+import { CloseIcon } from "~/platform/ui/CloseIcon";
 import { noticeStyles } from "~/platform/ui/notice-styles";
 import { dateTimeFormatter, moneyFormatter } from "~/platform/utils/format";
+import "~/platform/ui/define-form-controls";
 
 import RegistrationCards from "./RegistrationCards";
 
@@ -186,41 +188,6 @@ function RegistrationResults({
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<PaymentResult | null>(null);
-  const dialogRef = useRef<HTMLQuiDialogElement>(null);
-
-  useEffect((): (() => void) | undefined => {
-    const dialog = dialogRef.current;
-
-    if (dialog === null) {
-      return undefined;
-    }
-
-    dialog.closeOnInteractOutside = false;
-
-    const onOpenChange = (event: Event): void => {
-      if (event.target !== dialog) {
-        return;
-      }
-
-      const detail: unknown = event instanceof CustomEvent ? event.detail : null;
-
-      if (
-        typeof detail === "object" &&
-        detail !== null &&
-        "open" in detail &&
-        detail.open === false
-      ) {
-        setEditingId(null);
-      }
-    };
-
-    dialog.addEventListener("openchange", onOpenChange);
-
-    return () => {
-      dialog.removeEventListener("openchange", onOpenChange);
-    };
-  }, []);
-
   if (data.registrations.length === 0) {
     return <p class={tableStyles.empty}>{t("engineAdmin.noResults")}</p>;
   }
@@ -348,35 +315,34 @@ function RegistrationResults({
 
       <Pager data={data} keyset={keyset} />
 
-      <qui-dialog ref={dialogRef} open={editingRegistration !== null}>
-        <qui-dialog-content>
-          <div class={styles.dialogHeader}>
-            <qui-dialog-title>
-              {editingPayment === null
-                ? t("engineAdmin.confirmPayment")
-                : t("engineAdmin.updatePayment")}
-            </qui-dialog-title>
-            <qui-dialog-close
-              onClick={() => {
-                setEditingId(null);
-              }}
-            >
-              <qui-icon
-                label={t("engineAdmin.userClose")}
-                path="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
-              />
-            </qui-dialog-close>
-          </div>
-          {editingRegistration === null ? null : (
-            <PaymentForm
-              key={editingRegistration.id}
-              eventId={eventId}
-              registrationId={editingRegistration.id}
-              payment={editingPayment}
-              onResult={onResult}
-            />
-          )}
-        </qui-dialog-content>
+      <qui-dialog
+        open={editingRegistration !== null}
+        closedby="closerequest"
+        onopenchange={(event) => {
+          if (!event.detail.open) {
+            setEditingId(null);
+          }
+        }}
+      >
+        <div class={styles.dialogHeader}>
+          <qui-dialog-title>
+            {editingPayment === null
+              ? t("engineAdmin.confirmPayment")
+              : t("engineAdmin.updatePayment")}
+          </qui-dialog-title>
+          <qui-dialog-close>
+            <CloseIcon label={t("engineAdmin.userClose")} />
+          </qui-dialog-close>
+        </div>
+        {editingRegistration === null ? null : (
+          <PaymentForm
+            key={editingRegistration.id}
+            eventId={eventId}
+            registrationId={editingRegistration.id}
+            payment={editingPayment}
+            onResult={onResult}
+          />
+        )}
       </qui-dialog>
     </>
   );

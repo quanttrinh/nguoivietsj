@@ -2,7 +2,6 @@
 // @boundary client
 import { adminPageStyles as styles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import type { Locale as DeclaredLocales } from "~/platform/i18n";
-import QuiFormRuntime from "~/platform/ui/QuiFormRuntime.astro";
 
 import EventTitle from "./EventTitle";
 
@@ -35,5 +34,3 @@ const { title, locale, titleId, preserveTitle = false, intro = null }: Props = A
   {intro !== null && intro.length > 0 ? <p class={styles.intro}>{intro}</p> : null}
   <slot />
 </header>
-
-<QuiFormRuntime />

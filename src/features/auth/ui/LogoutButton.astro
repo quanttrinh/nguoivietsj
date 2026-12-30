@@ -21,7 +21,6 @@ const showLogin = loginLabel !== undefined && loginUrl !== undefined;
 </qui-button>
 
 <script>
-  import "virtual:qui/register?components=qui-button";
   import { navigate } from "astro:transitions/client";
 
   import { getSharedSession, signOut } from "~/features/auth/client/session";

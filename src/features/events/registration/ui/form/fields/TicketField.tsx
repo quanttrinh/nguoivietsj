@@ -9,9 +9,10 @@ import type {
 import { MAX_TICKETS_PER_REGISTRATION } from "~/features/events/domain/limits";
 import { useLocale, useT } from "~/platform/i18n/preact";
 import { formatMoney } from "~/platform/utils/format";
+import "~/platform/ui/define-form-controls";
 
 import type { FieldProps } from "./field-types";
-import { TextField } from "./FieldPrimitives";
+import { FieldFrame } from "./FieldPrimitives";
 
 type TicketFieldProps = FieldProps<ResolvedTicketField>;
 
@@ -51,20 +52,22 @@ export function TicketField({ field, error }: TicketFieldProps): JSX.Element {
   );
 
   return (
-    <TextField
+    <FieldFrame
       fieldRef={field.ref}
       label={ticket.label}
       required={false}
-      name={ticketFieldName(ticket.key)}
-      type="number"
-      modeHint="numeric"
-      min={ticket.minPerRegistration}
-      max={max}
-      step={1}
-      defaultValue={String(ticket.defaultQuantity)}
       help={ticketHelp(ticket)}
       error={error}
       fallbackError={t("engineRegistration.errors.required")}
-    />
+    >
+      <qui-number-input
+        name={ticketFieldName(ticket.key)}
+        integer
+        min={ticket.minPerRegistration}
+        max={max}
+        step={1}
+        defaultValue={String(ticket.defaultQuantity)}
+      />
+    </FieldFrame>
   );
 }

@@ -13,6 +13,7 @@ import type {
 import type { FormStateVisibility } from "~/features/events/domain/form-schema/state";
 import type { EngineClientConfig } from "~/features/events/domain/form-schema/types";
 import { useT } from "~/platform/i18n/preact";
+import "~/platform/ui/define-form-controls";
 
 import { styles } from "../../shared/registration-styles";
 import {

@@ -144,6 +144,7 @@ export default function StatusRequest(): JSX.Element {
       >
         <qui-field>
           <qui-field-label>{t("shared.registrationID")}</qui-field-label>
+          {/* Prerendered inputs need attribute names, because hydration does not set properties. */}
           <qui-input
             ref={registrationInput}
             id="status-registration-id"
@@ -158,9 +159,9 @@ export default function StatusRequest(): JSX.Element {
             ref={emailInput}
             id="status-email"
             name="email"
-            inputType="text"
-            inputModeHint="email"
-            inputPattern={EMAIL_PATTERN}
+            input-type="text"
+            input-mode-hint="email"
+            input-pattern={EMAIL_PATTERN}
             autocomplete="email"
             required
           />
@@ -184,10 +185,10 @@ export default function StatusRequest(): JSX.Element {
             ref={codeInput}
             id="status-code"
             name="code"
-            inputModeHint="numeric"
+            input-mode-hint="numeric"
             autocomplete="one-time-code"
-            maxLength={STATUS_OTP_CODE_LENGTH}
-            inputPattern={`\\d{${STATUS_OTP_CODE_LENGTH}}`}
+            max-length={STATUS_OTP_CODE_LENGTH}
+            input-pattern={`\\d{${STATUS_OTP_CODE_LENGTH}}`}
             required
           />
         </qui-field>

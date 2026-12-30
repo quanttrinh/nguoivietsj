@@ -2,7 +2,7 @@
 /* oxlint-disable eslint/max-lines, eslint/max-lines-per-function -- User management keeps filters, form, list, and mutations in one workflow. */
 import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 
 import { css } from "styled-system/css";
 import { vstack } from "styled-system/patterns";
@@ -21,9 +21,10 @@ import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useT } from "~/platform/i18n/preact";
 import type { Translator } from "~/platform/i18n/translate";
+import { CloseIcon } from "~/platform/ui/CloseIcon";
 import { noticeStyles } from "~/platform/ui/notice-styles";
 import { dateFormatter } from "~/platform/utils/format";
-import { isRecord } from "~/platform/utils/records";
+import "~/platform/ui/define-form-controls";
 
 const getUsers = apiClient.api.admin.users.$get;
 const createUser = apiClient.api.admin.users.$post;
@@ -253,37 +254,6 @@ export default function AdminUsers(): JSX.Element {
   const [editing, setEditing] = useState<AdminUser | null>(null);
   const [formMode, setFormMode] = useState<"create" | "edit" | null>(null);
   const [formKey, setFormKey] = useState(0);
-  const dialogRef = useRef<HTMLQuiDialogElement>(null);
-
-  useEffect((): (() => void) | undefined => {
-    const dialog = dialogRef.current;
-
-    if (dialog === null) {
-      return undefined;
-    }
-
-    dialog.closeOnInteractOutside = false;
-
-    const onOpenChange = (event: Event): void => {
-      if (event.target !== dialog) {
-        return;
-      }
-
-      const detail: unknown = event instanceof CustomEvent ? event.detail : null;
-
-      if (isRecord(detail) && detail.open === false) {
-        setFormMode(null);
-        setEditing(null);
-      }
-    };
-
-    dialog.addEventListener("openchange", onOpenChange);
-
-    return () => {
-      dialog.removeEventListener("openchange", onOpenChange);
-    };
-  }, []);
-
   function openCreate(): void {
     setEditing(null);
     setFormMode("create");
@@ -517,31 +487,34 @@ export default function AdminUsers(): JSX.Element {
         </form>
       ) : null}
 
-      <qui-dialog ref={dialogRef} open={formMode !== null}>
-        <qui-dialog-content>
-          <div class={styles.dialogHeader}>
-            <qui-dialog-title>
-              {formMode === "edit" ? t("engineAdmin.editUser") : t("engineAdmin.createUser")}
-            </qui-dialog-title>
-            <qui-dialog-close onClick={closeForm}>
-              <qui-icon
-                label={t("engineAdmin.userClose")}
-                path="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
-              />
-            </qui-dialog-close>
-          </div>
-          {formMode === null ? null : (
-            <UserForm
-              key={`${formMode}:${editing?.id ?? "new"}:${formKey}`}
-              mode={formMode}
-              user={editing}
-              roles={roles}
-              busy={busy}
-              onSubmit={(draft) => void saveUser(draft)}
-              onCancel={closeForm}
-            />
-          )}
-        </qui-dialog-content>
+      <qui-dialog
+        open={formMode !== null}
+        closedby="closerequest"
+        onopenchange={(event) => {
+          if (!event.detail.open) {
+            closeForm();
+          }
+        }}
+      >
+        <div class={styles.dialogHeader}>
+          <qui-dialog-title>
+            {formMode === "edit" ? t("engineAdmin.editUser") : t("engineAdmin.createUser")}
+          </qui-dialog-title>
+          <qui-dialog-close>
+            <CloseIcon label={t("engineAdmin.userClose")} />
+          </qui-dialog-close>
+        </div>
+        {formMode === null ? null : (
+          <UserForm
+            key={`${formMode}:${editing?.id ?? "new"}:${formKey}`}
+            mode={formMode}
+            user={editing}
+            roles={roles}
+            busy={busy}
+            onSubmit={(draft) => void saveUser(draft)}
+            onCancel={closeForm}
+          />
+        )}
       </qui-dialog>
 
       <div class={styles.panel}>

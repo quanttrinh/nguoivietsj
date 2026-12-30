@@ -4,6 +4,7 @@ import type { ComponentChildren, JSX } from "preact";
 
 import { FORM_FIELD_KIND, FORM_FIELD_WIDTH } from "~/features/events/domain/form-schema/constants";
 import { stripNulishProps } from "~/platform/client/strip-props";
+import "~/platform/ui/define-form-controls";
 
 import { styles } from "../../shared/registration-styles";
 
@@ -123,9 +124,6 @@ interface TextFieldProps {
   fallbackError?: string | undefined;
   invalid?: boolean | undefined;
   type?: InputType | undefined;
-  min?: number | undefined;
-  max?: number | undefined;
-  step?: number | undefined;
   defaultValue?: string | undefined;
   maxLength?: number | undefined;
   modeHint?: InputMode | undefined;
@@ -144,9 +142,6 @@ export function TextField({
   fallbackError,
   invalid,
   type,
-  min,
-  max,
-  step,
   defaultValue,
   maxLength,
   modeHint,
@@ -171,9 +166,6 @@ export function TextField({
           autocomplete,
           inputType: type,
           inputModeHint: modeHint,
-          min,
-          max,
-          step,
           maxLength,
         })}
       />
