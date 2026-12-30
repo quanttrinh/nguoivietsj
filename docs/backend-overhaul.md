@@ -5,7 +5,6 @@ Tracks the plan, decisions and progress for the backend and infrastructure rebui
 - **Branch:** `refactor/backend` (local, push only when asked)
 - **Started:** 2026-12-30
 - **Status:** qui upgrade, theme and staff sign-in done. Next is moving events to the new database
-- **Before merging:** `pnpm-lock.yaml` must be updated, which needs access to the private qui package
 - **Constraints:** there is no live production data, so the schema and databases can be replaced freely. Everything must run on the Workers free plan
 
 ## Releases
@@ -349,7 +348,7 @@ The API tests change with the schema. Each step should end with the full suite p
 
 ## Open items
 
-- [ ] Access to the private qui package on the Mac, needed to update `pnpm-lock.yaml`. Until then, a fresh install from the lockfile fails
+- [x] Update `pnpm-lock.yaml` for the private qui package. A frozen install with the project's `aube` version passes
 - [ ] Before deploying: rename `BETTER_AUTH_SECRET` to `AUTH_SECRET` in Doppler, and remove `AUTH_PASSWORD_CONFIG`
 - [ ] Before deploying: run `tofu state rm` for the old `APP_DB` and `AUTH_SESSION_KV` resources, because OpenTofu refuses to delete them. Delete them by hand only after the owner confirms
 - [ ] Decide on `libphonenumber-js` for phone numbers
