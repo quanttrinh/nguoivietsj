@@ -359,26 +359,54 @@ The API tests change with the schema. Each step should end with the full suite p
 
 ## Frontend overhaul
 
-Waits for `@quanttrinh/qui@1.0.0-rc.1`.
+`@quanttrinh/qui@1.0.0-rc.1` is published, so this can start. The app is on `0.9.3`.
 
-- [ ] Move to qui 1.0: `/loader`, one shared stylesheet, SSR middleware and the Preact and Astro types
-- [ ] Replace the 10 number inputs with `qui-number-input`
-- [ ] Update dialogs, checkbox labels, select placeholders and the password field
-- [ ] One shared `invalid` handler for the three forms
-- [ ] Adopt the new API fields: event status, single contacts and live updates
+### 1. Upgrade qui
+
+Its own branch from `main`, because it doesn't touch the new backend files and can ship first. Behaviour stays the same.
+
+- [ ] Pin `1.0.0-rc.1`, and remove `@quanttrinh/qui-unplugin` and `Qui.vite()`. Load components with `@quanttrinh/qui/loader`
+- [ ] Remove the `theme.css` link. `app.css` already imports `styles.css`, which now holds the theme, and stays the one `data-qui-styles` stylesheet
+- [ ] Add the Astro types beside the Preact ones
+- [ ] Render components in the built HTML, so they are styled before JavaScript loads. qui's own site uses middleware. Check that its 550 KB renderer stays out of the Worker, and otherwise run it as a build step before the page's security hashes are made
+- [ ] Remove `QuiFormRuntime.astro`. `qui-button` now submits forms itself
+- [ ] Two dialogs: drop `qui-dialog-content`, use `closedby="closerequest"`, and replace the two `qui-icon` elements with `<svg>`
+- [ ] 10 number fields become `qui-number-input`, with `integer` for whole numbers and `no-grouping` for the year
+- [ ] Checkbox, radio and select text moves into content and slots
+- [ ] Forms show errors through one shared `invalid` handler, because `invalid` no longer blocks sending
+- [ ] Check `::part()` styles and the fixed light colours against the new design
+
+### 2. Improve while moving
+
+- [ ] Date and time pickers for event start and end, which are typed as `YYYY-MM-DDTHH:mm` today, in the event's time zone instead of the browser's
+- [ ] `qui-otp-input` for sign-in and status codes
+- [ ] `qui-dialog` in place of browser confirmation boxes
+- [ ] Split `EventForm.tsx` and `AdminUsers.tsx`
+
+### 3. With the new backend
+
+- [ ] Email-only sign-in, and no password field in the staff list
+- [ ] New API fields: event status, single contacts, payments and pay-by date
+- [ ] Public form on the new form format
+- [ ] Update Preact, Panda and TypeScript 7
 - [ ] Form builder with a JSON tab and live preview, after launch
   - [ ] Add, edit, copy, remove and move questions and sections, by mouse and keyboard
   - [ ] Settings for each question type, labels in each language, and show rules
   - [ ] Show errors on the matching question in the builder, or by path in JSON
   - [ ] Import and export JSON
-- [ ] Split `EventForm.tsx` and `AdminUsers.tsx`
-- [ ] Update Preact, Panda and TypeScript 7
-- [ ] Optional: date and time pickers, `qui-dialog` for confirmations, `qui-otp-input` for the login code
+
+### Checks for each step
+
+- [ ] Types, lint, tests and build pass
+- [ ] No console errors, rendering warnings or unstyled flash on a hard reload
+- [ ] Forms submit, reset and validate. Dialogs and selects work by mouse and keyboard
+- [ ] Focus, disabled and error states look right, on phone and desktop, in all three languages
 
 ## References
 
 - Blog: [Astro content collections](https://docs.astro.build/en/guides/content-collections/), Pages CMS [collaborators](https://pagescms.org/docs/guides/collaborators/) and [languages](https://pagescms.org/docs/configuration/localization/)
 - Mailtrap: [plan limits](https://mailtrap.io/pricing/), [batch sending](https://docs.mailtrap.io/developers/email-sending/transactional/batch-send-emails)
+- qui: [release notes](https://github.com/quanttrinh/qui/blob/main/packages/qui/CHANGELOG.md), [server rendering example](https://github.com/quanttrinh/qui/blob/main/apps/site/src/middleware.ts)
 - D1: [batches](https://developers.cloudflare.com/d1/worker-api/d1-database/), [limits](https://developers.cloudflare.com/d1/platform/limits/), [location](https://developers.cloudflare.com/d1/configuration/data-location/), [restore](https://developers.cloudflare.com/d1/reference/time-travel/)
 - [Durable Objects: when to use them](https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/)
 - [Durable Objects: WebSocket hibernation](https://developers.cloudflare.com/durable-objects/best-practices/websockets/)
