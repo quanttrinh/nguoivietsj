@@ -16,7 +16,7 @@ Tracks the plan, decisions and progress for the backend and infrastructure rebui
 - [ ] Tables for emails and the audit log
 - [ ] Capacity trigger
 - [ ] Update Hono to 5 and ArkType to 3 stable
-- [ ] Replace `jose` with the built-in base64 methods, and list `lru-cache` in `package.json`
+- [ ] Replace `jose` with the built-in base64 methods, and `lru-cache` with the app's own cache helper
 - [ ] One database binding, one fresh migration and new seed data
 - [ ] `app.onError` with one error type and the localized JSON response
 - [ ] Health check that reports the database correctly
@@ -145,7 +145,9 @@ Audit entries for changes that may not happen use `INSERT ... SELECT ... WHERE c
 | Check-in stored on the registration                                        | There is at most one. The audit log keeps history                                               |
 | Direct search with `instr()` instead of a search table                     | Simpler, and D1 limits `LIKE` patterns to 50 bytes                                              |
 | Audit payments, check-ins, event edits, form publishing and ticket changes | Only payments were covered                                                                      |
-| Durable Objects only for live counts                                       | D1 already prevents overselling                                                                 |
+| Durable Objects only for live counts                                       | D1 already prevents overselling, and events need its links, reports and shared transactions     |
+| Hibernating WebSockets for live counts instead of SSE                      | An open SSE stream keeps the Durable Object running and uses the free daily allowance           |
+| Live updates for staff check-in screens only                               | Public pages can load fresh data when opened                                                    |
 | Sign-in codes go straight to the queue                                     | They expire too quickly for retries to help                                                     |
 | Staff sign in with an emailed code only                                    | Simplest option, and how the app works today. Whoever controls the inbox controls the account   |
 | No passwords                                                               | They need hashing in a Durable Object on the free plan, plus reset and change screens           |
@@ -213,6 +215,7 @@ Waits for `@quanttrinh/qui@1.0.0-rc.1`.
 
 - D1: [batches](https://developers.cloudflare.com/d1/worker-api/d1-database/), [limits](https://developers.cloudflare.com/d1/platform/limits/), [location](https://developers.cloudflare.com/d1/configuration/data-location/), [restore](https://developers.cloudflare.com/d1/reference/time-travel/)
 - [Durable Objects: when to use them](https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/)
+- [Durable Objects: WebSocket hibernation](https://developers.cloudflare.com/durable-objects/best-practices/websockets/)
 - [`cloudflare.config.ts`](https://developers.cloudflare.com/cf/projects/cloudflare-config/) and [`cf` 1.0](https://developers.cloudflare.com/changelog/post/2026-12-08-general-availability/)
 - [Astro Cloudflare adapter 15](https://github.com/withastro/astro/releases/tag/@astrojs/cloudflare@15.0.0)
 - [Workers best practices](https://developers.cloudflare.com/workers/best-practices/)
