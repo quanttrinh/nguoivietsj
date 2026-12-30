@@ -66,6 +66,7 @@ export type ApiCode =
   | "generic_error"
   | "internal_server_error"
   | "invalid_payload"
+  | "method_not_allowed"
   | "not_found"
   | "payload_too_large"
   | "rate_limited"
@@ -146,6 +147,7 @@ export const dictionaries: Record<Locale, ApiDictionary> = {
     "generic_error": "Something went wrong.",
     "internal_server_error": "Something went wrong.",
     "invalid_payload": "Some fields are invalid.",
+    "method_not_allowed": "This action is not supported.",
     "not_found": "Not found.",
     "payload_too_large": "The request body is too large.",
     "rate_limited": "Too many requests. Try again later.",
@@ -223,6 +225,7 @@ export const dictionaries: Record<Locale, ApiDictionary> = {
     "generic_error": "Une erreur est survenue.",
     "internal_server_error": "Une erreur est survenue.",
     "invalid_payload": "Certains champs sont invalides.",
+    "method_not_allowed": "Cette action n'est pas prise en charge.",
     "not_found": "Introuvable.",
     "payload_too_large": "Le corps de la requête est trop volumineux.",
     "rate_limited": "Trop de requêtes. Réessayez plus tard.",
@@ -300,6 +303,7 @@ export const dictionaries: Record<Locale, ApiDictionary> = {
     "generic_error": "Đã xảy ra lỗi.",
     "internal_server_error": "Đã xảy ra lỗi.",
     "invalid_payload": "Một số trường không hợp lệ.",
+    "method_not_allowed": "Thao tác này không được hỗ trợ.",
     "not_found": "Không tìm thấy.",
     "payload_too_large": "Nội dung yêu cầu quá lớn.",
     "rate_limited": "Quá nhiều yêu cầu. Hãy thử lại sau.",

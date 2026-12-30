@@ -1,5 +1,5 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion -- API response bodies are asserted in tests. */
-import { describe, expect } from "vitest";
+import { describe, expect, onTestFinished } from "vitest";
 
 import { test } from "./harness";
 
@@ -16,6 +16,30 @@ describe("api error surface", () => {
     const response = await api.request("/api/events", { method: "PUT" });
 
     expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("GET, HEAD");
+    expect(await response.json()).toMatchObject({ error: { code: "method_not_allowed" } });
+  });
+
+  test("a failed database call returns the localized error body", async ({ api }) => {
+    const original = api.env.EVENT_ENGINE_DB;
+    onTestFinished(() => {
+      api.env.EVENT_ENGINE_DB = original;
+    });
+    api.env.EVENT_ENGINE_DB = {
+      prepare: () => {
+        throw new Error("secret database detail");
+      },
+    };
+
+    const response = await api.request("/api/events", { headers: { "x-locale": "vi" } });
+    const text = await response.text();
+
+    expect(response.status).toBe(500);
+    expect(JSON.parse(text)).toMatchObject({
+      status: "error",
+      error: { code: "internal_server_error" },
+    });
+    expect(text).not.toContain("secret");
   });
 
   test("cross-site POST requests are rejected", async ({ api }) => {
@@ -30,6 +54,7 @@ describe("api error surface", () => {
     });
 
     expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ error: { code: "forbidden" } });
   });
 
   test("payloads above the API limit return 413", async ({ api }) => {

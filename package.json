@@ -39,24 +39,23 @@
     "@astrojs/cloudflare": "14.4.9",
     "@astrojs/preact": "6.1.6",
     "@better-auth/drizzle-adapter": "1.7.29",
-    "@hono/standard-validator": "0.4.1",
+    "@hono/standard-validator": "0.4.3",
     "@nanostores/preact": "1.1.1",
     "@nanostores/query": "0.3.4",
     "@quanttrinh/qui": "0.9.3",
-    "arktype": "3.0.0-rc.12",
+    "arktype": "3.0.11",
     "astro": "7.4.13",
     "auth": "1.7.29",
     "better-auth": "1.7.29",
     "drizzle-orm": "1.0.0-rc.6",
-    "hono": "4.13.23",
-    "jose": "6.2.18",
+    "hono": "5.0.7",
     "nanostores": "1.5.5",
     "preact": "11.2.0",
     "qr": "0.7.2",
     "uuid": "14.0.3"
   },
   "devDependencies": {
-    "@ark/aot": "3.0.0-rc.12",
+    "@ark/aot": "3.0.11",
     "@astrojs/check": "0.9.12",
     "@astrojs/compiler-rs": "0.5.3",
     "@cloudflare/workers-types": "5.20261127.1",
@@ -86,7 +85,7 @@
     "vite": "8.4.0",
     "vitest": "5.1.2",
     "vitest-browser-preact": "2.0.0",
-    "wrangler": "4.169.1"
+    "wrangler": "4.177.0"
   },
   "engines": {
     "node": "v26.13.1"

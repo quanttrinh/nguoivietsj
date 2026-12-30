@@ -144,7 +144,7 @@ describe("CSRF controls", () => {
 
     if (csrfCase.blocked) {
       expect(response.status).toBe(403);
-      await expect(response.text()).resolves.toBe("Forbidden");
+      await expect(response.json()).resolves.toMatchObject({ error: { code: "forbidden" } });
     } else {
       // Not blocked by CSRF: reaches the app's normal validation/routing.
       expect(response.status).not.toBe(403);

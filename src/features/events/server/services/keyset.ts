@@ -1,9 +1,8 @@
 // @boundary server
 import { type } from "arktype";
-import { base64url } from "jose";
 
 import { registrationCursorSchema } from "~/features/events/server/pagination";
-import { TEXT_DECODER } from "~/platform/utils/text-coding";
+import { TEXT_DECODER, TEXT_ENCODER } from "~/platform/utils/text-coding";
 
 /** URL query fields accepted by a keyset endpoint. */
 export const keysetQueryFields = {
@@ -34,7 +33,10 @@ export function createCursorCodec<TCursor>(
 ): CursorCodec<TCursor> {
   return {
     encode(cursor) {
-      return base64url.encode(JSON.stringify(cursor));
+      return TEXT_ENCODER.encode(JSON.stringify(cursor)).toBase64({
+        alphabet: "base64url",
+        omitPadding: true,
+      });
     },
     decode(value) {
       if (value === undefined || value.length === 0 || value.length > maxLength) {
@@ -42,7 +44,7 @@ export function createCursorCodec<TCursor>(
       }
 
       try {
-        const json = TEXT_DECODER.decode(base64url.decode(value));
+        const json = TEXT_DECODER.decode(Uint8Array.fromBase64(value, { alphabet: "base64url" }));
         const parsed: unknown = JSON.parse(json);
         const result = schema(parsed);
 

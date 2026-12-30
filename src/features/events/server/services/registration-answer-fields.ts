@@ -1,9 +1,9 @@
 // @boundary server
 import { type } from "arktype";
-import { LRUCache } from "lru-cache";
 
 import { formSchemaSchema } from "~/features/events/domain/form-schema/schema/schema";
 import type { LocalizedText } from "~/features/events/domain/types";
+import { boundedCache } from "~/platform/utils/cache";
 
 /** Minimal field metadata needed to label a registration's custom answers. */
 export interface AnswerFieldView {
@@ -16,9 +16,9 @@ export interface AnswerFieldView {
  * stable cache key. The cap bounds memory to the small set of recent versions.
  */
 const ANSWER_FIELDS_CACHE_LIMIT = 128;
-const answerFieldsCache = new LRUCache<string, readonly AnswerFieldView[]>({
-  max: ANSWER_FIELDS_CACHE_LIMIT,
-});
+const answerFieldsCache = boundedCache<string, readonly AnswerFieldView[]>(
+  ANSWER_FIELDS_CACHE_LIMIT,
+);
 
 function remember(key: string, fields: AnswerFieldView[]): readonly AnswerFieldView[] {
   // Callers only serialize these fields, so share one frozen array instead of

@@ -1,6 +1,6 @@
 // @boundary server
 import type { MiddlewareHandler } from "hono";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { routePath } from "hono/route";
 
 import { can, type PermissionRequest } from "~/features/auth/permissions";
@@ -16,7 +16,7 @@ type AuthEnv = HonoEnv & {
   };
 };
 
-export const requireAuth = createMiddleware<AuthEnv>(async (ctx, next) => {
+export const requireAuth = defineMiddleware<AuthEnv>(async (ctx, next) => {
   const task = () =>
     auth(ctx.env).api.getSession({
       headers: ctx.req.raw.headers,
@@ -47,7 +47,7 @@ export const requireAuth = createMiddleware<AuthEnv>(async (ctx, next) => {
 });
 
 export function requirePermission(permissions: PermissionRequest): MiddlewareHandler<AuthEnv> {
-  return createMiddleware<AuthEnv>(async (ctx, next) => {
+  return defineMiddleware<AuthEnv>(async (ctx, next) => {
     const user = ctx.get("user");
 
     if (!can(user.role, permissions)) {

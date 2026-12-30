@@ -33,7 +33,7 @@ describe("health API", () => {
     const body = (await response.json()) as { ok?: boolean; app?: boolean; events?: boolean };
 
     expect(response.status).toBe(503);
-    expect(body).toEqual({ ok: false, app: false, events: false });
+    expect(body).toEqual({ ok: false, app: false, events: true });
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
@@ -54,6 +54,6 @@ describe("health API", () => {
     const body = (await response.json()) as { ok?: boolean; app?: boolean; events?: boolean };
 
     expect(response.status).toBe(503);
-    expect(body).toEqual({ ok: false, app: false, events: false });
+    expect(body).toEqual({ ok: false, app: true, events: false });
   });
 });

@@ -1,6 +1,6 @@
 // @boundary server
 import type { MiddlewareHandler } from "hono";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 
 import { normalizeEmail } from "~/features/events/server/normalize";
 import { cachedJsonObject } from "~/platform/server/api/helpers/request-body";
@@ -121,7 +121,7 @@ export async function checkRateLimit(
  * an identifier key. Each key gets its own counter.
  */
 export function rateLimit(...settings: readonly RateLimitSettings[]): MiddlewareHandler<HonoEnv> {
-  return createMiddleware<HonoEnv>(async (ctx, next) => {
+  return defineMiddleware<HonoEnv>(async (ctx, next) => {
     for (const setting of settings) {
       // oxlint-disable-next-line eslint/no-await-in-loop -- a blocked first key must short-circuit the rest.
       const result = await checkRateLimit(ctx.req.raw, ctx.env, setting);

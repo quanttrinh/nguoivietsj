@@ -30,7 +30,7 @@ export async function remindUnpaid(db: DrizzleD1Database, now: Date): Promise<vo
 /** Cancel overdue registrations with their email and audit entry, all or nothing. */
 export async function cancelOverdue(db: DrizzleD1Database, now: Date): Promise<number> {
   const overdue = and(unpaid, lte(registrations.paymentDueAt, now));
-  const [, , cancelled] = await db.batch([
+  const results = await db.batch([
     db.run(sql`
       INSERT INTO ${emails} (id, registration_id, kind, created_at)
       SELECT ${newRowId}, ${registrations.id}, 'cancelled', ${now.getTime()}
@@ -48,7 +48,7 @@ export async function cancelOverdue(db: DrizzleD1Database, now: Date): Promise<n
       .returning({ id: registrations.id }),
   ]);
 
-  return cancelled.length;
+  return results[2].length;
 }
 
 /** Record that the attendee says they paid. Returns false when it no longer applies. */

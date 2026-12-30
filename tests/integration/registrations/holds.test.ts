@@ -21,15 +21,17 @@ import { startMainDatabase } from "../helpers/d1";
 const EVENT = "event-1";
 const DAY_MS = 24 * 60 * 60_000;
 const START = new Date("2027-01-01T00:00:00Z");
-const DUE = day(7);
 const LABEL = { en: "General" };
-
-let dispose: () => Promise<void>;
-let db: DrizzleD1Database;
 
 function day(count: number): Date {
   return new Date(START.getTime() + count * DAY_MS);
 }
+
+const DUE = day(7);
+const BEFORE_DUE = new Date(DUE.getTime() - 1);
+
+let dispose: () => Promise<void>;
+let db: DrizzleD1Database;
 
 type RegistrationInput = Partial<typeof registrations.$inferInsert> & { quantity?: number };
 
@@ -82,6 +84,12 @@ async function find(id: string) {
   return row;
 }
 
+async function paid(id: string): Promise<number | undefined> {
+  const row = await find(id);
+
+  return row?.paidMinor;
+}
+
 /** Match the database rule that rejected a write. */
 const brokenRule = (name: string) => ({
   cause: { message: expect.stringContaining(name) as unknown },
@@ -117,9 +125,12 @@ beforeEach(async () => {
     defaultLocale: "en",
     title: LABEL,
     summary: LABEL,
-    location: {},
-    paymentOptions: {},
-    notes: [],
+    location: { name: "", address: "", mapUrl: null, mapEmbedUrl: null },
+    paymentOptions: {
+      etransfer: { enabled: false, email: null },
+      cash: { enabled: false, address: null, mapUrl: null, mapEmbedUrl: null },
+    },
+    notes: {},
     currency: "CAD",
     capacity: 5,
   });
@@ -131,7 +142,7 @@ beforeEach(async () => {
 describe("payment holds", () => {
   it("cancels an overdue registration, frees its tickets and records why", async () => {
     await register("late", { quantity: 3 });
-    expect(await cancelOverdue(db, new Date(DUE.getTime() - 1))).toBe(0);
+    expect(await cancelOverdue(db, BEFORE_DUE)).toBe(0);
     expect(await sold()).toBe(3);
 
     expect(await cancelOverdue(db, DUE)).toBe(1);
@@ -260,25 +271,25 @@ describe("payments", () => {
     await pay("person", { id: "deposit", amountMinor: 500 });
     await pay("person", { id: "rest", method: "cash", amountMinor: 1500 });
     await pay("person", { id: "failed", status: "failed" });
-    expect((await find("person"))?.paidMinor).toBe(2000);
+    expect(await paid("person")).toBe(2000);
 
     await db.update(payments).set({ refundedMinor: 300 }).where(eq(payments.id, "rest"));
-    expect((await find("person"))?.paidMinor).toBe(1700);
+    expect(await paid("person")).toBe(1700);
 
     await db.delete(payments).where(eq(payments.id, "deposit"));
-    expect((await find("person"))?.paidMinor).toBe(1200);
+    expect(await paid("person")).toBe(1200);
   });
 
   it("counts an online payment once it completes, even if it is reported twice", async () => {
     const online = { provider: "example", providerRef: "ref-1", status: "pending" } as const;
     await pay("person", online);
-    expect((await find("person"))?.paidMinor).toBe(0);
+    expect(await paid("person")).toBe(0);
 
     await db.update(payments).set({ status: "completed" }).where(eq(payments.providerRef, "ref-1"));
     await expect(pay("person", { ...online, id: "again" })).rejects.toMatchObject(
       brokenRule("payments.provider"),
     );
-    expect((await find("person"))?.paidMinor).toBe(2000);
+    expect(await paid("person")).toBe(2000);
   });
 
   it("rejects a refund larger than the payment", async () => {
@@ -300,7 +311,7 @@ describe("check-in", () => {
 
     await pay("person", { id: "rest", amountMinor: 1 });
     await change("person", checkIn);
-    expect((await find("person"))?.checkedInAt).toEqual(START);
+    expect(await find("person")).toMatchObject({ checkedInAt: START });
   });
 
   it("still records a refund afterwards", async () => {

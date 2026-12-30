@@ -637,6 +637,7 @@
     "internal_server_error": "Something went wrong.",
     "invalid_payload": "Some fields are invalid.",
     "not_found": "Not found.",
+    "method_not_allowed": "This action is not supported.",
     "payload_too_large": "The request body is too large.",
     "rate_limited": "Too many requests. Try again later.",
     "service_unavailable": "The service is temporarily unavailable.",

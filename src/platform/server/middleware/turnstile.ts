@@ -1,7 +1,7 @@
 // @boundary server
 import { type } from "arktype";
 import type { Context, MiddlewareHandler } from "hono";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 
 import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
 import { internalServerError } from "~/platform/server/api/helpers/responses/common-responses";
@@ -59,7 +59,7 @@ function challengeRequired(ctx: Context<HonoEnv>): Response {
 }
 
 export function requireTurnstile(expectedAction?: string): MiddlewareHandler<HonoEnv> {
-  return createMiddleware<HonoEnv>(async (ctx, next) => {
+  return defineMiddleware<HonoEnv>(async (ctx, next) => {
     const token = turnstileTokenSchema(ctx.req.header("X-Turnstile-Token"));
 
     if (token instanceof type.errors) {

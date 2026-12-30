@@ -637,6 +637,7 @@
     "internal_server_error": "Đã xảy ra lỗi.",
     "invalid_payload": "Một số trường không hợp lệ.",
     "not_found": "Không tìm thấy.",
+    "method_not_allowed": "Thao tác này không được hỗ trợ.",
     "payload_too_large": "Nội dung yêu cầu quá lớn.",
     "rate_limited": "Quá nhiều yêu cầu. Hãy thử lại sau.",
     "service_unavailable": "Dịch vụ tạm thời không khả dụng.",

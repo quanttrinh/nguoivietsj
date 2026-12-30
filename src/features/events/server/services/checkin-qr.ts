@@ -1,6 +1,7 @@
 // @boundary server
-import { LRUCache } from "lru-cache";
 import { encodeQR } from "qr";
+
+import { boundedCache } from "~/platform/utils/cache";
 
 const QR_BORDER = 2;
 const QR_ERROR_CORRECTION = "medium";
@@ -13,8 +14,8 @@ const EMAIL_QR_SCALE = 6;
 const QR_MEMO_LIMIT = 256;
 
 /** Bounded LRU memos around deterministic, id-keyed renderers. */
-const gifMemo = new LRUCache<string, Uint8Array>({ max: QR_MEMO_LIMIT });
-const svgMemo = new LRUCache<string, string>({ max: QR_MEMO_LIMIT });
+const gifMemo = boundedCache<string, Uint8Array>(QR_MEMO_LIMIT);
+const svgMemo = boundedCache<string, string>(QR_MEMO_LIMIT);
 
 /** Render the check-in QR used by the payment email. */
 export function createCheckinQrGif(registrationId: string): Uint8Array {

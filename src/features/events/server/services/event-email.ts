@@ -9,7 +9,6 @@ import type {
 import { createCheckinQrGif } from "~/features/events/server/services/checkin-qr";
 import {
   createEmailSender,
-  toBase64,
   type EmailAttachment,
   type EmailEnv,
   type EmailSender,
@@ -166,7 +165,7 @@ export async function sendPaymentConfirmedEmail(input: PaymentEmailInput): Promi
   }
 
   const qrAttachment: EmailAttachment = {
-    content: toBase64(createCheckinQrGif(input.registration.id)),
+    content: createCheckinQrGif(input.registration.id).toBase64(),
     filename: "checkin-qr.gif",
     type: "image/gif",
     disposition: "inline",

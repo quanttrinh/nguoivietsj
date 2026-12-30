@@ -1,6 +1,4 @@
 // @boundary server
-import { base64url } from "jose";
-
 import {
   STATUS_OTP_CODE_LENGTH,
   STATUS_OTP_CODE_REGEX,
@@ -81,7 +79,9 @@ function generateOtpCode() {
 export async function makeStatusToken(
   ttlSeconds: number = STATUS_TOKEN_TTL_SECONDS,
 ): Promise<StatusToken> {
-  const token = base64url.encode(crypto.getRandomValues(new Uint8Array(32)));
+  const token = crypto
+    .getRandomValues(new Uint8Array(32))
+    .toBase64({ alphabet: "base64url", omitPadding: true });
 
   return {
     token,

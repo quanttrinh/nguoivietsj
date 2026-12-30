@@ -13,7 +13,6 @@ import {
 
 registerEmailProvider(mailtrapProvider);
 
-export { toBase64 } from "./encoding";
 export { mailtrapProvider } from "./mailtrap";
 export {
   createEmailRegistry,

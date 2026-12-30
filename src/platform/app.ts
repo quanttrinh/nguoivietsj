@@ -14,6 +14,8 @@ import { eventStatus } from "~/features/events/server/api/status";
 import { CSP_HEADER_DIRECTIVES } from "~/platform/constants/csp";
 import { serverLogger } from "~/platform/server/logger";
 
+import { handleApiError } from "./server/api/error-handler";
+import { apiError } from "./server/api/helpers/responses/api-error-factory";
 import { notFound as apiNotFound } from "./server/api/helpers/responses/common-responses";
 import { health } from "./server/health";
 import { apiBodyLimit } from "./server/middleware/body-limit";
@@ -28,6 +30,8 @@ const API_CSP_DIRECTIVES = {
 };
 
 export const api = new Hono<HonoEnv>();
+
+api.onError(handleApiError);
 
 api.use(
   secureHeaders({
@@ -70,7 +74,13 @@ if (isDev) {
     }),
   );
 }
-api.use(methodNotAllowed({ app: api }));
+api.use(
+  methodNotAllowed({
+    app: api,
+    onMethodNotAllowed: (ctx, methods) =>
+      apiError(ctx, "method_not_allowed", 405, { headers: { allow: methods.join(", ") } }),
+  }),
+);
 
 /** Route chain only — the RPC contract deliberately excludes middleware and 404 catch-alls. */
 const routes = new Hono<HonoEnv>()
