@@ -7,6 +7,21 @@ Tracks the plan, decisions and progress for the backend and infrastructure rebui
 - **Status:** step 1 in progress
 - **Constraints:** there is no live production data, so the schema and databases can be replaced freely. Everything must run on the Workers free plan
 
+## Releases
+
+The first release replaces the old Google registration page. Anything not listed under "After launch" is part of it.
+
+**First release:** staff sign-in, events, registration, payments, emails, status page, check-in, event pages, event totals and export. Forms are edited as JSON.
+
+**After launch:**
+
+- Visual form builder
+- Live updates
+- Attendees fix their contact details, or cancel an unpaid registration
+- Messages to attendees and a day-before reminder, within the daily email limit
+- Add to calendar link
+- Waitlist, only if events often sell out
+
 ## Progress
 
 ### 1. Foundation
@@ -52,12 +67,17 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
   - [ ] Schedule reminders and cancellation, only after the screens above are live
 - [ ] Check-ins
 - [ ] Status page
-- [ ] Live updates
+- [ ] Live updates, after launch
   - [ ] One Durable Object per event, with sockets tagged `staff` or by registration
   - [ ] Check the origin and the staff or status session before connecting
   - [ ] Send "changed" after check-ins, payments, cancellations and restores are saved
   - [ ] Close the matching sockets on sign-out, and all of an event's sockets a day after it ends
   - [ ] Client that connects only while the page is visible, reconnects with growing random delays, and reloads on connect and on "changed"
+- [ ] Event pages
+  - [ ] One link per event in each language, such as `/vi/events/tet-2027`, with old slugs redirecting
+  - [ ] Title, date and image in the HTML for link previews. Choose how to render it on the free plan
+- [ ] Event totals: save registrations, tickets, attendance and money, without personal data, before old registrations are deleted
+- [ ] Export registrations to CSV and a printable check-in list, for admins only and recorded in the audit log
 - [ ] Remove the old tables, repositories, unused code and dead error branches
 - [ ] Lint rule for one-way imports
 
@@ -70,6 +90,10 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [ ] Claim emails before sending by setting their next retry time, and stop after five attempts
 - [ ] Skip a payment reminder if the registration was paid or cancelled in the meantime
 - [ ] Send sign-in codes directly, with "resend" as the retry
+- [ ] Daily limit: at most 110 registration emails in any 24 hours, leaving 40 of Mailtrap's 150 for codes, with 10 of those for staff
+- [ ] Over the limit, emails wait without using up a retry. Confirmations go before reminders
+- [ ] Show staff how many emails are waiting or failed
+- [ ] Show the status link right after registering, so a late email doesn't block anyone
 - [ ] Remove both queues, their consumer and the delivery table
 - [ ] Check on staging that one bad address doesn't reject a whole batch
 - [ ] Mailtrap behind a small interface
@@ -241,6 +265,9 @@ The JSON tab stays a plain text box. ArkType can produce a JSON Schema for autoc
 | One form document for the builder and JSON                                 | Two formats would drift apart and lose changes                                                  |
 | Simple show rules instead of nested conditions                             | The builder can show every rule, and circular rules can't happen                                |
 | Move buttons instead of a drag-and-drop library                            | They work by keyboard and touch with no new dependency                                          |
+| Stay on Mailtrap's free plan with a daily limit in the app                 | It allows 150 emails a day, and a paid registration needs about two                             |
+| Check in a whole registration at once                                      | Families rarely arrive separately                                                               |
+| Smaller first release                                                      | Replaces the Google page sooner, and a real event shows what matters next                       |
 | Direct search with `instr()` instead of a search table                     | Simpler, and D1 limits `LIKE` patterns to 50 bytes                                              |
 | Audit payments, check-ins, event edits, form publishing and ticket changes | Only payments were covered                                                                      |
 | Durable Objects only for live updates                                      | D1 already prevents overselling, and events need its links, reports and shared transactions     |
@@ -310,7 +337,7 @@ Waits for `@quanttrinh/qui@1.0.0-rc.1`.
 - [ ] Update dialogs, checkbox labels, select placeholders and the password field
 - [ ] One shared `invalid` handler for the three forms
 - [ ] Adopt the new API fields: event status, single contacts and live updates
-- [ ] Form builder with a JSON tab and live preview
+- [ ] Form builder with a JSON tab and live preview, after launch
   - [ ] Add, edit, copy, remove and move questions and sections, by mouse and keyboard
   - [ ] Settings for each question type, labels in each language, and show rules
   - [ ] Show errors on the matching question in the builder, or by path in JSON
@@ -321,6 +348,7 @@ Waits for `@quanttrinh/qui@1.0.0-rc.1`.
 
 ## References
 
+- Mailtrap: [plan limits](https://mailtrap.io/pricing/), [batch sending](https://docs.mailtrap.io/developers/email-sending/transactional/batch-send-emails)
 - D1: [batches](https://developers.cloudflare.com/d1/worker-api/d1-database/), [limits](https://developers.cloudflare.com/d1/platform/limits/), [location](https://developers.cloudflare.com/d1/configuration/data-location/), [restore](https://developers.cloudflare.com/d1/reference/time-travel/)
 - [Durable Objects: when to use them](https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/)
 - [Durable Objects: WebSocket hibernation](https://developers.cloudflare.com/durable-objects/best-practices/websockets/)
