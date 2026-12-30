@@ -8,9 +8,15 @@ import type {
   EventPayments,
   LocalizedText,
 } from "~/features/events/domain/types";
-import { user } from "~/platform/server/db/app/schemas/auth-schema";
-
-import { createdAt, defineTable, flag, instant, json, updatedAt } from "./columns";
+import {
+  createdAt,
+  defineTable,
+  flag,
+  instant,
+  json,
+  updatedAt,
+} from "~/platform/server/db/columns";
+import { user } from "~/platform/server/db/user";
 
 export const events = defineTable(
   "events",

@@ -11,9 +11,9 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 import type { LocalizedText } from "~/features/events/domain/types";
-import { user } from "~/platform/server/db/app/schemas/auth-schema";
+import { createdAt, defineTable, instant, json, updatedAt } from "~/platform/server/db/columns";
+import { user } from "~/platform/server/db/user";
 
-import { createdAt, defineTable, instant, json, updatedAt } from "./columns";
 import { events, formVersions, ticketTypes } from "./events";
 
 export interface PostalAddress {
