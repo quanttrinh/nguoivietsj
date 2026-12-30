@@ -25,6 +25,12 @@ Tracks the plan, decisions and progress for the backend and infrastructure rebui
 Move one area at a time, with its tests. Each area holds its routes, rules and queries.
 
 - [ ] Auth
+  - [ ] Password, then an emailed code, for every staff account
+  - [ ] Replace the `emailOTP` plugin with `twoFactor`, because `emailOTP` allows sign-in without a password
+  - [ ] Block the endpoints that turn the second step on or off
+  - [ ] Hash passwords with built-in scrypt at the OWASP settings
+  - [ ] Change password page that asks for the current password and signs out other devices
+  - [ ] Sign the person out everywhere when an admin sets their password
 - [ ] Events, slugs and ticket types
 - [ ] Forms
 - [ ] Registrations and search
@@ -124,23 +130,27 @@ Audit entries for changes that may not happen use `INSERT ... SELECT ... WHERE c
 
 ## Decisions
 
-| Decision                                                                   | Reason                                                                                      |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| One database instead of two                                                | D1 batches are atomic only within one database                                              |
-| One Worker                                                                 | No need found for separate releases or access                                               |
-| One payment per registration                                               | Matches how the app works today. Deposits and partial refunds would need a new table design |
-| One email, phone and address per registration                              | The public form never sends more                                                            |
-| Event status is draft, published or archived                               | "Upcoming" and "active" behaved the same                                                    |
-| Remove event type and edition year                                         | Only used in admin screens and one uniqueness rule                                          |
-| Check-in stored on the registration                                        | There is at most one. The audit log keeps history                                           |
-| Direct search with `instr()` instead of a search table                     | Simpler, and D1 limits `LIKE` patterns to 50 bytes                                          |
-| Audit payments, check-ins, event edits, form publishing and ticket changes | Only payments were covered                                                                  |
-| Durable Objects only for live counts                                       | D1 already prevents overselling                                                             |
-| Sign-in codes go straight to the queue                                     | They expire too quickly for retries to help                                                 |
-| Keep Hono, ArkType, Better Auth, Drizzle and `uuid`                        | They fit the design                                                                         |
-| Stay on Drizzle 1.0 rc.6                                                   | Going back to 0.45 would mean rewriting code twice                                          |
-| No Effect, logging library or WebSocket library                            | Built-in features are enough                                                                |
-| Keep API responses the same where possible                                 | The current frontend keeps working until its own overhaul                                   |
+| Decision                                                                   | Reason                                                                                              |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| One database instead of two                                                | D1 batches are atomic only within one database                                                      |
+| One Worker                                                                 | No need found for separate releases or access                                                       |
+| One payment per registration                                               | Matches how the app works today. Deposits and partial refunds would need a new table design         |
+| One email, phone and address per registration                              | The public form never sends more                                                                    |
+| Event status is draft, published or archived                               | "Upcoming" and "active" behaved the same                                                            |
+| Remove event type and edition year                                         | Only used in admin screens and one uniqueness rule                                                  |
+| Check-in stored on the registration                                        | There is at most one. The audit log keeps history                                                   |
+| Direct search with `instr()` instead of a search table                     | Simpler, and D1 limits `LIKE` patterns to 50 bytes                                                  |
+| Audit payments, check-ins, event edits, form publishing and ticket changes | Only payments were covered                                                                          |
+| Durable Objects only for live counts                                       | D1 already prevents overselling                                                                     |
+| Sign-in codes go straight to the queue                                     | They expire too quickly for retries to help                                                         |
+| Staff sign in with a password, then an emailed code                        | Two separate steps, so a stolen inbox isn't enough                                                  |
+| Only an admin or the signed-in person can change a password                | An emailed reset would let anyone with the inbox skip the password                                  |
+| Keep Better Auth instead of a small module                                 | It covers this sign-in flow with settings, and a custom module would mean owning the security fixes |
+| No Cloudflare Access for staff sign-in                                     | Too restrictive                                                                                     |
+| Keep Hono, ArkType, Better Auth, Drizzle and `uuid`                        | They fit the design                                                                                 |
+| Stay on Drizzle 1.0 rc.6                                                   | Going back to 0.45 would mean rewriting code twice                                                  |
+| No Effect, logging library or WebSocket library                            | Built-in features are enough                                                                        |
+| Keep API responses the same where possible                                 | The current frontend keeps working until its own overhaul                                           |
 
 ## Problems this fixes
 
@@ -163,11 +173,14 @@ Audit entries for changes that may not happen use `INSERT ... SELECT ... WHERE c
 - **Updated Hono, ArkType and Better Auth:** the same 848 tests pass without code changes. Lint and build are still to run.
 - **Draft model in local D1:** duplicates, sold-out tickets, repeat check-ins and rollback behaved correctly. With about 5,000 registrations, search took 2 ms and removing them all took 2.1 s.
 - **Committed tables:** the generated migration applies, and the main rules pass in local D1.
+- **Password and emailed code in Better Auth 1.7.32:** sign-in, password changes, admin resets and the five-guess limit work with settings only. Sessions stay active after an admin reset, so the app must revoke them.
+- **Password hashing in the local Workers runtime:** scrypt at the OWASP settings took about 122 ms per check.
 
 The API tests change with the schema. Each step should end with the full suite passing.
 
 ## Open items
 
+- [ ] Workers paid plan for password hashing, because the free plan allows 10 ms of CPU per request
 - [ ] Doppler and access to the private qui package on the Mac, needed for lint, `astro check` and the build
 - [ ] Decide on `libphonenumber-js` for phone numbers
 - [ ] Load test on staging before a large event
@@ -200,6 +213,8 @@ Waits for `@quanttrinh/qui@1.0.0-rc.1`.
 - [Astro Cloudflare adapter 15](https://github.com/withastro/astro/releases/tag/@astrojs/cloudflare@15.0.0)
 - [Workers best practices](https://developers.cloudflare.com/workers/best-practices/)
 - [Workers Vitest integration](https://developers.cloudflare.com/workers/testing/vitest-integration/)
+- [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+- [Better Auth two-factor](https://better-auth.com/docs/plugins/2fa)
 - Hono: [best practices](https://hono.dev/docs/guides/best-practices), [version 5 migration](https://hono.dev/docs/guides/migrating-to-v5)
 - [Drizzle 1.0 upgrade](https://orm.drizzle.team/docs/upgrade-v1)
 - [Cloudflare Email Service](https://developers.cloudflare.com/email-service/)
