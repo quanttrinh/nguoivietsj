@@ -16,3 +16,15 @@ export function expectRow<TValue>(row: TValue | null | undefined): TValue {
 
   return row;
 }
+
+export async function statusOf(request: Promise<Response>): Promise<number> {
+  const response = await request;
+
+  return response.status;
+}
+
+export async function errorCodeOf(response: Response): Promise<string> {
+  const body = await parseJson<{ error: { code: string } }>(response);
+
+  return body.error.code;
+}

@@ -221,7 +221,7 @@ describe("registration creation persists D1 rows", () => {
     expect(JSON.parse(answer.value_json)).toBe(ANSWER);
 
     const idempotencyKey = `event.registration.received:${registrationId}`;
-    const delivery = await api.db.app
+    const delivery = await api.db.events
       .prepare(
         "SELECT idempotency_key, job_type, status FROM email_deliveries WHERE idempotency_key = ?",
       )

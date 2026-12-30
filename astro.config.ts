@@ -1,5 +1,3 @@
-import { fileURLToPath } from "node:url";
-
 import { precompile } from "@ark/aot/unplugin";
 import cloudflare from "@astrojs/cloudflare";
 import preact from "@astrojs/preact";
@@ -11,10 +9,8 @@ import { i18nIntegration } from "./plugins/i18n";
 import { modulePreloads } from "./plugins/module-preloads";
 import { quiSsr } from "./plugins/qui-ssr";
 import { security } from "./plugins/security";
-import { workerOrigin } from "./plugins/worker-origin";
 
 const wranglerConfigName = process.env.WRANGLER_CONFIG ?? "wrangler.json";
-const wranglerConfigPath = fileURLToPath(new URL(wranglerConfigName, import.meta.url));
 
 export default defineConfig({
   prefetch: { prefetchAll: true, defaultStrategy: "hover" },
@@ -41,7 +37,6 @@ export default defineConfig({
     security({ headersFileName: "_headers" }),
     preact(),
     i18nIntegration(i18nConfig),
-    workerOrigin({ configPath: wranglerConfigPath }),
     quiSsr(),
     modulePreloads({
       global: {

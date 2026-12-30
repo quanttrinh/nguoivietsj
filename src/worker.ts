@@ -1,9 +1,9 @@
 // @boundary server
-import { runAppMaintenance } from "~/features/auth/server/maintenance";
+import { runAuthMaintenance } from "~/features/auth/server/maintenance";
+import { eventEmailQueue } from "~/features/events/server/services/email-queue";
 import { runEventMaintenance } from "~/features/events/server/services/maintenance";
 import { runMaintenance, type MaintenanceTask } from "~/maintenance";
 import { api } from "~/platform/app";
-import { appEmailQueue } from "~/platform/server/email/app-queue";
 import { isEmailQueue, processEmailBatch } from "~/platform/server/email/queue";
 
 export default {
@@ -25,7 +25,7 @@ export default {
 
   queue(batch: MessageBatch, env: Env): Promise<void> {
     if (isEmailQueue(batch.queue)) {
-      return processEmailBatch(batch, env, appEmailQueue);
+      return processEmailBatch(batch, env, eventEmailQueue);
     }
 
     for (const message of batch.messages) {
@@ -42,8 +42,8 @@ export default {
         run: (now) => runEventMaintenance(env.EVENT_ENGINE_DB, now),
       },
       {
-        name: "app-auth",
-        run: (now) => runAppMaintenance(env.APP_DB, now),
+        name: "auth",
+        run: (now) => runAuthMaintenance(env.DB, now),
       },
     ];
 

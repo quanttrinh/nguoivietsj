@@ -14,7 +14,6 @@
     ".astro/types.d.ts",
     ".astro/env.d.ts",
     "src/types/**/*.d.ts",
-    "better-auth.config.ts",
     "i18n.config.ts",
     "manage.ts",
     "plugins/**/*.ts",

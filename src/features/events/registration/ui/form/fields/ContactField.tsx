@@ -3,7 +3,7 @@ import type { JSX } from "preact";
 
 import { contactFieldName } from "~/features/events/domain/form-schema/refs";
 import type { ResolvedContactField } from "~/features/events/domain/form-schema/resolve/resolve";
-import { MAX_EMAIL_ADDRESS_LENGTH, MAX_PHONE_NUMBER_LENGTH } from "~/features/events/domain/limits";
+import { MAX_PHONE_NUMBER_LENGTH } from "~/features/events/domain/limits";
 import {
   EMAIL_PATTERN,
   PHONE_MASK,
@@ -11,6 +11,7 @@ import {
 import { stripNulishProps } from "~/platform/client/strip-props";
 import { useT } from "~/platform/i18n/preact";
 import "~/platform/ui/define-form-controls";
+import { MAX_EMAIL_ADDRESS_LENGTH } from "~/platform/utils/email";
 
 import type { FieldProps } from "./field-types";
 import { FieldFrame } from "./FieldPrimitives";

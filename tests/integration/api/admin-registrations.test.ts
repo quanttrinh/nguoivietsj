@@ -161,6 +161,7 @@ test.beforeAll(async ({ api }) => {
 
 describe("admin manual registration API", () => {
   test("creates a manual registration and warns when email is not queued", async ({ api }) => {
+    api.disableEmail();
     const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
     const response = await api.request(
       `/api/admin/events/${eventId}/registrations/manual`,
@@ -664,6 +665,7 @@ describe("admin registration QR API", () => {
 
 describe("admin payment recording API", () => {
   test("records a payment for an unpaid registration", async ({ api }) => {
+    api.disableEmail();
     const { eventId, registrationId } = await seededRegistration(api.db, "Alan Turing");
     const response = await api.request(
       `/api/admin/events/${eventId}/registrations/${registrationId}/payment`,

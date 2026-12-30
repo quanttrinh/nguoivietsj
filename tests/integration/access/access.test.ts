@@ -69,6 +69,14 @@ describe("emailed codes", () => {
     expect(await verify(code)).toBe("unavailable");
   });
 
+  it("sends a new code right after the last one was used", async () => {
+    const code = await issued();
+
+    expect(await issue()).toBeNull();
+    await verify(code);
+    expect(await issue()).not.toBeNull();
+  });
+
   it("stores a hash that depends on the secret", async () => {
     const code = await issued();
     const [row] = await db.select().from(staffCodes);

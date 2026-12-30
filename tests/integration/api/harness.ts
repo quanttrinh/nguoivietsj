@@ -1,7 +1,13 @@
 import type { ExecutionContext } from "@cloudflare/workers-types";
-import { test as baseTest, vi } from "vitest";
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/d1";
+import { onTestFinished, test as baseTest, vi } from "vitest";
 
+import { staffSessions } from "~/features/auth/server/db/access";
+import { STAFF_SESSION_POLICY } from "~/features/auth/server/session";
 import { api } from "~/platform/app";
+import { createSession } from "~/platform/server/access/sessions";
+import { user } from "~/platform/server/db/user";
 
 import { startDatabase, type TestDatabase } from "../helpers/d1";
 
@@ -28,7 +34,14 @@ export interface ApiHarness {
   db: TestDatabase;
   env: Record<string, unknown>;
   request: (path: string, init?: RequestInit) => Promise<Response>;
-  signIn: (email: string, password?: string) => Promise<Response>;
+  /** Start a staff session directly and return its cookie. */
+  signIn: (email: string) => Promise<string>;
+  /** Wait for work that continues after a response. */
+  settle: () => Promise<void>;
+  /** Bodies of every email sent through the stubbed Mailtrap API. */
+  sentEmails: string[];
+  /** Remove the email configuration for the current test. */
+  disableEmail: () => void;
   clearSession: () => void;
   close: () => Promise<void>;
   queue: { send: ReturnType<typeof vi.fn> };
@@ -57,16 +70,16 @@ export async function createApiHarness(): Promise<ApiHarness> {
   };
   const queue = { send: vi.fn(() => Promise.resolve({})) };
   const env = {
-    APP_DB: db.app,
+    DB: db.main,
     EVENT_ENGINE_DB: db.events,
     EMAIL_QUEUE: queue,
-    BETTER_AUTH_SECRET: AUTH_SECRET,
-    AUTH_PASSWORD_CONFIG:
-      '{"iterations":1000,"saltBytes":8,"keyBits":128,"prefix":"pbkdf2_test","pepper":"cGVwcGVyLXZhbHVlLTEyMzQ"}',
+    AUTH_SECRET,
     TURNSTILE_SECRET: "test-turnstile-secret",
     TURNSTILE_SITEVERIFY_URL: "https://turnstile.test/siteverify",
     TURNSTILE_SCRIPT_URL: "https://challenges.cloudflare.com/turnstile/v0/api.js",
-    MAILTRAP_API_URL: "",
+    MAILTRAP_API_URL: "https://mailtrap.test/send",
+    MAILTRAP_API_TOKEN: "test-token",
+    MAILTRAP_FROM_DOMAIN: "example.com",
     MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED: "test-registration-template",
     MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED: "test-payment-template",
     MAILTRAP_TEMPLATE_STATUS_OTP: "test-status-otp-template",
@@ -78,6 +91,8 @@ export async function createApiHarness(): Promise<ApiHarness> {
     AUTH_VERIFY_OTP_RATE_LIMITER: limiters.verifyOtp.binding(),
   };
 
+  const sentEmails: string[] = [];
+  const background: Promise<unknown>[] = [];
   let cookie = "";
   const originalFetch = globalThis.fetch;
 
@@ -90,14 +105,19 @@ export async function createApiHarness(): Promise<ApiHarness> {
       });
     }
 
+    if (fetchUrl(input).startsWith("https://mailtrap.test/")) {
+      sentEmails.push(typeof init?.body === "string" ? init.body : "");
+      return Response.json({ success: true, message_ids: ["1"] });
+    }
+
     return originalFetch(input, init);
   });
 
   // Minimal ExecutionContext for direct app.request calls.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- tests do not run inside workerd.
   const context = {
-    waitUntil: (_promise: Promise<unknown>) => {
-      // Status OTP delivery is fire-and-forget in tests.
+    waitUntil: (promise: Promise<unknown>) => {
+      background.push(promise);
     },
     passThroughOnException: () => {
       // No-op.
@@ -124,25 +144,18 @@ export async function createApiHarness(): Promise<ApiHarness> {
     return response;
   }
 
-  async function signIn(email: string, _password?: string): Promise<Response> {
-    await request("/api/auth/email-otp/send-verification-otp", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, type: "sign-in" }),
-    });
+  async function signIn(email: string): Promise<string> {
+    const orm = drizzle(db.main);
+    const [staff] = await orm.select({ id: user.id }).from(user).where(eq(user.email, email));
 
-    const response = await request("/api/auth/sign-in/email-otp", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, otp: "123456" }),
-    });
+    if (staff === undefined) {
+      throw new Error(`No staff account for ${email}`);
+    }
 
-    cookie = response.headers
-      .getSetCookie()
-      .map((value) => value.split(";")[0])
-      .join("; ");
+    const { token } = await createSession(orm, staffSessions, STAFF_SESSION_POLICY, staff.id);
+    cookie = `staff_session=${token}`;
 
-    return response;
+    return cookie;
   }
 
   return {
@@ -150,6 +163,17 @@ export async function createApiHarness(): Promise<ApiHarness> {
     env,
     request,
     signIn,
+    sentEmails,
+    disableEmail: () => {
+      const token = env.MAILTRAP_API_TOKEN;
+      env.MAILTRAP_API_TOKEN = "";
+      onTestFinished(() => {
+        env.MAILTRAP_API_TOKEN = token;
+      });
+    },
+    settle: async () => {
+      await Promise.all(background.splice(0));
+    },
     clearSession: () => {
       cookie = "";
     },

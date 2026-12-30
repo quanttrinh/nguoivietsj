@@ -30,12 +30,12 @@ export function EventDetailHeader({
   const t = useT();
   const locale = useLocale();
 
-  const canCreateEvent = can(role, { event: ["create"] });
-  const canEditEvent = can(role, { event: ["update"] });
-  const canReadForm = can(role, { eventForm: ["read"] });
-  const canReadCheckin = can(role, { eventCheckin: ["read"] });
-  const canReadSupport = can(role, { eventSupport: ["read"] });
-  const canReadActivity = can(role, { eventActivity: ["read"] });
+  const canCreateEvent = can(role, "event:create");
+  const canEditEvent = can(role, "event:update");
+  const canReadForm = can(role, "eventForm:read");
+  const canReadCheckin = can(role, "eventCheckin:read");
+  const canReadSupport = can(role, "eventSupport:read");
+  const canReadActivity = can(role, "eventActivity:read");
 
   return (
     <div class={styles.topGrid}>

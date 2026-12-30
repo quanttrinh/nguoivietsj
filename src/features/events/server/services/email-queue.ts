@@ -107,7 +107,7 @@ async function deliverEventEmail(env: Env, job: EventEmailJob) {
 }
 
 async function deliverClaimedEmail(env: Env, job: EventEmailJob) {
-  const ledger = getEmailDeliveryLedger(env.APP_DB);
+  const ledger = getEmailDeliveryLedger(env.EVENT_ENGINE_DB);
   const claimed = await ledger.claim(job.idempotencyKey, job.type);
 
   if (!claimed) {

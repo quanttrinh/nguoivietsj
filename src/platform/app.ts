@@ -5,7 +5,6 @@ import { logger } from "hono/logger";
 import { methodNotAllowed } from "hono/method-not-allowed";
 import { secureHeaders } from "hono/secure-headers";
 
-import { BETTER_AUTH_BASE_PATH } from "~/features/auth/constants";
 import { adminUsers } from "~/features/auth/server/api/admin-users";
 import { authRoutes } from "~/features/auth/server/api/auth";
 import { adminEvents } from "~/features/events/server/api/admin";
@@ -85,7 +84,7 @@ api.use(
 /** Route chain only — the RPC contract deliberately excludes middleware and 404 catch-alls. */
 const routes = new Hono<HonoEnv>()
   .route("/api/health", health)
-  .route(BETTER_AUTH_BASE_PATH, authRoutes)
+  .route("/api/auth", authRoutes)
   .route("/api/admin/users", adminUsers)
   .route("/api/admin/events", adminEvents)
   .route("/api/events/status", eventStatus)

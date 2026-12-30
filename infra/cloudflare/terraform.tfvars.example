@@ -59,7 +59,7 @@ dns_records = {
 }
 
 # Cloudflare Access protects the whole staging hostname only. Production staff
-# authentication is handled in-app by Better Auth.
+# authentication is handled in the app.
 staging_session_duration = "8h"
 
 # Staging Access allow list.

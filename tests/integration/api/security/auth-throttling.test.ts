@@ -293,13 +293,13 @@ describe("abuse controls enforced end-to-end", () => {
     {
       label: "sign-in",
       limiter: "verifyOtp",
-      path: "/api/auth/sign-in/email-otp",
+      path: "/api/auth/sign-in",
       body: { email: "admin@example.com", otp: "123456" },
     },
     {
       label: "send verification OTP",
       limiter: "sendOtp",
-      path: "/api/auth/email-otp/send-verification-otp",
+      path: "/api/auth/code",
       body: { email: "admin@example.com", type: "sign-in" },
     },
   ] as const)("rate-limits the $label endpoint end-to-end", async (flow, { api }) => {
@@ -308,7 +308,7 @@ describe("abuse controls enforced end-to-end", () => {
     });
     api.limiters[flow.limiter].allow = false;
 
-    await api.request("/api/auth/email-otp/send-verification-otp", {
+    await api.request("/api/auth/code", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email: "admin@example.com", type: "sign-in" }),
@@ -339,7 +339,7 @@ describe("abuse controls enforced end-to-end", () => {
       api.env.AUTH_SEND_OTP_RATE_LIMITER = original;
     });
 
-    const response = await api.request("/api/auth/email-otp/send-verification-otp", {
+    const response = await api.request("/api/auth/code", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email: "admin@example.com", type: "sign-in" }),

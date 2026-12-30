@@ -89,7 +89,7 @@ export default function AdminHomeCards({
   }
 
   const cards = allCards.filter((card) =>
-    card.permission === "users" ? can(role, { user: ["list"] }) : can(role, { event: ["list"] }),
+    card.permission === "users" ? can(role, "user:manage") : can(role, "event:list"),
   );
 
   if (cards.length === 0) {

@@ -22,7 +22,7 @@ import { expectRow } from "../helpers/http";
 import { test, type ApiHarness } from "./harness";
 
 async function userRoleFor(api: ApiHarness, email: string): Promise<string | null> {
-  const row = await api.db.app
+  const row = await api.db.main
     .prepare("SELECT role FROM user WHERE email = ?")
     .bind(email)
     .first<{ role: string | null }>();
@@ -31,7 +31,7 @@ async function userRoleFor(api: ApiHarness, email: string): Promise<string | nul
 }
 
 async function setUserRole(api: ApiHarness, email: string, role: string | null): Promise<void> {
-  await api.db.app.prepare("UPDATE user SET role = ? WHERE email = ?").bind(role, email).run();
+  await api.db.main.prepare("UPDATE user SET role = ? WHERE email = ?").bind(role, email).run();
 }
 
 describe("api app wiring", () => {
@@ -66,7 +66,7 @@ describe("api app wiring", () => {
   });
 
   test("rejects unsupported methods", async ({ api }) => {
-    const response = await api.request("/api/auth/sign-in/email-otp", { method: "PUT" });
+    const response = await api.request("/api/auth/sign-in", { method: "PUT" });
 
     expect(response.status).toBe(405);
   });
@@ -96,13 +96,11 @@ describe("auth middleware", () => {
     expect(response.status).toBe(401);
   });
 
-  test("handles a session whose user has no role", async ({ api }) => {
+  test("applies a role change on the next request", async ({ api }) => {
     await api.signIn("admin@example.com");
     const originalRole = await userRoleFor(api, "admin@example.com");
 
-    // D1 is the authoritative user store, so removing the role there makes
-    // Better Auth's getSession return a user without a role.
-    await setUserRole(api, "admin@example.com", null);
+    await setUserRole(api, "admin@example.com", "user");
 
     try {
       const response = await api.request("/api/admin/users");

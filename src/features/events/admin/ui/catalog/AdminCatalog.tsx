@@ -98,7 +98,7 @@ export default function AdminCatalog(): JSX.Element {
 
   const [page, setPage] = useState(1);
   const { data, error, loading } = useQuery(adminQueries.events(page));
-  const canCreate = can(data?.role, { event: ["create"] });
+  const canCreate = can(data?.role, "event:create");
   const events = data?.events ?? [];
   const totalPages = data?.totalPages ?? 1;
   const title = data === null || canCreate ? t("engineAdmin.title") : t("engineAdmin.staffTitle");

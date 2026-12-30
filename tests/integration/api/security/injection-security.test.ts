@@ -1,7 +1,7 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion, eslint/max-lines -- API bodies are asserted in tests and the attack-surface matrix stays together. */
 import { describe, expect, onTestFinished } from "vitest";
 
-import { JSON_HEADERS, PASSWORD } from "../../helpers/constants";
+import { JSON_HEADERS } from "../../helpers/constants";
 import { eventIdBySlug } from "../../helpers/events";
 import {
   expectApiEnvelope,
@@ -82,7 +82,7 @@ function expectSafeJsonResponse(response: Response) {
 
 async function countSnapshot(api: ApiHarness): Promise<CountSnapshot> {
   return {
-    app: await snapshotCounts(api.db.app, APP_COUNT_TABLES),
+    app: await snapshotCounts(api.db.main, APP_COUNT_TABLES),
     events: await snapshotCounts(api.db.events, EVENT_COUNT_TABLES),
   };
 }
@@ -277,7 +277,7 @@ describe("SQL metacharacters in JSON string fields", () => {
       const created = await api.request("/api/admin/users", {
         method: "POST",
         headers: JSON_HEADERS,
-        body: JSON.stringify({ name: payload, email, password: PASSWORD, role: "user" }),
+        body: JSON.stringify({ name: payload, email, role: "user" }),
       });
 
       expect(created.status).toBe(201);
@@ -289,14 +289,14 @@ describe("SQL metacharacters in JSON string fields", () => {
         await removeUser(api, id);
       });
 
-      const row = await api.db.app
+      const row = await api.db.main
         .prepare("SELECT name FROM user WHERE id = ?")
         .bind(id)
         .first<{ name: string }>();
       expect.assert(row !== null, "created user row");
       expect(row.name).toBe(payload);
 
-      const admin = await api.db.app
+      const admin = await api.db.main
         .prepare("SELECT email FROM user WHERE email = ?")
         .bind("admin@example.com")
         .first<{ email: string }>();
@@ -351,7 +351,7 @@ describe("HTML and script injection", () => {
       const created = await api.request("/api/admin/users", {
         method: "POST",
         headers: JSON_HEADERS,
-        body: JSON.stringify({ name: payload, email, password: PASSWORD, role: "user" }),
+        body: JSON.stringify({ name: payload, email, role: "user" }),
       });
 
       expect(created.status).toBe(201);
@@ -363,7 +363,7 @@ describe("HTML and script injection", () => {
         await removeUser(api, id);
       });
 
-      const row = await api.db.app
+      const row = await api.db.main
         .prepare("SELECT name FROM user WHERE id = ?")
         .bind(id)
         .first<{ name: string }>();

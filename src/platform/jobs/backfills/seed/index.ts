@@ -13,7 +13,6 @@ import { defineBackfill } from "#tooling/manage/backfill";
 import { USER_ROLE } from "~/features/auth/roles";
 import type { EventStatus } from "~/features/events/domain/constants";
 import type { EventNotes, LocalizedText, PaymentMethod } from "~/features/events/domain/types";
-import { account, user } from "~/platform/server/db/app/schemas/auth-schema";
 import {
   auditEvents,
   checkins,
@@ -34,6 +33,7 @@ import {
   registrations,
   ticketTypeStats,
 } from "~/platform/server/db/events/schemas";
+import { user } from "~/platform/server/db/user";
 
 interface SeedTicket {
   key: string;
@@ -579,14 +579,13 @@ export function seedEventSql(): { sql: string; tokens: [string, string][] } {
   return { sql: [...cleanup, ...inserts].join("\n"), tokens };
 }
 
-/** Seed better-auth staff accounts with verified emails for passwordless OTP sign-in. */
+/** Seed local staff accounts, who sign in with an emailed code. */
 export async function seedUsersSql(): Promise<string> {
   const now = Date.now();
   const createdAt = new Date(now);
   const userIds = [seededId(9, 1), seededId(9, 2)] as const;
 
   return [
-    toSqlStatement(db.delete(account).where(inArray(account.userId, userIds)).getSQL()),
     toSqlStatement(
       db
         .insert(user)
@@ -595,7 +594,6 @@ export async function seedUsersSql(): Promise<string> {
             id: userIds[0],
             name: "Admin",
             email: "admin@example.com",
-            emailVerified: true,
             createdAt,
             updatedAt: createdAt,
             role: USER_ROLE.admin,
@@ -604,7 +602,6 @@ export async function seedUsersSql(): Promise<string> {
             id: userIds[1],
             name: "Staff",
             email: "staff@example.com",
-            emailVerified: true,
             createdAt,
             updatedAt: createdAt,
             role: USER_ROLE.event_staff,
@@ -612,7 +609,7 @@ export async function seedUsersSql(): Promise<string> {
         ])
         .onConflictDoUpdate({
           target: user.email,
-          set: { role: sql`excluded.role`, emailVerified: true },
+          set: { role: sql`excluded.role` },
         })
         .getSQL(),
     ),
@@ -634,8 +631,8 @@ export default defineBackfill({
     }
 
     const { sql: seedSql, tokens } = seedEventSql();
-    d1.log("Seeding local APP_DB users.");
-    await d1.database.executeFile("APP_DB", "seed-users.sql", await seedUsersSql());
+    d1.log("Seeding local DB users.");
+    await d1.database.executeFile("DB", "seed-users.sql", await seedUsersSql());
     d1.log("Seeding local EVENT_ENGINE_DB event data.");
     await d1.database.executeFile("EVENT_ENGINE_DB", "seed-events.sql", seedSql);
     d1.log("Seed complete. Test status links:");

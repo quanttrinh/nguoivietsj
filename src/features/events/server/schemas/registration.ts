@@ -2,7 +2,8 @@
 import { type } from "arktype";
 
 import { LIMITS } from "~/features/events/domain/limits";
-import { emailSchema, unknownRecordSchema } from "~/features/events/domain/schemas/common";
+import { unknownRecordSchema } from "~/features/events/domain/schemas/common";
+import { emailSchema } from "~/platform/utils/email";
 import { isRecord } from "~/platform/utils/records";
 
 import { ticketKeySchema } from "./tickets";

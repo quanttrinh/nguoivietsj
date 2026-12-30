@@ -6,11 +6,9 @@ import { useT } from "virtual:i18n-picker";
 import { css } from "styled-system/css";
 import { vstack } from "styled-system/patterns";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
-import { useLocale } from "~/platform/i18n";
 import { noticeStyles } from "~/platform/ui/notice-styles";
 import Panel from "~/platform/ui/Panel.astro";
 
-const { locale } = useLocale(Astro.url);
 const t = useT(Astro.currentLocale);
 
 const styles = {
@@ -47,10 +45,8 @@ const styles = {
         class={styles.form}
         novalidate
         data-submitting-label={t("login.submitting")}
-        data-failed-message={t("login.signInFailed")}
         data-unavailable-message={t("login.unavailable")}
         data-required-message={t("login.fieldsRequired")}
-        data-locale={locale}
       >
         <qui-field>
           <qui-field-label>{t("shared.email")}</qui-field-label>
@@ -75,7 +71,6 @@ const styles = {
         novalidate
         hidden
         data-submitting-label={t("login.submitting")}
-        data-failed-message={t("login.signInFailed")}
         data-unavailable-message={t("login.unavailable")}
         data-required-message={t("login.codeRequired")}
       >
@@ -104,6 +99,7 @@ const styles = {
   import { navigate } from "astro:transitions/client";
 
   import { sendSignInCode, signInWithCode } from "~/features/auth/client/sign-in";
+  import { apiErrorMessage } from "~/platform/client/api/client";
   import { readFormValue } from "~/platform/client/form-controls";
   import { clientLogger } from "~/platform/client/logger";
   import { safeRedirect } from "~/platform/client/navigation";
@@ -172,16 +168,7 @@ const styles = {
     }
 
     try {
-      const result = await sendSignInCode({
-        email,
-        ...(form.dataset.locale === undefined ? {} : { locale: form.dataset.locale }),
-      });
-
-      if (result.status === "error") {
-        showNotice(result.message.length > 0 ? result.message : formMessage(form, "failedMessage"));
-        return;
-      }
-
+      await sendSignInCode(email);
       hideNotice();
       pendingEmail = email;
       form.hidden = true;
@@ -193,7 +180,7 @@ const styles = {
       }
     } catch (error) {
       clientLogger.error(error);
-      showNotice(formMessage(form, "unavailableMessage"));
+      showNotice(apiErrorMessage(error, formMessage(form, "unavailableMessage")));
     } finally {
       if (button != null) {
         button.disabled = false;
@@ -215,7 +202,6 @@ const styles = {
     }
 
     const button = form.querySelector<HTMLQuiButtonElement>("qui-button[type='submit']");
-    const loginForm = document.querySelector<HTMLFormElement>("[data-login-form]");
 
     codeSubmitting = true;
     hideNotice();
@@ -226,18 +212,7 @@ const styles = {
     }
 
     try {
-      const result = await signInWithCode({
-        email: pendingEmail,
-        code,
-        ...(loginForm?.dataset.locale === undefined ? {} : { locale: loginForm.dataset.locale }),
-      });
-
-      if (result.status === "error") {
-        showNotice(result.message.length > 0 ? result.message : formMessage(form, "failedMessage"));
-        return;
-      }
-
-      hideNotice();
+      await signInWithCode(pendingEmail, code);
       await redirect();
     } finally {
       codeSubmitting = false;
@@ -254,7 +229,7 @@ const styles = {
       await task();
     } catch (error) {
       clientLogger.error(error);
-      showNotice(formMessage(form, "unavailableMessage"));
+      showNotice(apiErrorMessage(error, formMessage(form, "unavailableMessage")));
     }
   }
 

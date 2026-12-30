@@ -5,12 +5,12 @@ import { EVENT_STATUS } from "~/features/events/domain/constants";
 import { DEFAULT_TIMEZONE } from "~/features/events/domain/defaults";
 import { LIMITS } from "~/features/events/domain/limits";
 import {
-  emailSchema,
   localizedTextSchema,
   nullableTimestampSchema,
   urlSchema,
 } from "~/features/events/domain/schemas/common";
 import { defaultLocale, isLocale } from "~/platform/i18n";
+import { emailSchema } from "~/platform/utils/email";
 
 import { eventNotesSchema } from "./notes";
 import { ticketTypeSchema } from "./tickets";

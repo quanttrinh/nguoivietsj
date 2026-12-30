@@ -291,6 +291,7 @@ describe("public events API", () => {
   });
 
   test("creates a registration and warns when the email is not queued", async ({ api }) => {
+    api.disableEmail();
     const response = await postRegistration(
       api,
       REGISTRATION_SLUG,

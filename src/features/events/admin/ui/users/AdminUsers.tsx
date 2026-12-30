@@ -15,7 +15,6 @@ import {
 } from "~/features/events/admin/ui/shared/queries";
 import { adminStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import { tableStyles } from "~/features/events/admin/ui/shared/styles/table";
-import { MAX_EMAIL_ADDRESS_LENGTH } from "~/features/events/domain/limits";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
@@ -23,12 +22,14 @@ import { useLocale, useT } from "~/platform/i18n/preact";
 import type { Translator } from "~/platform/i18n/translate";
 import { CloseIcon } from "~/platform/ui/CloseIcon";
 import { noticeStyles } from "~/platform/ui/notice-styles";
+import { MAX_EMAIL_ADDRESS_LENGTH } from "~/platform/utils/email";
 import { dateFormatter } from "~/platform/utils/format";
 import "~/platform/ui/define-form-controls";
 
 const getUsers = apiClient.api.admin.users.$get;
 const createUser = apiClient.api.admin.users.$post;
 const updateUser = apiClient.api.admin.users[":userId"].$patch;
+const signOutUser = apiClient.api.admin.users[":userId"]["sign-out"].$post;
 const deleteUser = apiClient.api.admin.users[":userId"].$delete;
 
 type UsersResponse = InferResponseType<typeof getUsers, 200>["data"];
@@ -91,7 +92,6 @@ const styles = {
 interface UserDraft {
   name: string;
   email: string;
-  password: string;
   role: UserRole;
 }
 
@@ -129,14 +129,12 @@ function roleLabel(role: string, t: Translator): string {
 }
 
 function UserForm({
-  mode,
   user,
   roles,
   busy,
   onSubmit,
   onCancel,
 }: {
-  mode: "create" | "edit";
   user: AdminUser | null;
   roles: UserRole[];
   busy: boolean;
@@ -146,7 +144,6 @@ function UserForm({
   const t = useT();
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
-  const [password, setPassword] = useState("");
   const [role, setRole] = useState<UserRole>(userRole(user?.role));
 
   return (
@@ -154,7 +151,7 @@ function UserForm({
       class={styles.formBody}
       onSubmit={(event) => {
         event.preventDefault();
-        onSubmit({ name, email, password, role });
+        onSubmit({ name, email, role });
       }}
     >
       <div class={styles.formGrid}>
@@ -181,22 +178,6 @@ function UserForm({
               setEmail(event.detail.value);
             }}
           />
-        </qui-field>
-        <qui-field class={adminStyles.field}>
-          <qui-field-label>
-            {mode === "create" ? t("shared.password") : t("engineAdmin.newPassword")}
-          </qui-field-label>
-          <qui-input
-            aria-label={mode === "create" ? t("shared.password") : t("engineAdmin.newPassword")}
-            inputType="password"
-            autocomplete="new-password"
-            required={mode === "create"}
-            defaultValue={password}
-            onvaluechange={(event) => {
-              setPassword(event.detail.value);
-            }}
-          />
-          <qui-field-helper-text>{t("engineAdmin.passwordHelp")}</qui-field-helper-text>
         </qui-field>
         <qui-field class={adminStyles.field}>
           <qui-field-label>{t("engineAdmin.userRole")}</qui-field-label>
@@ -312,17 +293,8 @@ export default function AdminUsers(): JSX.Element {
     const name = draft.name.trim();
     const email = draft.email.trim();
 
-    if (
-      name.length === 0 ||
-      email.length === 0 ||
-      (editing === null && draft.password.length === 0)
-    ) {
+    if (name.length === 0 || email.length === 0) {
       setNotice({ message: t("engineAdmin.userRequired"), tone: "error" });
-      return;
-    }
-
-    if (draft.password.length > 0 && draft.password.length < 8) {
-      setNotice({ message: t("engineAdmin.passwordTooShort"), tone: "error" });
       return;
     }
 
@@ -336,7 +308,6 @@ export default function AdminUsers(): JSX.Element {
             json: {
               name,
               email,
-              password: draft.password,
               role: draft.role,
             },
           }),
@@ -350,7 +321,6 @@ export default function AdminUsers(): JSX.Element {
               name,
               email,
               role: draft.role,
-              ...(draft.password.length > 0 ? { password: draft.password } : {}),
             },
           }),
         );
@@ -388,6 +358,29 @@ export default function AdminUsers(): JSX.Element {
       clientLogger.error(error_);
       setNotice({
         message: apiErrorMessage(error_, t("engineAdmin.userDeleteFailed")),
+        tone: "error",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signOutEverywhere(user: AdminUser): Promise<void> {
+    // oxlint-disable-next-line eslint/no-alert -- Signing someone out requires confirmation.
+    if (!globalThis.confirm(t("engineAdmin.userSignOutConfirm"))) {
+      return;
+    }
+
+    setBusy(true);
+    setNotice(null);
+
+    try {
+      await readApiJson(await signOutUser({ param: { userId: user.id } }));
+      setNotice({ message: t("engineAdmin.userSignedOut"), tone: "success" });
+    } catch (error_) {
+      clientLogger.error(error_);
+      setNotice({
+        message: apiErrorMessage(error_, t("engineAdmin.userSignOutFailed")),
         tone: "error",
       });
     } finally {
@@ -507,7 +500,6 @@ export default function AdminUsers(): JSX.Element {
         {formMode === null ? null : (
           <UserForm
             key={`${formMode}:${editing?.id ?? "new"}:${formKey}`}
-            mode={formMode}
             user={editing}
             roles={roles}
             busy={busy}
@@ -557,6 +549,16 @@ export default function AdminUsers(): JSX.Element {
                         }}
                       >
                         {t("shared.edit")}
+                      </qui-button>
+                      <qui-button
+                        type="button"
+                        size="sm"
+                        variant="text"
+                        aria-label={`${t("engineAdmin.userSignOut")}: ${user.name}`}
+                        disabled={busy}
+                        onClick={() => void signOutEverywhere(user)}
+                      >
+                        {t("engineAdmin.userSignOut")}
                       </qui-button>
                       <qui-button
                         type="button"

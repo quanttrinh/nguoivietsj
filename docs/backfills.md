@@ -19,7 +19,7 @@ export default defineBackfill({
 The manager core only passes `target`, `dryRun`, and `log` — it does not import D1
 or Wrangler. Database-backed backfills opt in via `createD1Context()`, which reads
 the Wrangler config and discovers the physical database names for the target.
-Backfills address databases by Worker binding (`APP_DB`, `EVENT_ENGINE_DB`); the
+Backfills address databases by Worker binding (`DB`, `EVENT_ENGINE_DB`); the
 CLI accepts any discovered binding or `all`. Since Wrangler's D1 CLI cannot bind
 positional parameters, SQL is serialized with Drizzle's `inlineParams()`. Dry-run
 prints that SQL instead of executing it.
@@ -38,7 +38,7 @@ bun manage.ts backfill create-user --target staging -- admin@example.com --role 
 Global options (`--target`, `--dry-run`, `--help`) go before `--`; arguments
 after `--` belong to the backfill. Targets: `local`, `production`, and every
 environment defined in `wrangler.json` (currently `staging`). Databases: any
-discovered binding (`APP_DB`, `EVENT_ENGINE_DB`) or `all`.
+discovered binding (`DB`, `EVENT_ENGINE_DB`) or `all`.
 
 `create-user` creates or updates a staff/admin account for passwordless email OTP
 sign-in. It sets the user's role and marks the email verified; the user then signs

@@ -4,7 +4,7 @@ export function waitUntil(promise: Promise<unknown>): void {
     try {
       await promise;
     } catch {
-      // Background task failures are logged by Better Auth in production.
+      // Background task failures are logged by the caller in production.
     }
   })();
 }

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
-import { APP_TABLES, EVENT_TABLES } from "~/platform/jobs/backfills/check/schema-tables";
+import { EVENT_TABLES, MAIN_TABLES } from "~/platform/jobs/backfills/check/schema-tables";
 
 import {
   COLUMNS_SQL,
@@ -20,15 +20,15 @@ afterAll(async () => {
   await db.dispose();
 });
 
-async function columns(database: TestDatabase["app"]): Promise<Map<string, Set<string>>> {
+async function columns(database: TestDatabase["main"]): Promise<Map<string, Set<string>>> {
   const result = await database.prepare(COLUMNS_SQL).all();
 
   return parseColumns(result.results);
 }
 
 describe("database migrations", () => {
-  test("app schema matches the Drizzle definitions", async () => {
-    expect(compareColumns(expectedColumns(APP_TABLES), await columns(db.app))).toEqual([]);
+  test("main schema matches the Drizzle definitions", async () => {
+    expect(compareColumns(expectedColumns(MAIN_TABLES), await columns(db.main))).toEqual([]);
   });
 
   test("events schema matches the Drizzle definitions", async () => {
@@ -41,7 +41,7 @@ describe("database migrations", () => {
 
 describe("seed data", () => {
   test("seeds the local staff accounts", async () => {
-    const row = await db.app
+    const row = await db.main
       .prepare("SELECT COUNT(*) AS count FROM user")
       .first<{ count: number }>();
 

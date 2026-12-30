@@ -55,13 +55,3 @@ export function apiError<TStatus extends ErrorStatus>(
 ): JsonResponse<ErrorBody, TStatus> {
   return localizedError(ctx, code, status, options);
 }
-
-/** Escape hatch for runtime codes outside the generated catalog (e.g. upstream auth errors). */
-export function dynamicApiError<TStatus extends ErrorStatus>(
-  ctx: Context,
-  code: string,
-  status: TStatus,
-  options: LocalizedApiErrorOptions = {},
-): JsonResponse<ErrorBody, TStatus> {
-  return localizedError(ctx, code, status, options);
-}

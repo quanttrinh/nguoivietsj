@@ -1,10 +1,25 @@
 // @boundary server
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 
-import { emailDeliveries as appEmailDeliveries } from "~/platform/server/db/app/schemas/email-deliveries";
+import { staffCodes, staffSessions } from "~/features/auth/server/db/access";
+import {
+  eventSlugs,
+  events as mainEvents,
+  formVersions,
+  ticketTypes,
+} from "~/features/events/server/db/events";
+import {
+  auditLog,
+  emails,
+  payments as mainPayments,
+  registrationTickets as mainRegistrationTickets,
+  registrations as mainRegistrations,
+} from "~/features/events/server/db/registrations";
+import { statusCodes, statusSessions } from "~/features/events/server/db/status";
 import {
   auditEvents,
   checkins,
+  emailDeliveries,
   eventAliases,
   eventFormVersions,
   eventSlugClaims,
@@ -22,9 +37,24 @@ import {
   registrations,
   ticketTypeStats,
 } from "~/platform/server/db/events/schemas";
+import { user } from "~/platform/server/db/user";
 
-/** Auth tables are owned by Better Auth; custom app tables are checked here. */
-export const APP_TABLES: SQLiteTable[] = [appEmailDeliveries];
+export const MAIN_TABLES: SQLiteTable[] = [
+  user,
+  staffCodes,
+  staffSessions,
+  mainEvents,
+  eventSlugs,
+  ticketTypes,
+  formVersions,
+  mainRegistrations,
+  mainRegistrationTickets,
+  mainPayments,
+  emails,
+  auditLog,
+  statusCodes,
+  statusSessions,
+];
 
 export const EVENT_TABLES: SQLiteTable[] = [
   events,
@@ -45,4 +75,5 @@ export const EVENT_TABLES: SQLiteTable[] = [
   registrationStatusOtps,
   registrationStatusSessions,
   auditEvents,
+  emailDeliveries,
 ];

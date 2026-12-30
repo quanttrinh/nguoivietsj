@@ -171,9 +171,6 @@ export default defineConfig({
     builtin: true,
     "shared-node-browser": true,
   },
-  globals: {
-    __WORKER_ORIGIN__: "readonly",
-  },
   ignorePatterns: [
     "worker-configuration.d.ts",
     "dist/",
@@ -280,14 +277,6 @@ export default defineConfig({
       rules: {
         "import/no-nodejs-modules": "off",
         "eslint/no-console": "off",
-      },
-    },
-    {
-      files: ["src/platform/server/db/app/schemas/auth-schema.ts"],
-      rules: {
-        "boundary/scopes": "off",
-        "eslint/id-length": "off",
-        "eslint/no-inline-comments": "off",
       },
     },
   ],

@@ -108,7 +108,7 @@ function eventNotFound(ctx: Context) {
 
 /** Ticket pricing and capacity require an explicit ticket-read grant. */
 function eventForRole(event: EventDetail, role: string | null | undefined): EventDetail {
-  return can(role, { eventTicket: ["read"] }) ? event : { ...event, ticketTypes: [] };
+  return can(role, "eventTicket:read") ? event : { ...event, ticketTypes: [] };
 }
 
 /** Shared IP budget: toggling payment mints status tokens and queues email. */
@@ -169,7 +169,7 @@ export const adminEvents = new Hono<HonoEnv>()
   .use("*", requireAuth)
   .get(
     "/",
-    requirePermission({ event: ["list"] }),
+    requirePermission("event:list"),
     sValidator("query", eventsQuerySchema, defaultValidationHandler),
     async (ctx) => {
       const page = ctx.req.valid("query").page ?? 1;
@@ -197,7 +197,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .post(
     "/",
-    requirePermission({ event: ["create"] }),
+    requirePermission("event:create"),
     sValidator("json", eventCreateSchema, defaultValidationHandler),
     async (ctx) => {
       const input = ctx.req.valid("json");
@@ -247,7 +247,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .get(
     "/:eventId",
-    requirePermission({ event: ["read"] }),
+    requirePermission("event:read"),
     sValidator("param", eventParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
@@ -261,7 +261,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .patch(
     "/:eventId",
-    requirePermission({ event: ["update"] }),
+    requirePermission("event:update"),
     sValidator("param", eventParamSchema, defaultValidationHandler),
     sValidator("json", eventUpdateSchema, defaultValidationHandler),
     async (ctx) => {
@@ -321,7 +321,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .get(
     "/:eventId/title",
-    requirePermission({ eventCheckin: ["read"] }),
+    requirePermission("eventCheckin:read"),
     sValidator("param", eventParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
@@ -341,7 +341,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .get(
     "/:eventId/activity",
-    requirePermission({ eventActivity: ["read"] }),
+    requirePermission("eventActivity:read"),
     sValidator("param", eventParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
@@ -375,7 +375,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .get(
     "/:eventId/overview",
-    requirePermission({ event: ["read"] }),
+    requirePermission("event:read"),
     sValidator("param", eventParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
@@ -393,7 +393,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .get(
     "/:eventId/form-versions",
-    requirePermission({ eventForm: ["read"] }),
+    requirePermission("eventForm:read"),
     sValidator("param", eventParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
@@ -414,7 +414,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .post(
     "/:eventId/form-versions",
-    requirePermission({ eventForm: ["write"] }),
+    requirePermission("eventForm:write"),
     sValidator("param", eventParamSchema, defaultValidationHandler),
     sValidator("json", formVersionCreateSchema, defaultValidationHandler),
     async (ctx) => {
@@ -465,7 +465,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .get(
     "/:eventId/preview",
-    requirePermission({ event: ["read"] }),
+    requirePermission("event:read"),
     sValidator("param", eventParamSchema, defaultValidationHandler),
     sValidator("query", previewQuerySchema, defaultValidationHandler),
     async (ctx) => {
@@ -504,7 +504,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .get(
     "/:eventId/support",
-    requirePermission({ eventSupport: ["read"] }),
+    requirePermission("eventSupport:read"),
     sValidator("param", eventParamSchema, defaultValidationHandler),
     sValidator("query", supportQuerySchema, defaultValidationHandler),
     async (ctx) => {
@@ -576,7 +576,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .post(
     "/:eventId/registrations/:registrationId/checkin",
-    requirePermission({ eventCheckin: ["write"] }),
+    requirePermission("eventCheckin:write"),
     sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
@@ -620,7 +620,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .delete(
     "/:eventId/registrations/:registrationId/checkin",
-    requirePermission({ eventCheckin: ["write"] }),
+    requirePermission("eventCheckin:write"),
     sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
@@ -637,7 +637,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .post(
     "/:eventId/registrations/:registrationId/payment",
-    requirePermission({ eventPayment: ["write"] }),
+    requirePermission("eventPayment:write"),
     paymentToggleRateLimit,
     sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
     sValidator("json", paymentSchema, defaultValidationHandler),
@@ -705,7 +705,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .delete(
     "/:eventId/registrations/:registrationId/payment",
-    requirePermission({ eventPayment: ["write"] }),
+    requirePermission("eventPayment:write"),
     paymentToggleRateLimit,
     sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
     async (ctx) => {
@@ -726,7 +726,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .post(
     "/:eventId/registrations/manual",
-    requirePermission({ eventRegistration: ["manual"] }),
+    requirePermission("eventRegistration:manual"),
     sValidator("param", eventParamSchema, defaultValidationHandler),
     sValidator("json", manualRegistrationSchema, defaultValidationHandler),
     async (ctx) => {
@@ -765,7 +765,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .get(
     "/:eventId/registrations/:registrationId",
-    requirePermission({ eventRegistration: ["read"] }),
+    requirePermission("eventRegistration:read"),
     sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
@@ -795,7 +795,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .get(
     "/:eventId/registrations/:registrationId/qr",
-    requirePermission({ eventQr: ["read"] }),
+    requirePermission("eventQr:read"),
     sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
@@ -827,7 +827,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .post(
     "/:eventId/ticket-types",
-    requirePermission({ eventTicket: ["write"] }),
+    requirePermission("eventTicket:write"),
     sValidator("param", eventParamSchema, defaultValidationHandler),
     sValidator("json", ticketTypeSchema, defaultValidationHandler),
     async (ctx) => {
@@ -866,7 +866,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .patch(
     "/:eventId/ticket-types/:key",
-    requirePermission({ eventTicket: ["write"] }),
+    requirePermission("eventTicket:write"),
     sValidator("param", eventAndTicketKeyParamSchema, defaultValidationHandler),
     sValidator("json", ticketTypeUpdateSchema, defaultValidationHandler),
     async (ctx) => {

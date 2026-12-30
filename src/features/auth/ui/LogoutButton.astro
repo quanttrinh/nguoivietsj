@@ -23,19 +23,15 @@ const showLogin = loginLabel !== undefined && loginUrl !== undefined;
 <script>
   import { navigate } from "astro:transitions/client";
 
-  import { getSharedSession, signOut } from "~/features/auth/client/session";
+  import { getSharedSession } from "~/features/auth/client/session";
+  import { signOut } from "~/features/auth/client/sign-in";
   import { clientLogger } from "~/platform/client/logger";
 
   async function logout(button: HTMLQuiButtonElement): Promise<void> {
     button.disabled = true;
 
     try {
-      const error = await signOut();
-
-      if (error !== null) {
-        throw new Error(error);
-      }
-
+      await signOut();
       await navigate(button.dataset.fallbackUrl ?? "/");
     } catch (error) {
       button.disabled = false;

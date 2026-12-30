@@ -187,8 +187,7 @@ export type TableName =
   | "payments"
   | "registration_status_otps"
   | "registration_status_sessions"
-  | "user"
-  | "account";
+  | "user";
 
 export type TableCounts = Record<TableName, number>;
 
@@ -249,7 +248,6 @@ export const API_TABLES = [
   "registration_status_otps",
   "registration_status_sessions",
   "user",
-  "account",
 ] as const satisfies readonly TableName[];
 
 /** Derive an id arbitrary from ids loaded from a seeded database. */

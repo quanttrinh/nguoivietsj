@@ -57,7 +57,8 @@ export async function issueCode(
     SELECT ${newId()}, ${subjectId}, ${codeHash}, ${now + CODE_POLICY.ttlMs}, ${now}
     WHERE NOT EXISTS (
       SELECT 1 FROM ${codes}
-      WHERE subject_id = ${subjectId} AND created_at > ${now - CODE_POLICY.resendMs}
+      WHERE subject_id = ${subjectId} AND consumed_at IS NULL
+        AND created_at > ${now - CODE_POLICY.resendMs}
     ) AND (
       SELECT count(*) FROM ${codes}
       WHERE subject_id = ${subjectId} AND created_at > ${now - CODE_POLICY.dailyWindowMs}

@@ -2,10 +2,9 @@
 import type { MiddlewareHandler } from "hono";
 import { defineMiddleware } from "hono/handler";
 
-import { normalizeEmail } from "~/features/events/server/normalize";
-import { cachedJsonObject } from "~/platform/server/api/helpers/request-body";
 import { rateLimited } from "~/platform/server/api/helpers/responses/common-responses";
 import { serverLogger } from "~/platform/server/logger";
+import { normalizeEmail } from "~/platform/utils/email";
 
 const DEFAULT_RETRY_AFTER_SECONDS = 60;
 
@@ -133,19 +132,4 @@ export function rateLimit(...settings: readonly RateLimitSettings[]): Middleware
 
     return next();
   });
-}
-
-/**
- * Read a normalized email key from the JSON body cached by `cachedJsonObject`.
- *
- * Returns null when the body is not JSON or has no usable email.
- */
-export async function bodyEmailKey(scope: string, request: Request): Promise<string | null> {
-  const body = await cachedJsonObject(request);
-
-  if (typeof body.email !== "string") {
-    return null;
-  }
-
-  return emailKey(scope, body.email);
 }

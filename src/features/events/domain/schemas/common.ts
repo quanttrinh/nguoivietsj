@@ -24,8 +24,6 @@ export type LocalizedText = typeof localizedTextSchema.infer;
 
 export const localizedTextOrNullSchema = localizedTextSchema.or(type("null"));
 
-export const emailSchema = type(`1 <= string.email <= ${LIMITS.text.email}`);
-
 export const urlSchema = type(`1 <= string.url <= ${LIMITS.event.url}`);
 
 const parsedTimestampSchema = type("string.date.parse").pipe((date) => date.toISOString());

@@ -17,13 +17,13 @@ describe("health API", () => {
   // Register the restore where the test double is installed so cleanup cannot
   // be skipped by a failing assertion (Vitest Test Context: onTestFinished).
   test("returns 503 when the app database query fails", async ({ api }) => {
-    const original = api.env.APP_DB;
+    const original = api.env.DB;
 
     onTestFinished(() => {
-      api.env.APP_DB = original;
+      api.env.DB = original;
     });
 
-    api.env.APP_DB = {
+    api.env.DB = {
       prepare: () => ({
         first: () => Promise.reject(new Error("app database unavailable")),
       }),

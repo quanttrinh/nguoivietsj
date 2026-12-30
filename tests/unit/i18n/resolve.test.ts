@@ -7,16 +7,8 @@ function request(url: string, headers: Record<string, string> = {}): Request {
 }
 
 describe("resolveRequestLocale", () => {
-  test("does not read ?locale for generic API errors", () => {
+  test("ignores ?locale", () => {
     expect(resolveRequestLocale(request("https://example.com/api/events?locale=fr"))).toBe("en");
-  });
-
-  test("auth links opt in to ?locale", () => {
-    expect(
-      resolveRequestLocale(request("https://example.com/api/auth/verify?locale=fr"), {
-        allowQuery: true,
-      }),
-    ).toBe("fr");
   });
 
   test("honors x-locale before Accept-Language", () => {

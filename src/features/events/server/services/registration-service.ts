@@ -25,7 +25,6 @@ import type {
   TicketTypeRecord,
 } from "~/features/events/domain/types";
 import {
-  normalizeEmail,
   normalizeUppercaseCode,
   normalizeFullName,
   normalizePhone,
@@ -42,6 +41,7 @@ import {
 } from "~/platform/server/db/events/errors";
 import type { RegistrationRepository } from "~/platform/server/db/events/registrations";
 import { serverLogger } from "~/platform/server/logger";
+import { normalizeEmail } from "~/platform/utils/email";
 import { TEXT_ENCODER } from "~/platform/utils/text-coding";
 import { newId } from "~/platform/utils/uuid";
 

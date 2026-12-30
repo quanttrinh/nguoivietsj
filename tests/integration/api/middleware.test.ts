@@ -3,11 +3,8 @@
 import { Hono } from "hono";
 import { describe, expect, test as unitTest, vi } from "vitest";
 
-import { defaultLocale } from "~/platform/i18n";
-import { resolveRequestLocale } from "~/platform/i18n/resolve";
 import { messageFor } from "~/platform/server/api/helpers/responses/api-error-factory";
 import {
-  bodyEmailKey,
   checkRateLimit,
   clientIdKey,
   clientKey,
@@ -113,56 +110,6 @@ describe("rate limit keys", () => {
     expect(clientIdKey("scope", testRequest(), "a".repeat(80))).toBe(
       `scope:${"a".repeat(64)}:unknown`,
     );
-  });
-
-  unitTest("reads an email key from a JSON body", async () => {
-    const body = JSON.stringify({ email: " User@Example.COM " });
-    const options = {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body,
-    };
-
-    await expect(bodyEmailKey("scope", testRequest("/", options))).resolves.toBe(
-      "scope:user@example.com",
-    );
-    await expect(bodyEmailKey("scope", testRequest("/", options))).resolves.toBe(
-      "scope:user@example.com",
-    );
-  });
-
-  unitTest("returns null for invalid or email-less bodies", async () => {
-    const invalidJson = testRequest("/", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: "{",
-    });
-    const arrayBody = testRequest("/", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify([]),
-    });
-    const numericEmail = testRequest("/", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email: 42 }),
-    });
-    const missingEmail = testRequest("/", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({}),
-    });
-    const blankEmail = testRequest("/", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email: "  " }),
-    });
-
-    await expect(bodyEmailKey("scope", invalidJson)).resolves.toBeNull();
-    await expect(bodyEmailKey("scope", arrayBody)).resolves.toBeNull();
-    await expect(bodyEmailKey("scope", numericEmail)).resolves.toBeNull();
-    await expect(bodyEmailKey("scope", missingEmail)).resolves.toBeNull();
-    await expect(bodyEmailKey("scope", blankEmail)).resolves.toBeNull();
   });
 });
 
@@ -527,35 +474,7 @@ describe("turnstile middleware", () => {
   });
 });
 
-function authLocale(request: Request): string {
-  return resolveRequestLocale(request, { allowQuery: true });
-}
-
-describe("API locale resolution", () => {
-  unitTest("prefers a supported query locale", () => {
-    expect(authLocale(testRequest("/?locale=fr"))).toBe("fr");
-  });
-
-  unitTest("falls back to the X-Locale header", () => {
-    expect(authLocale(testRequest("/", { headers: { "x-locale": "vi" } }))).toBe("vi");
-  });
-
-  unitTest("uses Accept-Language with regional fallback", () => {
-    expect(authLocale(testRequest("/", { headers: { "accept-language": "fr-CA,en;q=0.8" } }))).toBe(
-      "fr",
-    );
-  });
-
-  unitTest("skips unsupported locales and defaults", () => {
-    expect(
-      authLocale(
-        testRequest("/?locale=de", {
-          headers: { "x-locale": "de", "accept-language": "de,es;q=0.5" },
-        }),
-      ),
-    ).toBe(defaultLocale);
-  });
-
+describe("API message catalog", () => {
   unitTest("localizes known, unknown, and unsupported locale codes", () => {
     expect(messageFor("not_found", "fr")).toBe("Introuvable.");
     expect(messageFor("unknown_code", "fr")).toBe("Une erreur est survenue.");
@@ -596,10 +515,10 @@ describe("API locale resolution", () => {
 
 describe("body limit middleware", () => {
   test("rejects oversized API payloads", async ({ api }) => {
-    const response = await api.request("/api/auth/sign-in/email-otp", {
+    const response = await api.request("/api/auth/sign-in", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email: "a@example.com", password: "x".repeat(1024 * 1024) }),
+      body: JSON.stringify({ email: "a@example.com", code: "x".repeat(1024 * 1024) }),
     });
     const body = (await response.json()) as { error?: { code?: string } };
 

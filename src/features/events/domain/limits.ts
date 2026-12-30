@@ -9,7 +9,6 @@
 export const LIMITS = {
   list: {
     events: 25,
-    users: 25,
     activity: 200,
     supportPage: 25,
     supportMaxPage: 10_000,
@@ -17,7 +16,6 @@ export const LIMITS = {
   text: {
     fullName: 200,
     phone: 40,
-    email: 254,
     addressLine: 200,
     city: 100,
     province: 100,
@@ -90,7 +88,6 @@ export const NOTE_BULLETS_TEXT_LENGTH = LIMITS.event.noteBlocks * (LIMITS.event.
 // from `LIMITS`, so changing a policy only happens in one place.
 export const MAX_FULL_NAME_LENGTH = LIMITS.text.fullName;
 export const MAX_PHONE_NUMBER_LENGTH = LIMITS.text.phone;
-export const MAX_EMAIL_ADDRESS_LENGTH = LIMITS.text.email;
 export const MAX_ADDRESS_LINE_LENGTH = LIMITS.text.addressLine;
 export const MAX_CITY_LENGTH = LIMITS.text.city;
 export const MAX_POSTAL_CODE_LENGTH = LIMITS.text.postalCode;

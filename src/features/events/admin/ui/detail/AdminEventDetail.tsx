@@ -33,7 +33,7 @@ export default function AdminEventDetail(): JSX.Element | null {
   } = useQuery(eventId == null ? null : adminQueries.overview(eventId));
   const role = data?.role ?? null;
   const current = data?.event ?? null;
-  const canReadTickets = can(role, { eventTicket: ["read"] });
+  const canReadTickets = can(role, "eventTicket:read");
   let error: string | null = null;
 
   if (eventId === null) {

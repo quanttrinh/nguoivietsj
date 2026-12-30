@@ -2,7 +2,7 @@
 import { eq, ne, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import { emailDeliveries } from "~/platform/server/db/app/schemas/email-deliveries";
+import { emailDeliveries } from "~/platform/server/db/events/schemas/email-deliveries";
 
 export interface EmailDeliveryLedger {
   claim: (idempotencyKey: string, jobType: string) => Promise<boolean>;

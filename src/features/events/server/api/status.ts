@@ -8,7 +8,6 @@ import {
   STATUS_OTP_TTL_SECONDS,
 } from "~/features/events/domain/status";
 import { statusViewPath } from "~/features/events/domain/status-paths";
-import { normalizeEmail } from "~/features/events/server/normalize";
 import {
   statusRequestBodySchema,
   statusVerifyBodySchema,
@@ -36,6 +35,7 @@ import {
   rateLimit,
   type RateLimitSettings,
 } from "~/platform/server/middleware/rate-limit";
+import { normalizeEmail } from "~/platform/utils/email";
 
 const STATUS_SESSION_COOKIE = "status_session";
 

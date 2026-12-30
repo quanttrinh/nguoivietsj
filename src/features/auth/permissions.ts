@@ -1,44 +1,50 @@
 // @boundary shared
-import { createAccessControl, type RoleAuthorizeRequest } from "better-auth/plugins/access";
+import type { UserRole } from "~/features/auth/roles";
 
-import { eventsPermissions } from "~/features/auth/access/events";
-import { usersPermissions } from "~/features/auth/access/users";
-import { USER_ROLE } from "~/features/auth/roles";
+const PERMISSIONS = [
+  "user:manage",
+  "event:list",
+  "event:read",
+  "event:create",
+  "event:update",
+  "eventActivity:read",
+  "eventForm:read",
+  "eventForm:write",
+  "eventSupport:read",
+  "eventCheckin:read",
+  "eventCheckin:write",
+  "eventPayment:write",
+  "eventRegistration:read",
+  "eventRegistration:manual",
+  "eventQr:read",
+  "eventTicket:read",
+  "eventTicket:write",
+] as const;
 
-/** Single access-control statement merged from every feature. */
-export const statement = {
-  ...usersPermissions.statement,
-  ...eventsPermissions.statement,
-} as const;
+export type Permission = (typeof PERMISSIONS)[number];
 
-export const ac = createAccessControl(statement);
+const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
+  user: [],
+  admin: PERMISSIONS,
+  event_staff: [
+    "event:list",
+    "event:read",
+    "eventActivity:read",
+    "eventSupport:read",
+    "eventCheckin:read",
+    "eventCheckin:write",
+    "eventPayment:write",
+    "eventRegistration:read",
+    "eventRegistration:manual",
+    "eventQr:read",
+  ],
+  event_checkin: ["eventCheckin:read", "eventCheckin:write"],
+};
 
-export const roles = {
-  [USER_ROLE.user]: ac.newRole({}),
-  [USER_ROLE.admin]: ac.newRole({
-    ...usersPermissions.roles.admin,
-    ...eventsPermissions.roles.admin,
-  }),
-  [USER_ROLE.event_staff]: ac.newRole({ ...eventsPermissions.roles.event_staff }),
-  [USER_ROLE.event_checkin]: ac.newRole({ ...eventsPermissions.roles.event_checkin }),
-} as const;
-
-export type RoleName = keyof typeof roles;
-export type PermissionRequest = RoleAuthorizeRequest<typeof statement>;
-
-function isRoleName(value: string): value is RoleName {
-  return Object.hasOwn(roles, value);
+function isUserRole(value: string): value is UserRole {
+  return Object.hasOwn(ROLE_PERMISSIONS, value);
 }
 
-/** Check a permission request against a possibly comma-separated role value. */
-export function can(role: string | null | undefined, permissions: PermissionRequest): boolean {
-  if (role === null || role === undefined || role.length === 0) {
-    return false;
-  }
-
-  return role.split(",").some((part) => {
-    const name = part.trim();
-
-    return isRoleName(name) && roles[name].authorize(permissions).success;
-  });
+export function can(role: string | null | undefined, permission: Permission): boolean {
+  return role != null && isUserRole(role) && ROLE_PERMISSIONS[role].includes(permission);
 }

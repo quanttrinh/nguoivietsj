@@ -1,6 +1,5 @@
 // @boundary client
-import { BETTER_AUTH_BASE_PATH } from "~/features/auth/constants";
-import { setUnauthorizedHandler } from "~/platform/client/api/client";
+import { apiClient, readApiJson, setUnauthorizedHandler } from "~/platform/client/api/client";
 import { invalidateKeys } from "~/platform/client/query/client";
 import { isRecord } from "~/platform/utils/records";
 
@@ -71,27 +70,6 @@ export function hasRecentSessionHint(): boolean {
   return readStoredSession() !== null;
 }
 
-function normalizeSession(raw: unknown): SharedSessionResult {
-  if (!isRecord(raw)) {
-    return { data: null, error: null };
-  }
-
-  // HTTP returns `{ session, user }`; the JS client wraps it in `{ data }`.
-  const data = isRecord(raw.data) ? raw.data : raw;
-  const user = isRecord(data.user) ? data.user : null;
-
-  let error: SharedSessionResult["error"] = null;
-
-  if (isRecord(raw.error)) {
-    error = typeof raw.error.message === "string" ? { message: raw.error.message } : {};
-  }
-
-  return {
-    data: user === null ? null : { user },
-    error,
-  };
-}
-
 /** Share one session fetch across admin islands and navigations. */
 export async function getSharedSession(): Promise<SharedSessionResult> {
   if (cached !== null && Date.now() - cached.at < SESSION_TTL_MS) {
@@ -111,31 +89,21 @@ export async function getSharedSession(): Promise<SharedSessionResult> {
   }
 
   const request = (async (): Promise<SharedSessionResult> => {
-    let raw: unknown = null;
+    let result: SharedSessionResult;
 
     try {
-      const response = await fetch(`${BETTER_AUTH_BASE_PATH}/get-session`, {
-        credentials: "same-origin",
-        headers: { accept: "application/json" },
-      });
-
-      if (response.ok) {
-        raw = await response.json();
-      }
+      const { data } = await readApiJson(await apiClient.api.auth.session.$get());
+      result = { data: data.user === null ? null : { user: { ...data.user } }, error: null };
     } catch {
       return { data: null, error: { message: "Unable to get session" } };
     }
 
-    const result = normalizeSession(raw);
+    cached = { result, at: Date.now() };
 
-    cached = result.error ? null : { result, at: Date.now() };
-
-    if (result.error === null) {
-      if (result.data === null) {
-        clearSessionHint();
-      } else {
-        rememberSession(result.data.user);
-      }
+    if (result.data === null) {
+      clearSessionHint();
+    } else {
+      rememberSession(result.data.user);
     }
 
     return result;
@@ -161,23 +129,6 @@ function clearSharedSession(): void {
 export function resetSharedSession(): void {
   clearSharedSession();
   invalidateKeys(() => true);
-}
-
-/** Revoke the current Better Auth session. */
-export async function signOut(): Promise<string | null> {
-  const response = await fetch(`${BETTER_AUTH_BASE_PATH}/sign-out`, {
-    method: "POST",
-    credentials: "same-origin",
-    headers: { "content-type": "application/json" },
-    body: "{}",
-  });
-
-  if (!response.ok) {
-    return "Unable to sign out";
-  }
-
-  resetSharedSession();
-  return null;
 }
 
 // Keep queries on 401 to avoid refetch loops; transitions use resetSharedSession().

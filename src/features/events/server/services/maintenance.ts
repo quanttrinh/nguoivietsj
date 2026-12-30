@@ -6,6 +6,7 @@ import { getEngineOrm } from "~/platform/server/db/events/orm";
 import {
   auditEvents,
   checkins,
+  emailDeliveries,
   events,
   payments,
   registrationContacts,
@@ -20,6 +21,7 @@ import {
 } from "~/platform/server/db/events/schemas";
 
 const OTP_RETENTION_DAYS = 30;
+const EMAIL_DELIVERY_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
 /** Registration data is retained for three calendar months after the event ends. */
 export const REGISTRATION_RETENTION_MONTHS = 3;
@@ -61,10 +63,12 @@ async function pruneOperationalData(db: D1Database, now: Date = new Date()) {
   const orm = getEngineOrm(db);
   const nowIso = now.toISOString();
   const otpCutoff = daysAgo(OTP_RETENTION_DAYS, now);
+  const emailCutoff = new Date(now.getTime() - EMAIL_DELIVERY_RETENTION_MS);
 
   await orm.batch([
     orm.delete(registrationStatusSessions).where(lte(registrationStatusSessions.expiresAt, nowIso)),
     orm.delete(registrationStatusOtps).where(lte(registrationStatusOtps.createdAt, otpCutoff)),
+    orm.delete(emailDeliveries).where(lte(emailDeliveries.updatedAt, emailCutoff)),
   ]);
 }
 

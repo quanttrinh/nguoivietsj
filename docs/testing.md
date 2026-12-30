@@ -3,7 +3,7 @@
 Vitest runs three projects:
 
 - `unit` — pure modules in Node (`tests/unit/`, mirroring the source tree)
-- `integration` — the Hono app against a real Miniflare D1 database and seeded Better Auth sessions (`tests/integration/`)
+- `integration` — the Hono app against a real Miniflare D1 database and seeded staff sessions (`tests/integration/`)
 - `browser` — Preact components in headless Chromium via Playwright (`tests/browser/`)
 
 ```sh

@@ -16,10 +16,6 @@ export function normalizeFullName(value: string): string {
     .trim();
 }
 
-export function normalizeEmail(value: string): string {
-  return value.trim().toLowerCase();
-}
-
 /** Store phone numbers in a canonical E.164-style form. */
 export function normalizePhone(value: string): string {
   const digits = value.replaceAll(/\D/gu, "");

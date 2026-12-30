@@ -62,6 +62,7 @@ function env(overrides: Partial<EmailEnv> = {}): EmailEnv {
     EMAIL_PROVIDER: "mailtrap",
     MAILTRAP_API_TOKEN: "api-token",
     MAILTRAP_API_URL: "https://mailtrap.test/api/send",
+    MAILTRAP_FROM_DOMAIN: "example.com",
     ...overrides,
   };
 }
@@ -203,7 +204,6 @@ describe("createEmailSender", () => {
   test("sends through the default Mailtrap provider when it is selected", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
-    vi.stubGlobal("__WORKER_ORIGIN__", "https://nguoivietsj.ca");
 
     await createEmailSender(env(), templates, from).sendTemplate(
       "registrationReceived",
@@ -213,7 +213,7 @@ describe("createEmailSender", () => {
 
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(requestBody(fetchMock.mock.calls[0]?.[1])).toMatchObject({
-      from: { email: "events@nguoivietsj.ca", name: "Test Events" },
+      from: { email: "events@example.com", name: "Test Events" },
       template_uuid: "registration-template",
       template_variables: { full_name: "Ada Lovelace" },
     });

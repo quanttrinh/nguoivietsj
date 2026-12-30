@@ -21,9 +21,6 @@ let api: ApiHarness;
 
 beforeAll(async () => {
   api = await createApiHarness();
-  // Sign in and enroll in 2FA exactly once. After enrollment a fresh admin
-  // sign-in yields a 2FA challenge with no session, so these properties never
-  // re-authenticate and simply reuse the cookie captured here.
   await api.signIn("admin@example.com");
 });
 
@@ -31,11 +28,11 @@ afterAll(async () => {
   await api.close();
 });
 
-const USER_TABLES = ["user", "account"] as const;
+const USER_TABLES = ["user"] as const;
 
 /** Snapshot the only tables a mutating admin-user request can write to. */
 function counts(): Promise<Partial<TableCounts>> {
-  return snapshotCounts(api.db.app, USER_TABLES);
+  return snapshotCounts(api.db.main, USER_TABLES);
 }
 
 /** Assert the Hono envelope and prove rejected mutations wrote nothing. */
@@ -43,7 +40,7 @@ async function expectSafeEnvelope(response: Response, before: Partial<TableCount
   await expectApiResponse(response);
 
   if (response.status >= 400 && response.status < 500) {
-    await expectNoWrites(api.db.app, before, USER_TABLES);
+    await expectNoWrites(api.db.main, before, USER_TABLES);
   }
 }
 

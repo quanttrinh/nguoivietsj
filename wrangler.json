@@ -53,7 +53,7 @@
     "required": [
       "TURNSTILE_SECRET",
       "MAILTRAP_API_TOKEN",
-      "BETTER_AUTH_SECRET"
+      "AUTH_SECRET"
     ]
   },
   "vars": {
@@ -110,21 +110,16 @@
   ],
   "d1_databases": [
     {
-      "binding": "APP_DB",
-      "database_name": "nguoivietsj-db",
-      "migrations_dir": "drizzle/app",
-      "migrations_pattern": "drizzle/app/*/migration.sql"
+      "binding": "DB",
+      "database_name": "nguoivietsj",
+      "migrations_dir": "drizzle/main",
+      "migrations_pattern": "drizzle/main/*/migration.sql"
     },
     {
       "binding": "EVENT_ENGINE_DB",
       "database_name": "nguoivietsj-event-engine-db",
       "migrations_dir": "drizzle/events",
       "migrations_pattern": "drizzle/events/*/migration.sql"
-    }
-  ],
-  "kv_namespaces": [
-    {
-      "binding": "AUTH_SESSION_KV"
     }
   ],
   "observability": {
@@ -170,7 +165,7 @@
         "required": [
           "TURNSTILE_SECRET",
           "MAILTRAP_API_TOKEN",
-          "BETTER_AUTH_SECRET"
+          "AUTH_SECRET"
         ]
       },
       "ratelimits": [
@@ -241,21 +236,16 @@
       },
       "d1_databases": [
         {
-          "binding": "APP_DB",
-          "database_name": "nguoivietsj-staging-db",
-          "migrations_dir": "drizzle/app",
-          "migrations_pattern": "drizzle/app/*/migration.sql"
+          "binding": "DB",
+          "database_name": "nguoivietsj-staging",
+          "migrations_dir": "drizzle/main",
+          "migrations_pattern": "drizzle/main/*/migration.sql"
         },
         {
           "binding": "EVENT_ENGINE_DB",
           "database_name": "nguoivietsj-staging-event-engine-db",
           "migrations_dir": "drizzle/events",
           "migrations_pattern": "drizzle/events/*/migration.sql"
-        }
-      ],
-      "kv_namespaces": [
-        {
-          "binding": "AUTH_SESSION_KV"
         }
       ],
       "observability": {

@@ -109,7 +109,7 @@ describe("transport security headers", () => {
     { label: "a successful health check", path: "/api/health", init: {} },
     {
       label: "a sign-in validation error",
-      path: "/api/auth/sign-in/email-otp",
+      path: "/api/auth/sign-in",
       init: {
         method: "POST",
         headers: { "content-type": JSON_CONTENT_TYPE },
@@ -218,10 +218,10 @@ describe("request body and method handling", () => {
   test("oversized bodies return a JSON envelope that still carries secure headers", async ({
     api,
   }) => {
-    const response = await api.request("/api/auth/sign-in/email-otp", {
+    const response = await api.request("/api/auth/sign-in", {
       method: "POST",
       headers: { "content-type": JSON_CONTENT_TYPE },
-      body: JSON.stringify({ email: "a@example.com", password: "x".repeat(1024 * 1024) }),
+      body: JSON.stringify({ email: "a@example.com", code: "x".repeat(1024 * 1024) }),
     });
 
     expect(response.status).toBe(413);
@@ -234,7 +234,7 @@ describe("request body and method handling", () => {
   });
 
   test("malformed JSON returns a 4xx JSON error body", async ({ api }) => {
-    const response = await api.request("/api/auth/sign-in/email-otp", {
+    const response = await api.request("/api/auth/sign-in", {
       method: "POST",
       headers: { "content-type": JSON_CONTENT_TYPE },
       body: "{not-json",
@@ -243,7 +243,7 @@ describe("request body and method handling", () => {
     expect(response.status).toBeGreaterThanOrEqual(400);
     expect(response.status).toBeLessThan(500);
     expect(response.headers.get("content-type")).toContain("application/json");
-    await expect(response.json()).resolves.toHaveProperty("code");
+    await expect(response.json()).resolves.toHaveProperty("error.code");
   });
 
   test.for(["PUT", "PATCH", "DELETE"] as const)(

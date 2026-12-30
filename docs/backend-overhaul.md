@@ -4,7 +4,7 @@ Tracks the plan, decisions and progress for the backend and infrastructure rebui
 
 - **Branch:** `refactor/backend` (local, push only when asked)
 - **Started:** 2026-12-30
-- **Status:** qui upgrade and theme done, foundation nearly done. Next is the single database, then sign-in
+- **Status:** qui upgrade, theme and staff sign-in done. Next is moving events to the new database
 - **Before merging:** `pnpm-lock.yaml` must be updated, which needs access to the private qui package
 - **Constraints:** there is no live production data, so the schema and databases can be replaced freely. Everything must run on the Workers free plan
 
@@ -34,7 +34,7 @@ The first release replaces the old Google registration page. Anything not listed
 - [x] Triggers for capacity, tickets sold, amount paid and check-in
 - [x] Update Hono to 5 and ArkType to 3 stable
 - [x] Replace `jose` with the built-in base64 methods, and `lru-cache` with the app's own cache helper
-- [ ] One database binding, one fresh migration and new seed data
+- [ ] One database binding, one fresh migration and new seed data. `DB` holds staff accounts and sign-in. `EVENT_ENGINE_DB` stays until events move
 - [x] `app.onError` with one error type and the localized JSON response
 - [x] Health check that reports the database correctly
 
@@ -43,13 +43,13 @@ The first release replaces the old Google registration page. Anything not listed
 Move one area at a time, with its tests. Each area holds its routes, rules and queries.
 
 - [ ] Auth
-  - [ ] Staff sign-in, sign-out and session routes on the shared codes and sessions
-  - [ ] Give the same answer for known and unknown emails
-  - [ ] Hono's CSRF check and secure cookies
-  - [ ] Roles as a plain typed map
-  - [ ] Staff list with create, edit, remove and sign out everywhere
-  - [ ] Small sign-in client on the existing API client
-  - [ ] Remove Better Auth, its adapter, schema generator and config
+  - [x] Staff sign-in, sign-out and session routes on the shared codes and sessions
+  - [x] Give the same answer for known and unknown emails
+  - [x] Hono's CSRF check and secure cookies
+  - [x] Roles as a plain typed map
+  - [x] Staff list with create, edit, remove and sign out everywhere
+  - [x] Small sign-in client on the existing API client
+  - [x] Remove Better Auth, its adapter, schema generator and config
   - [ ] Turn on two-step verification for staff email accounts
 - [ ] Events, slugs and ticket types
   - [ ] Cache public event pages for about 30 seconds instead of up to 5 minutes
@@ -91,7 +91,7 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [ ] Job every 5 minutes that retries unsent emails, up to 20 per request to Mailtrap's batch API
 - [ ] Claim emails before sending by setting their next retry time, and stop after five attempts
 - [ ] Skip a payment reminder if the registration was paid or cancelled in the meantime
-- [ ] Send sign-in codes directly, with "resend" as the retry
+- [x] Send sign-in codes directly, with "resend" as the retry
 - [ ] Daily limit: at most 110 registration emails in any 24 hours, leaving 40 of Mailtrap's 150 for codes, with 10 of those for staff
 - [ ] Over the limit, emails wait without using up a retry. Confirmations go before reminders
 - [ ] Show staff how many emails are waiting or failed
@@ -108,7 +108,7 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [ ] `cloudflare.config.ts` and `cf` in place of `wrangler.json` and Wrangler
 - [ ] Shared resource names in a small JSON file, because OpenTofu reads `wrangler.json` today
 - [ ] One D1 database with an eastern North America location hint
-- [ ] Remove the unused `AUTH_SESSION_KV` store
+- [x] Remove the unused `AUTH_SESSION_KV` store
 - [ ] Remove `scripts/deploy.py`
 - [ ] Deploy order: build, verify, record a restore point, migrate, deploy, check `/api/health`
 - [ ] Require passing CI for production
@@ -337,6 +337,7 @@ Tasks:
 
 - **Baseline:** 848 unit and integration tests pass on `main` without the private qui packages.
 - **After the qui upgrade:** 894 unit and integration tests, the browser test, lint, types, `astro check` and the build pass. In Chrome, sign-in, registration, both dialogs and a payment work against local D1.
+- **After the new sign-in:** 778 unit and integration tests pass. The total is lower because the tests for Better Auth and its build plugin are gone. In Chrome, wrong and correct codes, sign-out, adding a user and "Sign out everywhere" work.
 - **Updated Hono, ArkType and Better Auth:** the same 848 tests pass without code changes. Lint and build are still to run.
 - **Draft model in local D1:** duplicates, sold-out tickets, repeat check-ins and rollback behaved correctly. With about 5,000 registrations, search took 2 ms and removing them all took 2.1 s.
 - **Committed tables:** the generated migration applies in local D1. 18 tests cover holds, capacity and registration rules.
@@ -349,6 +350,8 @@ The API tests change with the schema. Each step should end with the full suite p
 ## Open items
 
 - [ ] Access to the private qui package on the Mac, needed to update `pnpm-lock.yaml`. Until then, a fresh install from the lockfile fails
+- [ ] Before deploying: rename `BETTER_AUTH_SECRET` to `AUTH_SECRET` in Doppler, and remove `AUTH_PASSWORD_CONFIG`
+- [ ] Before deploying: run `tofu state rm` for the old `APP_DB` and `AUTH_SESSION_KV` resources, because OpenTofu refuses to delete them. Delete them by hand only after the owner confirms
 - [ ] Decide on `libphonenumber-js` for phone numbers
 - [ ] Load test on staging before a large event
 
@@ -424,7 +427,7 @@ Public pages stay static with small interactive parts. The staff area becomes on
 
 ### 5. With the new backend
 
-- [ ] Email-only sign-in, and no password field in the staff list
+- [x] Email-only sign-in, and no password field in the staff list
 - [ ] New API fields: event status, single contacts, payments and pay-by date
 - [ ] Public form on the new form format
 - [ ] Update Preact, Panda and TypeScript 7
