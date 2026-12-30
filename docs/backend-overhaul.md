@@ -293,6 +293,8 @@ The API tests change with the schema. Each step should end with the full suite p
 
 ## Later
 
+- **Date questions** would use the browser's date input and save a plain date with no time zone, such as `2027-07-01`.
+- **File upload questions** would keep files in a private R2 bucket and only a reference in the answers. Decide on allowed types, size limits, who can open files, when they are deleted, and cleanup of uploads that were never submitted.
 - **Online payments** would use the provider's hosted page and a verified webhook. Decide what happens when a checkout is still open at the deadline.
 - **Passkeys for admins** would resist fake sign-in pages and avoid waiting for email.
 - **Cloudflare Email Sending** isn't an option for now, because emailing attendees needs the paid plan.
