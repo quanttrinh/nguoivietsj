@@ -35,8 +35,10 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
   - [ ] Remove Better Auth, its adapter, schema generator and config
   - [ ] Turn on two-step verification for staff email accounts
 - [ ] Events, slugs and ticket types
+  - [ ] Cache public event pages for about 30 seconds instead of up to 5 minutes
 - [ ] Forms
 - [ ] Registrations and search
+  - [ ] Register in two database trips: load the event, tickets and form, then save. The unique indexes replace the duplicate check
 - [ ] Payments
   - [x] Reminder, automatic cancellation and "I've sent payment" as database functions
   - [ ] Set the pay-by date at registration, and show it in emails and on the status page
@@ -44,8 +46,14 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
   - [ ] Staff actions: extend, cancel and restore
   - [ ] Staff lists: due soon, to confirm, partly paid and refund due
   - [ ] Schedule reminders and cancellation, only after the screens above are live
-- [ ] Check-ins, with live counts
+- [ ] Check-ins
 - [ ] Status page
+- [ ] Live updates
+  - [ ] One Durable Object per event, with sockets tagged `staff` or by registration
+  - [ ] Check the origin and the staff or status session before connecting
+  - [ ] Send "changed" after check-ins, payments, cancellations and restores are saved
+  - [ ] Close the matching sockets on sign-out, and all of an event's sockets a day after it ends
+  - [ ] Client that connects only while the page is visible, reconnects with growing random delays, and reloads on connect and on "changed"
 - [ ] Remove the old tables, repositories, unused code and dead error branches
 - [ ] Lint rule for one-way imports
 
@@ -53,8 +61,13 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 
 - [ ] One email module shared by auth and events
 - [ ] Save the pending email in the same transaction as the registration or payment
-- [ ] Frequent job that requeues unsent emails
-- [ ] Queue messages that carry only IDs, with the status link created when sending
+- [ ] Send it right after responding, with the status link created when sending
+- [ ] Job every 5 minutes that retries unsent emails, up to 20 per request to Mailtrap's batch API
+- [ ] Claim emails before sending by setting their next retry time, and stop after five attempts
+- [ ] Skip a payment reminder if the registration was paid or cancelled in the meantime
+- [ ] Send sign-in codes directly, with "resend" as the retry
+- [ ] Remove both queues, their consumer and the delivery table
+- [ ] Check on staging that one bad address doesn't reject a whole batch
 - [ ] Mailtrap behind a small interface
 - [ ] Translate the hard-coded English, and use the registration's language
 - [ ] Correct the "can be used once" wording, because the link works for 90 days
@@ -82,15 +95,14 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 Browser ─► Static Astro pages
    │
    └─► Worker /api ─► auth, events ─► D1 (one database)
-            │                            │ emails still owed
-            │         frequent job ◄─────┘
-            │              └─► queue ─► same Worker ─► Mailtrap
-            └─► one Durable Object per event ─► live check-in counts
+            │                            │ unsent emails
+            ├─► Mailtrap ◄─ 5-minute job ◄┘
+            └─► one Durable Object per event ─► "changed" to open staff and status pages
 ```
 
 ```text
 src/
-  server/        app, onError, worker, cron and queue wiring
+  server/        app, onError, worker, and scheduled job wiring
   platform/      database, email, HTTP and rate-limit tools
   features/
     auth/
@@ -102,8 +114,8 @@ src/
 
 - Imports go one way: `server` → `features` → `platform`. Features never import each other.
 - Routes stay thin and call functions such as `confirmPayment` and `checkIn`.
-- The database records what must happen. The queue only delivers it.
-- A check-in is saved to D1 first, then the Durable Object broadcasts the new count. Phones reload the count from D1 when they reconnect.
+- The database records which emails are owed, so a failed send is retried from there.
+- Changes are saved to D1 first, then the Durable Object sends "changed" with no personal data. Pages reload through the normal API, which checks access again. If live updates fail, pages still work and refresh when reopened.
 - OpenTofu creates resources, `cf` deploys code and Doppler holds secrets.
 
 ## Data model
@@ -167,10 +179,12 @@ Audit entries for changes that may not happen use `INSERT ... SELECT ... WHERE c
 | Check-in stored on the registration                                        | There is at most one. The audit log keeps history                                               |
 | Direct search with `instr()` instead of a search table                     | Simpler, and D1 limits `LIKE` patterns to 50 bytes                                              |
 | Audit payments, check-ins, event edits, form publishing and ticket changes | Only payments were covered                                                                      |
-| Durable Objects only for live counts                                       | D1 already prevents overselling, and events need its links, reports and shared transactions     |
-| Hibernating WebSockets for live counts instead of SSE                      | An open SSE stream keeps the Durable Object running and uses the free daily allowance           |
-| Live updates for staff check-in screens only                               | Public pages can load fresh data when opened                                                    |
-| Sign-in codes go straight to the queue                                     | They expire too quickly for retries to help                                                     |
+| Durable Objects only for live updates                                      | D1 already prevents overselling, and events need its links, reports and shared transactions     |
+| Hibernating WebSockets for live updates instead of SSE                     | An open SSE stream keeps the Durable Object running and uses the free daily allowance           |
+| Live updates for staff screens and the status page, not public event pages | Both use the same Durable Object. Public pages are cached for about 30 seconds instead          |
+| No email queue                                                             | D1 already records unsent emails. Queued messages expire after 24 hours on the free plan        |
+| No Workers Cache                                                           | It would count free page and image requests towards the daily limit                             |
+| Sign-in codes are sent directly                                            | They expire too quickly for retries to help                                                     |
 | Staff sign in with an emailed code only                                    | Simplest option, and how the app works today. Whoever controls the inbox controls the account   |
 | No passwords                                                               | They need hashing in a Durable Object on the free plan, plus reset and change screens           |
 | Our own small module instead of Better Auth                                | The app uses little of it, and it is over half of the API bundle. Security fixes become our job |
@@ -209,6 +223,7 @@ The API tests change with the schema. Each step should end with the full suite p
 
 ## Open items
 
+- [ ] Find the most complicated show/hide rule real forms need, then decide how far to simplify the form engine
 - [ ] Doppler and access to the private qui package on the Mac, needed for lint, `astro check` and the build
 - [ ] Decide on `libphonenumber-js` for phone numbers
 - [ ] Load test on staging before a large event
@@ -219,7 +234,7 @@ The API tests change with the schema. Each step should end with the full suite p
 - **Passkeys for admins** would resist fake sign-in pages and avoid waiting for email.
 - **Cloudflare Email Sending** isn't an option for now, because emailing attendees needs the paid plan.
 - **Smart Placement** needs steady traffic from several locations.
-- **`@cloudflare/vitest-plugin`** for tests of the API and Durable Object inside the Workers runtime. Add it with the live counts.
+- **`@cloudflare/vitest-plugin`** for tests of the API and Durable Object inside the Workers runtime. Add it with the live updates.
 
 ## Frontend overhaul
 
@@ -229,7 +244,7 @@ Waits for `@quanttrinh/qui@1.0.0-rc.1`.
 - [ ] Replace the 10 number inputs with `qui-number-input`
 - [ ] Update dialogs, checkbox labels, select placeholders and the password field
 - [ ] One shared `invalid` handler for the three forms
-- [ ] Adopt the new API fields: event status, single contacts and live check-in counts
+- [ ] Adopt the new API fields: event status, single contacts and live updates
 - [ ] Reduce the form engine's show/hide rules to single conditions
 - [ ] Split `EventForm.tsx` and `AdminUsers.tsx`
 - [ ] Update Preact, Panda and TypeScript 7
