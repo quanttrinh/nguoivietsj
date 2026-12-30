@@ -399,7 +399,7 @@ qui controls and theme ─► src/platform/ui components ─► pages
 
 ### 3. Structure
 
-Public pages stay static with small interactive parts. The staff area becomes one app, because its 14 event pages are really screens sharing the same data.
+Public pages stay static with small interactive parts. The staff area becomes one app, because its 15 event pages are really screens sharing the same data.
 
 - [ ] One staff app per language with `preact-iso`, Preact's own router, loading each screen when it is opened
 - [ ] Real links, such as `/en/admin/events/<id>/check-in`, served by one static page through a `200` rule in `_redirects`, without using Worker requests
