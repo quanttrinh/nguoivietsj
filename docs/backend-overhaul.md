@@ -297,6 +297,9 @@ Tasks:
 | Check in a whole registration at once                                      | Families rarely arrive separately                                                                             |
 | Smaller first release                                                      | Replaces the Google page sooner, and a real event shows what matters next                                     |
 | Blog posts as files in the repo, edited in Pages CMS                       | No editor, image upload or page rendering to build and maintain. The posts stay ours if the editor shuts down |
+| Staff area as one app, public pages static                                 | Staff screens share data, sign-in and navigation. Public pages need fast loading and search results           |
+| `preact-iso` for staff links                                               | Small, and maintained by the Preact team                                                                      |
+| Keep Panda and Preact                                                      | qui is built for Panda, and a new framework would add work without fixing the problems                        |
 | Direct search with `instr()` instead of a search table                     | Simpler, and D1 limits `LIKE` patterns to 50 bytes                                                            |
 | Audit payments, check-ins, event edits, form publishing and ticket changes | Only payments were covered                                                                                    |
 | Durable Objects only for live updates                                      | D1 already prevents overselling, and events need its links, reports and shared transactions                   |
@@ -376,14 +379,45 @@ Its own branch from `main`, because it doesn't touch the new backend files and c
 - [ ] Forms show errors through one shared `invalid` handler, because `invalid` no longer blocks sending
 - [ ] Check `::part()` styles and the fixed light colours against the new design
 
-### 2. Improve while moving
+### 2. Styling
+
+qui supplies controls and colours, a small set of shared app components supplies layout, and pages only arrange them.
+
+```text
+qui controls and theme ─► src/platform/ui components ─► pages
+```
+
+- [ ] Shared components: page header, panel, section, form field, notice, action row, table, empty state and confirmation dialog. Use `qui-card`, `qui-field` and `qui-dialog` inside them where they fit
+- [ ] Replace the copied styles. Panels, fields, notices and action rows are each defined several times, and the table styles are defined twice
+- [ ] Panda recipes for variants such as notice tone and panel size. Page files keep only layout
+- [ ] Set the theme with `--qui-seed: #b63817`, and keep only the overrides the brand needs: cream surfaces, jade and gold. There are 28 fixed colours today
+- [ ] Remove the unused brand palettes. Only two of their colours are used
+- [ ] Small set of text sizes. There are more than 20 text styles today
+- [ ] One table that turns into cards on phones with CSS, instead of building both versions
+- [ ] Decide on dark mode once the theme uses the seed colour
+- [ ] Hidden page showing every shared component and state, for checking changes. Not published
+
+### 3. Structure
+
+Public pages stay static with small interactive parts. The staff area becomes one app, because its 14 event pages are really screens sharing the same data.
+
+- [ ] One staff app per language with `preact-iso`, Preact's own router, loading each screen when it is opened
+- [ ] Real links, such as `/en/admin/events/<id>/check-in`, served by one static page through a `200` rule in `_redirects`, without using Worker requests
+- [ ] One place for the sign-in check, header, breadcrumbs, page title and errors
+- [ ] Remove what the separate pages needed: shared title store, title loader, refresh button and sign-in gate
+- [ ] After a change, refresh everything cached for that event with one rule, instead of a hand-kept list for each action
+- [ ] Try native page transitions on public pages in place of Astro's `ClientRouter`. If they work well, remove `router-links.ts`, which exists only to make qui links work with it
+- [ ] Measure page loading, then remove `module-preloads.ts` if it no longer helps
+- [ ] Group files by task: `events/public` for list, registration and status, and `events/staff` for the staff app
+
+### 4. Improve the screens
 
 - [ ] Date and time pickers for event start and end, which are typed as `YYYY-MM-DDTHH:mm` today, in the event's time zone instead of the browser's
 - [ ] `qui-otp-input` for sign-in and status codes
-- [ ] `qui-dialog` in place of browser confirmation boxes
+- [ ] Shared confirmation dialog in place of browser confirmation boxes
 - [ ] Split `EventForm.tsx` and `AdminUsers.tsx`
 
-### 3. With the new backend
+### 5. With the new backend
 
 - [ ] Email-only sign-in, and no password field in the staff list
 - [ ] New API fields: event status, single contacts, payments and pay-by date
@@ -406,6 +440,7 @@ Its own branch from `main`, because it doesn't touch the new backend files and c
 
 - Blog: [Astro content collections](https://docs.astro.build/en/guides/content-collections/), Pages CMS [collaborators](https://pagescms.org/docs/guides/collaborators/) and [languages](https://pagescms.org/docs/configuration/localization/)
 - Mailtrap: [plan limits](https://mailtrap.io/pricing/), [batch sending](https://docs.mailtrap.io/developers/email-sending/transactional/batch-send-emails)
+- Staff app: [preact-iso](https://github.com/preactjs/preact-iso), [`_redirects` rules](https://developers.cloudflare.com/workers/static-assets/redirects/)
 - qui: [release notes](https://github.com/quanttrinh/qui/blob/main/packages/qui/CHANGELOG.md), [server rendering example](https://github.com/quanttrinh/qui/blob/main/apps/site/src/middleware.ts)
 - D1: [batches](https://developers.cloudflare.com/d1/worker-api/d1-database/), [limits](https://developers.cloudflare.com/d1/platform/limits/), [location](https://developers.cloudflare.com/d1/configuration/data-location/), [restore](https://developers.cloudflare.com/d1/reference/time-travel/)
 - [Durable Objects: when to use them](https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/)
