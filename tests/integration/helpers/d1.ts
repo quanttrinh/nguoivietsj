@@ -19,6 +19,12 @@ export const EVENT_MIGRATIONS = import.meta.glob<string>(
   },
 );
 
+const MAIN_MIGRATIONS = import.meta.glob<string>("../../../drizzle/main/*/migration.sql", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
 /** Split a generated SQL script into statements without breaking quoted text. */
 export function splitStatements(sql: string): string[] {
   const statements: string[] = [];
@@ -91,4 +97,18 @@ export async function startDatabase(): Promise<TestDatabase> {
   await seedDatabase(app, events);
 
   return { app, events, dispose: () => mf.dispose() };
+}
+
+/** Start the new single database, without seed data. */
+export async function startMainDatabase(): Promise<{ db: D1; dispose: () => Promise<void> }> {
+  const mf = new Miniflare({
+    modules: true,
+    script: "export default {}",
+    compatibilityDate: "2026-08-06",
+    d1Databases: ["DB"],
+  });
+  const db = await mf.getD1Database("DB");
+  await applyMigrations(db, MAIN_MIGRATIONS);
+
+  return { db, dispose: () => mf.dispose() };
 }

@@ -38,6 +38,8 @@ export const events = defineTable(
     currency: text().notNull(),
     maxTicketsPerRegistration: integer(),
     capacity: integer(),
+    /** Days an unpaid registration keeps its tickets. Null means no limit. */
+    paymentHoldDays: integer().default(7),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -48,6 +50,7 @@ export const events = defineTable(
     check("events_dates", sql`${table.endsAt} >= ${table.startsAt}`),
     check("events_currency", sql`length(${table.currency}) = 3`),
     check("events_max_tickets", sql`${table.maxTicketsPerRegistration} >= 0`),
+    check("events_payment_hold", sql`${table.paymentHoldDays} > 0`),
     check("events_capacity", sql`${table.capacity} >= 0`),
   ],
 );
@@ -85,6 +88,8 @@ export const ticketTypes = defineTable(
     maxPerRegistration: integer(),
     defaultQuantity: integer().notNull().default(0),
     capacity: integer(),
+    /** Tickets held or bought. Database triggers keep this up to date. */
+    sold: integer().notNull().default(0),
     active: integer({ mode: "boolean" }).notNull().default(true),
     sortOrder: integer().notNull().default(0),
     createdAt: createdAt(),
@@ -93,6 +98,7 @@ export const ticketTypes = defineTable(
   (table) => [
     primaryKey({ columns: [table.eventId, table.key] }),
     check("ticket_types_price", sql`${table.priceMinor} >= 0`),
+    check("ticket_types_sold", sql`${table.sold} >= 0`),
     check("ticket_types_capacity", sql`${table.capacity} >= 0`),
     check(
       "ticket_types_quantities",

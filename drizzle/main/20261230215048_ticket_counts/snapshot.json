@@ -1,10 +1,10 @@
 {
+  "id": "dee862ff-fc55-4cff-a4be-250d99285511",
+  "prevIds": [
+    "5c9a1986-3c0d-4fa9-ba9f-f25d723d4058"
+  ],
   "version": "7",
   "dialect": "sqlite",
-  "id": "43548744-629d-4d2f-b29e-1dea72c8a35f",
-  "prevIds": [
-    "00000000-0000-0000-0000-000000000000"
-  ],
   "ddl": [
     {
       "name": "user",
@@ -35,7 +35,11 @@
       "entityType": "tables"
     },
     {
-      "name": "payments",
+      "name": "audit_log",
+      "entityType": "tables"
+    },
+    {
+      "name": "emails",
       "entityType": "tables"
     },
     {
@@ -416,6 +420,16 @@
     },
     {
       "table": "events",
+      "name": "payment_hold_days",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": "7",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "events",
       "name": "created_at",
       "type": "integer",
       "notNull": true,
@@ -596,6 +610,16 @@
     },
     {
       "table": "ticket_types",
+      "name": "sold",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "ticket_types",
       "name": "active",
       "type": "integer",
       "notNull": true,
@@ -635,7 +659,27 @@
       "entityType": "columns"
     },
     {
-      "table": "payments",
+      "table": "audit_log",
+      "name": "id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "audit_log",
+      "name": "event_id",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "audit_log",
       "name": "registration_id",
       "type": "text",
       "notNull": false,
@@ -645,38 +689,8 @@
       "entityType": "columns"
     },
     {
-      "table": "payments",
-      "name": "amount_minor",
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "payments",
-      "name": "currency",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "payments",
-      "name": "method",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "payments",
-      "name": "note",
+      "table": "audit_log",
+      "name": "actor_id",
       "type": "text",
       "notNull": false,
       "autoincrement": false,
@@ -685,8 +699,18 @@
       "entityType": "columns"
     },
     {
-      "table": "payments",
-      "name": "confirmed_by",
+      "table": "audit_log",
+      "name": "action",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "audit_log",
+      "name": "details",
       "type": "text",
       "notNull": false,
       "autoincrement": false,
@@ -695,7 +719,7 @@
       "entityType": "columns"
     },
     {
-      "table": "payments",
+      "table": "audit_log",
       "name": "created_at",
       "type": "integer",
       "notNull": true,
@@ -705,8 +729,78 @@
       "entityType": "columns"
     },
     {
-      "table": "payments",
-      "name": "updated_at",
+      "table": "emails",
+      "name": "id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "emails",
+      "name": "registration_id",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "emails",
+      "name": "kind",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "emails",
+      "name": "status",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "'pending'",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "emails",
+      "name": "attempts",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "emails",
+      "name": "queued_at",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "emails",
+      "name": "sent_at",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "emails",
+      "name": "created_at",
       "type": "integer",
       "notNull": true,
       "autoincrement": false,
@@ -918,6 +1012,96 @@
       "table": "registrations",
       "name": "consent_at",
       "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "registrations",
+      "name": "payment_due_at",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "registrations",
+      "name": "payment_reported_at",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "registrations",
+      "name": "paid_at",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "registrations",
+      "name": "paid_amount_minor",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "registrations",
+      "name": "payment_method",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "registrations",
+      "name": "payment_note",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "registrations",
+      "name": "payment_confirmed_by",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "registrations",
+      "name": "cancelled_at",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "registrations",
+      "name": "cancel_reason",
+      "type": "text",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -1179,6 +1363,80 @@
       "entityType": "indexes"
     },
     {
+      "table": "audit_log",
+      "name": "audit_log_event",
+      "columns": [
+        {
+          "value": "event_id",
+          "isExpression": false
+        },
+        {
+          "value": "created_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "audit_log",
+      "name": "audit_log_registration",
+      "columns": [
+        {
+          "value": "registration_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "emails",
+      "name": "emails_registration",
+      "columns": [
+        {
+          "value": "registration_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "emails",
+      "name": "emails_pending",
+      "columns": [
+        {
+          "value": "created_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": "\"emails\".\"status\" = 'pending'",
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "emails",
+      "name": "emails_one_reminder",
+      "columns": [
+        {
+          "value": "registration_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": "\"emails\".\"kind\" = 'payment_reminder'",
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
       "table": "registration_tickets",
       "name": "registration_tickets_sold",
       "columns": [
@@ -1256,6 +1514,20 @@
     },
     {
       "table": "registrations",
+      "name": "registrations_payment_due",
+      "columns": [
+        {
+          "value": "payment_due_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": "\"registrations\".\"payment_due_at\" IS NOT NULL AND \"registrations\".\"paid_at\" IS NULL AND \"registrations\".\"payment_reported_at\" IS NULL AND \"registrations\".\"cancelled_at\" IS NULL",
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "registrations",
       "name": "registrations_public_email",
       "columns": [
         {
@@ -1268,7 +1540,7 @@
         }
       ],
       "isUnique": true,
-      "where": "\"registrations\".\"source\" = 'public' AND \"registrations\".\"email\" IS NOT NULL",
+      "where": "\"registrations\".\"source\" = 'public' AND \"registrations\".\"email\" IS NOT NULL AND \"registrations\".\"cancelled_at\" IS NULL",
       "origin": "manual",
       "entityType": "indexes"
     },
@@ -1290,7 +1562,7 @@
         }
       ],
       "isUnique": true,
-      "where": "\"registrations\".\"source\" = 'public' AND \"registrations\".\"phone\" IS NOT NULL",
+      "where": "\"registrations\".\"source\" = 'public' AND \"registrations\".\"phone\" IS NOT NULL AND \"registrations\".\"cancelled_at\" IS NULL",
       "origin": "manual",
       "entityType": "indexes"
     },
@@ -1417,8 +1689,23 @@
       "entityType": "fks"
     },
     {
-      "table": "payments",
-      "name": "fk_payments_registration_id_registrations_id_fk",
+      "table": "audit_log",
+      "name": "fk_audit_log_event_id_events_id_fk",
+      "columns": [
+        "event_id"
+      ],
+      "tableTo": "events",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "entityType": "fks"
+    },
+    {
+      "table": "audit_log",
+      "name": "fk_audit_log_registration_id_registrations_id_fk",
       "columns": [
         "registration_id"
       ],
@@ -1432,10 +1719,10 @@
       "entityType": "fks"
     },
     {
-      "table": "payments",
-      "name": "fk_payments_confirmed_by_user_id_fk",
+      "table": "audit_log",
+      "name": "fk_audit_log_actor_id_user_id_fk",
       "columns": [
-        "confirmed_by"
+        "actor_id"
       ],
       "tableTo": "user",
       "columnsTo": [
@@ -1443,6 +1730,21 @@
       ],
       "onUpdate": "NO ACTION",
       "onDelete": "SET NULL",
+      "nameExplicit": false,
+      "entityType": "fks"
+    },
+    {
+      "table": "emails",
+      "name": "fk_emails_registration_id_registrations_id_fk",
+      "columns": [
+        "registration_id"
+      ],
+      "tableTo": "registrations",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
       "nameExplicit": false,
       "entityType": "fks"
     },
@@ -1492,6 +1794,21 @@
       ],
       "onUpdate": "NO ACTION",
       "onDelete": "RESTRICT",
+      "nameExplicit": false,
+      "entityType": "fks"
+    },
+    {
+      "table": "registrations",
+      "name": "fk_registrations_payment_confirmed_by_user_id_fk",
+      "columns": [
+        "payment_confirmed_by"
+      ],
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
       "nameExplicit": false,
       "entityType": "fks"
     },
@@ -1633,10 +1950,19 @@
       "entityType": "pks"
     },
     {
-      "table": "payments",
-      "name": "payments_pk",
+      "table": "audit_log",
+      "name": "audit_log_pk",
       "columns": [
-        "registration_id"
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "emails",
+      "name": "emails_pk",
+      "columns": [
+        "id"
       ],
       "nameExplicit": false,
       "entityType": "pks"
@@ -1715,6 +2041,12 @@
     },
     {
       "table": "events",
+      "name": "events_payment_hold",
+      "value": "\"payment_hold_days\" > 0",
+      "entityType": "checks"
+    },
+    {
+      "table": "events",
       "name": "events_capacity",
       "value": "\"capacity\" >= 0",
       "entityType": "checks"
@@ -1739,6 +2071,12 @@
     },
     {
       "table": "ticket_types",
+      "name": "ticket_types_sold",
+      "value": "\"sold\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "table": "ticket_types",
       "name": "ticket_types_capacity",
       "value": "\"capacity\" >= 0",
       "entityType": "checks"
@@ -1750,15 +2088,15 @@
       "entityType": "checks"
     },
     {
-      "table": "payments",
-      "name": "payments_amount",
-      "value": "\"amount_minor\" >= 0",
+      "table": "emails",
+      "name": "emails_kind",
+      "value": "\"kind\" IN ('registration_received', 'payment_reminder', 'payment_confirmed', 'cancelled')",
       "entityType": "checks"
     },
     {
-      "table": "payments",
-      "name": "payments_method",
-      "value": "\"method\" IN ('cash', 'etransfer', 'other')",
+      "table": "emails",
+      "name": "emails_status",
+      "value": "\"status\" IN ('pending', 'sent', 'failed')",
       "entityType": "checks"
     },
     {
@@ -1795,6 +2133,30 @@
       "table": "registrations",
       "name": "registrations_public_consent",
       "value": "\"source\" = 'staff' OR \"consent_at\" IS NOT NULL",
+      "entityType": "checks"
+    },
+    {
+      "table": "registrations",
+      "name": "registrations_payment_method",
+      "value": "\"payment_method\" IN ('cash', 'etransfer', 'other')",
+      "entityType": "checks"
+    },
+    {
+      "table": "registrations",
+      "name": "registrations_paid",
+      "value": "(\"paid_at\" IS NULL AND \"paid_amount_minor\" IS NULL AND \"payment_method\" IS NULL) OR (\"paid_at\" IS NOT NULL AND \"paid_amount_minor\" IS NOT NULL AND \"paid_amount_minor\" >= \"amount_due_minor\" AND \"payment_method\" IS NOT NULL)",
+      "entityType": "checks"
+    },
+    {
+      "table": "registrations",
+      "name": "registrations_cancelled",
+      "value": "(\"cancelled_at\" IS NULL) = (\"cancel_reason\" IS NULL) AND (\"cancel_reason\" IS NULL OR \"cancel_reason\" = 'staff' OR (\"cancel_reason\" = 'payment_overdue' AND \"paid_at\" IS NULL))",
+      "entityType": "checks"
+    },
+    {
+      "table": "registrations",
+      "name": "registrations_checked_in",
+      "value": "\"checked_in_at\" IS NULL OR (\"cancelled_at\" IS NULL AND (\"amount_due_minor\" = 0 OR \"paid_at\" IS NOT NULL))",
       "entityType": "checks"
     }
   ],

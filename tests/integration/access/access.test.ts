@@ -1,6 +1,5 @@
 import { eq } from "drizzle-orm";
 import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
-import { Miniflare } from "miniflare";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { staffCodes, staffSessions } from "~/features/auth/server/db/access";
@@ -13,20 +12,15 @@ import {
 } from "~/platform/server/access/sessions";
 import { user } from "~/platform/server/db/user";
 
-import { applyMigrations } from "../helpers/d1";
+import { startMainDatabase } from "../helpers/d1";
 
-const MIGRATIONS = import.meta.glob<string>("../../../drizzle/main/*/migration.sql", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
 const SECRET = "test-secret";
 const STAFF = "staff-1";
 const DAY_MS = 24 * 60 * 60_000;
 const START = new Date("2027-01-01T00:00:00Z");
 const POLICY = { ttlMs: 7 * DAY_MS, renewEveryMs: DAY_MS };
 
-let mf: Miniflare;
+let dispose: () => Promise<void>;
 let db: DrizzleD1Database;
 
 const issue = () => issueCode(db, staffCodes, SECRET, STAFF);
@@ -51,18 +45,12 @@ function wrongCodes(code: string, count: number): string[] {
 }
 
 beforeAll(async () => {
-  mf = new Miniflare({
-    modules: true,
-    script: "export default {}",
-    compatibilityDate: "2026-08-06",
-    d1Databases: ["DB"],
-  });
-  const d1 = await mf.getD1Database("DB");
-  await applyMigrations(d1, MIGRATIONS);
-  db = drizzle(d1);
+  const database = await startMainDatabase();
+  db = drizzle(database.db);
+  ({ dispose } = database);
 });
 
-afterAll(() => mf.dispose());
+afterAll(() => dispose());
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: START });
