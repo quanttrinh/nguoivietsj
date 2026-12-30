@@ -36,7 +36,11 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
   - [ ] Turn on two-step verification for staff email accounts
 - [ ] Events, slugs and ticket types
   - [ ] Cache public event pages for about 30 seconds instead of up to 5 minutes
-- [ ] Forms
+- [ ] Forms, as described in [Form engine](#form-engine)
+  - [ ] One format and one set of checks for the builder, JSON editor, public form and server
+  - [ ] Show rules, limited to earlier questions and tickets
+  - [ ] Edit drafts in place, and never change a published version
+  - [ ] Convert the sample forms, then remove groups, nested conditions and placement
 - [ ] Registrations and search
   - [ ] Register in two database trips: load the event, tickets and form, then save. The unique indexes replace the duplicate check
 - [ ] Payments
@@ -163,6 +167,63 @@ The app checks per-registration ticket limits. Real payments are always recorded
 
 Audit entries for changes that may not happen use `INSERT ... SELECT ... WHERE changes() > 0` in the same batch.
 
+## Form engine
+
+A form is one JSON document. The builder and the JSON tab edit the same document, so anything made in one can be edited in the other. Nothing is JSON-only.
+
+```json
+{
+  "version": 5,
+  "sections": [
+    {
+      "title": { "en": "Your details" },
+      "questions": [
+        { "type": "name" },
+        { "type": "email" },
+        { "type": "phone", "required": false },
+        { "type": "tickets" },
+        {
+          "type": "select",
+          "key": "tshirtSize",
+          "label": { "en": "T-shirt size", "vi": "Cỡ áo" },
+          "required": true,
+          "options": [
+            { "value": "s", "label": { "en": "Small" } },
+            { "value": "m", "label": { "en": "Medium" } }
+          ],
+          "showWhen": [{ "ticket": "general" }]
+        },
+        { "type": "checkbox", "key": "volunteer", "label": { "en": "I can volunteer" } },
+        {
+          "type": "radio",
+          "key": "shift",
+          "label": { "en": "Which shift?" },
+          "options": [
+            { "value": "am", "label": { "en": "Morning" } },
+            { "value": "pm", "label": { "en": "Afternoon" } }
+          ],
+          "showWhen": [{ "question": "volunteer", "is": [true] }]
+        },
+        { "type": "consent" }
+      ]
+    }
+  ]
+}
+```
+
+- **Built-in questions:** name, email, phone, address, tickets and consent. Name, email, tickets and consent must each appear once. Phone and address can be left out, optional or required.
+- **Custom questions:** short text, long text, number, dropdown, radio, checkbox and choose several.
+- **Information text:** a block with no answer, for instructions between questions.
+- **Order and layout:** list order is display order. A question can be full or half width.
+- **Show rules:** every rule in the list must match. A rule checks a radio, dropdown, checkbox or choose-several answer, or that at least one of a ticket is selected. It can only use questions above it.
+- **Hidden questions:** never required, and their answers aren't saved.
+- **Answers:** one set per registration, not per person.
+- **Keys and option values:** the builder creates them from the label and keeps them when the label changes, so exports stay consistent.
+- **Versions:** drafts can be edited. A published version never changes, and each registration keeps the version it used.
+- **New question types:** add the settings, checks and field in one place, then the builder and JSON tab both support it.
+
+The JSON tab stays a plain text box. ArkType can produce a JSON Schema for autocomplete in an outside editor. Checks it can't express, such as rule order, still run in the app.
+
 ## Decisions
 
 | Decision                                                                   | Reason                                                                                          |
@@ -177,6 +238,9 @@ Audit entries for changes that may not happen use `INSERT ... SELECT ... WHERE c
 | Event status is draft, published or archived                               | "Upcoming" and "active" behaved the same                                                        |
 | Remove event type and edition year                                         | Only used in admin screens and one uniqueness rule                                              |
 | Check-in stored on the registration                                        | There is at most one. The audit log keeps history                                               |
+| One form document for the builder and JSON                                 | Two formats would drift apart and lose changes                                                  |
+| Simple show rules instead of nested conditions                             | The builder can show every rule, and circular rules can't happen                                |
+| Move buttons instead of a drag-and-drop library                            | They work by keyboard and touch with no new dependency                                          |
 | Direct search with `instr()` instead of a search table                     | Simpler, and D1 limits `LIKE` patterns to 50 bytes                                              |
 | Audit payments, check-ins, event edits, form publishing and ticket changes | Only payments were covered                                                                      |
 | Durable Objects only for live updates                                      | D1 already prevents overselling, and events need its links, reports and shared transactions     |
@@ -223,7 +287,6 @@ The API tests change with the schema. Each step should end with the full suite p
 
 ## Open items
 
-- [ ] Find the most complicated show/hide rule real forms need, then decide how far to simplify the form engine
 - [ ] Doppler and access to the private qui package on the Mac, needed for lint, `astro check` and the build
 - [ ] Decide on `libphonenumber-js` for phone numbers
 - [ ] Load test on staging before a large event
@@ -245,7 +308,11 @@ Waits for `@quanttrinh/qui@1.0.0-rc.1`.
 - [ ] Update dialogs, checkbox labels, select placeholders and the password field
 - [ ] One shared `invalid` handler for the three forms
 - [ ] Adopt the new API fields: event status, single contacts and live updates
-- [ ] Reduce the form engine's show/hide rules to single conditions
+- [ ] Form builder with a JSON tab and live preview
+  - [ ] Add, edit, copy, remove and move questions and sections, by mouse and keyboard
+  - [ ] Settings for each question type, labels in each language, and show rules
+  - [ ] Show errors on the matching question in the builder, or by path in JSON
+  - [ ] Import and export JSON
 - [ ] Split `EventForm.tsx` and `AdminUsers.tsx`
 - [ ] Update Preact, Panda and TypeScript 7
 - [ ] Optional: date and time pickers, `qui-dialog` for confirmations, `qui-otp-input` for the login code
