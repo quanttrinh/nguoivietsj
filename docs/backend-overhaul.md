@@ -5,7 +5,7 @@ Tracks the plan, decisions and progress for the backend and infrastructure rebui
 - **Branch:** `refactor/backend` (local, push only when asked)
 - **Started:** 2026-12-30
 - **Status:** step 1 in progress
-- **Constraint:** there is no live production data, so the schema and databases can be replaced freely
+- **Constraints:** there is no live production data, so the schema and databases can be replaced freely. Everything must run on the Workers free plan
 
 ## Progress
 
@@ -28,7 +28,8 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
   - [ ] Password, then an emailed code, for every staff account
   - [ ] Replace the `emailOTP` plugin with `twoFactor`, because `emailOTP` allows sign-in without a password
   - [ ] Block the endpoints that turn the second step on or off
-  - [ ] Hash passwords with built-in scrypt at the OWASP settings
+  - [ ] Hash passwords with built-in scrypt at the OWASP settings, inside a Durable Object
+  - [ ] Rate limit password attempts before hashing
   - [ ] Change password page that asks for the current password and signs out other devices
   - [ ] Sign the person out everywhere when an admin sets their password
 - [ ] Events, slugs and ticket types
@@ -76,7 +77,8 @@ Browser ─► Static Astro pages
             │                            │ emails still owed
             │         frequent job ◄─────┘
             │              └─► queue ─► same Worker ─► Mailtrap
-            └─► one Durable Object per event ─► live check-in counts
+            ├─► one Durable Object per event ─► live check-in counts
+            └─► Durable Object ─► password hashing
 ```
 
 ```text
@@ -141,7 +143,7 @@ Audit entries for changes that may not happen use `INSERT ... SELECT ... WHERE c
 | Check-in stored on the registration                                        | There is at most one. The audit log keeps history                                                   |
 | Direct search with `instr()` instead of a search table                     | Simpler, and D1 limits `LIKE` patterns to 50 bytes                                                  |
 | Audit payments, check-ins, event edits, form publishing and ticket changes | Only payments were covered                                                                          |
-| Durable Objects only for live counts                                       | D1 already prevents overselling                                                                     |
+| Durable Objects only for live counts and password hashing                  | D1 already prevents overselling, and the free plan gives a Worker only 10 ms of CPU                 |
 | Sign-in codes go straight to the queue                                     | They expire too quickly for retries to help                                                         |
 | Staff sign in with a password, then an emailed code                        | Two separate steps, so a stolen inbox isn't enough                                                  |
 | Only an admin or the signed-in person can change a password                | An emailed reset would let anyone with the inbox skip the password                                  |
@@ -174,20 +176,20 @@ Audit entries for changes that may not happen use `INSERT ... SELECT ... WHERE c
 - **Draft model in local D1:** duplicates, sold-out tickets, repeat check-ins and rollback behaved correctly. With about 5,000 registrations, search took 2 ms and removing them all took 2.1 s.
 - **Committed tables:** the generated migration applies, and the main rules pass in local D1.
 - **Password and emailed code in Better Auth 1.7.32:** sign-in, password changes, admin resets and the five-guess limit work with settings only. Sessions stay active after an admin reset, so the app must revoke them.
-- **Password hashing in the local Workers runtime:** scrypt at the OWASP settings took about 122 ms per check.
+- **Password hashing on Cloudflare, in a free temporary account:** scrypt at the OWASP settings passed all 350 requests in a Durable Object, typically in 0.4 to 0.5 s. In a plain Worker, 112 of 160 passed. If the Durable Object route stops working, hash in the browser and store a keyed hash.
 
 The API tests change with the schema. Each step should end with the full suite passing.
 
 ## Open items
 
-- [ ] Workers paid plan for password hashing, because the free plan allows 10 ms of CPU per request
+- [ ] Repeat the password hashing test on the project's own Cloudflare account
 - [ ] Doppler and access to the private qui package on the Mac, needed for lint, `astro check` and the build
 - [ ] Decide on `libphonenumber-js` for phone numbers
 - [ ] Load test on staging before a large event
 
 ## Later
 
-- **Cloudflare Email Sending** could replace Mailtrap once it leaves beta. Emailing attendees needs the paid plan.
+- **Cloudflare Email Sending** isn't an option for now, because emailing attendees needs the paid plan.
 - **Smart Placement** needs steady traffic from several locations.
 - **`@cloudflare/vitest-plugin`** for tests of the API and Durable Object inside the Workers runtime. Add it with the live counts.
 
@@ -213,6 +215,7 @@ Waits for `@quanttrinh/qui@1.0.0-rc.1`.
 - [Astro Cloudflare adapter 15](https://github.com/withastro/astro/releases/tag/@astrojs/cloudflare@15.0.0)
 - [Workers best practices](https://developers.cloudflare.com/workers/best-practices/)
 - [Workers Vitest integration](https://developers.cloudflare.com/workers/testing/vitest-integration/)
+- [Durable Object limits](https://developers.cloudflare.com/durable-objects/platform/limits/)
 - [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
 - [Better Auth two-factor](https://better-auth.com/docs/plugins/2fa)
 - Hono: [best practices](https://hono.dev/docs/guides/best-practices), [version 5 migration](https://hono.dev/docs/guides/migrating-to-v5)
