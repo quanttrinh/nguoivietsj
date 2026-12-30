@@ -8,9 +8,9 @@ const REMINDER_LEAD_MS = 2 * 24 * 60 * 60_000;
 
 const newRowId = sql`lower(hex(randomblob(16)))`;
 
-/** Registrations that still owe a payment nobody has reported or confirmed. */
+/** Registrations with no money received or reported. Part payments are left for staff. */
 const unpaid = and(
-  isNull(registrations.paidAt),
+  eq(registrations.paidMinor, 0),
   isNull(registrations.paymentReportedAt),
   isNull(registrations.cancelledAt),
 );

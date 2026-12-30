@@ -4,6 +4,7 @@ const DAY_MS = 24 * 60 * 60_000;
 export type RegistrationState =
   | "awaiting_payment"
   | "payment_reported"
+  | "partly_paid"
   | "confirmed"
   | "checked_in"
   | "cancelled";
@@ -11,7 +12,7 @@ export type RegistrationState =
 export interface RegistrationFacts {
   amountDueMinor: number;
   paymentReportedAt: Date | null;
-  paidAt: Date | null;
+  paidMinor: number;
   cancelledAt: Date | null;
   checkedInAt: Date | null;
 }
@@ -26,11 +27,22 @@ export function registrationState(facts: RegistrationFacts): RegistrationState {
     return "checked_in";
   }
 
-  if (facts.amountDueMinor === 0 || facts.paidAt !== null) {
+  if (facts.paidMinor >= facts.amountDueMinor) {
     return "confirmed";
   }
 
+  if (facts.paidMinor > 0) {
+    return "partly_paid";
+  }
+
   return facts.paymentReportedAt === null ? "awaiting_payment" : "payment_reported";
+}
+
+/** Money to give back, such as a payment that arrived after cancellation. */
+export function refundDueMinor(
+  facts: Pick<RegistrationFacts, "amountDueMinor" | "cancelledAt" | "paidMinor">,
+): number {
+  return Math.max(facts.paidMinor - (facts.cancelledAt === null ? facts.amountDueMinor : 0), 0);
 }
 
 export interface PaymentDeadlineInput {

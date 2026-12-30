@@ -47,3 +47,31 @@ BEGIN
   FROM `registration_tickets` AS `t`
   WHERE `t`.`registration_id` = OLD.`id` AND `ticket_types`.`event_id` = `t`.`event_id` AND `ticket_types`.`key` = `t`.`ticket_type_key`;
 END;
+--> statement-breakpoint
+CREATE TRIGGER `payments_insert`
+AFTER INSERT ON `payments`
+BEGIN
+  UPDATE `registrations` SET `paid_minor` = (SELECT coalesce(sum(`amount_minor` - `refunded_minor`), 0) FROM `payments` WHERE `registration_id` = NEW.`registration_id` AND `status` = 'completed')
+  WHERE `id` = NEW.`registration_id`;
+END;
+--> statement-breakpoint
+CREATE TRIGGER `payments_update`
+AFTER UPDATE OF `amount_minor`, `refunded_minor`, `status` ON `payments`
+BEGIN
+  UPDATE `registrations` SET `paid_minor` = (SELECT coalesce(sum(`amount_minor` - `refunded_minor`), 0) FROM `payments` WHERE `registration_id` = NEW.`registration_id` AND `status` = 'completed')
+  WHERE `id` = NEW.`registration_id`;
+END;
+--> statement-breakpoint
+CREATE TRIGGER `payments_delete`
+AFTER DELETE ON `payments`
+BEGIN
+  UPDATE `registrations` SET `paid_minor` = (SELECT coalesce(sum(`amount_minor` - `refunded_minor`), 0) FROM `payments` WHERE `registration_id` = OLD.`registration_id` AND `status` = 'completed')
+  WHERE `id` = OLD.`registration_id`;
+END;
+--> statement-breakpoint
+CREATE TRIGGER `registrations_check_in`
+BEFORE UPDATE OF `checked_in_at` ON `registrations`
+WHEN OLD.`checked_in_at` IS NULL AND NEW.`checked_in_at` IS NOT NULL AND NEW.`paid_minor` < NEW.`amount_due_minor`
+BEGIN
+  SELECT RAISE(ABORT, 'payment_required');
+END;

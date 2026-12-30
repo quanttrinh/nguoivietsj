@@ -128,6 +128,27 @@ CREATE TABLE `emails` (
 	CONSTRAINT "emails_status" CHECK("status" IN ('pending', 'sent', 'failed'))
 );
 --> statement-breakpoint
+CREATE TABLE `payments` (
+	`id` text PRIMARY KEY,
+	`registration_id` text NOT NULL,
+	`method` text NOT NULL,
+	`status` text DEFAULT 'completed' NOT NULL,
+	`amount_minor` integer NOT NULL,
+	`refunded_minor` integer DEFAULT 0 NOT NULL,
+	`provider` text,
+	`provider_ref` text,
+	`note` text,
+	`recorded_by` text,
+	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	`updated_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	CONSTRAINT `fk_payments_registration_id_registrations_id_fk` FOREIGN KEY (`registration_id`) REFERENCES `registrations`(`id`) ON DELETE CASCADE,
+	CONSTRAINT `fk_payments_recorded_by_user_id_fk` FOREIGN KEY (`recorded_by`) REFERENCES `user`(`id`) ON DELETE SET NULL,
+	CONSTRAINT "payments_status" CHECK("status" IN ('pending', 'completed', 'failed')),
+	CONSTRAINT "payments_amount" CHECK("amount_minor" > 0),
+	CONSTRAINT "payments_refund" CHECK("refunded_minor" BETWEEN 0 AND "amount_minor"),
+	CONSTRAINT "payments_provider" CHECK(("provider" IS NULL) = ("provider_ref" IS NULL))
+);
+--> statement-breakpoint
 CREATE TABLE `registration_tickets` (
 	`registration_id` text NOT NULL,
 	`event_id` text NOT NULL,
@@ -160,28 +181,21 @@ CREATE TABLE `registrations` (
 	`consent_at` integer,
 	`payment_due_at` integer,
 	`payment_reported_at` integer,
-	`paid_at` integer,
-	`paid_amount_minor` integer,
-	`payment_method` text,
-	`payment_note` text,
-	`payment_confirmed_by` text,
+	`paid_minor` integer DEFAULT 0 NOT NULL,
 	`cancelled_at` integer,
 	`cancel_reason` text,
 	`checked_in_at` integer,
 	`checked_in_by` text,
 	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
 	CONSTRAINT `fk_registrations_event_id_events_id_fk` FOREIGN KEY (`event_id`) REFERENCES `events`(`id`) ON DELETE RESTRICT,
-	CONSTRAINT `fk_registrations_payment_confirmed_by_user_id_fk` FOREIGN KEY (`payment_confirmed_by`) REFERENCES `user`(`id`) ON DELETE SET NULL,
 	CONSTRAINT `fk_registrations_checked_in_by_user_id_fk` FOREIGN KEY (`checked_in_by`) REFERENCES `user`(`id`) ON DELETE SET NULL,
 	CONSTRAINT `fk_registrations_event_id_form_version_form_versions_event_id_version_fk` FOREIGN KEY (`event_id`,`form_version`) REFERENCES `form_versions`(`event_id`,`version`),
 	CONSTRAINT "registrations_source" CHECK("source" IN ('public', 'staff')),
 	CONSTRAINT "registrations_confirm_by" CHECK("confirm_by" IN ('email', 'phone', 'mail')),
 	CONSTRAINT "registrations_amount_due" CHECK("amount_due_minor" >= 0),
 	CONSTRAINT "registrations_public_consent" CHECK("source" = 'staff' OR "consent_at" IS NOT NULL),
-	CONSTRAINT "registrations_payment_method" CHECK("payment_method" IN ('cash', 'etransfer', 'other')),
-	CONSTRAINT "registrations_paid" CHECK(("paid_at" IS NULL AND "paid_amount_minor" IS NULL AND "payment_method" IS NULL) OR ("paid_at" IS NOT NULL AND "paid_amount_minor" IS NOT NULL AND "paid_amount_minor" >= "amount_due_minor" AND "payment_method" IS NOT NULL)),
-	CONSTRAINT "registrations_cancelled" CHECK(("cancelled_at" IS NULL) = ("cancel_reason" IS NULL) AND ("cancel_reason" IS NULL OR "cancel_reason" = 'staff' OR ("cancel_reason" = 'payment_overdue' AND "paid_at" IS NULL))),
-	CONSTRAINT "registrations_checked_in" CHECK("checked_in_at" IS NULL OR ("cancelled_at" IS NULL AND ("amount_due_minor" = 0 OR "paid_at" IS NOT NULL)))
+	CONSTRAINT "registrations_cancelled" CHECK(("cancelled_at" IS NULL) = ("cancel_reason" IS NULL) AND ("cancel_reason" IS NULL OR "cancel_reason" IN ('payment_overdue', 'staff'))),
+	CONSTRAINT "registrations_checked_in" CHECK("checked_in_at" IS NULL OR "cancelled_at" IS NULL)
 );
 --> statement-breakpoint
 CREATE TABLE `status_codes` (
@@ -215,11 +229,13 @@ CREATE INDEX `audit_log_registration` ON `audit_log` (`registration_id`);--> sta
 CREATE INDEX `emails_registration` ON `emails` (`registration_id`);--> statement-breakpoint
 CREATE INDEX `emails_pending` ON `emails` (`created_at`) WHERE "emails"."status" = 'pending';--> statement-breakpoint
 CREATE UNIQUE INDEX `emails_one_reminder` ON `emails` (`registration_id`) WHERE "emails"."kind" = 'payment_reminder';--> statement-breakpoint
+CREATE INDEX `payments_registration` ON `payments` (`registration_id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `payments_provider_ref` ON `payments` (`provider`,`provider_ref`);--> statement-breakpoint
 CREATE INDEX `registration_tickets_sold` ON `registration_tickets` (`event_id`,`ticket_type_key`,`quantity`);--> statement-breakpoint
 CREATE UNIQUE INDEX `registrations_id_event` ON `registrations` (`id`,`event_id`);--> statement-breakpoint
 CREATE INDEX `registrations_event_created_at` ON `registrations` (`event_id`,`created_at`,`id`);--> statement-breakpoint
 CREATE INDEX `registrations_checked_in` ON `registrations` (`event_id`) WHERE "registrations"."checked_in_at" IS NOT NULL;--> statement-breakpoint
-CREATE INDEX `registrations_payment_due` ON `registrations` (`payment_due_at`) WHERE "registrations"."payment_due_at" IS NOT NULL AND "registrations"."paid_at" IS NULL AND "registrations"."payment_reported_at" IS NULL AND "registrations"."cancelled_at" IS NULL;--> statement-breakpoint
+CREATE INDEX `registrations_payment_due` ON `registrations` (`payment_due_at`) WHERE "registrations"."payment_due_at" IS NOT NULL AND "registrations"."paid_minor" = 0 AND "registrations"."payment_reported_at" IS NULL AND "registrations"."cancelled_at" IS NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX `registrations_public_email` ON `registrations` (`event_id`,`email`) WHERE "registrations"."source" = 'public' AND "registrations"."email" IS NOT NULL AND "registrations"."cancelled_at" IS NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX `registrations_public_phone_name` ON `registrations` (`event_id`,`phone`,`name_normalized`) WHERE "registrations"."source" = 'public' AND "registrations"."phone" IS NOT NULL AND "registrations"."cancelled_at" IS NULL;--> statement-breakpoint
 CREATE INDEX `status_codes_subject` ON `status_codes` (`subject_id`,`created_at`);--> statement-breakpoint

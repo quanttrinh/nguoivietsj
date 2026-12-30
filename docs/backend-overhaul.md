@@ -11,10 +11,10 @@ Tracks the plan, decisions and progress for the backend and infrastructure rebui
 
 ### 1. Foundation
 
-- [x] Tables for events, slugs, ticket types, form versions, registrations and tickets
+- [x] Tables for events, slugs, ticket types, form versions, registrations, tickets and payments
 - [x] Tables and shared functions for emailed codes and sessions, used by staff sign-in and the status page
 - [x] Tables for emails and the audit log
-- [x] Triggers for capacity and tickets sold
+- [x] Triggers for capacity, tickets sold, amount paid and check-in
 - [ ] Update Hono to 5 and ArkType to 3 stable
 - [ ] Replace `jose` with the built-in base64 methods, and `lru-cache` with the app's own cache helper
 - [ ] One database binding, one fresh migration and new seed data
@@ -40,9 +40,9 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [ ] Payments
   - [x] Reminder, automatic cancellation and "I've sent payment" as database functions
   - [ ] Set the pay-by date at registration, and show it in emails and on the status page
-  - [ ] Confirm, change and remove payments
-  - [ ] Staff actions: extend, cancel and restore, with a refund note for paid registrations
-  - [ ] Staff lists: due soon and to confirm
+  - [ ] Record, change, refund and remove payments
+  - [ ] Staff actions: extend, cancel and restore
+  - [ ] Staff lists: due soon, to confirm, partly paid and refund due
   - [ ] Schedule reminders and cancellation, only after the screens above are live
 - [ ] Check-ins, with live counts
 - [ ] Status page
@@ -108,7 +108,7 @@ src/
 
 ## Data model
 
-13 tables replace 24. All dates are UTC epoch milliseconds, and money is in minor units.
+14 tables replace 24. All dates are UTC epoch milliseconds, and money is in minor units.
 
 | Table                             | Purpose                                                                              | State |
 | --------------------------------- | ------------------------------------------------------------------------------------ | ----- |
@@ -118,63 +118,67 @@ src/
 | `event_slugs`                     | Main and old slugs                                                                   | done  |
 | `ticket_types`                    | Price, limits, capacity, tickets sold and labels                                     | done  |
 | `form_versions`                   | Form definitions, at most one published per event                                    | done  |
-| `registrations`                   | Person, contact details, answers, amount due, payment, cancellation and check-in     | done  |
+| `registrations`                   | Person, contact details, answers, amount due and paid, cancellation and check-in     | done  |
+| `payments`                        | Money received and refunded, any number per registration                             | done  |
 | `registration_tickets`            | Quantity, with price and label copied at purchase                                    | done  |
 | `status_codes`, `status_sessions` | Status page access                                                                   | done  |
 | `emails`                          | Pending and sent registration emails                                                 | done  |
 | `audit_log`                       | Who changed what, and when                                                           | done  |
 
-A registration's state is worked out from its dates, never stored:
+A registration's state is worked out from its dates and the amount paid, never stored:
 
 ```text
-awaiting payment ─► payment reported ─► confirmed ─► checked in
-       │                    │               │
-       └─ overdue or staff ─┴──── staff ────┴─► cancelled ─► restored if tickets are left
+awaiting payment ─► payment reported ─► partly paid ─► confirmed ─► checked in
+       │                    │                │             │
+       └─ overdue or staff ─┴───── staff ────┴─────────────┴─► cancelled ─► restored if tickets are left
 ```
+
+A registration can skip steps, such as going straight from awaiting payment to confirmed.
 
 Rules the database enforces:
 
 - Public registrations can't repeat an email, or the same phone and name, within an event. Staff registrations can, and cancelled ones don't count.
 - Public registrations need consent.
 - An event with registrations can't be deleted.
-- Deleting a registration removes its tickets, emails, status access and audit entries.
+- Deleting a registration removes its tickets, payments, emails, status access and audit entries.
 - Deleting a staff account keeps payments and check-ins but clears the staff link.
 - Public registrations can't exceed ticket type or event capacity.
-- A payment covers the full amount due.
-- Check-in needs a paid or free registration that isn't cancelled, so undo the check-in before removing a payment.
-- A paid registration can't be cancelled as overdue.
+- The amount paid is completed payments minus refunds.
+- Check-in needs the full amount paid and a registration that isn't cancelled.
+- A refund can't be larger than its payment, and an online payment can't be recorded twice.
 
-The app checks per-registration ticket limits. Triggers keep the number of tickets sold, because adding them up on every page view would use the free daily reads.
+The app checks per-registration ticket limits. Real payments are always recorded, even after cancellation, and then show as a refund due. Triggers keep the number of tickets sold, because adding them up on every page view would use the free daily reads.
 
 Audit entries for changes that may not happen use `INSERT ... SELECT ... WHERE changes() > 0` in the same batch.
 
 ## Decisions
 
-| Decision                                                                   | Reason                                                                                                                                      |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| One database instead of two                                                | D1 batches are atomic only within one database                                                                                              |
-| One Worker                                                                 | No need found for separate releases or access                                                                                               |
-| One payment per registration, stored on the registration                   | Paying and cancelling change the same row, so they can't both succeed. Deposits, instalments or online payments would need a payments table |
-| Unpaid registrations are held for 7 days, then cancelled                   | Set per event, and can be turned off. The deadline is at least a day before the event                                                       |
-| "I've sent payment" stops automatic cancellation                           | Payments are confirmed by hand, so the app can't tell late payment from late confirmation                                                   |
-| One email, phone and address per registration                              | The public form never sends more                                                                                                            |
-| Event status is draft, published or archived                               | "Upcoming" and "active" behaved the same                                                                                                    |
-| Remove event type and edition year                                         | Only used in admin screens and one uniqueness rule                                                                                          |
-| Check-in stored on the registration                                        | There is at most one. The audit log keeps history                                                                                           |
-| Direct search with `instr()` instead of a search table                     | Simpler, and D1 limits `LIKE` patterns to 50 bytes                                                                                          |
-| Audit payments, check-ins, event edits, form publishing and ticket changes | Only payments were covered                                                                                                                  |
-| Durable Objects only for live counts                                       | D1 already prevents overselling, and events need its links, reports and shared transactions                                                 |
-| Hibernating WebSockets for live counts instead of SSE                      | An open SSE stream keeps the Durable Object running and uses the free daily allowance                                                       |
-| Live updates for staff check-in screens only                               | Public pages can load fresh data when opened                                                                                                |
-| Sign-in codes go straight to the queue                                     | They expire too quickly for retries to help                                                                                                 |
-| Staff sign in with an emailed code only                                    | Simplest option, and how the app works today. Whoever controls the inbox controls the account                                               |
-| No passwords                                                               | They need hashing in a Durable Object on the free plan, plus reset and change screens                                                       |
-| Our own small module instead of Better Auth                                | The app uses little of it, and it is over half of the API bundle. Security fixes become our job                                             |
-| No Cloudflare Access for staff sign-in                                     | Too restrictive                                                                                                                             |
-| Keep Hono, ArkType, Drizzle and `uuid`                                     | They fit the design                                                                                                                         |
-| Stay on Drizzle 1.0 rc.6                                                   | Going back to 0.45 would mean rewriting code twice                                                                                          |
-| No Effect, logging library or WebSocket library                            | Built-in features are enough                                                                                                                |
-| Keep API responses the same where possible                                 | The current frontend keeps working until its own overhaul                                                                                   |
+| Decision                                                                   | Reason                                                                                          |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| One database instead of two                                                | D1 batches are atomic only within one database                                                  |
+| One Worker                                                                 | No need found for separate releases or access                                                   |
+| Any number of payments per registration, in their own table                | Leaves room for deposits, part payments, refunds and online payments                            |
+| Payment methods checked only by the app                                    | A new method needs no migration                                                                 |
+| Unpaid registrations are held for 7 days, then cancelled                   | Set per event, and can be turned off. The deadline is at least a day before the event           |
+| "I've sent payment" or any part payment stops automatic cancellation       | Payments are confirmed by hand, so the app can't tell late payment from late confirmation       |
+| One email, phone and address per registration                              | The public form never sends more                                                                |
+| Event status is draft, published or archived                               | "Upcoming" and "active" behaved the same                                                        |
+| Remove event type and edition year                                         | Only used in admin screens and one uniqueness rule                                              |
+| Check-in stored on the registration                                        | There is at most one. The audit log keeps history                                               |
+| Direct search with `instr()` instead of a search table                     | Simpler, and D1 limits `LIKE` patterns to 50 bytes                                              |
+| Audit payments, check-ins, event edits, form publishing and ticket changes | Only payments were covered                                                                      |
+| Durable Objects only for live counts                                       | D1 already prevents overselling, and events need its links, reports and shared transactions     |
+| Hibernating WebSockets for live counts instead of SSE                      | An open SSE stream keeps the Durable Object running and uses the free daily allowance           |
+| Live updates for staff check-in screens only                               | Public pages can load fresh data when opened                                                    |
+| Sign-in codes go straight to the queue                                     | They expire too quickly for retries to help                                                     |
+| Staff sign in with an emailed code only                                    | Simplest option, and how the app works today. Whoever controls the inbox controls the account   |
+| No passwords                                                               | They need hashing in a Durable Object on the free plan, plus reset and change screens           |
+| Our own small module instead of Better Auth                                | The app uses little of it, and it is over half of the API bundle. Security fixes become our job |
+| No Cloudflare Access for staff sign-in                                     | Too restrictive                                                                                 |
+| Keep Hono, ArkType, Drizzle and `uuid`                                     | They fit the design                                                                             |
+| Stay on Drizzle 1.0 rc.6                                                   | Going back to 0.45 would mean rewriting code twice                                              |
+| No Effect, logging library or WebSocket library                            | Built-in features are enough                                                                    |
+| Keep API responses the same where possible                                 | The current frontend keeps working until its own overhaul                                       |
 
 ## Problems this fixes
 
@@ -211,6 +215,7 @@ The API tests change with the schema. Each step should end with the full suite p
 
 ## Later
 
+- **Online payments** would use the provider's hosted page and a verified webhook. Decide what happens when a checkout is still open at the deadline.
 - **Passkeys for admins** would resist fake sign-in pages and avoid waiting for email.
 - **Cloudflare Email Sending** isn't an option for now, because emailing attendees needs the paid plan.
 - **Smart Placement** needs steady traffic from several locations.

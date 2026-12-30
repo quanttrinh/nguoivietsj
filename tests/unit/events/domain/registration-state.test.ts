@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { paymentDeadline, registrationState } from "~/features/events/domain/registration-state";
+import {
+  paymentDeadline,
+  refundDueMinor,
+  registrationState,
+} from "~/features/events/domain/registration-state";
 
 const NOW = new Date("2027-01-01T00:00:00Z");
 const OPEN = {
   amountDueMinor: 2000,
   paymentReportedAt: null,
-  paidAt: null,
+  paidMinor: 0,
   cancelledAt: null,
   checkedInAt: null,
 };
@@ -15,12 +19,24 @@ describe("registrationState", () => {
   it.each([
     ["awaiting_payment", {}],
     ["payment_reported", { paymentReportedAt: NOW }],
-    ["confirmed", { paymentReportedAt: NOW, paidAt: NOW }],
+    ["confirmed", { paymentReportedAt: NOW, paidMinor: 2000 }],
+    ["partly_paid", { paymentReportedAt: NOW, paidMinor: 500 }],
     ["confirmed", { amountDueMinor: 0 }],
-    ["checked_in", { paidAt: NOW, checkedInAt: NOW }],
-    ["cancelled", { paidAt: NOW, cancelledAt: NOW }],
+    ["checked_in", { paidMinor: 2000, checkedInAt: NOW }],
+    ["cancelled", { paidMinor: 2000, cancelledAt: NOW }],
   ])("returns %s", (state, facts) => {
     expect(registrationState({ ...OPEN, ...facts })).toBe(state);
+  });
+});
+
+describe("refundDueMinor", () => {
+  it.each([
+    [0, {}],
+    [0, { paidMinor: 2000 }],
+    [500, { paidMinor: 2500 }],
+    [2000, { paidMinor: 2000, cancelledAt: NOW }],
+  ])("returns %i", (amount, facts) => {
+    expect(refundDueMinor({ ...OPEN, ...facts })).toBe(amount);
   });
 });
 

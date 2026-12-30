@@ -10,8 +10,8 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
-import type { LocalizedText } from "~/features/events/domain/types";
-import { createdAt, defineTable, instant, json } from "~/platform/server/db/columns";
+import type { LocalizedText, PaymentMethod } from "~/features/events/domain/types";
+import { createdAt, defineTable, instant, json, updatedAt } from "~/platform/server/db/columns";
 import { user } from "~/platform/server/db/user";
 
 import { events, formVersions, ticketTypes } from "./events";
@@ -25,7 +25,7 @@ export interface PostalAddress {
   country: string;
 }
 
-/** One row holds the whole journey: registered, paid, checked in or cancelled. */
+/** One row per registration, from signing up to checking in or cancelling. */
 export const registrations = defineTable(
   "registrations",
   {
@@ -53,11 +53,8 @@ export const registrations = defineTable(
     paymentDueAt: instant(),
     /** Set when the attendee says they paid, which stops automatic cancellation. */
     paymentReportedAt: instant(),
-    paidAt: instant(),
-    paidAmountMinor: integer(),
-    paymentMethod: text({ enum: ["cash", "etransfer", "other"] }),
-    paymentNote: text(),
-    paymentConfirmedBy: text().references(() => user.id, { onDelete: "set null" }),
+    /** Completed payments minus refunds. Database triggers keep this up to date. */
+    paidMinor: integer().notNull().default(0),
     cancelledAt: instant(),
     cancelReason: text({ enum: ["payment_overdue", "staff"] }),
     checkedInAt: instant(),
@@ -77,7 +74,7 @@ export const registrations = defineTable(
     index("registrations_payment_due")
       .on(table.paymentDueAt)
       .where(
-        sql`${table.paymentDueAt} IS NOT NULL AND ${table.paidAt} IS NULL AND ${table.paymentReportedAt} IS NULL AND ${table.cancelledAt} IS NULL`,
+        sql`${table.paymentDueAt} IS NOT NULL AND ${table.paidMinor} = 0 AND ${table.paymentReportedAt} IS NULL AND ${table.cancelledAt} IS NULL`,
       ),
     uniqueIndex("registrations_public_email")
       .on(table.eventId, table.email)
@@ -97,20 +94,12 @@ export const registrations = defineTable(
       sql`${table.source} = 'staff' OR ${table.consentAt} IS NOT NULL`,
     ),
     check(
-      "registrations_payment_method",
-      sql`${table.paymentMethod} IN ('cash', 'etransfer', 'other')`,
-    ),
-    check(
-      "registrations_paid",
-      sql`(${table.paidAt} IS NULL AND ${table.paidAmountMinor} IS NULL AND ${table.paymentMethod} IS NULL) OR (${table.paidAt} IS NOT NULL AND ${table.paidAmountMinor} IS NOT NULL AND ${table.paidAmountMinor} >= ${table.amountDueMinor} AND ${table.paymentMethod} IS NOT NULL)`,
-    ),
-    check(
       "registrations_cancelled",
-      sql`(${table.cancelledAt} IS NULL) = (${table.cancelReason} IS NULL) AND (${table.cancelReason} IS NULL OR ${table.cancelReason} = 'staff' OR (${table.cancelReason} = 'payment_overdue' AND ${table.paidAt} IS NULL))`,
+      sql`(${table.cancelledAt} IS NULL) = (${table.cancelReason} IS NULL) AND (${table.cancelReason} IS NULL OR ${table.cancelReason} IN ('payment_overdue', 'staff'))`,
     ),
     check(
       "registrations_checked_in",
-      sql`${table.checkedInAt} IS NULL OR (${table.cancelledAt} IS NULL AND (${table.amountDueMinor} = 0 OR ${table.paidAt} IS NOT NULL))`,
+      sql`${table.checkedInAt} IS NULL OR ${table.cancelledAt} IS NULL`,
     ),
   ],
 );
@@ -139,6 +128,41 @@ export const registrationTickets = defineTable(
     index("registration_tickets_sold").on(table.eventId, table.ticketTypeKey, table.quantity),
     check("registration_tickets_quantity", sql`${table.quantity} > 0`),
     check("registration_tickets_price", sql`${table.unitPriceMinor} >= 0`),
+  ],
+);
+
+/**
+ * Money received, in the registration's currency. Real payments are always recorded, even late ones.
+ */
+export const payments = defineTable(
+  "payments",
+  {
+    id: text().primaryKey(),
+    registrationId: text()
+      .notNull()
+      .references(() => registrations.id, { onDelete: "cascade" }),
+    /** Checked by the app only, so a new method needs no migration. */
+    method: text().$type<PaymentMethod>().notNull(),
+    status: text({ enum: ["pending", "completed", "failed"] })
+      .notNull()
+      .default("completed"),
+    amountMinor: integer().notNull(),
+    refundedMinor: integer().notNull().default(0),
+    /** The online payment service and its ID. Null for payments staff record. */
+    provider: text(),
+    providerRef: text(),
+    note: text(),
+    recordedBy: text().references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("payments_registration").on(table.registrationId),
+    uniqueIndex("payments_provider_ref").on(table.provider, table.providerRef),
+    check("payments_status", sql`${table.status} IN ('pending', 'completed', 'failed')`),
+    check("payments_amount", sql`${table.amountMinor} > 0`),
+    check("payments_refund", sql`${table.refundedMinor} BETWEEN 0 AND ${table.amountMinor}`),
+    check("payments_provider", sql`(${table.provider} IS NULL) = (${table.providerRef} IS NULL)`),
   ],
 );
 
