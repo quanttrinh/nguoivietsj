@@ -15,6 +15,7 @@ The first release replaces the old Google registration page. Anything not listed
 
 **After launch:**
 
+- Blog written by volunteers, as described in [Blog](#blog). It doesn't depend on the new backend
 - Visual form builder
 - Live updates
 - Attendees fix their contact details, or cancel an unpaid registration
@@ -248,42 +249,70 @@ A form is one JSON document. The builder and the JSON tab edit the same document
 
 The JSON tab stays a plain text box. ArkType can produce a JSON Schema for autocomplete in an outside editor. Checks it can't express, such as rule order, still run in the app.
 
+## Blog
+
+Posts are Markdown files in this repo, built into static pages with Astro content collections. Volunteers write them in Pages CMS, signing in by email without a GitHub account. The blog uses no database, API or Worker requests.
+
+```text
+Volunteer ─► Pages CMS ─► commit to GitHub ─► checks and build ─► static pages
+```
+
+- **Files:** one folder per post, with one file per language, such as `src/content/blog/tet-2027-recap/vi.md`.
+- **Shared by all languages:** date, author, category, cover image, related event and draft. The build fails if they differ between languages.
+- **For each language:** title, summary, cover image description and text.
+- **Categories:** News, Event recap and Culture.
+- **Links:** `/vi/blog/tet-2027-recap`, the same in every language.
+- **Missing translations:** other languages still list the post, labelled with the language it is written in.
+- **Pages:** blog list, post, the latest three posts on the home page, link previews and an RSS feed per language.
+- **Safety:** plain Markdown only, without HTML or components. Volunteers can edit only posts and their images.
+- **Left out:** comments, likes and search.
+
+Tasks:
+
+- [ ] Content collection with checked fields, and the pages above
+- [ ] `.pages.yml` limited to posts and their images, tested with the folder layout and all three languages
+- [ ] Let Pages CMS save to `main` without opening code to volunteers. Check this against the branch rules first
+- [ ] Deploy to production when only post files change and checks pass. This also publishes code already merged to `main`, so `main` must always be ready to release
+- [ ] Tell the owner when a post fails to build, because volunteers won't see the error
+- [ ] Short guide for volunteers: writing, translating, drafts, image descriptions, and asking before posting photos of people
+
 ## Decisions
 
-| Decision                                                                   | Reason                                                                                          |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| One database instead of two                                                | D1 batches are atomic only within one database                                                  |
-| One Worker                                                                 | No need found for separate releases or access                                                   |
-| Any number of payments per registration, in their own table                | Leaves room for deposits, part payments, refunds and online payments                            |
-| Payment methods checked only by the app                                    | A new method needs no migration                                                                 |
-| Unpaid registrations are held for 7 days, then cancelled                   | Set per event, and can be turned off. The deadline is at least a day before the event           |
-| "I've sent payment" or any part payment stops automatic cancellation       | Payments are confirmed by hand, so the app can't tell late payment from late confirmation       |
-| One email, phone and address per registration                              | The public form never sends more                                                                |
-| Event status is draft, published or archived                               | "Upcoming" and "active" behaved the same                                                        |
-| Remove event type and edition year                                         | Only used in admin screens and one uniqueness rule                                              |
-| Check-in stored on the registration                                        | There is at most one. The audit log keeps history                                               |
-| One form document for the builder and JSON                                 | Two formats would drift apart and lose changes                                                  |
-| Simple show rules instead of nested conditions                             | The builder can show every rule, and circular rules can't happen                                |
-| Move buttons instead of a drag-and-drop library                            | They work by keyboard and touch with no new dependency                                          |
-| Stay on Mailtrap's free plan with a daily limit in the app                 | It allows 150 emails a day, and a paid registration needs about two                             |
-| Check in a whole registration at once                                      | Families rarely arrive separately                                                               |
-| Smaller first release                                                      | Replaces the Google page sooner, and a real event shows what matters next                       |
-| Direct search with `instr()` instead of a search table                     | Simpler, and D1 limits `LIKE` patterns to 50 bytes                                              |
-| Audit payments, check-ins, event edits, form publishing and ticket changes | Only payments were covered                                                                      |
-| Durable Objects only for live updates                                      | D1 already prevents overselling, and events need its links, reports and shared transactions     |
-| Hibernating WebSockets for live updates instead of SSE                     | An open SSE stream keeps the Durable Object running and uses the free daily allowance           |
-| Live updates for staff screens and the status page, not public event pages | Both use the same Durable Object. Public pages are cached for about 30 seconds instead          |
-| No email queue                                                             | D1 already records unsent emails. Queued messages expire after 24 hours on the free plan        |
-| No Workers Cache                                                           | It would count free page and image requests towards the daily limit                             |
-| Sign-in codes are sent directly                                            | They expire too quickly for retries to help                                                     |
-| Staff sign in with an emailed code only                                    | Simplest option, and how the app works today. Whoever controls the inbox controls the account   |
-| No passwords                                                               | They need hashing in a Durable Object on the free plan, plus reset and change screens           |
-| Our own small module instead of Better Auth                                | The app uses little of it, and it is over half of the API bundle. Security fixes become our job |
-| No Cloudflare Access for staff sign-in                                     | Too restrictive                                                                                 |
-| Keep Hono, ArkType, Drizzle and `uuid`                                     | They fit the design                                                                             |
-| Stay on Drizzle 1.0 rc.6                                                   | Going back to 0.45 would mean rewriting code twice                                              |
-| No Effect, logging library or WebSocket library                            | Built-in features are enough                                                                    |
-| Keep API responses the same where possible                                 | The current frontend keeps working until its own overhaul                                       |
+| Decision                                                                   | Reason                                                                                                        |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| One database instead of two                                                | D1 batches are atomic only within one database                                                                |
+| One Worker                                                                 | No need found for separate releases or access                                                                 |
+| Any number of payments per registration, in their own table                | Leaves room for deposits, part payments, refunds and online payments                                          |
+| Payment methods checked only by the app                                    | A new method needs no migration                                                                               |
+| Unpaid registrations are held for 7 days, then cancelled                   | Set per event, and can be turned off. The deadline is at least a day before the event                         |
+| "I've sent payment" or any part payment stops automatic cancellation       | Payments are confirmed by hand, so the app can't tell late payment from late confirmation                     |
+| One email, phone and address per registration                              | The public form never sends more                                                                              |
+| Event status is draft, published or archived                               | "Upcoming" and "active" behaved the same                                                                      |
+| Remove event type and edition year                                         | Only used in admin screens and one uniqueness rule                                                            |
+| Check-in stored on the registration                                        | There is at most one. The audit log keeps history                                                             |
+| One form document for the builder and JSON                                 | Two formats would drift apart and lose changes                                                                |
+| Simple show rules instead of nested conditions                             | The builder can show every rule, and circular rules can't happen                                              |
+| Move buttons instead of a drag-and-drop library                            | They work by keyboard and touch with no new dependency                                                        |
+| Stay on Mailtrap's free plan with a daily limit in the app                 | It allows 150 emails a day, and a paid registration needs about two                                           |
+| Check in a whole registration at once                                      | Families rarely arrive separately                                                                             |
+| Smaller first release                                                      | Replaces the Google page sooner, and a real event shows what matters next                                     |
+| Blog posts as files in the repo, edited in Pages CMS                       | No editor, image upload or page rendering to build and maintain. The posts stay ours if the editor shuts down |
+| Direct search with `instr()` instead of a search table                     | Simpler, and D1 limits `LIKE` patterns to 50 bytes                                                            |
+| Audit payments, check-ins, event edits, form publishing and ticket changes | Only payments were covered                                                                                    |
+| Durable Objects only for live updates                                      | D1 already prevents overselling, and events need its links, reports and shared transactions                   |
+| Hibernating WebSockets for live updates instead of SSE                     | An open SSE stream keeps the Durable Object running and uses the free daily allowance                         |
+| Live updates for staff screens and the status page, not public event pages | Both use the same Durable Object. Public pages are cached for about 30 seconds instead                        |
+| No email queue                                                             | D1 already records unsent emails. Queued messages expire after 24 hours on the free plan                      |
+| No Workers Cache                                                           | It would count free page and image requests towards the daily limit                                           |
+| Sign-in codes are sent directly                                            | They expire too quickly for retries to help                                                                   |
+| Staff sign in with an emailed code only                                    | Simplest option, and how the app works today. Whoever controls the inbox controls the account                 |
+| No passwords                                                               | They need hashing in a Durable Object on the free plan, plus reset and change screens                         |
+| Our own small module instead of Better Auth                                | The app uses little of it, and it is over half of the API bundle. Security fixes become our job               |
+| No Cloudflare Access for staff sign-in                                     | Too restrictive                                                                                               |
+| Keep Hono, ArkType, Drizzle and `uuid`                                     | They fit the design                                                                                           |
+| Stay on Drizzle 1.0 rc.6                                                   | Going back to 0.45 would mean rewriting code twice                                                            |
+| No Effect, logging library or WebSocket library                            | Built-in features are enough                                                                                  |
+| Keep API responses the same where possible                                 | The current frontend keeps working until its own overhaul                                                     |
 
 ## Problems this fixes
 
@@ -348,6 +377,7 @@ Waits for `@quanttrinh/qui@1.0.0-rc.1`.
 
 ## References
 
+- Blog: [Astro content collections](https://docs.astro.build/en/guides/content-collections/), Pages CMS [collaborators](https://pagescms.org/docs/guides/collaborators/) and [languages](https://pagescms.org/docs/configuration/localization/)
 - Mailtrap: [plan limits](https://mailtrap.io/pricing/), [batch sending](https://docs.mailtrap.io/developers/email-sending/transactional/batch-send-emails)
 - D1: [batches](https://developers.cloudflare.com/d1/worker-api/d1-database/), [limits](https://developers.cloudflare.com/d1/platform/limits/), [location](https://developers.cloudflare.com/d1/configuration/data-location/), [restore](https://developers.cloudflare.com/d1/reference/time-travel/)
 - [Durable Objects: when to use them](https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/)
