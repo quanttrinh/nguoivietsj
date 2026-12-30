@@ -11,8 +11,7 @@ export type ContactKind = (typeof CONTACT_KIND)[keyof typeof CONTACT_KIND];
 
 export const EVENT_STATUS = {
   draft: "draft",
-  upcoming: "upcoming",
-  active: "active",
+  published: "published",
   archived: "archived",
 } as const;
 
@@ -35,7 +34,15 @@ export const PAYMENT_METHOD = {
 export type PaymentMethod = (typeof PAYMENT_METHOD)[keyof typeof PAYMENT_METHOD];
 
 export const AUDIT_ACTION = {
+  eventCreate: "event.create",
+  eventUpdate: "event.update",
+  formSave: "form.save",
+  formPublish: "form.publish",
+  ticketCreate: "ticket.create",
+  ticketUpdate: "ticket.update",
   paymentConfirm: "payment.confirm",
   paymentUpdate: "payment.update",
   paymentUnconfirm: "payment.unconfirm",
+  checkIn: "checkin.create",
+  checkInUndo: "checkin.remove",
 } as const;

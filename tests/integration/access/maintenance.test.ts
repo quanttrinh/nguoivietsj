@@ -8,12 +8,12 @@ import { CODE_POLICY, issueCode } from "~/platform/server/access/codes";
 import { createSession } from "~/platform/server/access/sessions";
 import { user } from "~/platform/server/db/user";
 
-import { startMainDatabase } from "../helpers/d1";
+import { startDatabase } from "../helpers/d1";
 
 const later = (ms: number) => new Date(Date.now() + ms);
 
 test("removes sessions and codes only once they are too old to matter", async () => {
-  const database = await startMainDatabase();
+  const database = await startDatabase();
   const db = drizzle(database.db);
 
   try {

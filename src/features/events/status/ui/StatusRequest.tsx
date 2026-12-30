@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 
 import { css, cx } from "styled-system/css";
 import { vstack } from "styled-system/patterns";
-import { STATUS_OTP_CODE_LENGTH } from "~/features/events/domain/status";
+import { STATUS_CODE_LENGTH } from "~/features/events/domain/status";
 import { statusViewPath } from "~/features/events/domain/status-paths";
 import { EMAIL_PATTERN } from "~/features/events/registration/ui/shared/contact-patterns";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
@@ -187,8 +187,8 @@ export default function StatusRequest(): JSX.Element {
             name="code"
             input-mode-hint="numeric"
             autocomplete="one-time-code"
-            max-length={STATUS_OTP_CODE_LENGTH}
-            input-pattern={`\\d{${STATUS_OTP_CODE_LENGTH}}`}
+            max-length={STATUS_CODE_LENGTH}
+            input-pattern={`\\d{${STATUS_CODE_LENGTH}}`}
             required
           />
         </qui-field>

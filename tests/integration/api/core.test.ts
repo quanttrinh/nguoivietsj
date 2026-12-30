@@ -22,7 +22,7 @@ import { expectRow } from "../helpers/http";
 import { test, type ApiHarness } from "./harness";
 
 async function userRoleFor(api: ApiHarness, email: string): Promise<string | null> {
-  const row = await api.db.main
+  const row = await api.db
     .prepare("SELECT role FROM user WHERE email = ?")
     .bind(email)
     .first<{ role: string | null }>();
@@ -31,7 +31,7 @@ async function userRoleFor(api: ApiHarness, email: string): Promise<string | nul
 }
 
 async function setUserRole(api: ApiHarness, email: string, role: string | null): Promise<void> {
-  await api.db.main.prepare("UPDATE user SET role = ? WHERE email = ?").bind(role, email).run();
+  await api.db.prepare("UPDATE user SET role = ? WHERE email = ?").bind(role, email).run();
 }
 
 describe("api app wiring", () => {

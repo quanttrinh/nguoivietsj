@@ -1,34 +1,35 @@
 // @boundary server
+import { drizzle } from "drizzle-orm/d1";
 import type { Context } from "hono";
 
 import { statusPageUrl } from "~/features/events/domain/status-paths";
 import type { RegistrationResult } from "~/features/events/domain/types";
-import { enqueueRegistrationReceivedEmail } from "~/features/events/server/services/email-queue";
+import { isEventEmailConfigured, sendEventEmails } from "~/features/events/server/emails/messages";
 import { LOCALE_VARY } from "~/platform/server/api/headers";
 import { messageFor } from "~/platform/server/api/helpers/responses/api-error-factory";
 import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
 
 /** Shared 201 response for every registration-creation route. */
-export async function registrationCreatedResponse(
-  ctx: Context,
+export function registrationCreatedResponse<TEnv extends HonoEnv>(
+  ctx: Context<TEnv>,
   input: {
-    env: Env;
-    eventId: string;
+    /** Whether there is an address to send the confirmation to. */
+    hasEmail: boolean;
     locale: string;
     registration: RegistrationResult;
   },
 ) {
-  const statusUrl = statusPageUrl(
-    new URL(ctx.req.url).origin,
-    input.locale,
-    input.registration.statusToken,
-  );
-  const emailQueued = await enqueueRegistrationReceivedEmail(input.env, {
-    eventId: input.eventId,
-    registrationId: input.registration.id,
-    statusUrl,
-    amountMinor: input.registration.amountMinor,
-  });
+  const { origin } = new URL(ctx.req.url);
+  const statusUrl = statusPageUrl(origin, input.locale, input.registration.statusToken);
+  const emailQueued = input.hasEmail && isEventEmailConfigured(ctx.env);
+
+  if (emailQueued) {
+    ctx.executionCtx.waitUntil(
+      sendEventEmails(ctx.env, drizzle(ctx.env.DB), origin, {
+        registrationId: input.registration.id,
+      }),
+    );
+  }
 
   return apiSuccess(
     ctx,

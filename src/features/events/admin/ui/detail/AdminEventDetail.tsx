@@ -62,7 +62,6 @@ export default function AdminEventDetail(): JSX.Element | null {
           param: { eventId: current.id },
           json: {
             status: "archived",
-            enabled: false,
             registrationOpen: false,
           },
         }),

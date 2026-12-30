@@ -146,7 +146,7 @@ export function EventDetailHeader({
               {t("shared.cloneEvent")}
             </qui-button>
           ) : null}
-          {current.enabled && (current.status === "upcoming" || current.status === "active") ? (
+          {current.status === "published" ? (
             <qui-button
               href={`/${locale}/events/registration?slug=${current.slug}`}
               variant="outlined"

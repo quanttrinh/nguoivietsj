@@ -1,32 +1,32 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion, typescript/no-unsafe-assignment, typescript/no-unsafe-call, typescript/no-unsafe-member-access, typescript/no-unsafe-return -- API response bodies and proxy test doubles are asserted here. */
 import type { Context } from "hono";
 import { HonoRequest } from "hono/request";
-import { describe, expect, onTestFinished } from "vitest";
+import { describe, expect } from "vitest";
 
 import { registrationFailureResponse } from "~/features/events/server/api/registration-errors";
 import {
   RegistrationFailureError,
   type RegistrationFailureCode,
-} from "~/features/events/server/services/registration-service";
+} from "~/features/events/server/registrations/register";
 
-import type { TestDatabase } from "../helpers/d1";
+import { refuseWrites, type D1 } from "../helpers/d1";
 import { parseJson } from "../helpers/http";
 import { test } from "./harness";
 
 const DETAIL_SLUG = "summer-picnic-2027";
 const REGISTRATION_SLUG = "test-event-2027";
 
-async function firstPublishedSlug(db: TestDatabase) {
-  const row = await db.events
-    .prepare("SELECT slug FROM events WHERE enabled = 1 LIMIT 1")
+async function firstPublishedSlug(db: D1) {
+  const row = await db
+    .prepare("SELECT slug FROM event_slugs WHERE is_primary LIMIT 1")
     .first<{ slug: string }>();
 
   return row?.slug ?? "";
 }
 
-async function eventIdBySlug(db: TestDatabase, slug: string) {
-  const row = await db.events
-    .prepare("SELECT id FROM events WHERE slug = ? LIMIT 1")
+async function eventIdBySlug(db: D1, slug: string) {
+  const row = await db
+    .prepare("SELECT event_id AS id FROM event_slugs WHERE slug = ?")
     .bind(slug)
     .first<{ id: string }>();
 
@@ -145,28 +145,21 @@ describe("public events API", () => {
     api,
   }) => {
     const eventId = await eventIdBySlug(api.db, REGISTRATION_SLUG);
-    const ticket = await api.db.events
-      .prepare(
-        "SELECT capacity FROM event_ticket_types WHERE event_id = ? AND key = 'general' LIMIT 1",
-      )
+    const ticket = await api.db
+      .prepare("SELECT capacity FROM ticket_types WHERE event_id = ? AND key = 'general' LIMIT 1")
       .bind(eventId)
       .first<{ capacity: number | null }>();
-    const limits = await api.db.events
-      .prepare("SELECT max_total_tickets FROM event_ticket_limits WHERE event_id = ? LIMIT 1")
+    const limits = await api.db
+      .prepare("SELECT capacity AS max_total_tickets FROM events WHERE id = ? LIMIT 1")
       .bind(eventId)
       .first<{ max_total_tickets: number | null }>();
 
     try {
-      await api.db.events
-        .prepare(
-          "UPDATE event_ticket_types SET capacity = NULL WHERE event_id = ? AND key = 'general'",
-        )
+      await api.db
+        .prepare("UPDATE ticket_types SET capacity = NULL WHERE event_id = ? AND key = 'general'")
         .bind(eventId)
         .run();
-      await api.db.events
-        .prepare("UPDATE event_ticket_limits SET max_total_tickets = NULL WHERE event_id = ?")
-        .bind(eventId)
-        .run();
+      await api.db.prepare("UPDATE events SET capacity = NULL WHERE id = ?").bind(eventId).run();
 
       const response = await api.request(`/api/events/${REGISTRATION_SLUG}`);
       const body = await responseBody(response);
@@ -177,14 +170,12 @@ describe("public events API", () => {
         body.data?.form?.tickets?.find((entry) => entry.key === "general")?.remaining,
       ).toBeNull();
     } finally {
-      await api.db.events
-        .prepare(
-          "UPDATE event_ticket_types SET capacity = ? WHERE event_id = ? AND key = 'general'",
-        )
+      await api.db
+        .prepare("UPDATE ticket_types SET capacity = ? WHERE event_id = ? AND key = 'general'")
         .bind(ticket?.capacity ?? 100, eventId)
         .run();
-      await api.db.events
-        .prepare("UPDATE event_ticket_limits SET max_total_tickets = ? WHERE event_id = ?")
+      await api.db
+        .prepare("UPDATE events SET capacity = ? WHERE id = ?")
         .bind(limits?.max_total_tickets ?? 75, eventId)
         .run();
     }
@@ -194,16 +185,14 @@ describe("public events API", () => {
     api,
   }) => {
     const eventId = await eventIdBySlug(api.db, REGISTRATION_SLUG);
-    const form = await api.db.events
-      .prepare("SELECT schema_json FROM event_form_versions WHERE event_id = ? AND version = 1")
+    const form = await api.db
+      .prepare("SELECT schema FROM form_versions WHERE event_id = ? AND version = 1")
       .bind(eventId)
-      .first<{ schema_json: string }>();
+      .first<{ schema: string }>();
 
     try {
-      await api.db.events
-        .prepare(
-          "UPDATE event_form_versions SET status = 'archived' WHERE event_id = ? AND version = 1",
-        )
+      await api.db
+        .prepare("UPDATE form_versions SET status = 'archived' WHERE event_id = ? AND version = 1")
         .bind(eventId)
         .run();
       const missing = await api.request(`/api/events/${REGISTRATION_SLUG}`);
@@ -211,15 +200,13 @@ describe("public events API", () => {
 
       expect(missingBody.data?.form).toBeNull();
 
-      await api.db.events
-        .prepare(
-          "UPDATE event_form_versions SET status = 'published' WHERE event_id = ? AND version = 1",
-        )
+      await api.db
+        .prepare("UPDATE form_versions SET status = 'published' WHERE event_id = ? AND version = 1")
         .bind(eventId)
         .run();
-      await api.db.events
+      await api.db
         .prepare(
-          "UPDATE event_form_versions SET schema_json = '{\"bad\":true}' WHERE event_id = ? AND version = 1",
+          "UPDATE form_versions SET schema = '{\"bad\":true}' WHERE event_id = ? AND version = 1",
         )
         .bind(eventId)
         .run();
@@ -228,14 +215,12 @@ describe("public events API", () => {
 
       expect(invalidBody.data?.form).toBeNull();
 
-      await api.db.events
-        .prepare(
-          "UPDATE event_form_versions SET schema_json = ? WHERE event_id = ? AND version = 1",
-        )
-        .bind(form?.schema_json ?? "{}", eventId)
+      await api.db
+        .prepare("UPDATE form_versions SET schema = ? WHERE event_id = ? AND version = 1")
+        .bind(form?.schema ?? "{}", eventId)
         .run();
-      await api.db.events
-        .prepare("UPDATE event_ticket_types SET active = 0 WHERE event_id = ?")
+      await api.db
+        .prepare("UPDATE ticket_types SET active = 0 WHERE event_id = ?")
         .bind(eventId)
         .run();
       const inactive = await api.request(`/api/events/${REGISTRATION_SLUG}`);
@@ -243,14 +228,14 @@ describe("public events API", () => {
 
       expect(inactiveBody.data?.form).toBeNull();
     } finally {
-      await api.db.events
+      await api.db
         .prepare(
-          "UPDATE event_form_versions SET status = 'published', schema_json = ? WHERE event_id = ? AND version = 1",
+          "UPDATE form_versions SET status = 'published', schema = ? WHERE event_id = ? AND version = 1",
         )
-        .bind(form?.schema_json ?? "{}", eventId)
+        .bind(form?.schema ?? "{}", eventId)
         .run();
-      await api.db.events
-        .prepare("UPDATE event_ticket_types SET active = 1 WHERE event_id = ?")
+      await api.db
+        .prepare("UPDATE ticket_types SET active = 1 WHERE event_id = ?")
         .bind(eventId)
         .run();
     }
@@ -306,28 +291,6 @@ describe("public events API", () => {
   });
 
   test("reports emailQueued when the email transport is configured", async ({ api }) => {
-    const keys = [
-      "MAILTRAP_API_URL",
-      "MAILTRAP_API_TOKEN",
-      "MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED",
-      "MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED",
-      "MAILTRAP_TEMPLATE_STATUS_OTP",
-      "MAILTRAP_TEMPLATE_SIGN_IN_CODE",
-    ] as const;
-    const original = keys.map((key) => api.env[key]);
-    onTestFinished(() => {
-      for (const [index, key] of keys.entries()) {
-        api.env[key] = original[index];
-      }
-    });
-
-    api.env.MAILTRAP_API_URL = "https://mailtrap.test/send";
-    api.env.MAILTRAP_API_TOKEN = "test-token";
-    api.env.MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED = "test-registration-template";
-    api.env.MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED = "test-payment-template";
-    api.env.MAILTRAP_TEMPLATE_STATUS_OTP = "test-status-otp-template";
-    api.env.MAILTRAP_TEMPLATE_SIGN_IN_CODE = "test-sign-in-template";
-
     const response = await postRegistration(
       api,
       REGISTRATION_SLUG,
@@ -364,27 +327,6 @@ describe("public events API", () => {
   // the narrower D1 byte-length checks below and must still map them to the
   // same invalid-payload code and field.
   test.for([
-    {
-      label: "metadata",
-      email: "oversized-metadata@example.com",
-      overrides: { metadata: { blob: "x".repeat(17 * 1024) } },
-      field: "metadata",
-    },
-    {
-      label: "contact value",
-      email: "oversized-contact@example.com",
-      overrides: {
-        contacts: [
-          {
-            kind: "email",
-            email: "oversized-contact@example.com",
-            isConfirmation: true,
-            value: { blob: "x".repeat(5 * 1024) },
-          },
-        ],
-      },
-      field: "contacts",
-    },
     {
       label: "answer",
       email: "oversized-answer@example.com",
@@ -466,7 +408,7 @@ describe("public events API", () => {
     const eventId = await eventIdBySlug(api.db, REGISTRATION_SLUG);
 
     try {
-      await api.db.events
+      await api.db
         .prepare("UPDATE events SET registration_open = 0 WHERE id = ?")
         .bind(eventId)
         .run();
@@ -481,7 +423,7 @@ describe("public events API", () => {
       expect(response.status).toBe(409);
       expect(body.error?.code).toBe("event_registration_closed");
     } finally {
-      await api.db.events
+      await api.db
         .prepare("UPDATE events SET registration_open = 1 WHERE id = ?")
         .bind(eventId)
         .run();
@@ -492,10 +434,7 @@ describe("public events API", () => {
     const eventId = await eventIdBySlug(api.db, REGISTRATION_SLUG);
 
     try {
-      await api.db.events
-        .prepare("UPDATE event_ticket_limits SET max_total_tickets = 0 WHERE event_id = ?")
-        .bind(eventId)
-        .run();
+      await api.db.prepare("UPDATE events SET capacity = 0 WHERE id = ?").bind(eventId).run();
 
       const response = await postRegistration(
         api,
@@ -507,10 +446,7 @@ describe("public events API", () => {
       expect(response.status).toBe(409);
       expect(body.error?.code).toBe("event_capacity_reached");
     } finally {
-      await api.db.events
-        .prepare("UPDATE event_ticket_limits SET max_total_tickets = 75 WHERE event_id = ?")
-        .bind(eventId)
-        .run();
+      await api.db.prepare("UPDATE events SET capacity = 75 WHERE id = ?").bind(eventId).run();
     }
   });
 
@@ -518,10 +454,8 @@ describe("public events API", () => {
     const eventId = await eventIdBySlug(api.db, REGISTRATION_SLUG);
 
     try {
-      await api.db.events
-        .prepare(
-          "UPDATE event_ticket_types SET capacity = 0 WHERE event_id = ? AND key = 'general'",
-        )
+      await api.db
+        .prepare("UPDATE ticket_types SET capacity = 0 WHERE event_id = ? AND key = 'general'")
         .bind(eventId)
         .run();
 
@@ -535,10 +469,8 @@ describe("public events API", () => {
       expect(response.status).toBe(409);
       expect(body.error?.code).toBe("event_ticket_type_capacity_reached");
     } finally {
-      await api.db.events
-        .prepare(
-          "UPDATE event_ticket_types SET capacity = 100 WHERE event_id = ? AND key = 'general'",
-        )
+      await api.db
+        .prepare("UPDATE ticket_types SET capacity = 100 WHERE event_id = ? AND key = 'general'")
         .bind(eventId)
         .run();
     }
@@ -591,8 +523,8 @@ describe("public events API", () => {
     const eventId = await eventIdBySlug(api.db, REGISTRATION_SLUG);
 
     try {
-      await api.db.events
-        .prepare("UPDATE event_form_versions SET status = 'archived' WHERE event_id = ?")
+      await api.db
+        .prepare("UPDATE form_versions SET status = 'archived' WHERE event_id = ?")
         .bind(eventId)
         .run();
 
@@ -606,42 +538,22 @@ describe("public events API", () => {
       expect(response.status).toBe(409);
       expect(body.error?.code).toBe("event_unavailable");
     } finally {
-      await api.db.events
-        .prepare(
-          "UPDATE event_form_versions SET status = 'published' WHERE event_id = ? AND version = 1",
-        )
+      await api.db
+        .prepare("UPDATE form_versions SET status = 'published' WHERE event_id = ? AND version = 1")
         .bind(eventId)
         .run();
     }
   });
 
   test("propagates unexpected registration errors", async ({ api }) => {
-    const original = api.env.EVENT_ENGINE_DB;
-    const proxy = new Proxy(original as object, {
-      get(target, property) {
-        if (property === "batch") {
-          return () => Promise.reject(new Error("forced batch failure"));
-        }
+    await refuseWrites(api.db, "INSERT ON registrations");
+    const response = await postRegistration(
+      api,
+      REGISTRATION_SLUG,
+      registrationBody("unexpected@example.com"),
+    );
 
-        const value = Reflect.get(target, property, target);
-
-        return typeof value === "function" ? value.bind(target) : value;
-      },
-    });
-
-    try {
-      api.env.EVENT_ENGINE_DB = proxy;
-
-      const response = await postRegistration(
-        api,
-        REGISTRATION_SLUG,
-        registrationBody("unexpected@example.com"),
-      );
-
-      expect(response.status).toBe(500);
-    } finally {
-      api.env.EVENT_ENGINE_DB = original;
-    }
+    expect(response.status).toBe(500);
   });
 });
 

@@ -1,7 +1,7 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion, eslint/max-lines -- API bodies are asserted in tests and route groups stay together. */
-import { describe, expect, onTestFinished, vi } from "vitest";
+import { describe, expect } from "vitest";
 
-import type { TestDatabase } from "../helpers/d1";
+import { refuseWrites, type D1 } from "../helpers/d1";
 import { test } from "./harness";
 
 const UNKNOWN_EVENT_ID = "01900000-0000-7000-8000-000000000000";
@@ -28,9 +28,9 @@ async function failure(response: Response): Promise<ErrorEnvelope> {
   return (await response.json()) as ErrorEnvelope;
 }
 
-async function seededEvent(db: TestDatabase, slug: string): Promise<{ id: string }> {
-  const row = await db.events
-    .prepare("SELECT id FROM events WHERE slug = ? LIMIT 1")
+async function seededEvent(db: D1, slug: string): Promise<{ id: string }> {
+  const row = await db
+    .prepare("SELECT event_id AS id FROM event_slugs WHERE slug = ?")
     .bind(slug)
     .first<{ id: string }>();
   expect.assert(row !== null, `missing seeded event: ${slug}`);
@@ -39,10 +39,10 @@ async function seededEvent(db: TestDatabase, slug: string): Promise<{ id: string
 }
 
 async function seededRegistration(
-  db: TestDatabase,
+  db: D1,
   fullName: string,
 ): Promise<{ eventId: string; registrationId: string }> {
-  const row = await db.events
+  const row = await db
     .prepare("SELECT id, event_id FROM registrations WHERE full_name = ? LIMIT 1")
     .bind(fullName)
     .first<{ id: string; event_id: string }>();
@@ -70,89 +70,6 @@ function postJson(body: Record<string, unknown>): RequestInit {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   };
-}
-
-interface D1Like {
-  prepare: (sql: string) => unknown;
-  batch: (statements: unknown[]) => Promise<unknown[]>;
-}
-
-interface FakeStatement {
-  bind: (...params: unknown[]) => FakeStatement;
-  all: () => Promise<unknown>;
-  first: () => Promise<unknown>;
-  get: () => Promise<unknown>;
-  raw: () => Promise<unknown>;
-  run: () => Promise<unknown>;
-}
-
-function rejectingStatement(error: Error): FakeStatement {
-  // oxlint-disable-next-line promise/no-promise-in-callback -- the rejection is returned to Drizzle's async statement executor.
-  const failed: Promise<unknown> = Promise.reject(error);
-  const statement: FakeStatement = {
-    bind: () => statement,
-    all: () => failed,
-    first: () => failed,
-    get: () => failed,
-    raw: () => failed,
-    run: () => failed,
-  };
-
-  return statement;
-}
-
-function proxyEngineDb(
-  original: D1Like,
-  override: {
-    prepare?: (sql: string, real: (sql: string) => unknown) => unknown;
-    batch?: (
-      statements: unknown[],
-      real: (statements: unknown[]) => Promise<unknown[]>,
-    ) => Promise<unknown[]>;
-  },
-): D1Like {
-  return new Proxy(original, {
-    get(target, property) {
-      if (property === "prepare") {
-        return (sql: string) =>
-          override.prepare === undefined
-            ? target.prepare(sql)
-            : override.prepare(sql, (statement) => target.prepare(statement));
-      }
-      if (property === "batch") {
-        return (statements: unknown[]) =>
-          override.batch === undefined
-            ? target.batch(statements)
-            : override.batch(statements, (items) => target.batch(items));
-      }
-
-      return undefined;
-    },
-  });
-}
-
-const MAIL_CONFIG = {
-  MAILTRAP_API_URL: "https://mailtrap.test/send",
-  MAILTRAP_API_TOKEN: "test-token",
-  MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED: "test-registration-template",
-  MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED: "test-payment-template",
-  MAILTRAP_TEMPLATE_STATUS_OTP: "test-status-otp-template",
-  MAILTRAP_TEMPLATE_SIGN_IN_CODE: "test-sign-in-template",
-} as const;
-
-function configureMail(api: { env: Record<string, unknown> }) {
-  const original = new Map<string, unknown>();
-
-  for (const [key, value] of Object.entries(MAIL_CONFIG)) {
-    original.set(key, api.env[key]);
-    api.env[key] = value;
-  }
-
-  onTestFinished(() => {
-    for (const [key, value] of original) {
-      api.env[key] = value;
-    }
-  });
 }
 
 test.beforeAll(async ({ api }) => {
@@ -183,18 +100,17 @@ describe("admin manual registration API", () => {
     expect(body.data.emailQueued).toBe(false);
     expect(body.meta.warnings?.[0]?.code).toBe("event_registration_email_not_queued");
 
-    const stored = await api.db.events
-      .prepare("SELECT manual FROM registrations WHERE id = ?")
+    const stored = await api.db
+      .prepare("SELECT source FROM registrations WHERE id = ?")
       .bind(body.data.registration.id)
-      .first<{ manual: number }>();
+      .first<{ source: string }>();
     expect.assert(stored !== null);
-    expect(stored.manual).toBe(1);
+    expect(stored.source).toBe("staff");
   });
 
   test("reports emailQueued when the mail transport is configured", async ({ api }) => {
     const { id: eventId } = await seededEvent(api.db, "test-event-2027");
 
-    configureMail(api);
     const response = await api.request(
       `/api/admin/events/${eventId}/registrations/manual`,
       postJson(
@@ -241,11 +157,6 @@ describe("admin manual registration API", () => {
   // The route validator runs manualRegistrationSchema once; the service keeps
   // only the narrower D1 byte-length checks and their original error code.
   test.for([
-    {
-      label: "oversized metadata",
-      overrides: { metadata: { blob: "x".repeat(17 * 1024) } },
-      field: "metadata",
-    },
     {
       label: "oversized answers",
       overrides: { formVersion: 1, answers: { company: "x".repeat(5 * 1024) } },
@@ -316,7 +227,7 @@ describe("admin manual registration API", () => {
     expect(body.error.fields).toContain("contacts");
   });
 
-  test("accepts distinct phone contacts", async ({ api }) => {
+  test("accepts one phone number per registration", async ({ api }) => {
     const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
     const response = await api.request(
       `/api/admin/events/${eventId}/registrations/manual`,
@@ -331,7 +242,7 @@ describe("admin manual registration API", () => {
       }),
     );
 
-    expect(response.status).toBe(201);
+    expect(response.status).toBe(400);
   });
 
   test("does not let a manual registration's email block a public registration", async ({
@@ -373,15 +284,13 @@ describe("admin manual registration API", () => {
     expect(publicBody.error).toBeNull();
     expect(publicBody.data?.registration?.id).toBeTruthy();
 
-    const stored = await api.db.events
-      .prepare(
-        "SELECT r.id, r.manual FROM registrations r JOIN registration_contacts c ON c.registration_id = r.id WHERE c.email_normalized = ?",
-      )
+    const stored = await api.db
+      .prepare("SELECT id, source FROM registrations WHERE email = ?")
       .bind(email)
-      .all<{ id: string; manual: number }>();
+      .all<{ id: string; source: string }>();
     expect(stored.results).toHaveLength(2);
     expect(new Set(stored.results.map((row) => row.id)).size).toBe(2);
-    expect(new Set(stored.results.map((row) => row.manual))).toEqual(new Set([0, 1]));
+    expect(new Set(stored.results.map((row) => row.source))).toEqual(new Set(["public", "staff"]));
   });
 
   test.for([
@@ -402,25 +311,13 @@ describe("admin manual registration API", () => {
 
   test("propagates an unexpected error during manual registration", async ({ api }) => {
     const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
-    const originalDigest = crypto.subtle.digest.bind(crypto.subtle);
-    const digest = vi
-      .spyOn(crypto.subtle, "digest")
-      .mockImplementation((algorithm, data) =>
-        data instanceof Uint8Array && data.byteLength === 43
-          ? Promise.reject(new Error("status token hashing unavailable"))
-          : originalDigest(algorithm, data),
-      );
+    await refuseWrites(api.db, "INSERT ON registrations");
+    const response = await api.request(
+      `/api/admin/events/${eventId}/registrations/manual`,
+      postJson(manualBody("Refused Write", "refused.write@example.com")),
+    );
 
-    try {
-      const response = await api.request(
-        `/api/admin/events/${eventId}/registrations/manual`,
-        postJson(manualBody("Crypto Failure", "crypto.failure@example.com")),
-      );
-
-      expect(response.status).toBe(500);
-    } finally {
-      digest.mockRestore();
-    }
+    expect(response.status).toBe(500);
   });
 
   test("returns 404 when creating a manual registration for an unknown event", async ({ api }) => {
@@ -472,36 +369,11 @@ describe("admin check-in API", () => {
     expect(removeResponse.status).toBe(200);
     expect(removeBody.data).toEqual({ removed: true });
 
-    const stored = await api.db.events
-      .prepare("SELECT id FROM checkins WHERE registration_id = ?")
+    const stored = await api.db
+      .prepare("SELECT checked_in_at FROM registrations WHERE id = ?")
       .bind(registrationId)
-      .first<{ id: string }>();
-    expect(stored).toBeNull();
-  });
-
-  test("reports a failed check-in when the database rejects the insert", async ({ api }) => {
-    const { eventId, registrationId } = await seededRegistration(api.db, "Grace Hopper");
-    const original = api.env.EVENT_ENGINE_DB as D1Like;
-    const proxy = proxyEngineDb(original, {
-      prepare: (sql, real) =>
-        sql.includes('insert into "checkins"')
-          ? rejectingStatement(new Error("FOREIGN KEY constraint failed"))
-          : real(sql),
-    });
-
-    try {
-      api.env.EVENT_ENGINE_DB = proxy;
-      const response = await api.request(
-        `/api/admin/events/${eventId}/registrations/${registrationId}/checkin`,
-        { method: "POST" },
-      );
-      const body = await failure(response);
-
-      expect(response.status).toBe(500);
-      expect(body.error.code).toBe("event_checkin_failed");
-    } finally {
-      api.env.EVENT_ENGINE_DB = original;
-    }
+      .first<{ checked_in_at: number | null }>();
+    expect(stored).toEqual({ checked_in_at: null });
   });
 
   test("reports an existing check-in without creating a duplicate", async ({ api }) => {
@@ -697,7 +569,7 @@ describe("admin payment recording API", () => {
       created: true,
     });
 
-    const stored = await api.db.events
+    const stored = await api.db
       .prepare("SELECT id, amount_minor FROM payments WHERE registration_id = ?")
       .bind(registrationId)
       .first<{ id: string; amount_minor: number }>();
@@ -724,7 +596,7 @@ describe("admin payment recording API", () => {
       created: false,
     });
 
-    const rows = await api.db.events
+    const rows = await api.db
       .prepare("SELECT id FROM payments WHERE registration_id = ?")
       .bind(registrationId)
       .all<{ id: string }>();
@@ -735,7 +607,7 @@ describe("admin payment recording API", () => {
     const { eventId, registrationId } = await seededRegistration(api.db, "Dorothy Vaughan");
     const path = `/api/admin/events/${eventId}/registrations/${registrationId}/payment`;
 
-    await api.db.events
+    await api.db
       .prepare("DELETE FROM payments WHERE registration_id = ?")
       .bind(registrationId)
       .run();
@@ -748,7 +620,7 @@ describe("admin payment recording API", () => {
       const del = await api.request(path, { method: "DELETE" });
       expect(del.status).toBe(429);
 
-      const rows = await api.db.events
+      const rows = await api.db
         .prepare("SELECT id FROM payments WHERE registration_id = ?")
         .bind(registrationId)
         .all<{ id: string }>();
@@ -758,98 +630,48 @@ describe("admin payment recording API", () => {
     }
   });
 
-  test("uses a stable payment idempotency key across undo and re-record", async ({ api }) => {
-    const { eventId, registrationId } = await seededRegistration(api.db, "Dorothy Vaughan");
-    const path = `/api/admin/events/${eventId}/registrations/${registrationId}/payment`;
-
-    await api.db.events
-      .prepare("DELETE FROM payments WHERE registration_id = ?")
-      .bind(registrationId)
-      .run();
-    configureMail(api);
-
-    const first = await success<{ payment: { amountMinor: number } }>(
+  test("emails a confirmation for each new payment, in the event's currency", async ({ api }) => {
+    const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
+    const person = manualBody("Payment Email", "payment.email@example.com", {
+      tickets: [{ key: "general", quantity: 1 }],
+    });
+    const manual = await api.request(
+      `/api/admin/events/${eventId}/registrations/manual`,
+      postJson(person),
+    );
+    const created = await success<{ registration: { id: string } }>(manual);
+    await api.settle();
+    const sentBefore = api.sentEmails.length;
+    const path = `/api/admin/events/${eventId}/registrations/${created.data.registration.id}/payment`;
+    const recorded = await success<{ emailQueued: boolean; created: boolean }>(
       await api.request(path, postJson({ method: "cash" })),
     );
-    const latestKey = () => {
-      const call = api.queue.send.mock.calls.at(-1);
+    await api.settle();
 
-      if (call === undefined) {
-        throw new Error("expected a queued payment email");
-      }
-
-      return (call[0] as { idempotencyKey: string }).idempotencyKey;
-    };
-    const expected = `event.payment.confirmed:${registrationId}:${first.data.payment.amountMinor}:cash`;
-
-    expect(latestKey()).toBe(expected);
-
-    await api.request(path, { method: "DELETE" });
-    await api.request(path, postJson({ method: "cash" }));
-    expect(latestKey()).toBe(expected);
-
-    await api.request(path, { method: "DELETE" });
-    await api.request(path, postJson({ method: "etransfer" }));
-    expect(latestKey()).not.toBe(expected);
-    expect(latestKey()).toContain(":etransfer");
+    expect(recorded.data).toMatchObject({ emailQueued: true, created: true });
+    const sent = api.sentEmails.slice(sentBefore);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain("test-payment-template");
+    expect(sent[0]).toContain("CA$");
   });
 
-  test("queues the payment email and uses the event currency when mail is configured", async ({
-    api,
-  }) => {
+  test("refuses a payment when nothing is owed", async ({ api }) => {
     const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
-    const created = await api.request(
+    const person = manualBody("Nothing Owed", "nothing.owed@example.com");
+    const manual = await api.request(
       `/api/admin/events/${eventId}/registrations/manual`,
-      postJson(manualBody("Payment Email", "payment.email@example.com")),
+      postJson(person),
     );
-    const createdBody = await success<{ registration: { id: string } }>(created);
-    expect.assert(created.status === 201);
-
-    configureMail(api);
+    const created = await success<{ registration: { id: string } }>(manual);
     const response = await api.request(
-      `/api/admin/events/${eventId}/registrations/${createdBody.data.registration.id}/payment`,
+      `/api/admin/events/${eventId}/registrations/${created.data.registration.id}/payment`,
       postJson({ method: "cash" }),
     );
-    const body = await success<{
-      payment: { amountMinor: number; currency: string };
-      emailQueued: boolean;
-      created: boolean;
-    }>(response);
 
-    expect(response.status).toBe(200);
-    expect(body.data).toMatchObject({
-      payment: { amountMinor: 0, currency: "CAD" },
-      emailQueued: true,
-      created: true,
-    });
-    expect(api.queue.send).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: "event.payment.confirmed",
-        registrationId: createdBody.data.registration.id,
-      }) as unknown,
-    );
-  });
+    const body = await failure(response);
 
-  test("reports a failed payment update when the database returns no row", async ({ api }) => {
-    const { eventId, registrationId } = await seededRegistration(api.db, "Alan Turing");
-    const original = api.env.EVENT_ENGINE_DB as D1Like;
-    const proxy = proxyEngineDb(original, {
-      batch: () => Promise.resolve([{ results: [] }, { results: [] }]),
-    });
-
-    try {
-      api.env.EVENT_ENGINE_DB = proxy;
-      const response = await api.request(
-        `/api/admin/events/${eventId}/registrations/${registrationId}/payment`,
-        postJson({ method: "cash" }),
-      );
-      const body = await failure(response);
-
-      expect(response.status).toBe(500);
-      expect(body.error.code).toBe("event_payment_update_failed");
-    } finally {
-      api.env.EVENT_ENGINE_DB = original;
-    }
+    expect(response.status).toBe(409);
+    expect(body.error.code).toBe("event_payment_update_failed");
   });
 
   test("deletes a recorded payment and reports a missing payment", async ({ api }) => {

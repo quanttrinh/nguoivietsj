@@ -1,17 +1,17 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion -- API response bodies are asserted in tests. */
 import { describe, expect } from "vitest";
 
-import type { TestDatabase } from "../helpers/d1";
+import type { D1 } from "../helpers/d1";
 import { test } from "./harness";
 
-async function seededEventId(db: TestDatabase) {
-  const row = await db.events.prepare("SELECT id FROM events LIMIT 1").first<{ id: string }>();
+async function seededEventId(db: D1) {
+  const row = await db.prepare("SELECT id FROM events LIMIT 1").first<{ id: string }>();
 
   return row?.id ?? "";
 }
 
-async function seededRegistrationId(db: TestDatabase, eventId: string) {
-  const row = await db.events
+async function seededRegistrationId(db: D1, eventId: string) {
+  const row = await db
     .prepare("SELECT id FROM registrations WHERE event_id = ? LIMIT 1")
     .bind(eventId)
     .first<{ id: string }>();

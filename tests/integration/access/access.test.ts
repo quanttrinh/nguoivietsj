@@ -12,7 +12,7 @@ import {
 } from "~/platform/server/access/sessions";
 import { user } from "~/platform/server/db/user";
 
-import { startMainDatabase } from "../helpers/d1";
+import { startDatabase } from "../helpers/d1";
 
 const SECRET = "test-secret";
 const STAFF = "staff-1";
@@ -45,7 +45,7 @@ function wrongCodes(code: string, count: number): string[] {
 }
 
 beforeAll(async () => {
-  const database = await startMainDatabase();
+  const database = await startDatabase();
   db = drizzle(database.db);
   ({ dispose } = database);
 });

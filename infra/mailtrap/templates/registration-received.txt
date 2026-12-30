@@ -13,4 +13,4 @@ Payment:
 View your registration status, payment, and check-in QR code:
 {{status_url}}
 
-This link can be used once. Afterward, request a new verification code from the status page.
+This link works for 90 days. After that, request a code from the status page.

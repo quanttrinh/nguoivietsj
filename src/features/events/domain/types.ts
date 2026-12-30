@@ -46,12 +46,9 @@ export interface PaymentRecord {
 export interface EventRecord {
   id: string;
   slug: string;
-  eventType: string;
-  editionYear: number;
   defaultLocale: string;
   aliases: string[];
   status: EventStatus;
-  enabled: boolean;
   registrationOpen: boolean;
   startsAt: string | null;
   endsAt: string | null;
@@ -63,9 +60,11 @@ export interface EventRecord {
   notes: EventNotes;
   createdAt: string;
   updatedAt: string;
-  registrationCount: number;
   ticketsTotal: number;
 }
+
+/** Adds what only staff see, because counting registrations reads one row for each. */
+export type StaffEvent<TEvent extends EventRecord> = TEvent & { registrationCount: number };
 
 export type RegistrationSummary = Omit<RegistrationRecord, "answers">;
 
@@ -110,73 +109,6 @@ export interface ContactInputBase {
   isPrimary: boolean;
   isConfirmation: boolean;
   value: Record<string, unknown>;
-}
-
-/** A contact ready to persist: every kind-specific column is present or explicitly null. */
-type ContactColumns = ContactInputBase & {
-  id: string;
-  emailNormalized: string | null;
-  phoneNormalized: string | null;
-  email: string | null;
-  phone: string | null;
-  addressLine1: string | null;
-  addressLine2: string | null;
-  city: string | null;
-  province: string | null;
-  postalCode: string | null;
-  country: string | null;
-};
-
-export type PreparedEmailContact = ContactColumns & {
-  kind: typeof CONTACT_KIND.email;
-  email: string;
-  emailNormalized: string;
-  phone: null;
-  phoneNormalized: null;
-};
-
-export type PreparedPhoneContact = ContactColumns & {
-  kind: typeof CONTACT_KIND.phone;
-  email: null;
-  emailNormalized: null;
-  phone: string;
-  phoneNormalized: string;
-};
-
-export type PreparedMailContact = ContactColumns & {
-  kind: typeof CONTACT_KIND.mail;
-  email: null;
-  emailNormalized: null;
-  phone: null;
-  phoneNormalized: null;
-  addressLine1: string;
-  city: string;
-  province: string;
-  postalCode: string;
-  country: string;
-};
-
-export type PreparedContact = PreparedEmailContact | PreparedPhoneContact | PreparedMailContact;
-
-export interface PreparedAnswer {
-  fieldKey: string;
-  value: unknown;
-}
-
-export interface PreparedRegistration {
-  id: string;
-  eventId: string;
-  statusTokenHash: string;
-  statusTokenExpiresAt: string;
-  formVersion: number | null;
-  manual: boolean;
-  fullName: string;
-  fullNameNormalized: string;
-  consentAt: string;
-  metadata: Record<string, unknown>;
-  contacts: PreparedContact[];
-  tickets: RegistrationTicketRecord[];
-  answers: PreparedAnswer[];
 }
 
 export interface RegistrationContactBase extends ContactInputBase {
@@ -238,15 +170,13 @@ export interface RegistrationRecord {
   formVersion: number | null;
   fullName: string;
   createdAt: string;
-  metadata: Record<string, unknown>;
+  metadata: { locale: string; source: "public" | "staff" };
   contacts: RegistrationContactRecord[];
   tickets: RegistrationTicketRecord[];
   answers: Record<string, unknown>;
 }
 
 export interface CheckinRecord {
-  id: string;
-  eventId: string;
   registrationId: string;
   checkedInAt: string;
 }
@@ -257,4 +187,5 @@ export interface RegistrationResult {
   amountMinor: number;
   ticketsTotal: number;
   statusToken: string;
+  locale: string;
 }

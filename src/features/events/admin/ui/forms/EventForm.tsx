@@ -20,7 +20,6 @@ import {
   MAX_EVENT_LOCATION_ADDRESS_LENGTH,
   MAX_EVENT_SLUG_LENGTH,
   MAX_EVENT_SUMMARY_LENGTH,
-  MAX_EVENT_TYPE_LENGTH,
 } from "~/features/events/domain/limits";
 import type {
   EventDetail,
@@ -318,8 +317,6 @@ function EventFormBody({
 
     const payload: EventCreateJson = {
       slug: source?.slug ?? value("slug"),
-      eventType: source?.eventType ?? value("eventType"),
-      editionYear: source?.editionYear ?? Number(value("editionYear")),
       ticketTypes: mode === "edit" ? (source?.ticketTypes ?? []) : ticketTypes,
       defaultLocale: selectedDefaultLocale,
       aliases: aliasValues(value("aliases")),
@@ -329,7 +326,6 @@ function EventFormBody({
       endsAt,
       timezone: value("timezone") || DEFAULT_TIMEZONE,
       status,
-      enabled: checked("enabled"),
       registrationOpen: checked("registrationOpen"),
       limits: {
         currency: value("currency").toUpperCase(),
@@ -445,53 +441,21 @@ function EventFormBody({
           {mode === "edit" ? (
             <div class={styles.fieldWide}>
               <p class={styles.readOnly}>
-                {t("engineAdmin.slug")}: <strong>{source?.slug}</strong> ·{" "}
-                {t("engineAdmin.eventType")}: <strong>{source?.eventType}</strong> ·{" "}
-                {t("engineAdmin.editionYear")}: <strong>{source?.editionYear}</strong>
+                {t("engineAdmin.slug")}: <strong>{source?.slug}</strong>
               </p>
             </div>
           ) : (
-            <>
-              <qui-field class={styles.field}>
-                <qui-field-label>{t("engineAdmin.slug")}</qui-field-label>
-                <qui-input
-                  name="slug"
-                  inputPattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-                  maxLength={MAX_EVENT_SLUG_LENGTH}
-                  defaultValue={clone ? `${source?.slug ?? ""}-copy` : ""}
-                  required
-                />
-                <qui-field-helper-text>lowercase-with-hyphens</qui-field-helper-text>
-              </qui-field>
-              <qui-field class={styles.field}>
-                <qui-field-label>{t("engineAdmin.eventType")}</qui-field-label>
-                <qui-input
-                  name="eventType"
-                  inputPattern="[a-z][a-z0-9-]*"
-                  maxLength={MAX_EVENT_TYPE_LENGTH}
-                  defaultValue={source?.eventType ?? ""}
-                  required
-                />
-                <qui-field-helper-text>lowercase-with-hyphens</qui-field-helper-text>
-              </qui-field>
-              <qui-field class={styles.field}>
-                <qui-field-label>{t("engineAdmin.editionYear")}</qui-field-label>
-                <qui-number-input
-                  name="editionYear"
-                  integer
-                  noGrouping
-                  min={2000}
-                  max={2100}
-                  step={1}
-                  defaultValue={String(
-                    clone
-                      ? (source?.editionYear ?? new Date().getFullYear()) + 1
-                      : (source?.editionYear ?? 2027),
-                  )}
-                  required
-                />
-              </qui-field>
-            </>
+            <qui-field class={styles.field}>
+              <qui-field-label>{t("engineAdmin.slug")}</qui-field-label>
+              <qui-input
+                name="slug"
+                inputPattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                maxLength={MAX_EVENT_SLUG_LENGTH}
+                defaultValue={clone ? `${source?.slug ?? ""}-copy` : ""}
+                required
+              />
+              <qui-field-helper-text>lowercase-with-hyphens</qui-field-helper-text>
+            </qui-field>
           )}
 
           <qui-field class={styles.field}>
@@ -541,14 +505,6 @@ function EventFormBody({
             />
           </qui-field>
 
-          <div class={styles.fieldWide}>
-            <qui-checkbox
-              name="enabled"
-              defaultChecked={clone ? false : (source?.enabled ?? false)}
-            >
-              {t("engineAdmin.enabled")}
-            </qui-checkbox>
-          </div>
           <div class={styles.fieldWide}>
             <qui-checkbox
               name="registrationOpen"

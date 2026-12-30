@@ -1,142 +1,85 @@
 // @boundary server
-import { mailtrapProvider } from "./mailtrap";
-import { emailRegistry, registerEmailProvider } from "./providers";
-import {
-  EmailError,
-  type EmailAddress,
-  type EmailAttachment,
-  type EmailEnv,
-  type EmailFrom,
-  type EmailProvider,
-  type EmailSender,
-} from "./types";
+import { type } from "arktype";
 
-registerEmailProvider(mailtrapProvider);
+const TIMEOUT_MS = 8000;
 
-export { mailtrapProvider } from "./mailtrap";
-export {
-  createEmailRegistry,
-  emailRegistry,
-  type EmailRegistry,
-  registerEmailProvider,
-  registeredEmailProviders,
-  resolveEmailProvider,
-} from "./providers";
-export { EmailError } from "./types";
-export type {
-  DirectEmail,
-  EmailAddress,
-  EmailAttachment,
-  EmailCapabilities,
-  EmailEnv,
-  EmailFrom,
-  EmailMessage,
-  EmailProvider,
-  EmailSender,
-  TemplateEmail,
-} from "./types";
-
-/**
- * Cloudflare environment bags are interfaces that also carry non-string
- * bindings, so the generic layer accepts any object and reads only the string
- * configuration keys it needs.
- */
-function emailEnv(env: object): EmailEnv {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Cloudflare Env interfaces lack an index signature but expose string config keys.
-  return env as EmailEnv;
+export interface EmailSettings {
+  MAILTRAP_API_URL: string;
+  MAILTRAP_API_TOKEN: string;
+  MAILTRAP_FROM_DOMAIN: string;
 }
 
-function toEmailAddress(from: EmailFrom): EmailAddress {
-  return { email: from.local, name: from.name };
+export interface EmailAttachment {
+  content: string;
+  filename: string;
+  type: string;
+  disposition: "attachment" | "inline";
+  content_id: string;
 }
 
-function assertConfigured(provider: EmailProvider, env: EmailEnv) {
-  if (!provider.isConfigured(env)) {
-    throw new EmailError("email_not_configured", 0, false);
-  }
+/** An email made from a Mailtrap template. */
+export interface EmailMessage {
+  /** The part before the @. Every environment shares one verified sending domain. */
+  from: { local: string; name: string };
+  to: string;
+  templateId: string;
+  variables: Record<string, string | number>;
+  attachments?: EmailAttachment[];
 }
 
-function assertAttachments(provider: EmailProvider, attachments: EmailAttachment[] | undefined) {
-  if (!provider.capabilities.attachments && attachments !== undefined) {
-    throw new EmailError("email_attachments_unsupported", 0, false);
-  }
+export function isEmailConfigured(env: EmailSettings): boolean {
+  return Boolean(env.MAILTRAP_API_URL && env.MAILTRAP_API_TOKEN && env.MAILTRAP_FROM_DOMAIN);
 }
 
-export function isEmailConfigured(env: object): boolean {
-  const resolved = emailEnv(env);
-  return emailRegistry.resolve(resolved).isConfigured(resolved);
-}
+const toPayload = (env: EmailSettings, { from, to, templateId, ...message }: EmailMessage) => ({
+  from: { email: `${from.local}@${env.MAILTRAP_FROM_DOMAIN}`, name: from.name },
+  to: [{ email: to }],
+  template_uuid: templateId,
+  template_variables: message.variables,
+  ...(message.attachments === undefined ? {} : { attachments: message.attachments }),
+});
 
-/**
- * Bind a set of domain-specific template UUIDs and a sender identity to a
- * reusable sender that resolves templates by logical name. The generic service
- * never sees a raw `MAILTRAP_TEMPLATE_*` variable or a fully-qualified address.
- */
-export function createEmailSender<TName extends string>(
-  env: object,
-  templates: Readonly<Record<TName, string>>,
-  from: EmailFrom,
-): EmailSender<TName> {
-  const resolved = emailEnv(env);
-  const provider = emailRegistry.resolve(resolved);
-  if (!provider.capabilities.templates) {
-    throw new EmailError("email_templates_unsupported", 0, false);
+async function post(env: EmailSettings, url: string, body: unknown): Promise<unknown> {
+  if (!isEmailConfigured(env)) {
+    throw new Error("Email is not configured");
   }
 
-  const sender = toEmailAddress(from);
-
-  return {
-    isConfigured(): boolean {
-      const templateUuids: string[] = Object.values<string>(templates);
-      return provider.isConfigured(resolved) && templateUuids.every((uuid) => uuid.length > 0);
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.MAILTRAP_API_TOKEN}`,
+      "Content-Type": "application/json",
     },
-    // oxlint-disable-next-line eslint/max-params -- fixed four-argument sender API.
-    async sendTemplate(
-      name: TName,
-      to: string,
-      variables: Record<string, string | number>,
-      attachments?: EmailAttachment[],
-    ): Promise<void> {
-      assertConfigured(provider, resolved);
-      const templateId = templates[name];
-      if (!templateId) {
-        throw new EmailError("email_template_not_configured", 0, false);
-      }
-      assertAttachments(provider, attachments);
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
 
-      await provider.send(resolved, {
-        type: "template",
-        from: sender,
-        to: [{ email: to }],
-        templateId,
-        variables,
-        ...(attachments === undefined ? {} : { attachments }),
-      });
-    },
-    async sendDirect(
-      to: string,
-      content: {
-        subject: string;
-        html: string;
-        text?: string;
-        attachments?: EmailAttachment[];
-      },
-    ): Promise<void> {
-      assertConfigured(provider, resolved);
-      if (!provider.capabilities.direct) {
-        throw new EmailError("email_direct_unsupported", 0, false);
-      }
-      assertAttachments(provider, content.attachments);
+  if (!response.ok) {
+    throw new Error(`Mailtrap rejected the request (${response.status})`);
+  }
 
-      await provider.send(resolved, {
-        type: "direct",
-        from: sender,
-        to: [{ email: to }],
-        subject: content.subject,
-        html: content.html,
-        ...(content.text === undefined ? {} : { text: content.text }),
-        ...(content.attachments === undefined ? {} : { attachments: content.attachments }),
-      });
-    },
-  };
+  return response.json();
+}
+
+export async function sendEmail(env: EmailSettings, message: EmailMessage): Promise<void> {
+  await post(env, env.MAILTRAP_API_URL, toPayload(env, message));
+}
+
+const batchResponseSchema = type({ responses: type({ success: "boolean" }).array() });
+
+/** Send many emails in one request. Returns whether each was accepted, in order. */
+export async function sendEmails(
+  env: EmailSettings,
+  messages: readonly EmailMessage[],
+): Promise<boolean[]> {
+  const url = env.MAILTRAP_API_URL.replace(/\/send$/u, "/batch");
+  const result = batchResponseSchema(
+    await post(env, url, { requests: messages.map((message) => toPayload(env, message)) }),
+  );
+
+  if (result instanceof type.errors || result.responses.length !== messages.length) {
+    throw new Error("Mailtrap returned an unexpected batch response");
+  }
+
+  return result.responses.map((response) => response.success);
 }

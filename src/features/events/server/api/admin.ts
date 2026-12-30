@@ -2,18 +2,51 @@
 import { sValidator } from "@hono/standard-validator";
 /* oxlint-disable eslint/max-lines, import/max-dependencies -- Admin routes share repository wiring; response types stay inferred for Hono RPC. */
 import { type } from "arktype";
+import { drizzle } from "drizzle-orm/d1";
 import { type Context, Hono } from "hono";
 
 import { can } from "~/features/auth/permissions";
 import { requireAuth, requirePermission } from "~/features/auth/server/middleware";
-import { FORM_VERSION_STATUS } from "~/features/events/domain/constants";
+import { CONTACT_KIND, FORM_VERSION_STATUS } from "~/features/events/domain/constants";
 import { resolvePublishedForm } from "~/features/events/domain/form-schema";
 import { validateFormSchema } from "~/features/events/domain/form-schema/validation/validate";
 import { LIMITS } from "~/features/events/domain/limits";
-import { isRegistrationPaid } from "~/features/events/domain/payment";
-import { registrationAmountDue } from "~/features/events/domain/presentation";
-import { statusPageUrl } from "~/features/events/domain/status-paths";
-import type { EventDetail, TicketTypeInput } from "~/features/events/domain/types";
+import type { EventDetail, StaffEvent, TicketTypeInput } from "~/features/events/domain/types";
+import { checkIn, undoCheckIn } from "~/features/events/server/check-ins/store";
+import { listAudit } from "~/features/events/server/db/audit";
+import { brokenRule } from "~/features/events/server/db/errors";
+import { isEventEmailConfigured, sendEventEmails } from "~/features/events/server/emails/messages";
+import {
+  createEvent,
+  eventExists,
+  findEvent,
+  listEvents,
+  updateEvent,
+} from "~/features/events/server/events/store";
+import {
+  createTicketType,
+  findTicketType,
+  updateTicketType,
+} from "~/features/events/server/events/ticket-types";
+import { createForm, findForm, listForms } from "~/features/events/server/forms/store";
+import {
+  confirmPayment,
+  findPayments,
+  removePayments,
+} from "~/features/events/server/payments/store";
+import {
+  registerByStaff,
+  RegistrationFailureError,
+} from "~/features/events/server/registrations/register";
+import {
+  findRegistration,
+  searchRegistrations,
+} from "~/features/events/server/registrations/store";
+import {
+  isPaid,
+  loadRegistrationView,
+  toCheckin,
+} from "~/features/events/server/registrations/view";
 import { eventCreateSchema, eventUpdateSchema } from "~/features/events/server/schemas/event";
 import { formVersionCreateSchema } from "~/features/events/server/schemas/form";
 import { paymentSchema } from "~/features/events/server/schemas/payment";
@@ -24,15 +57,8 @@ import {
   ticketTypeUpdateSchema,
 } from "~/features/events/server/schemas/tickets";
 import { createCheckinQrSvg } from "~/features/events/server/services/checkin-qr";
-import { enqueuePaymentConfirmedEmail } from "~/features/events/server/services/email-queue";
 import { keysetQueryFields, registrationCursor } from "~/features/events/server/services/keyset";
 import { registrationCreatedResponse } from "~/features/events/server/services/registration-response";
-import {
-  createManualRegistration,
-  RegistrationFailureError,
-} from "~/features/events/server/services/registration-service";
-import { loadRegistrationView } from "~/features/events/server/services/registration-view";
-import { issueStatusToken } from "~/features/events/server/services/status";
 import {
   invalidFields,
   validateEventDates,
@@ -46,17 +72,6 @@ import { isLocale } from "~/platform/i18n";
 import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
 import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
 import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
-import {
-  getAuditRepository,
-  getCheckinRepository,
-  getEventRepository,
-  getFormVersionRepository,
-  getPaymentRepository,
-  getRegistrationRepository,
-  getRegistrationStatusRepository,
-  getTicketTypeRepository,
-} from "~/platform/server/db/events";
-import { classifyDatabaseError, DATABASE_ERROR } from "~/platform/server/db/events/errors";
 import { serverLogger } from "~/platform/server/logger";
 import { clientKey, rateLimit } from "~/platform/server/middleware/rate-limit";
 import { isRecord } from "~/platform/utils/records";
@@ -107,7 +122,10 @@ function eventNotFound(ctx: Context) {
 }
 
 /** Ticket pricing and capacity require an explicit ticket-read grant. */
-function eventForRole(event: EventDetail, role: string | null | undefined): EventDetail {
+function eventForRole(
+  event: StaffEvent<EventDetail>,
+  role: string | null | undefined,
+): StaffEvent<EventDetail> {
   return can(role, "eventTicket:read") ? event : { ...event, ticketTypes: [] };
 }
 
@@ -174,7 +192,7 @@ export const adminEvents = new Hono<HonoEnv>()
     async (ctx) => {
       const page = ctx.req.valid("query").page ?? 1;
       const pageSize = LIMITS.list.events;
-      const result = await getEventRepository(ctx.env.EVENT_ENGINE_DB).list({
+      const result = await listEvents(drizzle(ctx.env.DB), {
         limit: pageSize,
         offset: (page - 1) * pageSize,
       });
@@ -227,16 +245,11 @@ export const adminEvents = new Hono<HonoEnv>()
       }
 
       try {
-        const event = await getEventRepository(ctx.env.EVENT_ENGINE_DB).create(input);
+        const event = await createEvent(drizzle(ctx.env.DB), input, ctx.get("user").id);
 
         return apiSuccess(ctx, { event }, { status: 201 });
       } catch (error) {
-        const databaseCode = classifyDatabaseError(error).code;
-
-        if (
-          databaseCode === DATABASE_ERROR.eventConflict ||
-          databaseCode === DATABASE_ERROR.uniqueConstraint
-        ) {
+        if (brokenRule(error) === "unique") {
           return apiError(ctx, "event_exists", 409);
         }
 
@@ -252,7 +265,7 @@ export const adminEvents = new Hono<HonoEnv>()
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
 
-      const event = await getEventRepository(ctx.env.EVENT_ENGINE_DB).findDetail(eventId);
+      const event = await findEvent(drizzle(ctx.env.DB), eventId);
 
       return event === null
         ? eventNotFound(ctx)
@@ -267,8 +280,8 @@ export const adminEvents = new Hono<HonoEnv>()
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
       const body = ctx.req.valid("json");
-      const engineDb = ctx.env.EVENT_ENGINE_DB;
-      const current = await getEventRepository(engineDb).findDetail(eventId);
+      const db = drizzle(ctx.env.DB);
+      const current = await findEvent(db, eventId);
 
       if (current === null) {
         return eventNotFound(ctx);
@@ -301,16 +314,11 @@ export const adminEvents = new Hono<HonoEnv>()
       }
 
       try {
-        const event = await getEventRepository(engineDb).update(eventId, body);
+        const event = await updateEvent(db, eventId, body, ctx.get("user").id);
 
         return event === null ? eventNotFound(ctx) : apiSuccess(ctx, { event });
       } catch (error) {
-        const databaseCode = classifyDatabaseError(error).code;
-
-        if (
-          databaseCode === DATABASE_ERROR.eventConflict ||
-          databaseCode === DATABASE_ERROR.uniqueConstraint
-        ) {
+        if (brokenRule(error) === "unique") {
           return apiError(ctx, "event_exists", 409);
         }
 
@@ -325,7 +333,7 @@ export const adminEvents = new Hono<HonoEnv>()
     sValidator("param", eventParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
-      const event = await getEventRepository(ctx.env.EVENT_ENGINE_DB).findWithLimits(eventId);
+      const event = await findEvent(drizzle(ctx.env.DB), eventId);
 
       return event === null
         ? eventNotFound(ctx)
@@ -345,15 +353,15 @@ export const adminEvents = new Hono<HonoEnv>()
     sValidator("param", eventParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
-      const engineDb = ctx.env.EVENT_ENGINE_DB;
+      const db = drizzle(ctx.env.DB);
 
-      const event = await getEventRepository(engineDb).findWithLimits(eventId);
+      const event = await findEvent(db, eventId);
 
       if (event === null) {
         return eventNotFound(ctx);
       }
 
-      const audit = await getAuditRepository(engineDb).listByEvent(eventId, LIMITS.list.activity);
+      const activity = await listAudit(db, eventId, LIMITS.list.activity);
 
       return apiSuccess(ctx, {
         event: {
@@ -363,13 +371,7 @@ export const adminEvents = new Hono<HonoEnv>()
           defaultLocale: event.defaultLocale,
           timezone: event.timezone,
         },
-        activity: audit.map(({ createdAt, action, actorUserId, targetId, metadata }) => ({
-          createdAt,
-          action,
-          actorUserId,
-          targetId,
-          metadata,
-        })),
+        activity,
       });
     },
   )
@@ -379,10 +381,10 @@ export const adminEvents = new Hono<HonoEnv>()
     sValidator("param", eventParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
-      const engineDb = ctx.env.EVENT_ENGINE_DB;
+      const db = drizzle(ctx.env.DB);
       const role = ctx.get("user").role;
 
-      const event = await getEventRepository(engineDb).findDetail(eventId);
+      const event = await findEvent(db, eventId);
 
       if (event === null) {
         return eventNotFound(ctx);
@@ -397,14 +399,14 @@ export const adminEvents = new Hono<HonoEnv>()
     sValidator("param", eventParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
-      const engineDb = ctx.env.EVENT_ENGINE_DB;
+      const db = drizzle(ctx.env.DB);
 
-      const event = await getEventRepository(engineDb).findDetail(eventId);
+      const event = await findEvent(db, eventId);
       if (event === null) {
         return eventNotFound(ctx);
       }
 
-      const formVersions = await getFormVersionRepository(engineDb).listByEvent(eventId);
+      const formVersions = await listForms(db, eventId);
 
       return apiSuccess(ctx, {
         event,
@@ -420,8 +422,8 @@ export const adminEvents = new Hono<HonoEnv>()
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
       const body = ctx.req.valid("json");
-      const engineDb = ctx.env.EVENT_ENGINE_DB;
-      const event = await getEventRepository(engineDb).findDetail(eventId);
+      const db = drizzle(ctx.env.DB);
+      const event = await findEvent(db, eventId);
 
       if (event === null) {
         return eventNotFound(ctx);
@@ -442,11 +444,7 @@ export const adminEvents = new Hono<HonoEnv>()
       }
 
       try {
-        const formVersion = await getFormVersionRepository(engineDb).create(
-          eventId,
-          body,
-          ctx.get("user").id,
-        );
+        const formVersion = await createForm(db, eventId, body, ctx.get("user").id);
 
         return apiSuccess(
           ctx,
@@ -454,7 +452,7 @@ export const adminEvents = new Hono<HonoEnv>()
           { status: 201, meta: { warnings: validation.warnings } },
         );
       } catch (error) {
-        if (classifyDatabaseError(error).code === DATABASE_ERROR.uniqueConstraint) {
+        if (brokenRule(error) === "unique") {
           return apiError(ctx, "event_form_version_exists", 409);
         }
 
@@ -470,20 +468,15 @@ export const adminEvents = new Hono<HonoEnv>()
     sValidator("query", previewQuerySchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
-      const engineDb = ctx.env.EVENT_ENGINE_DB;
+      const db = drizzle(ctx.env.DB);
 
-      const event = await getEventRepository(engineDb).findDetail(eventId);
+      const event = await findEvent(db, eventId);
       if (event === null) {
         return eventNotFound(ctx);
       }
 
       const query = ctx.req.valid("query");
-      const version = query.version ?? null;
-
-      const formVersion =
-        version === null
-          ? await getFormVersionRepository(engineDb).findPublished(eventId)
-          : await getFormVersionRepository(engineDb).findByVersion(eventId, version);
+      const formVersion = await findForm(db, eventId, query.version ?? null);
 
       if (formVersion === null) {
         return formNotFound(ctx);
@@ -509,8 +502,8 @@ export const adminEvents = new Hono<HonoEnv>()
     sValidator("query", supportQuerySchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
-      const engineDb = ctx.env.EVENT_ENGINE_DB;
-      const event = await getEventRepository(engineDb).findDetail(eventId);
+      const db = drizzle(ctx.env.DB);
+      const event = await findEvent(db, eventId);
 
       if (event === null) {
         return eventNotFound(ctx);
@@ -535,7 +528,7 @@ export const adminEvents = new Hono<HonoEnv>()
         return invalidPayload(ctx, ["after"]);
       }
 
-      const result = await getRegistrationRepository(engineDb).searchByEvent(eventId, {
+      const page = await searchRegistrations(db, eventId, {
         query,
         payment,
         checkin,
@@ -543,31 +536,29 @@ export const adminEvents = new Hono<HonoEnv>()
         before: before ?? undefined,
         after: after ?? undefined,
       });
-      const registrationIds = result.registrations.map((registration) => registration.id);
-      const [payments, checkins] = await Promise.all([
-        getPaymentRepository(engineDb).findByRegistrationIds(registrationIds),
-        getCheckinRepository(engineDb).findByRegistrationIds(eventId, registrationIds),
-      ]);
+      const payments = await findPayments(
+        db,
+        page.rows.map(({ row }) => row.id),
+      );
+      const { nextCursor, prevCursor } = page;
 
       return apiSuccess(
         ctx,
         {
           event: eventForRole(event, ctx.get("user").role),
-          registrations: result.registrations,
+          registrations: page.rows.map(({ summary }) => summary),
           payments,
-          checkins,
+          checkins: page.rows.map(({ row }) => toCheckin(row)).filter((item) => item !== null),
           filters: { query, payment: payment ?? null, checkin: checkin ?? null },
         },
         {
           meta: {
             keyset: {
               pageSize: LIMITS.list.supportPage,
-              hasNext: result.hasNext,
-              hasPrev: result.hasPrev,
-              nextCursor:
-                result.nextCursor === null ? null : registrationCursor.encode(result.nextCursor),
-              prevCursor:
-                result.prevCursor === null ? null : registrationCursor.encode(result.prevCursor),
+              hasNext: nextCursor !== null,
+              hasPrev: prevCursor !== null,
+              nextCursor: nextCursor === null ? null : registrationCursor.encode(nextCursor),
+              prevCursor: prevCursor === null ? null : registrationCursor.encode(prevCursor),
             },
           },
         },
@@ -580,42 +571,38 @@ export const adminEvents = new Hono<HonoEnv>()
     sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
-      const engineDb = ctx.env.EVENT_ENGINE_DB;
+      const db = drizzle(ctx.env.DB);
 
-      const [registration, payment] = await Promise.all([
-        getRegistrationRepository(engineDb).findById(eventId, registrationId),
-        getPaymentRepository(engineDb).findByRegistrationId(registrationId),
-      ]);
+      const actorId = ctx.get("user").id;
+      const created = await checkIn(db, { eventId, registrationId, actorId }, new Date());
+      const found = await findRegistration(db, eventId, registrationId);
 
-      if (registration === null) {
-        // Only distinguish the two 404s on the miss path; a hit proves the event exists.
-        if (!(await getEventRepository(engineDb).existsById(eventId))) {
-          return eventNotFound(ctx);
-        }
-
-        return registrationNotFound(ctx);
-      }
-      if (!isRegistrationPaid(payment, registrationAmountDue(registration))) {
-        return apiError(ctx, "event_payment_required", 402);
+      if (found === null) {
+        return (await eventExists(db, eventId)) ? registrationNotFound(ctx) : eventNotFound(ctx);
       }
 
-      const result = await getCheckinRepository(engineDb).create(eventId, registrationId);
+      const { registration, row } = found;
+      const checkin = toCheckin(row);
 
-      if (result === null) {
-        return apiError(ctx, "event_checkin_failed", 500);
+      if (checkin === null) {
+        return isPaid(row)
+          ? apiError(ctx, "event_checkin_failed", 409)
+          : apiError(ctx, "event_payment_required", 402);
       }
 
-      const payload = {
-        registration: {
-          id: registration.id,
-          fullName: registration.fullName,
-          tickets: registration.tickets.map(({ key, quantity }) => ({ key, quantity })),
+      return apiSuccess(
+        ctx,
+        {
+          registration: {
+            id: registration.id,
+            fullName: registration.fullName,
+            tickets: registration.tickets.map(({ key, quantity }) => ({ key, quantity })),
+          },
+          checkin: { checkedInAt: checkin.checkedInAt },
+          alreadyCheckedIn: !created,
         },
-        checkin: { checkedInAt: result.checkin.checkedInAt },
-        alreadyCheckedIn: !result.created,
-      };
-
-      return result.created ? apiSuccess(ctx, payload, { status: 201 }) : apiSuccess(ctx, payload);
+        { status: created ? 201 : 200 },
+      );
     },
   )
   .delete(
@@ -624,11 +611,8 @@ export const adminEvents = new Hono<HonoEnv>()
     sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
-
-      const removed = await getCheckinRepository(ctx.env.EVENT_ENGINE_DB).remove(
-        eventId,
-        registrationId,
-      );
+      const actorId = ctx.get("user").id;
+      const removed = await undoCheckIn(drizzle(ctx.env.DB), { eventId, registrationId, actorId });
 
       return removed
         ? apiSuccess(ctx, { removed: true })
@@ -644,60 +628,38 @@ export const adminEvents = new Hono<HonoEnv>()
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
       const body = ctx.req.valid("json");
-      const user = ctx.get("user");
-
-      const engineDb = ctx.env.EVENT_ENGINE_DB;
-      const [event, registration] = await Promise.all([
-        getEventRepository(engineDb).findWithLimits(eventId),
-        getRegistrationRepository(engineDb).findById(eventId, registrationId),
+      const db = drizzle(ctx.env.DB);
+      const [event, found] = await Promise.all([
+        eventExists(db, eventId),
+        findRegistration(db, eventId, registrationId),
       ]);
 
-      if (event === null) {
+      if (!event) {
         return eventNotFound(ctx);
       }
-      if (registration === null) {
+      if (found === null) {
         return registrationNotFound(ctx);
       }
 
-      const amountDue = registrationAmountDue(registration);
-      const currency = registration.tickets[0]?.currency ?? event.limits.currency;
-
-      const result = await getPaymentRepository(engineDb).upsert({
+      const result = await confirmPayment(db, {
         eventId,
         registrationId,
-        amountMinor: amountDue,
-        currency,
         method: body.method,
-        confirmedBy: user.id,
         note: body.note ?? null,
+        actorId: ctx.get("user").id,
       });
 
       if (result === null) {
-        return apiError(ctx, "event_payment_update_failed", 500);
+        return apiError(ctx, "event_payment_update_failed", 409);
       }
 
-      const { payment, created } = result;
-      let emailQueued = false;
+      const { created, payment } = result;
+      const emailQueued = created && found.row.email !== null && isEventEmailConfigured(ctx.env);
 
-      if (created && isRegistrationPaid(payment, amountDue)) {
-        const token = await issueStatusToken(
-          getRegistrationStatusRepository(engineDb),
-          registrationId,
+      if (emailQueued) {
+        ctx.executionCtx.waitUntil(
+          sendEventEmails(ctx.env, db, new URL(ctx.req.url).origin, { registrationId }),
         );
-        const statusUrl = statusPageUrl(
-          new URL(ctx.req.url).origin,
-          event.defaultLocale,
-          token.token,
-        );
-
-        emailQueued = await enqueuePaymentConfirmedEmail(ctx.env, {
-          eventId,
-          registrationId,
-          paymentId: payment.id,
-          statusUrl,
-          amountMinor: amountDue,
-          method: body.method,
-        });
       }
 
       return apiSuccess(ctx, { payment, emailQueued, created });
@@ -711,13 +673,12 @@ export const adminEvents = new Hono<HonoEnv>()
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
 
-      const user = ctx.get("user");
-
-      const removed = await getPaymentRepository(ctx.env.EVENT_ENGINE_DB).remove(
+      const actorId = ctx.get("user").id;
+      const removed = await removePayments(drizzle(ctx.env.DB), {
         eventId,
         registrationId,
-        user.id,
-      );
+        actorId,
+      });
 
       return removed
         ? apiSuccess(ctx, { removed: true })
@@ -732,8 +693,8 @@ export const adminEvents = new Hono<HonoEnv>()
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
       const body = ctx.req.valid("json");
-      const engineDb = ctx.env.EVENT_ENGINE_DB;
-      const event = await getEventRepository(engineDb).findDetail(eventId);
+      const db = drizzle(ctx.env.DB);
+      const event = await findEvent(db, eventId);
 
       if (event === null) {
         return eventNotFound(ctx);
@@ -742,11 +703,7 @@ export const adminEvents = new Hono<HonoEnv>()
       let registration;
 
       try {
-        registration = await createManualRegistration({
-          registrations: getRegistrationRepository(engineDb),
-          event,
-          registration: body,
-        });
+        registration = await registerByStaff(db, event, body);
       } catch (error) {
         if (error instanceof RegistrationFailureError) {
           return registrationFailureResponse(ctx, error);
@@ -756,9 +713,8 @@ export const adminEvents = new Hono<HonoEnv>()
       }
 
       return registrationCreatedResponse(ctx, {
-        env: ctx.env,
-        eventId: event.id,
-        locale: event.defaultLocale,
+        hasEmail: body.contacts.some((contact) => contact.kind === CONTACT_KIND.email),
+        locale: registration.locale,
         registration,
       });
     },
@@ -769,28 +725,13 @@ export const adminEvents = new Hono<HonoEnv>()
     sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
-      const lookup = await loadRegistrationView({
-        db: ctx.env.EVENT_ENGINE_DB,
-        eventId,
-        registrationId,
-      });
+      const view = await loadRegistrationView(drizzle(ctx.env.DB), eventId, registrationId);
 
-      if (!lookup.ok) {
-        return lookup.reason === "event_not_found" ? eventNotFound(ctx) : registrationNotFound(ctx);
+      if (typeof view === "string") {
+        return view === "event_not_found" ? eventNotFound(ctx) : registrationNotFound(ctx);
       }
 
-      const { event, registration, payment, checkin, answerFields, amountDue, currency } =
-        lookup.view;
-
-      return apiSuccess(ctx, {
-        event,
-        registration,
-        payment,
-        checkin: checkin === null ? null : { checkedInAt: checkin.checkedInAt },
-        answerFields,
-        amountDue,
-        currency,
-      });
+      return apiSuccess(ctx, view);
     },
   )
   .get(
@@ -799,18 +740,13 @@ export const adminEvents = new Hono<HonoEnv>()
     sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
-      const lookup = await loadRegistrationView({
-        db: ctx.env.EVENT_ENGINE_DB,
-        eventId,
-        registrationId,
-        details: false,
-      });
+      const view = await loadRegistrationView(drizzle(ctx.env.DB), eventId, registrationId);
 
-      if (!lookup.ok) {
-        return lookup.reason === "event_not_found" ? eventNotFound(ctx) : registrationNotFound(ctx);
+      if (typeof view === "string") {
+        return view === "event_not_found" ? eventNotFound(ctx) : registrationNotFound(ctx);
       }
 
-      const { event, registration, paid } = lookup.view;
+      const { event, registration, paid } = view;
 
       return apiSuccess(ctx, {
         event: {
@@ -839,23 +775,23 @@ export const adminEvents = new Hono<HonoEnv>()
         return invalidPayload(ctx, fields);
       }
 
-      const engineDb = ctx.env.EVENT_ENGINE_DB;
+      const db = drizzle(ctx.env.DB);
 
-      const existing = await getTicketTypeRepository(engineDb).findByKey(eventId, ticketType.key);
+      const existing = await findTicketType(db, eventId, ticketType.key);
 
       if (existing !== null) {
         return apiError(ctx, "event_ticket_type_exists", 409);
       }
 
       // A key hit proves the event exists; only a miss needs the event check.
-      if (!(await getEventRepository(engineDb).existsById(eventId))) {
+      if (!(await eventExists(db, eventId))) {
         return eventNotFound(ctx);
       }
 
       try {
         return apiSuccess(
           ctx,
-          { ticketType: await getTicketTypeRepository(engineDb).create(eventId, ticketType) },
+          { ticketType: await createTicketType(db, eventId, ticketType, ctx.get("user").id) },
           { status: 201 },
         );
       } catch (error) {
@@ -872,13 +808,13 @@ export const adminEvents = new Hono<HonoEnv>()
     async (ctx) => {
       const { eventId, key } = ctx.req.valid("param");
       const body = ctx.req.valid("json");
-      const engineDb = ctx.env.EVENT_ENGINE_DB;
+      const db = drizzle(ctx.env.DB);
 
-      const current = await getTicketTypeRepository(engineDb).findByKey(eventId, key);
+      const current = await findTicketType(db, eventId, key);
 
       if (current === null) {
         // Only distinguish the two 404s on the miss path; a hit proves the event exists.
-        if (!(await getEventRepository(engineDb).existsById(eventId))) {
+        if (!(await eventExists(db, eventId))) {
           return eventNotFound(ctx);
         }
 
@@ -892,7 +828,7 @@ export const adminEvents = new Hono<HonoEnv>()
       }
 
       if (input.active && !current.active) {
-        const publishedForm = await getFormVersionRepository(engineDb).findPublished(eventId);
+        const publishedForm = await findForm(db, eventId, null);
 
         if (publishedForm !== null && !placesTicketType(publishedForm.schema, key)) {
           return apiError(ctx, "event_form_update_required", 409, { fields: ["active"] });
@@ -907,7 +843,7 @@ export const adminEvents = new Hono<HonoEnv>()
 
       try {
         return apiSuccess(ctx, {
-          ticketType: await getTicketTypeRepository(engineDb).update(eventId, key, input),
+          ticketType: await updateTicketType(db, eventId, input, ctx.get("user").id),
         });
       } catch (error) {
         serverLogger.error(error, "Failed to update ticket type");

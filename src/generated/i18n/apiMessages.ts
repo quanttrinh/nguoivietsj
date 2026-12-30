@@ -17,14 +17,10 @@ export type ApiCode =
   | "event_form_update_required"
   | "event_form_version_create_failed"
   | "event_form_version_exists"
-  | "event_invalid_event_id"
-  | "event_invalid_event_slug"
   | "event_invalid_form_schema"
   | "event_invalid_form_version"
   | "event_invalid_payload"
-  | "event_invalid_registration_id"
   | "event_not_found"
-  | "event_payment_amount_too_low"
   | "event_payment_not_found"
   | "event_payment_required"
   | "event_payment_update_failed"
@@ -68,7 +64,7 @@ export const dictionaries: Record<Locale, ApiDictionary> = {
     "event_capacity_reached": "The event is full.",
     "event_checkin_failed": "Check-in failed.",
     "event_checkin_not_found": "Check-in not found.",
-    "event_code_invalid": "The code is invalid.",
+    "event_code_invalid": "The code is wrong or no longer works. Try again or request a new one.",
     "event_code_locked": "Too many attempts. Request a new code.",
     "event_create_failed": "Could not create the event.",
     "event_duplicate_registration": "You are already registered for this event.",
@@ -77,14 +73,10 @@ export const dictionaries: Record<Locale, ApiDictionary> = {
     "event_form_update_required": "Update the published form before activating this ticket type.",
     "event_form_version_create_failed": "Could not create the form version.",
     "event_form_version_exists": "That form version already exists.",
-    "event_invalid_event_id": "Invalid event ID.",
-    "event_invalid_event_slug": "Invalid event slug.",
     "event_invalid_form_schema": "The form schema is invalid.",
     "event_invalid_form_version": "The registration form version is invalid.",
     "event_invalid_payload": "Some fields are invalid.",
-    "event_invalid_registration_id": "Invalid registration ID.",
     "event_not_found": "Event not found.",
-    "event_payment_amount_too_low": "The payment amount is below the amount due.",
     "event_payment_not_found": "Payment not found.",
     "event_payment_required": "Payment is required before check-in.",
     "event_payment_update_failed": "Could not update the payment.",
@@ -125,7 +117,7 @@ export const dictionaries: Record<Locale, ApiDictionary> = {
     "event_capacity_reached": "L'événement est complet.",
     "event_checkin_failed": "Le pointage a échoué.",
     "event_checkin_not_found": "Pointage introuvable.",
-    "event_code_invalid": "Le code est invalide.",
+    "event_code_invalid": "Le code est erroné ou n’est plus valable. Réessayez ou demandez-en un nouveau.",
     "event_code_locked": "Trop de tentatives. Demandez un nouveau code.",
     "event_create_failed": "Impossible de créer l'événement.",
     "event_duplicate_registration": "Vous êtes déjà inscrit à cet événement.",
@@ -134,14 +126,10 @@ export const dictionaries: Record<Locale, ApiDictionary> = {
     "event_form_update_required": "Mettez à jour le formulaire publié avant d'activer ce type de billet.",
     "event_form_version_create_failed": "Impossible de créer la version du formulaire.",
     "event_form_version_exists": "Cette version du formulaire existe déjà.",
-    "event_invalid_event_id": "Identifiant d'événement invalide.",
-    "event_invalid_event_slug": "Identifiant d'événement invalide.",
     "event_invalid_form_schema": "Le schéma du formulaire est invalide.",
     "event_invalid_form_version": "La version du formulaire d'inscription est invalide.",
     "event_invalid_payload": "Certains champs sont invalides.",
-    "event_invalid_registration_id": "Identifiant d'inscription invalide.",
     "event_not_found": "Événement introuvable.",
-    "event_payment_amount_too_low": "Le montant du paiement est inférieur au montant dû.",
     "event_payment_not_found": "Paiement introuvable.",
     "event_payment_required": "Le paiement est requis avant le pointage.",
     "event_payment_update_failed": "Impossible de mettre à jour le paiement.",
@@ -182,7 +170,7 @@ export const dictionaries: Record<Locale, ApiDictionary> = {
     "event_capacity_reached": "Sự kiện đã đủ chỗ.",
     "event_checkin_failed": "Điểm danh không thành công.",
     "event_checkin_not_found": "Không tìm thấy thông tin điểm danh.",
-    "event_code_invalid": "Mã không hợp lệ.",
+    "event_code_invalid": "Mã không đúng hoặc đã hết hiệu lực. Vui lòng thử lại hoặc yêu cầu mã mới.",
     "event_code_locked": "Quá nhiều lần thử. Hãy yêu cầu mã mới.",
     "event_create_failed": "Không thể tạo sự kiện.",
     "event_duplicate_registration": "Bạn đã đăng ký sự kiện này.",
@@ -191,14 +179,10 @@ export const dictionaries: Record<Locale, ApiDictionary> = {
     "event_form_update_required": "Hãy cập nhật biểu mẫu đã xuất bản trước khi kích hoạt loại vé này.",
     "event_form_version_create_failed": "Không thể tạo phiên bản biểu mẫu.",
     "event_form_version_exists": "Phiên bản biểu mẫu này đã tồn tại.",
-    "event_invalid_event_id": "Mã sự kiện không hợp lệ.",
-    "event_invalid_event_slug": "Đường dẫn sự kiện không hợp lệ.",
     "event_invalid_form_schema": "Lược đồ biểu mẫu không hợp lệ.",
     "event_invalid_form_version": "Phiên bản biểu mẫu đăng ký không hợp lệ.",
     "event_invalid_payload": "Một số trường không hợp lệ.",
-    "event_invalid_registration_id": "Mã đăng ký không hợp lệ.",
     "event_not_found": "Không tìm thấy sự kiện.",
-    "event_payment_amount_too_low": "Số tiền thanh toán thấp hơn số tiền cần trả.",
     "event_payment_not_found": "Không tìm thấy thanh toán.",
     "event_payment_required": "Cần thanh toán trước khi điểm danh.",
     "event_payment_update_failed": "Không thể cập nhật thanh toán.",

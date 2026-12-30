@@ -18,13 +18,7 @@ import {
 } from "./toolkit";
 
 /** Tables whose row counts must not change when a fuzzed mutation is rejected. */
-const WATCHED_TABLES = [
-  "events",
-  "registrations",
-  "event_ticket_types",
-  "checkins",
-  "payments",
-] as const;
+const WATCHED_TABLES = ["events", "registrations", "ticket_types", "payments"] as const;
 
 let api: ApiHarness;
 
@@ -41,10 +35,8 @@ beforeAll(async () => {
   api = await createApiHarness();
   await api.signIn("admin@example.com");
 
-  const events = await api.db.events.prepare("SELECT id FROM events").all<{ id: string }>();
-  const registrations = await api.db.events
-    .prepare("SELECT id FROM registrations")
-    .all<{ id: string }>();
+  const events = await api.db.prepare("SELECT id FROM events").all<{ id: string }>();
+  const registrations = await api.db.prepare("SELECT id FROM registrations").all<{ id: string }>();
 
   expect(events.results.length).toBeGreaterThan(0);
   expect(registrations.results.length).toBeGreaterThan(0);
@@ -62,13 +54,13 @@ async function checkRead(path: string) {
 }
 
 async function checkMutation(run: () => Promise<Response>) {
-  const before = await snapshotCounts(api.db.events, WATCHED_TABLES);
+  const before = await snapshotCounts(api.db, WATCHED_TABLES);
   const response = await run();
 
   await expectApiResponse(response);
 
   if (response.status >= 400 && response.status < 500) {
-    await expectNoWrites(api.db.events, before, WATCHED_TABLES);
+    await expectNoWrites(api.db, before, WATCHED_TABLES);
   }
 }
 

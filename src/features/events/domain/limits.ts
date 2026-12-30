@@ -28,14 +28,11 @@ export const LIMITS = {
   registration: {
     ticketsPerRegistration: 100,
     contacts: 5,
-    metadataBytes: 16 * 1024,
     answerBytes: 4 * 1024,
-    contactValueBytes: 4 * 1024,
     maxFormVersion: 1_000_000,
   },
   event: {
     slug: 80,
-    type: 40,
     timezone: 64,
     url: 1000,
     summary: 500,
@@ -49,8 +46,6 @@ export const LIMITS = {
     alias: 80,
     ticketTypes: 20,
     cashAddress: 40,
-    editionYearMin: 2000,
-    editionYearMax: 2100,
   },
   payment: {
     note: 500,
@@ -94,7 +89,6 @@ export const MAX_POSTAL_CODE_LENGTH = LIMITS.text.postalCode;
 export const MAX_CURRENCY_CODE_LENGTH = LIMITS.text.currency;
 export const MAX_TICKETS_PER_REGISTRATION = LIMITS.registration.ticketsPerRegistration;
 export const MAX_EVENT_SLUG_LENGTH = LIMITS.event.slug;
-export const MAX_EVENT_TYPE_LENGTH = LIMITS.event.type;
 export const MAX_EVENT_SUMMARY_LENGTH = LIMITS.event.summary;
 export const MAX_NOTE_PARAGRAPH_LENGTH = LIMITS.event.noteParagraph;
 export const MAX_EVENT_LOCATION_ADDRESS_LENGTH = LIMITS.event.locationAddress;

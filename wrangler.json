@@ -22,31 +22,8 @@
   "preview_urls": false,
   "triggers": {
     "crons": [
-      "0 3 * * *"
-    ]
-  },
-  "queues": {
-    "producers": [
-      {
-        "binding": "EMAIL_QUEUE",
-        "queue": "nguoivietsj-emails"
-      }
-    ],
-    "consumers": [
-      {
-        "queue": "nguoivietsj-emails",
-        "max_batch_size": 3,
-        "max_batch_timeout": 5,
-        "max_concurrency": 1,
-        "max_retries": 3,
-        "dead_letter_queue": "nguoivietsj-emails-dlq"
-      },
-      {
-        "queue": "nguoivietsj-emails-dlq",
-        "max_batch_size": 3,
-        "max_batch_timeout": 5,
-        "max_retries": 1
-      }
+      "0 3 * * *",
+      "*/5 * * * *"
     ]
   },
   "secrets": {
@@ -57,6 +34,7 @@
     ]
   },
   "vars": {
+    "PUBLIC_ORIGIN": "https://nguoivietsj.ca",
     "TURNSTILE_SCRIPT_URL": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
     "TURNSTILE_SITEVERIFY_URL": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
     "MAILTRAP_API_URL": "https://send.api.mailtrap.io/api/send",
@@ -114,12 +92,6 @@
       "database_name": "nguoivietsj",
       "migrations_dir": "drizzle/main",
       "migrations_pattern": "drizzle/main/*/migration.sql"
-    },
-    {
-      "binding": "EVENT_ENGINE_DB",
-      "database_name": "nguoivietsj-event-engine-db",
-      "migrations_dir": "drizzle/events",
-      "migrations_pattern": "drizzle/events/*/migration.sql"
     }
   ],
   "observability": {
@@ -148,10 +120,12 @@
       "preview_urls": false,
       "triggers": {
         "crons": [
-          "0 3 * * *"
+          "0 3 * * *",
+          "*/5 * * * *"
         ]
       },
       "vars": {
+        "PUBLIC_ORIGIN": "https://staging.nguoivietsj.ca",
         "TURNSTILE_SCRIPT_URL": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
         "TURNSTILE_SITEVERIFY_URL": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
         "MAILTRAP_API_URL": "https://send.api.mailtrap.io/api/send",
@@ -210,42 +184,12 @@
           }
         }
       ],
-      "queues": {
-        "producers": [
-          {
-            "binding": "EMAIL_QUEUE",
-            "queue": "nguoivietsj-staging-emails"
-          }
-        ],
-        "consumers": [
-          {
-            "queue": "nguoivietsj-staging-emails",
-            "max_batch_size": 3,
-            "max_batch_timeout": 5,
-            "max_concurrency": 1,
-            "max_retries": 3,
-            "dead_letter_queue": "nguoivietsj-staging-emails-dlq"
-          },
-          {
-            "queue": "nguoivietsj-staging-emails-dlq",
-            "max_batch_size": 3,
-            "max_batch_timeout": 5,
-            "max_retries": 1
-          }
-        ]
-      },
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "nguoivietsj-staging",
           "migrations_dir": "drizzle/main",
           "migrations_pattern": "drizzle/main/*/migration.sql"
-        },
-        {
-          "binding": "EVENT_ENGINE_DB",
-          "database_name": "nguoivietsj-staging-event-engine-db",
-          "migrations_dir": "drizzle/events",
-          "migrations_pattern": "drizzle/events/*/migration.sql"
         }
       ],
       "observability": {

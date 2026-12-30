@@ -33,7 +33,7 @@ The first release replaces the old Google registration page. Anything not listed
 - [x] Triggers for capacity, tickets sold, amount paid and check-in
 - [x] Update Hono to 5 and ArkType to 3 stable
 - [x] Replace `jose` with the built-in base64 methods, and `lru-cache` with the app's own cache helper
-- [ ] One database binding, one fresh migration and new seed data. `DB` holds staff accounts and sign-in. `EVENT_ENGINE_DB` stays until events move
+- [x] One database binding, one fresh migration and new seed data
 - [x] `app.onError` with one error type and the localized JSON response
 - [x] Health check that reports the database correctly
 
@@ -50,24 +50,25 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
   - [x] Small sign-in client on the existing API client
   - [x] Remove Better Auth, its adapter, schema generator and config
   - [ ] Turn on two-step verification for staff email accounts
-- [ ] Events, slugs and ticket types
-  - [ ] Cache public event pages for about 30 seconds instead of up to 5 minutes
+- [x] Events, slugs and ticket types
+  - [ ] Still to do: cache public event pages for about 30 seconds instead of up to 5 minutes
 - [ ] Forms, as described in [Form engine](#form-engine)
   - [ ] One format and one set of checks for the builder, JSON editor, public form and server
   - [ ] Show rules, limited to earlier questions and tickets
   - [ ] Edit drafts in place, and never change a published version
   - [ ] Convert the sample forms, then remove groups, nested conditions and placement
-- [ ] Registrations and search
-  - [ ] Register in two database trips: load the event, tickets and form, then save. The unique indexes replace the duplicate check
+- [x] Registrations and search
+  - [x] Register in two database trips: load the event, tickets and form, then save. The unique indexes replace the duplicate check
 - [ ] Payments
   - [x] Reminder, automatic cancellation and "I've sent payment" as database functions
   - [ ] Set the pay-by date at registration, and show it in emails and on the status page
-  - [ ] Record, change, refund and remove payments
+  - [x] Record, change and remove payments
+  - [ ] Refund payments
   - [ ] Staff actions: extend, cancel and restore
   - [ ] Staff lists: due soon, to confirm, partly paid and refund due
   - [ ] Schedule reminders and cancellation, only after the screens above are live
-- [ ] Check-ins
-- [ ] Status page
+- [x] Check-ins
+- [x] Status page
 - [ ] Live updates, after launch
   - [ ] One Durable Object per event, with sockets tagged `staff` or by registration
   - [ ] Check the origin and the staff or status session before connecting
@@ -77,29 +78,29 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [ ] Event pages
   - [ ] One link per event in each language, such as `/vi/events/tet-2027`, with old slugs redirecting
   - [ ] Title, date and image in the HTML for link previews. Choose how to render it on the free plan
-- [ ] Event totals: save registrations, tickets, attendance and money, without personal data, before old registrations are deleted
+- [x] Event totals: save registrations, tickets, attendance and money, without personal data, before old registrations are deleted
 - [ ] Export registrations to CSV and a printable check-in list, for admins only and recorded in the audit log
-- [ ] Remove the old tables, repositories, unused code and dead error branches
+- [x] Remove the old tables, repositories, unused code and dead error branches
 - [ ] Lint rule for one-way imports
 
 ### 3. Emails
 
-- [ ] One email module shared by auth and events
-- [ ] Save the pending email in the same transaction as the registration or payment
-- [ ] Send it right after responding, with the status link created when sending
-- [ ] Job every 5 minutes that retries unsent emails, up to 20 per request to Mailtrap's batch API
-- [ ] Claim emails before sending by setting their next retry time, and stop after five attempts
+- [x] One email module shared by auth and events
+- [x] Save the pending email in the same transaction as the registration or payment
+- [x] Send it right after responding, with the status link created when sending
+- [x] Job every 5 minutes that retries unsent emails, up to 20 per request to Mailtrap's batch API
+- [x] Claim emails before sending by setting their next retry time, and stop after five attempts
 - [ ] Skip a payment reminder if the registration was paid or cancelled in the meantime
 - [x] Send sign-in codes directly, with "resend" as the retry
-- [ ] Daily limit: at most 110 registration emails in any 24 hours, leaving 40 of Mailtrap's 150 for codes, with 10 of those for staff
-- [ ] Over the limit, emails wait without using up a retry. Confirmations go before reminders
+- [x] Daily limit: at most 110 registration emails in any 24 hours, leaving 40 of Mailtrap's 150 for codes, with 10 of those for staff
+- [x] Over the limit, emails wait without using up a retry. Confirmations go before reminders
 - [ ] Show staff how many emails are waiting or failed
 - [ ] Show the status link right after registering, so a late email doesn't block anyone
-- [ ] Remove both queues, their consumer and the delivery table
+- [x] Remove both queues, their consumer and the delivery table
 - [ ] Check on staging that one bad address doesn't reject a whole batch
-- [ ] Mailtrap behind a small interface
+- [x] Mailtrap behind a small interface
 - [ ] Translate the hard-coded English, and use the registration's language
-- [ ] Correct the "can be used once" wording, because the link works for 90 days
+- [x] Correct the "can be used once" wording, because the link works for 90 days
 
 ### 4. Infrastructure
 
@@ -305,6 +306,7 @@ Tasks:
 | Durable Objects only for live updates                                      | D1 already prevents overselling, and events need its links, reports and shared transactions                   |
 | Hibernating WebSockets for live updates instead of SSE                     | An open SSE stream keeps the Durable Object running and uses the free daily allowance                         |
 | Live updates for staff screens and the status page, not public event pages | Both use the same Durable Object. Public pages are cached for about 30 seconds instead                        |
+| No joined reads inside a D1 batch                                          | D1 mixes up joined columns that share a name, which broke every event email in a test                         |
 | No email queue                                                             | D1 already records unsent emails. Queued messages expire after 24 hours on the free plan                      |
 | No Workers Cache                                                           | It would count free page and image requests towards the daily limit                                           |
 | Sign-in codes are sent directly                                            | They expire too quickly for retries to help                                                                   |
@@ -337,6 +339,7 @@ Tasks:
 - **Baseline:** 848 unit and integration tests pass on `main` without the private qui packages.
 - **After the qui upgrade:** 894 unit and integration tests, the browser test, lint, types, `astro check` and the build pass. In Chrome, sign-in, registration, both dialogs and a payment work against local D1.
 - **After the new sign-in:** 778 unit and integration tests pass. The total is lower because the tests for Better Auth and its build plugin are gone. In Chrome, wrong and correct codes, sign-out, adding a user and "Sign out everywhere" work.
+- **After moving everything to one database:** 701 unit and integration tests, the browser test, lint, types, `astro check` and the build pass. The old queue, email ledger and repository tests are gone. In Chrome, registering, both emails, recording a payment, check-in, the status link and the activity list work.
 - **Updated Hono, ArkType and Better Auth:** the same 848 tests pass without code changes. Lint and build are still to run.
 - **Draft model in local D1:** duplicates, sold-out tickets, repeat check-ins and rollback behaved correctly. With about 5,000 registrations, search took 2 ms and removing them all took 2.1 s.
 - **Committed tables:** the generated migration applies in local D1. 18 tests cover holds, capacity and registration rules.
@@ -350,7 +353,9 @@ The API tests change with the schema. Each step should end with the full suite p
 
 - [x] Update `pnpm-lock.yaml` for the private qui package. A frozen install with the project's `aube` version passes
 - [ ] Before deploying: rename `BETTER_AUTH_SECRET` to `AUTH_SECRET` in Doppler, and remove `AUTH_PASSWORD_CONFIG`
-- [ ] Before deploying: run `tofu state rm` for the old `APP_DB` and `AUTH_SESSION_KV` resources, because OpenTofu refuses to delete them. Delete them by hand only after the owner confirms
+- [ ] Before deploying: publish the corrected Mailtrap template for registrations
+- [ ] Before deploying: run `tofu state rm` for the old `APP_DB`, `EVENT_ENGINE_DB`, `AUTH_SESSION_KV` and email queue resources, because OpenTofu refuses to delete them. Delete them by hand only after the owner confirms
+- [ ] Decide whether attendees should see staff payment notes. The status page shows them today
 - [ ] Decide on `libphonenumber-js` for phone numbers
 - [ ] Load test on staging before a large event
 

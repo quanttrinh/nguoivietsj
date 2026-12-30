@@ -1,19 +1,23 @@
 // @boundary server
 const DEFAULT_COUNTRY_CODE = "1";
 
-/** Normalize names for duplicate detection and staff search. */
 /** Normalize short codes (province, postal code, country) to trimmed uppercase. */
 export function normalizeUppercaseCode(value: string): string {
   return value.trim().toUpperCase();
 }
 
+/** Normalize names for duplicate checks and staff search. */
 export function normalizeFullName(value: string): string {
-  return value
-    .normalize("NFKD")
-    .replaceAll(/\p{M}/gu, "")
-    .toLowerCase()
-    .replaceAll(/\s+/gu, " ")
-    .trim();
+  return (
+    value
+      .normalize("NFKD")
+      .replaceAll(/\p{M}/gu, "")
+      .toLowerCase()
+      // "đ" is its own letter, so removing accents doesn't change it.
+      .replaceAll("đ", "d")
+      .replaceAll(/\s+/gu, " ")
+      .trim()
+  );
 }
 
 /** Store phone numbers in a canonical E.164-style form. */

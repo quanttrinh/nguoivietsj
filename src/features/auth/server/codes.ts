@@ -5,7 +5,7 @@ import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
 import { staffCodes } from "~/features/auth/server/db/access";
 import { CODE_POLICY, issueCode, verifyCode } from "~/platform/server/access/codes";
 import { user } from "~/platform/server/db/user";
-import { createEmailSender } from "~/platform/server/email";
+import { sendEmail } from "~/platform/server/email";
 
 const FROM = { local: "no-reply", name: "Người Việt SJ" } as const;
 
@@ -30,10 +30,11 @@ export async function sendSignInCode(env: Env, email: string): Promise<void> {
     return;
   }
 
-  const sender = createEmailSender(env, { signInCode: env.MAILTRAP_TEMPLATE_SIGN_IN_CODE }, FROM);
-  await sender.sendTemplate("signInCode", email, {
-    code,
-    expires_minutes: CODE_POLICY.ttlMs / 60_000,
+  await sendEmail(env, {
+    from: FROM,
+    to: email,
+    templateId: env.MAILTRAP_TEMPLATE_SIGN_IN_CODE,
+    variables: { code, expires_minutes: CODE_POLICY.ttlMs / 60_000 },
   });
 }
 

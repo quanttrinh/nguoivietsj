@@ -82,8 +82,8 @@ function expectSafeJsonResponse(response: Response) {
 
 async function countSnapshot(api: ApiHarness): Promise<CountSnapshot> {
   return {
-    app: await snapshotCounts(api.db.main, APP_COUNT_TABLES),
-    events: await snapshotCounts(api.db.events, EVENT_COUNT_TABLES),
+    app: await snapshotCounts(api.db, APP_COUNT_TABLES),
+    events: await snapshotCounts(api.db, EVENT_COUNT_TABLES),
   };
 }
 
@@ -99,26 +99,9 @@ async function removeUser(api: ApiHarness, id: string) {
   });
 }
 
-/** Remove every row a manual registration writes, so file-scoped tests stay isolated. */
+/** Remove a registration and everything saved with it, so file-scoped tests stay isolated. */
 async function removeRegistration(api: ApiHarness, id: string) {
-  const tables = [
-    "registration_status_sessions",
-    "registration_field_values",
-    "registration_tickets",
-    "registration_contacts",
-    "registration_status_otps",
-    "checkins",
-    "payments",
-  ] as const;
-  const statements = [
-    ...tables.map((table) =>
-      api.db.events.prepare(`DELETE FROM ${table} WHERE registration_id = ?`).bind(id),
-    ),
-    api.db.events.prepare("DELETE FROM audit_events WHERE target_id = ?").bind(id),
-    api.db.events.prepare("DELETE FROM registrations WHERE id = ?").bind(id),
-  ];
-
-  await api.db.events.batch(statements);
+  await api.db.prepare("DELETE FROM registrations WHERE id = ?").bind(id).run();
 }
 
 /** Detect raw control bytes without a regex that itself embeds control chars. */
@@ -289,14 +272,14 @@ describe("SQL metacharacters in JSON string fields", () => {
         await removeUser(api, id);
       });
 
-      const row = await api.db.main
+      const row = await api.db
         .prepare("SELECT name FROM user WHERE id = ?")
         .bind(id)
         .first<{ name: string }>();
       expect.assert(row !== null, "created user row");
       expect(row.name).toBe(payload);
 
-      const admin = await api.db.main
+      const admin = await api.db
         .prepare("SELECT email FROM user WHERE email = ?")
         .bind("admin@example.com")
         .first<{ email: string }>();
@@ -328,7 +311,7 @@ describe("SQL metacharacters in JSON string fields", () => {
         await removeRegistration(api, id);
       });
 
-      const row = await api.db.events
+      const row = await api.db
         .prepare("SELECT full_name FROM registrations WHERE id = ?")
         .bind(id)
         .first<{ full_name: string }>();
@@ -363,7 +346,7 @@ describe("HTML and script injection", () => {
         await removeUser(api, id);
       });
 
-      const row = await api.db.main
+      const row = await api.db
         .prepare("SELECT name FROM user WHERE id = ?")
         .bind(id)
         .first<{ name: string }>();
@@ -376,15 +359,15 @@ describe("HTML and script injection", () => {
     "stores a hostile event title as a literal and answers JSON (%s)",
     async (payload, { api }) => {
       const eventId = await eventIdBySlug(api.db, REGISTRATION_SLUG);
-      const original = await api.db.events
-        .prepare("SELECT title_json FROM events WHERE id = ?")
+      const original = await api.db
+        .prepare("SELECT title FROM events WHERE id = ?")
         .bind(eventId)
-        .first<{ title_json: string }>();
+        .first<{ title: string }>();
       expect.assert(original !== null, "seeded event title");
       onTestFinished(async () => {
-        await api.db.events
-          .prepare("UPDATE events SET title_json = ? WHERE id = ?")
-          .bind(original.title_json, eventId)
+        await api.db
+          .prepare("UPDATE events SET title = ? WHERE id = ?")
+          .bind(original.title, eventId)
           .run();
       });
 
@@ -400,12 +383,12 @@ describe("HTML and script injection", () => {
       await expectApiEnvelope(response, body);
       expect(body.data?.event?.title?.en).toBe(payload);
 
-      const row = await api.db.events
-        .prepare("SELECT title_json FROM events WHERE id = ?")
+      const row = await api.db
+        .prepare("SELECT title FROM events WHERE id = ?")
         .bind(eventId)
-        .first<{ title_json: string }>();
+        .first<{ title: string }>();
       expect.assert(row !== null, "updated event title");
-      expect(JSON.parse(row.title_json) as Record<string, string>).toMatchObject({ en: payload });
+      expect(JSON.parse(row.title) as Record<string, string>).toMatchObject({ en: payload });
     },
   );
 
@@ -431,14 +414,12 @@ describe("HTML and script injection", () => {
         await removeRegistration(api, id);
       });
 
-      const row = await api.db.events
-        .prepare(
-          "SELECT value_json FROM registration_field_values WHERE registration_id = ? AND field_key = ?",
-        )
-        .bind(id, "injection_note")
-        .first<{ value_json: string }>();
+      const row = await api.db
+        .prepare("SELECT answers FROM registrations WHERE id = ?")
+        .bind(id)
+        .first<{ answers: string }>();
       expect.assert(row !== null, "stored form answer");
-      expect(JSON.parse(row.value_json) as unknown).toBe(payload);
+      expect(JSON.parse(row.answers)).toEqual({ injection_note: payload });
     },
   );
 

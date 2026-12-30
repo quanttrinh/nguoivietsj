@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
-import { EVENT_TABLES, MAIN_TABLES } from "~/platform/jobs/backfills/check/schema-tables";
+import { TABLES } from "~/platform/jobs/backfills/check/schema-tables";
 
 import {
   COLUMNS_SQL,
@@ -8,54 +8,46 @@ import {
   expectedColumns,
   parseColumns,
 } from "../../src/platform/server/db/schema-parity";
-import { startDatabase, type TestDatabase } from "./helpers/d1";
+import { startSeededDatabase, type D1 } from "./helpers/d1";
 
-let db: TestDatabase;
+let db: D1;
+let dispose: () => Promise<void>;
 
 beforeAll(async () => {
-  db = await startDatabase();
+  ({ db, dispose } = await startSeededDatabase());
 });
 
 afterAll(async () => {
-  await db.dispose();
+  await dispose();
 });
 
-async function columns(database: TestDatabase["main"]): Promise<Map<string, Set<string>>> {
-  const result = await database.prepare(COLUMNS_SQL).all();
+async function columns(): Promise<Map<string, Set<string>>> {
+  const result = await db.prepare(COLUMNS_SQL).all();
 
   return parseColumns(result.results);
 }
 
 describe("database migrations", () => {
-  test("main schema matches the Drizzle definitions", async () => {
-    expect(compareColumns(expectedColumns(MAIN_TABLES), await columns(db.main))).toEqual([]);
-  });
-
-  test("events schema matches the Drizzle definitions", async () => {
-    const actual = await columns(db.events);
-
-    expect(compareColumns(expectedColumns(EVENT_TABLES), actual)).toEqual([]);
-    expect(actual.has("registration_search")).toBe(true);
+  test("the schema matches the Drizzle definitions", async () => {
+    expect(compareColumns(expectedColumns(TABLES), await columns())).toEqual([]);
   });
 });
 
 describe("seed data", () => {
   test("seeds the local staff accounts", async () => {
-    const row = await db.main
-      .prepare("SELECT COUNT(*) AS count FROM user")
-      .first<{ count: number }>();
+    const row = await db.prepare("SELECT COUNT(*) AS count FROM user").first<{ count: number }>();
 
     expect(row?.count).toBe(2);
   });
 
   test("seeds events, registrations, and ticket stats", async () => {
-    const eventRow = await db.events
+    const eventRow = await db
       .prepare("SELECT COUNT(*) AS count FROM events")
       .first<{ count: number }>();
-    const registrationRow = await db.events
+    const registrationRow = await db
       .prepare("SELECT COUNT(*) AS count FROM registrations")
       .first<{ count: number }>();
-    const ticketRow = await db.events
+    const ticketRow = await db
       .prepare("SELECT COUNT(*) AS count FROM registration_tickets")
       .first<{ count: number }>();
 

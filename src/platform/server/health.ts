@@ -13,13 +13,9 @@ async function isReachable(db: D1Database): Promise<boolean> {
   }
 }
 
-/** Uptime check that reports each database on its own. */
+/** Uptime check that fails when the database can't be reached. */
 export const health = new Hono<HonoEnv>().get("/", async (ctx) => {
-  const [app, events] = await Promise.all([
-    isReachable(ctx.env.DB),
-    isReachable(ctx.env.EVENT_ENGINE_DB),
-  ]);
-  const ok = app && events;
+  const ok = await isReachable(ctx.env.DB);
 
-  return ctx.json({ ok, app, events }, { status: ok ? 200 : 503, headers: NO_STORE });
+  return ctx.json({ ok }, { status: ok ? 200 : 503, headers: NO_STORE });
 });

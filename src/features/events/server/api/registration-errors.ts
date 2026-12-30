@@ -4,7 +4,7 @@ import type { Context } from "hono";
 import type {
   RegistrationFailureError,
   RegistrationFailureCode,
-} from "~/features/events/server/services/registration-service";
+} from "~/features/events/server/registrations/register";
 import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
 
 const STATUS_BY_CODE: Record<RegistrationFailureCode, 400 | 409 | 500> = {

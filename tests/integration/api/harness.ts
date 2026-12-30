@@ -8,8 +8,9 @@ import { STAFF_SESSION_POLICY } from "~/features/auth/server/session";
 import { api } from "~/platform/app";
 import { createSession } from "~/platform/server/access/sessions";
 import { user } from "~/platform/server/db/user";
+import { isRecord } from "~/platform/utils/records";
 
-import { startDatabase, type TestDatabase } from "../helpers/d1";
+import { startSeededDatabase, type D1 } from "../helpers/d1";
 
 const BASE_URL = "http://localhost:4321";
 const AUTH_SECRET = "test-secret-test-secret-test-secret";
@@ -31,7 +32,7 @@ function createLimiter(): LimiterController {
 }
 
 export interface ApiHarness {
-  db: TestDatabase;
+  db: D1;
   env: Record<string, unknown>;
   request: (path: string, init?: RequestInit) => Promise<Response>;
   /** Start a staff session directly and return its cookie. */
@@ -44,7 +45,6 @@ export interface ApiHarness {
   disableEmail: () => void;
   clearSession: () => void;
   close: () => Promise<void>;
-  queue: { send: ReturnType<typeof vi.fn> };
   limiters: Record<
     "registration" | "status" | "payment" | "sendOtp" | "verifyOtp",
     LimiterController
@@ -59,8 +59,17 @@ function fetchUrl(input: RequestInfo | URL) {
   return input instanceof URL ? input.href : input.url;
 }
 
+/** Mailtrap takes one email, or many under `requests`. */
+function splitBatch(body: string): string[] {
+  const parsed: unknown = JSON.parse(body);
+
+  return isRecord(parsed) && Array.isArray(parsed.requests)
+    ? parsed.requests.map((request) => JSON.stringify(request))
+    : [body];
+}
+
 export async function createApiHarness(): Promise<ApiHarness> {
-  const db = await startDatabase();
+  const { db, dispose } = await startSeededDatabase();
   const limiters = {
     registration: createLimiter(),
     status: createLimiter(),
@@ -68,11 +77,8 @@ export async function createApiHarness(): Promise<ApiHarness> {
     sendOtp: createLimiter(),
     verifyOtp: createLimiter(),
   };
-  const queue = { send: vi.fn(() => Promise.resolve({})) };
   const env = {
-    DB: db.main,
-    EVENT_ENGINE_DB: db.events,
-    EMAIL_QUEUE: queue,
+    DB: db,
     AUTH_SECRET,
     TURNSTILE_SECRET: "test-turnstile-secret",
     TURNSTILE_SITEVERIFY_URL: "https://turnstile.test/siteverify",
@@ -106,8 +112,14 @@ export async function createApiHarness(): Promise<ApiHarness> {
     }
 
     if (fetchUrl(input).startsWith("https://mailtrap.test/")) {
-      sentEmails.push(typeof init?.body === "string" ? init.body : "");
-      return Response.json({ success: true, message_ids: ["1"] });
+      const body = typeof init?.body === "string" ? init.body : "";
+      const requests = splitBatch(body);
+      sentEmails.push(...requests);
+      return Response.json(
+        fetchUrl(input).endsWith("/batch")
+          ? { success: true, responses: requests.map(() => ({ success: true })) }
+          : { success: true, message_ids: ["1"] },
+      );
     }
 
     return originalFetch(input, init);
@@ -145,7 +157,7 @@ export async function createApiHarness(): Promise<ApiHarness> {
   }
 
   async function signIn(email: string): Promise<string> {
-    const orm = drizzle(db.main);
+    const orm = drizzle(db);
     const [staff] = await orm.select({ id: user.id }).from(user).where(eq(user.email, email));
 
     if (staff === undefined) {
@@ -177,11 +189,10 @@ export async function createApiHarness(): Promise<ApiHarness> {
     clearSession: () => {
       cookie = "";
     },
-    queue,
     limiters,
     close: async () => {
       vi.unstubAllGlobals();
-      await db.dispose();
+      await dispose();
     },
   };
 }

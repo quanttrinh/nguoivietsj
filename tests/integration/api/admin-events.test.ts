@@ -1,10 +1,10 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion -- API response bodies are asserted in tests. */
-import { describe, expect, onTestFinished, vi } from "vitest";
+import { drizzle } from "drizzle-orm/d1";
+import { describe, expect } from "vitest";
 
-import {
-  getEventRepository,
-  getRegistrationRepository,
-} from "../../../src/platform/server/db/events";
+import { searchRegistrations } from "~/features/events/server/registrations/store";
+
+import { refuseWrites } from "../helpers/d1";
 import { eventIdBySlug } from "../helpers/events";
 import { test, type ApiHarness } from "./harness";
 
@@ -26,13 +26,13 @@ async function formSchemaByVersion(
   eventId: string,
   version: number,
 ): Promise<unknown> {
-  const row = await api.db.events
-    .prepare("SELECT schema_json FROM event_form_versions WHERE event_id = ? AND version = ?")
+  const row = await api.db
+    .prepare("SELECT schema FROM form_versions WHERE event_id = ? AND version = ?")
     .bind(eventId, version)
-    .first<{ schema_json: string }>();
+    .first<{ schema: string }>();
   expect.assert(row !== null, `expected form version ${version} for ${eventId}`);
 
-  const parsed: unknown = JSON.parse(row.schema_json);
+  const parsed: unknown = JSON.parse(row.schema);
 
   return parsed;
 }
@@ -77,8 +77,6 @@ function validTicketType(): TicketTypePayload {
 function createPayload(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     slug: CREATED_SLUG,
-    eventType: "conference",
-    editionYear: 2030,
     title: { en: "Admin Created" },
     limits: { currency: "CAD" },
     ticketTypes: [validTicketType()],
@@ -120,21 +118,23 @@ describe("admin event list", () => {
   );
 
   test("paginates events once more than one page of rows exists", async ({ api }) => {
-    await api.db.events.batch(
-      Array.from({ length: 26 }, (_, index) =>
-        api.db.events
+    for (let index = 1; index <= 26; index += 1) {
+      const id = `01900000-0000-7000-8000-${String(index).padStart(12, "0")}`;
+
+      // oxlint-disable-next-line eslint/no-await-in-loop -- Keeps each event with its address.
+      await api.db.batch([
+        api.db
           .prepare(
-            "INSERT INTO events (id, slug, event_type, edition_year, title_json) VALUES (?, ?, ?, ?, ?)",
+            `INSERT INTO events (id, title, timezone, default_locale, summary, location, payment_options, notes, currency)
+             SELECT ?, ?, timezone, default_locale, summary, location, payment_options, notes, currency
+             FROM events LIMIT 1`,
           )
-          .bind(
-            `01900000-0000-7000-8000-${String(index + 1).padStart(12, "0")}`,
-            `bulk-event-${index + 1}`,
-            "bulk-event",
-            2000 + index,
-            JSON.stringify({ en: `Bulk event ${index + 1}` }),
-          ),
-      ),
-    );
+          .bind(id, JSON.stringify({ en: `Bulk event ${index}` })),
+        api.db
+          .prepare("INSERT INTO event_slugs (slug, event_id, is_primary) VALUES (?, ?, 1)")
+          .bind(`bulk-event-${index}`, id),
+      ]);
+    }
 
     const first = await api.request("/api/admin/events?page=1");
     const second = await api.request("/api/admin/events?page=2");
@@ -240,8 +240,6 @@ describe("admin event creation", () => {
         "POST",
         createPayload({
           slug: "inverted-dates-2030",
-          eventType: "workshop",
-          editionYear: 2031,
           startsAt: "2031-06-02T00:00:00.000Z",
           endsAt: "2031-06-01T00:00:00.000Z",
         }),
@@ -321,7 +319,7 @@ describe("admin event detail and lifecycle update", () => {
     const eventId = await eventIdBySlug(api.db, CREATED_SLUG);
     const response = await api.request(
       `/api/admin/events/${eventId}`,
-      jsonRequest("PATCH", { title: { en: "Renamed Admin Created" }, status: "upcoming" }),
+      jsonRequest("PATCH", { title: { en: "Renamed Admin Created" }, status: "published" }),
     );
     const body = (await response.json()) as {
       data?: { event?: { title?: Record<string, string>; status?: string } };
@@ -330,7 +328,7 @@ describe("admin event detail and lifecycle update", () => {
     expect(response.status).toBe(200);
     expect(body.data?.event).toMatchObject({
       title: { en: "Renamed Admin Created" },
-      status: "upcoming",
+      status: "published",
     });
   });
 
@@ -507,10 +505,10 @@ describe("admin event form versions", () => {
     api,
   }) => {
     const eventId = await eventIdBySlug(api.db, TEST_EVENT_SLUG);
-    const oversizedSchema = { ...INCOMPLETE_FORM_SCHEMA, oversized: "x".repeat(70_000) };
+    await refuseWrites(api.db, "INSERT ON form_versions");
     const response = await api.request(
       `/api/admin/events/${eventId}/form-versions`,
-      jsonRequest("POST", { version: 997, schema: oversizedSchema, status: "draft" }),
+      jsonRequest("POST", { version: 997, schema: INCOMPLETE_FORM_SCHEMA, status: "draft" }),
     );
     const body = (await response.json()) as { error?: { code?: string } };
 
@@ -572,10 +570,8 @@ describe("admin event preview", () => {
     api,
   }) => {
     const eventId = await eventIdBySlug(api.db, TEST_EVENT_SLUG);
-    await api.db.events
-      .prepare(
-        "INSERT INTO event_form_versions (event_id, version, schema_json, status) VALUES (?, ?, ?, ?)",
-      )
+    await api.db
+      .prepare("INSERT INTO form_versions (event_id, version, schema, status) VALUES (?, ?, ?, ?)")
       .bind(eventId, 998, "{}", "draft")
       .run();
 
@@ -623,9 +619,7 @@ describe("admin event support", () => {
     expect(body.data?.registrations?.length).toBeGreaterThan(0);
     expect(Array.isArray(body.data?.payments)).toBe(true);
     expect(Array.isArray(body.data?.checkins)).toBe(true);
-    expect(body.meta?.keyset).toMatchObject({ pageSize: 25, hasPrev: false });
-    expect(body.meta?.keyset?.nextCursor).not.toBeNull();
-    expect(body.meta?.keyset?.prevCursor).not.toBeNull();
+    expect(body.meta?.keyset).toMatchObject({ pageSize: 25, hasNext: false, hasPrev: false });
   });
 
   test("trims and applies search, payment and checkin filters", async ({ api }) => {
@@ -716,31 +710,27 @@ describe("admin event support", () => {
 
   test("pages registrations forward and backward with keyset cursors", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
-    const repository = getRegistrationRepository(api.db.events);
+    const db = drizzle(api.db);
 
-    const first = await repository.searchByEvent(eventId, { limit: 2 });
-    expect(first.registrations).toHaveLength(2);
-    expect(first.hasNext).toBe(true);
-    expect(first.hasPrev).toBe(false);
+    const first = await searchRegistrations(db, eventId, { query: "", limit: 2 });
+    expect(first.rows).toHaveLength(2);
+    expect(first.prevCursor).toBeNull();
     expect(first.nextCursor).not.toBeNull();
 
-    const second = await repository.searchByEvent(eventId, {
+    const second = await searchRegistrations(db, eventId, {
+      query: "",
       limit: 2,
       after: first.nextCursor ?? undefined,
     });
-    expect(second.registrations).toHaveLength(2);
-    expect(second.hasPrev).toBe(true);
-    expect(second.registrations.map((row) => row.id)).not.toEqual(
-      first.registrations.map((row) => row.id),
-    );
+    expect(second.rows).toHaveLength(2);
+    expect(second.rows.map(({ row }) => row.id)).not.toEqual(first.rows.map(({ row }) => row.id));
 
-    const back = await repository.searchByEvent(eventId, {
+    const back = await searchRegistrations(db, eventId, {
+      query: "",
       limit: 2,
       before: second.prevCursor ?? undefined,
     });
-    expect(back.registrations.map((row) => row.id)).toEqual(
-      first.registrations.map((row) => row.id),
-    );
+    expect(back.rows.map(({ row }) => row.id)).toEqual(first.rows.map(({ row }) => row.id));
   });
 
   test("hides ticket data from a role without eventTicket read", async ({ api }) => {
@@ -769,10 +759,8 @@ describe("admin event support", () => {
 describe("admin registration detail", () => {
   test("returns the full registration with custom answers and form schema", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
-    const row = await api.db.events
-      .prepare(
-        "SELECT r.id FROM registrations AS r JOIN registration_field_values AS v ON v.registration_id = r.id WHERE r.event_id = ? LIMIT 1",
-      )
+    const row = await api.db
+      .prepare("SELECT id FROM registrations WHERE event_id = ? AND answers <> '{}' LIMIT 1")
       .bind(eventId)
       .first<{ id: string }>();
     expect.assert(row !== null, "expected a seeded registration with answers");
@@ -810,7 +798,7 @@ describe("admin registration detail", () => {
   test("returns not_found for a registration in another event", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
     const otherEventId = await eventIdBySlug(api.db, TEST_EVENT_SLUG);
-    const row = await api.db.events
+    const row = await api.db
       .prepare("SELECT id FROM registrations WHERE event_id = ? LIMIT 1")
       .bind(otherEventId)
       .first<{ id: string }>();
@@ -825,31 +813,9 @@ describe("admin registration detail", () => {
 // Runs last: switching the shared file-scoped session to staff cannot be undone
 // without completing the 2FA flow again.
 describe("admin event update repository failures", () => {
-  test("returns a not-found envelope when the update reports a vanished event", async ({ api }) => {
-    const eventId = await eventIdBySlug(api.db, CREATED_SLUG);
-    const repository = getEventRepository(api.db.events);
-    const update = vi.spyOn(repository, "update").mockResolvedValueOnce(null);
-    onTestFinished(() => {
-      update.mockRestore();
-    });
-
-    const response = await api.request(`/api/admin/events/${eventId}`, jsonRequest("PATCH", {}));
-    const body = (await response.json()) as { error?: { code?: string } };
-
-    expect(response.status).toBe(404);
-    expect(body.error?.code).toBe("event_not_found");
-    expect(update).toHaveBeenCalledOnce();
-  });
-
   test("returns event_update_failed for a non-conflict database error", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, CREATED_SLUG);
-    const repository = getEventRepository(api.db.events);
-    const update = vi
-      .spyOn(repository, "update")
-      .mockRejectedValueOnce(new Error("unexpected database failure"));
-    onTestFinished(() => {
-      update.mockRestore();
-    });
+    await refuseWrites(api.db, "UPDATE ON events");
 
     const response = await api.request(
       `/api/admin/events/${eventId}`,

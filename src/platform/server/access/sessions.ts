@@ -31,19 +31,28 @@ async function hashToken(token: string): Promise<string> {
   return new Uint8Array(hash).toHex();
 }
 
+/** Make a session to save, for callers that save it with other changes. */
+export async function newSession(
+  policy: SessionPolicy,
+): Promise<{ session: NewSession; tokenHash: string }> {
+  const token = crypto
+    .getRandomValues(new Uint8Array(TOKEN_BYTES))
+    .toBase64({ alphabet: "base64url", omitPadding: true });
+  const expiresAt = new Date(Date.now() + policy.ttlMs);
+
+  return { session: { token, expiresAt }, tokenHash: await hashToken(token) };
+}
+
 export async function createSession(
   db: DrizzleD1Database,
   sessions: SessionsTable,
   policy: SessionPolicy,
   subjectId: string,
 ): Promise<NewSession> {
-  const token = crypto
-    .getRandomValues(new Uint8Array(TOKEN_BYTES))
-    .toBase64({ alphabet: "base64url", omitPadding: true });
-  const expiresAt = new Date(Date.now() + policy.ttlMs);
-  await db.insert(sessions).values({ tokenHash: await hashToken(token), subjectId, expiresAt });
+  const { session, tokenHash } = await newSession(policy);
+  await db.insert(sessions).values({ tokenHash, subjectId, expiresAt: session.expiresAt });
 
-  return { token, expiresAt };
+  return session;
 }
 
 /** Return the session for a token, extending it when the policy allows. */

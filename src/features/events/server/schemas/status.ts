@@ -2,7 +2,7 @@
 import { type } from "arktype";
 
 import { uuidV7Schema } from "~/features/events/domain/schemas/common";
-import { STATUS_OTP_CODE_LENGTH } from "~/features/events/domain/status";
+import { STATUS_CODE_LENGTH } from "~/features/events/domain/status";
 import { emailSchema } from "~/platform/utils/email";
 
 export const statusRequestBodySchema = type({
@@ -12,5 +12,5 @@ export const statusRequestBodySchema = type({
 
 export const statusVerifyBodySchema = type({
   registrationId: uuidV7Schema,
-  code: type(`string.digits == ${STATUS_OTP_CODE_LENGTH}`),
+  code: type(`string.digits == ${STATUS_CODE_LENGTH}`),
 });

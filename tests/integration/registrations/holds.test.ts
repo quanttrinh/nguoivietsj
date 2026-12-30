@@ -16,7 +16,7 @@ import {
   reportPayment,
 } from "~/features/events/server/registrations/holds";
 
-import { startMainDatabase } from "../helpers/d1";
+import { startDatabase } from "../helpers/d1";
 
 const EVENT = "event-1";
 const DAY_MS = 24 * 60 * 60_000;
@@ -108,7 +108,7 @@ async function emailKinds(): Promise<string[]> {
 }
 
 beforeAll(async () => {
-  const database = await startMainDatabase();
+  const database = await startDatabase();
   db = drizzle(database.db);
   ({ dispose } = database);
 });

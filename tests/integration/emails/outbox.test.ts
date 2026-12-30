@@ -1,0 +1,174 @@
+import { eq } from "drizzle-orm";
+import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { events } from "~/features/events/server/db/events";
+import { emails, registrations } from "~/features/events/server/db/registrations";
+import { sendPendingEmails, type SendEmails } from "~/features/events/server/emails/outbox";
+
+import { startDatabase } from "../helpers/d1";
+
+const START = new Date("2027-01-01T00:00:00Z");
+const MINUTE_MS = 60_000;
+const LABEL = { en: "Event" };
+
+let dispose: () => Promise<void>;
+let db: DrizzleD1Database;
+
+const minute = (count: number) => new Date(START.getTime() + count * MINUTE_MS);
+const acceptAll: SendEmails = (batch) => Promise.resolve(batch.map(() => true));
+const rejectAll: SendEmails = (batch) => Promise.resolve(batch.map(() => false));
+
+const acceptGood: SendEmails = (batch) => Promise.resolve(batch.map(({ id }) => id === "good"));
+
+async function countSent(...args: Parameters<typeof sendPendingEmails>) {
+  const { sent } = await sendPendingEmails(...args);
+
+  return sent;
+}
+
+function owe(id: string, registrationId = "person") {
+  return db
+    .insert(emails)
+    .values({ id, registrationId, kind: "registration_received", createdAt: START });
+}
+
+async function find(id: string) {
+  const [row] = await db.select().from(emails).where(eq(emails.id, id));
+
+  return row;
+}
+
+beforeAll(async () => {
+  const database = await startDatabase();
+  db = drizzle(database.db);
+  ({ dispose } = database);
+  await db.insert(events).values({
+    id: "event",
+    status: "published",
+    timezone: "America/Moncton",
+    defaultLocale: "en",
+    title: LABEL,
+    summary: LABEL,
+    location: { name: "", address: "", mapUrl: null, mapEmbedUrl: null },
+    paymentOptions: {
+      etransfer: { enabled: false, email: null },
+      cash: { enabled: false, address: null, mapUrl: null, mapEmbedUrl: null },
+    },
+    notes: {},
+    currency: "CAD",
+  });
+  await db.insert(registrations).values(
+    ["person", "other"].map((id) => ({
+      id,
+      eventId: "event",
+      source: "public" as const,
+      locale: "en",
+      fullName: id,
+      nameNormalized: id,
+      email: `${id}@example.com`,
+      answers: {},
+      amountDueMinor: 0,
+      currency: "CAD",
+      consentAt: START,
+    })),
+  );
+});
+
+afterAll(() => dispose());
+
+beforeEach(async () => {
+  await db.delete(emails);
+});
+
+describe("pending emails", () => {
+  it("sends each email once, even when two runs overlap", async () => {
+    await owe("one");
+    await owe("two");
+    const send = vi.fn(acceptAll);
+
+    await Promise.all([sendPendingEmails(db, send, START), sendPendingEmails(db, send, START)]);
+    await sendPendingEmails(db, send, minute(60));
+
+    expect(send.mock.calls.flatMap(([batch]) => batch.map(({ id }) => id)).toSorted()).toEqual([
+      "one",
+      "two",
+    ]);
+    expect(await find("one")).toMatchObject({ status: "sent", sentAt: START, attempts: 1 });
+  });
+
+  it("retries only the emails that weren't accepted", async () => {
+    await owe("good");
+    await owe("bad");
+
+    expect(await sendPendingEmails(db, acceptGood, START)).toEqual({
+      sent: 1,
+      retrying: 1,
+      failed: 0,
+    });
+    expect(await countSent(db, acceptAll, minute(4))).toBe(0);
+    expect(await countSent(db, acceptAll, minute(5))).toBe(1);
+  });
+
+  it("retries after a crash without any cleanup", async () => {
+    await owe("one");
+    await expect(
+      sendPendingEmails(db, () => Promise.reject(new Error("offline")), START),
+    ).rejects.toThrow("offline");
+
+    expect(await countSent(db, acceptAll, minute(5))).toBe(1);
+  });
+
+  it("waits longer each time and stops after five attempts", async () => {
+    await owe("one");
+    const waits: number[] = [];
+    let now = START;
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- each attempt follows the last.
+      await sendPendingEmails(db, rejectAll, now);
+      // oxlint-disable-next-line eslint/no-await-in-loop -- each attempt follows the last.
+      const email = await find("one");
+      const retryAt = email?.retryAt ?? now;
+      waits.push((retryAt.getTime() - now.getTime()) / MINUTE_MS);
+      now = retryAt;
+    }
+
+    expect(waits).toEqual([5, 20, 80, 320, 1280]);
+    expect(await sendPendingEmails(db, acceptAll, now)).toEqual({
+      sent: 0,
+      retrying: 0,
+      failed: 1,
+    });
+    expect(await find("one")).toMatchObject({ status: "failed" });
+  });
+
+  it("can send one registration's emails only", async () => {
+    await owe("mine");
+    await owe("theirs", "other");
+
+    expect(await countSent(db, acceptAll, START, { registrationId: "person" })).toBe(1);
+    expect(await find("theirs")).toMatchObject({ status: "pending", attempts: 0 });
+  });
+
+  it("sends at most 20 at a time", async () => {
+    await db.batch([owe("first"), ...Array.from({ length: 24 }, (_, index) => owe(`${index}`))]);
+
+    expect(await countSent(db, acceptAll, START)).toBe(20);
+    expect(await countSent(db, acceptAll, START)).toBe(5);
+  });
+
+  it("stops near the daily limit and leaves the rest for tomorrow, without using an attempt", async () => {
+    await db.batch([owe("first"), ...Array.from({ length: 129 }, (_, index) => owe(`${index}`))]);
+    let sent = 0;
+
+    for (let run = 0; run < 8; run += 1) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- Each run sees what the last one sent.
+      sent += await countSent(db, acceptAll, START);
+    }
+
+    expect(sent).toBe(100);
+    expect(await db.$count(emails, eq(emails.attempts, 0))).toBe(30);
+    expect(await countSent(db, acceptAll, minute(24 * 60 + 1))).toBe(20);
+  });
+});

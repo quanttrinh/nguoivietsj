@@ -4,6 +4,7 @@ import { useEffect, useState } from "preact/hooks";
 
 import { adminQueries } from "~/features/events/admin/ui/shared/queries";
 import { tableStyles } from "~/features/events/admin/ui/shared/styles/table";
+import { AUDIT_ACTION } from "~/features/events/domain/constants";
 import { localized } from "~/features/events/domain/localized";
 import { apiErrorMessage } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
@@ -14,18 +15,20 @@ export default function AdminActivity(): JSX.Element {
   const t = useT();
   const locale = useLocale();
 
-  function actionLabel(action: string) {
-    if (action === "payment.confirm") {
-      return t("engineAdmin.paymentConfirmAction");
-    }
-    if (action === "payment.update") {
-      return t("engineAdmin.paymentUpdateAction");
-    }
-    if (action === "payment.unconfirm") {
-      return t("engineAdmin.paymentUnconfirmAction");
-    }
-    return action;
-  }
+  const actionLabels = new Map<string, string>([
+    [AUDIT_ACTION.eventCreate, t("engineAdmin.eventCreateAction")],
+    [AUDIT_ACTION.eventUpdate, t("engineAdmin.eventUpdateAction")],
+    [AUDIT_ACTION.formSave, t("engineAdmin.formSaveAction")],
+    [AUDIT_ACTION.formPublish, t("engineAdmin.formPublishAction")],
+    [AUDIT_ACTION.ticketCreate, t("engineAdmin.ticketCreateAction")],
+    [AUDIT_ACTION.ticketUpdate, t("engineAdmin.ticketUpdateAction")],
+    [AUDIT_ACTION.paymentConfirm, t("engineAdmin.paymentConfirmAction")],
+    [AUDIT_ACTION.paymentUpdate, t("engineAdmin.paymentUpdateAction")],
+    [AUDIT_ACTION.paymentUnconfirm, t("engineAdmin.paymentUnconfirmAction")],
+    [AUDIT_ACTION.checkIn, t("engineAdmin.checkInAction")],
+    [AUDIT_ACTION.checkInUndo, t("engineAdmin.checkInUndoAction")],
+  ]);
+  const actionLabel = (action: string) => actionLabels.get(action) ?? action;
 
   const [eventId, setEventId] = useState<string | null | undefined>();
 
@@ -91,7 +94,7 @@ export default function AdminActivity(): JSX.Element {
               <td class={tableStyles.td}>{dateFormatter.format(new Date(item.createdAt))}</td>
               <td class={tableStyles.td}>{actionLabel(item.action)}</td>
               <td class={tableStyles.td}>
-                <code class={tableStyles.code}>{item.actorUserId}</code>
+                <code class={tableStyles.code}>{item.actorUserId ?? "—"}</code>
               </td>
               <td class={tableStyles.td}>
                 {item.targetId === null ? (
@@ -125,7 +128,7 @@ export default function AdminActivity(): JSX.Element {
             <div class={tableStyles.mobileCardGrid}>
               <div>
                 <span class={tableStyles.mobileCardLabel}>{t("engineAdmin.actor")}</span>
-                <code class={tableStyles.code}>{item.actorUserId}</code>
+                <code class={tableStyles.code}>{item.actorUserId ?? "—"}</code>
               </div>
               <div>
                 <span class={tableStyles.mobileCardLabel}>{t("engineAdmin.target")}</span>

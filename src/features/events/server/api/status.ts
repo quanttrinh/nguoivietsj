@@ -1,30 +1,29 @@
 // @boundary server
 import { sValidator } from "@hono/standard-validator";
+import { drizzle } from "drizzle-orm/d1";
 import { type Context, Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 
-import {
-  STATUS_OTP_TOKEN_TTL_SECONDS,
-  STATUS_OTP_TTL_SECONDS,
-} from "~/features/events/domain/status";
+import { STATUS_SESSION_TTL_MS } from "~/features/events/domain/status";
 import { statusViewPath } from "~/features/events/domain/status-paths";
+import { EVENT_EMAIL_FROM } from "~/features/events/server/emails/messages";
+import { loadRegistrationView } from "~/features/events/server/registrations/view";
 import {
   statusRequestBodySchema,
   statusVerifyBodySchema,
 } from "~/features/events/server/schemas/status";
 import { createCheckinQrSvg } from "~/features/events/server/services/checkin-qr";
-import { enqueueStatusOtpEmail } from "~/features/events/server/services/email-queue";
-import { loadRegistrationView } from "~/features/events/server/services/registration-view";
 import {
-  hashStatusToken,
-  issueStatusOtp,
-  verifyStatusOtp,
-} from "~/features/events/server/services/status";
+  findStatusAccess,
+  issueStatusCode,
+  openStatusWithCode,
+} from "~/features/events/server/status/access";
+import { CODE_POLICY } from "~/platform/server/access/codes";
 import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
 import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
 import { notFound, rateLimited } from "~/platform/server/api/helpers/responses/common-responses";
 import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
-import { getRegistrationStatusRepository } from "~/platform/server/db/events";
+import { sendEmail } from "~/platform/server/email";
 import { serverLogger } from "~/platform/server/logger";
 import { apiBodyLimit } from "~/platform/server/middleware/body-limit";
 import {
@@ -45,7 +44,7 @@ const MAX_COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
 /** Keep the session token out of URLs and JavaScript-visible storage. */
 function statusSessionCookieOptions(
   ctx: Parameters<typeof setCookie>[0],
-  maxAge: number = STATUS_OTP_TOKEN_TTL_SECONDS,
+  maxAge: number = STATUS_SESSION_TTL_MS / 1000,
 ) {
   return {
     httpOnly: true,
@@ -91,65 +90,42 @@ function codeError(ctx: Context, error: "event_code_invalid" | "event_code_locke
   return apiError(ctx, error, 400);
 }
 
-/** Issue and queue a status OTP when the registration and email match. */
-async function deliverStatusOtp(
+/** Email a code when the registration and email match. */
+async function deliverStatusCode(
   env: Env,
   request: Request,
   input: { registrationId: string; email: string },
-) {
-  const repository = getRegistrationStatusRepository(env.EVENT_ENGINE_DB);
+): Promise<void> {
+  const email = normalizeEmail(input.email);
 
   try {
-    const registration = await repository.findRegistrationEmail(input.registrationId);
+    const limit = await checkRateLimit(request, env, statusOtpEmailRateLimit(email));
 
-    if (
-      registration === null ||
-      normalizeEmail(registration.email) !== normalizeEmail(input.email)
-    ) {
+    if (!limit.allowed) {
       return;
     }
 
-    const emailLimit = await checkRateLimit(
-      request,
-      env,
-      statusOtpEmailRateLimit(registration.email),
-    );
-
-    if (!emailLimit.allowed) {
-      return;
-    }
-
-    const otpResult = await issueStatusOtp(repository, input.registrationId);
-
-    if (!otpResult.ok) {
-      return;
-    }
-
-    const { otp } = otpResult;
-
-    if (import.meta.env.DEV) {
-      serverLogger.info("Development status OTP", {
-        registrationId: input.registrationId,
-        code: otp.code,
-      });
-    }
-
-    const queued = await enqueueStatusOtpEmail(env, {
-      email: registration.email,
-      code: otp.code,
+    const code = await issueStatusCode(env, drizzle(env.DB), {
+      email,
       registrationId: input.registrationId,
-      otpId: otp.id,
-      expiresMinutes: Math.floor(STATUS_OTP_TTL_SECONDS / 60),
     });
 
-    if (!queued && !import.meta.env.DEV) {
-      serverLogger.error(
-        { registrationId: input.registrationId },
-        "Status OTP email was not queued",
-      );
+    if (code === null) {
+      return;
     }
+
+    await sendEmail(env, {
+      from: EVENT_EMAIL_FROM,
+      to: email,
+      templateId: env.MAILTRAP_TEMPLATE_STATUS_OTP,
+      variables: {
+        code,
+        expires_minutes: CODE_POLICY.ttlMs / 60_000,
+        registration_id: input.registrationId,
+      },
+    });
   } catch (error: unknown) {
-    serverLogger.error({ error }, "Failed to issue status OTP");
+    serverLogger.error(error, "Status code could not be sent");
   }
 }
 
@@ -160,10 +136,8 @@ export const eventStatus = new Hono<HonoEnv>()
     apiBodyLimit(MAX_STATUS_BODY_BYTES),
     sValidator("json", statusRequestBodySchema, defaultValidationHandler),
     (ctx) => {
-      // Respond before any lookup. Issuing the OTP adds D1 writes and a queue
-      // send only for matching registrations, which would otherwise be an
-      // email-enumeration timing oracle.
-      ctx.executionCtx.waitUntil(deliverStatusOtp(ctx.env, ctx.req.raw, ctx.req.valid("json")));
+      // Runs after the response, so its timing doesn't show whether the registration exists.
+      ctx.executionCtx.waitUntil(deliverStatusCode(ctx.env, ctx.req.raw, ctx.req.valid("json")));
 
       return codeSent(ctx);
     },
@@ -185,26 +159,16 @@ export const eventStatus = new Hono<HonoEnv>()
         return rateLimited(ctx, verifyLimited.retryAfterSeconds);
       }
 
-      const engineDb = ctx.env.EVENT_ENGINE_DB;
-      const verification = await verifyStatusOtp(
-        getRegistrationStatusRepository(engineDb),
-        registrationId,
+      const { result, session } = await openStatusWithCode(ctx.env, drizzle(ctx.env.DB), {
         code,
-      );
+        registrationId,
+      });
 
-      if (!verification.ok) {
-        return codeError(
-          ctx,
-          verification.reason === "locked" ? "event_code_locked" : "event_code_invalid",
-        );
+      if (session === null) {
+        return codeError(ctx, result === "locked" ? "event_code_locked" : "event_code_invalid");
       }
 
-      setCookie(
-        ctx,
-        STATUS_SESSION_COOKIE,
-        verification.token.token,
-        statusSessionCookieOptions(ctx),
-      );
+      setCookie(ctx, STATUS_SESSION_COOKIE, session.token, statusSessionCookieOptions(ctx));
 
       return apiSuccess(ctx, { ok: true });
     },
@@ -217,15 +181,12 @@ export const eventStatus = new Hono<HonoEnv>()
     const destination = statusViewPath(ctx.req.query("locale"));
 
     if (token !== undefined && token.length > 0) {
-      const access = await getRegistrationStatusRepository(ctx.env.EVENT_ENGINE_DB).findByTokenHash(
-        await hashStatusToken(token),
-        new Date().toISOString(),
-      );
+      const access = await findStatusAccess(drizzle(ctx.env.DB), token);
 
       if (access !== null) {
         // Emailed registration links live far longer than an OTP session, so
         // scope the cookie to the token's own remaining lifetime.
-        const remainingSeconds = (new Date(access.expiresAt).getTime() - Date.now()) / 1000;
+        const remainingSeconds = (access.expiresAt.getTime() - Date.now()) / 1000;
         setCookie(
           ctx,
           STATUS_SESSION_COOKIE,
@@ -246,28 +207,20 @@ export const eventStatus = new Hono<HonoEnv>()
       return notFound(ctx);
     }
 
-    const engineDb = ctx.env.EVENT_ENGINE_DB;
-    const access = await getRegistrationStatusRepository(engineDb).findByTokenHash(
-      await hashStatusToken(token),
-      new Date().toISOString(),
-    );
+    const db = drizzle(ctx.env.DB);
+    const access = await findStatusAccess(db, token);
 
     if (access === null) {
       return notFound(ctx);
     }
 
-    const lookup = await loadRegistrationView({
-      db: engineDb,
-      eventId: access.eventId,
-      registrationId: access.registrationId,
-    });
+    const view = await loadRegistrationView(db, access.eventId, access.registrationId);
 
-    if (!lookup.ok) {
+    if (typeof view === "string") {
       return notFound(ctx);
     }
 
-    const { event, registration, payment, checkin, answerFields, amountDue, currency, paid } =
-      lookup.view;
+    const { event, registration, payment, checkin, answerFields, amountDue, currency, paid } = view;
 
     return apiSuccess(
       ctx,
@@ -281,7 +234,7 @@ export const eventStatus = new Hono<HonoEnv>()
         },
         registration,
         payment,
-        checkin: checkin === null ? null : { checkedInAt: checkin.checkedInAt },
+        checkin,
         answerFields,
         amountDue,
         currency,

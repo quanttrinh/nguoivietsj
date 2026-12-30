@@ -54,7 +54,7 @@ async function find(api: ApiHarness, email: string): Promise<Account> {
 }
 
 async function sessionCount(api: ApiHarness, id: string): Promise<number> {
-  const row = await api.db.main
+  const row = await api.db
     .prepare("SELECT count(*) AS total FROM staff_sessions WHERE subject_id = ?")
     .bind(id)
     .first<{ total: number }>();

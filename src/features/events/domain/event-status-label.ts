@@ -9,11 +9,8 @@ export function eventStatusLabel(status: EventStatus, t: Translator): string {
     case EVENT_STATUS.draft: {
       return t("shared.draft");
     }
-    case EVENT_STATUS.upcoming: {
-      return t("shared.upcoming");
-    }
-    case EVENT_STATUS.active: {
-      return t("shared.active");
+    case EVENT_STATUS.published: {
+      return t("shared.published");
     }
     case EVENT_STATUS.archived: {
       return t("shared.archived");

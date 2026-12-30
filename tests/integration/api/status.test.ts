@@ -1,74 +1,44 @@
+/* oxlint-disable typescript/no-unsafe-type-assertion -- API response bodies are asserted in tests. */
 import { createHash } from "node:crypto";
 
-/* oxlint-disable typescript/no-unsafe-type-assertion, typescript/no-unsafe-assignment, typescript/no-unsafe-call, typescript/no-unsafe-member-access, typescript/no-unsafe-return -- Proxy test doubles delegate an untyped D1 binding. */
-import type { ExecutionContext } from "@cloudflare/workers-types";
-import { describe, expect, vi } from "vitest";
+import { describe, expect, onTestFinished } from "vitest";
 
+import { STATUS_SESSION_TTL_MS } from "~/features/events/domain/status";
+import { CODE_POLICY } from "~/platform/server/access/codes";
+
+import { refuseWrites } from "../helpers/d1";
 import {
-  STATUS_OTP_MAX_ATTEMPTS,
-  STATUS_OTP_TOKEN_TTL_SECONDS,
-} from "~/features/events/domain/status";
-import { issueStatusOtp } from "~/features/events/server/services/status";
-import { api as app } from "~/platform/app";
-
-import { getRegistrationStatusRepository } from "../../../src/platform/server/db/events";
-import type { TestDatabase } from "../helpers/d1";
-import { statusSessionCookie, statusSessionSetCookie } from "../helpers/status-session";
+  requestStatusCode,
+  seededRegistration,
+  statusSessionCookie,
+  statusSessionSetCookie,
+} from "../helpers/status-session";
 import { test, type ApiHarness } from "./harness";
 
-async function seededRegistration(
-  db: TestDatabase,
-  offset = 0,
-): Promise<{ registrationId: string; email: string }> {
-  const row = await db.events
-    .prepare("SELECT id FROM registrations LIMIT 1 OFFSET ?")
-    .bind(offset)
-    .first<{ id: string }>();
-  const contact = await db.events
-    .prepare(
-      "SELECT email_normalized FROM registration_contacts WHERE registration_id = ? AND kind = 'email' LIMIT 1",
-    )
-    .bind(row?.id ?? "")
-    .first<{ email_normalized: string }>();
+const JSON_POST = { method: "POST", headers: { "content-type": "application/json" } };
 
-  return { registrationId: row?.id ?? "", email: contact?.email_normalized ?? "" };
-}
-
-/**
- * Send a status request through the real app with a collectable execution
- * context so the fire-and-forget OTP delivery runs inside the test.
- */
+/** Ask for a code and wait for the email that follows the response. */
 async function requestWithDelivery(
-  harness: ApiHarness,
-  body: Record<string, unknown>,
+  api: ApiHarness,
+  input: { registrationId: string; email: string },
 ): Promise<Response> {
-  const pending: Promise<unknown>[] = [];
-  const context = {
-    waitUntil: (promise: Promise<unknown>) => {
-      pending.push(promise);
-    },
-    passThroughOnException: () => {
-      // No-op.
-    },
-  } as ExecutionContext;
-  const response = await app.request(
-    "http://localhost:4321/api/events/status/request",
-    {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "sec-fetch-site": "same-origin",
-        origin: "http://localhost:4321",
-      },
-      body: JSON.stringify(body),
-    },
-    harness.env,
-    context,
-  );
-
-  await Promise.allSettled(pending);
+  const response = await api.request("/api/events/status/request", {
+    ...JSON_POST,
+    body: JSON.stringify(input),
+  });
+  await api.settle();
 
   return response;
+}
+
+async function verify(api: ApiHarness, registrationId: string, code: string) {
+  const response = await api.request("/api/events/status/verify", {
+    ...JSON_POST,
+    body: JSON.stringify({ registrationId, code }),
+  });
+  const body = (await response.json()) as { data?: unknown; error?: { code?: string } | null };
+
+  return { response, data: body.data, error: body.error?.code };
 }
 
 function setLimiter(harness: ApiHarness, limit: () => Promise<{ success: boolean }>) {
@@ -99,6 +69,7 @@ describe("registration status API", () => {
     });
 
     expect(unknown.status).toBe(200);
+    await api.settle();
   });
 
   test("rate limits status requests at the IP level", async ({ api }) => {
@@ -119,239 +90,127 @@ describe("registration status API", () => {
     }
   });
 
-  test("issues an OTP only for a matching registration and email", async ({ api }) => {
-    const existing = await seededRegistration(api.db, 4);
+  test("sends a code only when the registration and email match", async ({ api }) => {
+    const { registrationId } = await seededRegistration(api.db, 4);
+    const sentBefore = api.sentEmails.length;
     const unknown = await requestWithDelivery(api, {
       registrationId: "01a19000-0001-7000-8000-000000000099",
       email: "nobody@example.com",
     });
     const mismatch = await requestWithDelivery(api, {
-      registrationId: existing.registrationId,
+      registrationId,
       email: "nobody@example.com",
     });
 
     expect(unknown.status).toBe(200);
     expect(mismatch.status).toBe(200);
+    expect(api.sentEmails).toHaveLength(sentBefore);
   });
 
-  test("delivers an OTP once and then applies the resend window", async ({ api }) => {
-    const { registrationId, email } = await seededRegistration(api.db, 3);
-    const first = await requestWithDelivery(api, { registrationId, email });
-    const second = await requestWithDelivery(api, { registrationId, email });
-    const otp = await api.db.events
-      .prepare("SELECT id FROM registration_status_otps WHERE registration_id = ?")
-      .bind(registrationId)
-      .first<{ id: string }>();
+  test("sends one code, then waits before sending another", async ({ api }) => {
+    const registration = await seededRegistration(api.db, 3);
+    const sentBefore = api.sentEmails.length;
+    await requestWithDelivery(api, registration);
+    await requestWithDelivery(api, registration);
 
-    expect(first.status).toBe(200);
-    expect(second.status).toBe(200);
-    expect(otp?.id).toBeTruthy();
+    expect(api.sentEmails).toHaveLength(sentBefore + 1);
   });
 
-  test("logs when a status OTP email is not queued outside development", async ({ api }) => {
-    const { registrationId, email } = await seededRegistration(api.db, 3);
-
-    await api.db.events
-      .prepare("DELETE FROM registration_status_otps WHERE registration_id = ?")
-      .bind(registrationId)
-      .run();
-
-    try {
-      vi.stubEnv("DEV", false);
-
-      const response = await requestWithDelivery(api, { registrationId, email });
-
-      expect(response.status).toBe(200);
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  test("skips OTP delivery when the email rate limit rejects it", async ({ api }) => {
-    const { registrationId, email } = await seededRegistration(api.db, 4);
+  test("sends no code when the email's rate limit rejects it", async ({ api }) => {
+    const registration = await seededRegistration(api.db, 4);
     const original = api.env.EVENT_ENGINE_STATUS_RATE_LIMITER;
+    const sentBefore = api.sentEmails.length;
     let calls = 0;
-
-    try {
-      setLimiter(api, () => {
-        calls += 1;
-        return Promise.resolve({ success: calls === 1 });
-      });
-
-      const response = await requestWithDelivery(api, { registrationId, email });
-      const otp = await api.db.events
-        .prepare("SELECT id FROM registration_status_otps WHERE registration_id = ?")
-        .bind(registrationId)
-        .first<{ id: string }>();
-
-      expect(response.status).toBe(200);
-      expect(otp).toBeNull();
-    } finally {
+    onTestFinished(() => {
       api.env.EVENT_ENGINE_STATUS_RATE_LIMITER = original;
-    }
-  });
-
-  test("swallows delivery failures so the request still succeeds", async ({ api }) => {
-    const { registrationId, email } = await seededRegistration(api.db, 3);
-    const original = api.env.EVENT_ENGINE_DB;
-
-    try {
-      api.env.EVENT_ENGINE_DB = {
-        prepare: () => {
-          throw new Error("database unavailable");
-        },
-      };
-
-      const response = await requestWithDelivery(api, { registrationId, email });
-
-      expect(response.status).toBe(200);
-    } finally {
-      api.env.EVENT_ENGINE_DB = original;
-    }
-  });
-
-  test("rejects an invalid OTP", async ({ api }) => {
-    const { registrationId } = await seededRegistration(api.db, 0);
-    const response = await api.request("/api/events/status/verify", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ registrationId, code: "000000" }),
     });
-    const body = (await response.json()) as { error?: { code?: string } };
+    setLimiter(api, () => {
+      calls += 1;
+      return Promise.resolve({ success: calls === 1 });
+    });
+
+    const response = await requestWithDelivery(api, registration);
+
+    expect(response.status).toBe(200);
+    expect(api.sentEmails).toHaveLength(sentBefore);
+  });
+
+  test("still answers when the code can't be saved", async ({ api }) => {
+    const registration = await seededRegistration(api.db, 4);
+    await refuseWrites(api.db, "INSERT ON status_codes");
+
+    const response = await requestWithDelivery(api, registration);
+
+    expect(response.status).toBe(200);
+  });
+
+  test("rejects a code that was never sent", async ({ api }) => {
+    const { registrationId } = await seededRegistration(api.db, 4);
+    const { response, error } = await verify(api, registrationId, "000000");
 
     expect(response.status).toBe(400);
-    expect(body.error?.code).toBe("event_code_invalid");
+    expect(error).toBe("event_code_invalid");
   });
 
-  test("rejects a locked OTP", async ({ api }) => {
-    const { registrationId } = await seededRegistration(api.db, 5);
-    const issued = await issueStatusOtp(
-      getRegistrationStatusRepository(api.db.events),
-      registrationId,
-    );
+  test("locks a code after too many wrong attempts", async ({ api }) => {
+    const registration = await seededRegistration(api.db, 5);
+    const code = await requestStatusCode(api, registration);
+    const wrong = code === "111111" ? "222222" : "111111";
+    const errors: (string | undefined)[] = [];
 
-    expect(issued.ok).toBe(true);
-
-    if (!issued.ok) {
-      return;
+    for (let attempt = 0; attempt < CODE_POLICY.maxAttempts; attempt += 1) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- Attempts are counted in order.
+      const { error } = await verify(api, registration.registrationId, wrong);
+      errors.push(error);
     }
 
-    await api.db.events
-      .prepare("UPDATE registration_status_otps SET attempts = ? WHERE id = ?")
-      .bind(STATUS_OTP_MAX_ATTEMPTS, issued.otp.id)
+    expect(errors.at(0)).toBe("event_code_invalid");
+    expect(errors.at(-1)).toBe("event_code_locked");
+
+    const { error } = await verify(api, registration.registrationId, code);
+    expect(error).toBe("event_code_invalid");
+  });
+
+  test("rejects an expired code", async ({ api }) => {
+    const registration = await seededRegistration(api.db, 6);
+    const code = await requestStatusCode(api, registration);
+    await api.db
+      .prepare("UPDATE status_codes SET expires_at = 0 WHERE subject_id = ?")
+      .bind(registration.registrationId)
       .run();
 
-    const response = await api.request("/api/events/status/verify", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ registrationId, code: issued.otp.code }),
-    });
-    const body = (await response.json()) as { error?: { code?: string } };
-
-    expect(response.status).toBe(400);
-    expect(body.error?.code).toBe("event_code_locked");
+    const { error } = await verify(api, registration.registrationId, code);
+    expect(error).toBe("event_code_invalid");
   });
 
-  test("rejects an expired OTP", async ({ api }) => {
-    const { registrationId } = await seededRegistration(api.db, 6);
-    const issued = await issueStatusOtp(
-      getRegistrationStatusRepository(api.db.events),
-      registrationId,
-    );
+  test("opens the status page with a code, which works once", async ({ api }) => {
+    const registration = await seededRegistration(api.db, 1);
+    const code = await requestStatusCode(api, registration);
+    const { response, data } = await verify(api, registration.registrationId, code);
+    const cookie = statusSessionCookie(response);
+    const setCookie = statusSessionSetCookie(response);
 
-    expect(issued.ok).toBe(true);
-
-    if (!issued.ok) {
-      return;
-    }
-
-    await api.db.events
-      .prepare("UPDATE registration_status_otps SET expires_at = ? WHERE id = ?")
-      .bind("2000-01-01T00:00:00.000Z", issued.otp.id)
-      .run();
-
-    const response = await api.request("/api/events/status/verify", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ registrationId, code: issued.otp.code }),
-    });
-    const body = (await response.json()) as { error?: { code?: string } };
-
-    expect(response.status).toBe(400);
-    expect(body.error?.code).toBe("event_code_invalid");
-  });
-
-  test("rejects an already consumed OTP", async ({ api }) => {
-    const { registrationId } = await seededRegistration(api.db, 2);
-    const issued = await issueStatusOtp(
-      getRegistrationStatusRepository(api.db.events),
-      registrationId,
-    );
-
-    expect(issued.ok).toBe(true);
-
-    if (!issued.ok) {
-      return;
-    }
-
-    await api.db.events
-      .prepare("UPDATE registration_status_otps SET consumed_at = ? WHERE id = ?")
-      .bind("2026-01-01T00:00:00.000Z", issued.otp.id)
-      .run();
-
-    const response = await api.request("/api/events/status/verify", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ registrationId, code: issued.otp.code }),
-    });
-    const body = (await response.json()) as { error?: { code?: string } };
-
-    expect(response.status).toBe(400);
-    expect(body.error?.code).toBe("event_code_invalid");
-  });
-
-  test("verifies a real OTP and returns the status document", async ({ api }) => {
-    const { registrationId } = await seededRegistration(api.db, 1);
-    const issued = await issueStatusOtp(
-      getRegistrationStatusRepository(api.db.events),
-      registrationId,
-    );
-
-    expect(issued.ok).toBe(true);
-
-    if (!issued.ok) {
-      return;
-    }
-
-    const verify = await api.request("/api/events/status/verify", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ registrationId, code: issued.otp.code }),
-    });
-    const verified = (await verify.json()) as { data?: { ok?: boolean; token?: string } };
-    const cookie = statusSessionCookie(verify);
-    const setCookie = statusSessionSetCookie(verify);
-
-    expect(verify.status).toBe(200);
-    expect(verified.data).toEqual({ ok: true });
-    expect(verified.data?.token).toBeUndefined();
+    expect(response.status).toBe(200);
+    // The token is only in the cookie, never in the body.
+    expect(data).toEqual({ ok: true });
     expect(cookie).toMatch(/^status_session=/u);
     expect(setCookie).toContain("HttpOnly");
     expect(setCookie).toContain("SameSite=Lax");
     expect(setCookie).toContain("Path=/api/events/status");
-    expect(setCookie).toContain(`Max-Age=${STATUS_OTP_TOKEN_TTL_SECONDS}`);
+    expect(setCookie).toContain(`Max-Age=${STATUS_SESSION_TTL_MS / 1000}`);
 
-    const status = await api.request("/api/events/status", {
-      headers: { cookie },
-    });
+    const status = await api.request("/api/events/status", { headers: { cookie } });
     const document = (await status.json()) as {
       data?: { registration?: { id: string }; paid?: boolean; qrSvg?: string | null };
     };
 
     expect(status.status).toBe(200);
-    expect(document.data?.registration?.id).toBe(registrationId);
+    expect(document.data?.registration?.id).toBe(registration.registrationId);
     expect(document.data?.paid).toBe(true);
     expect(document.data?.qrSvg).toBeTruthy();
+
+    const { error } = await verify(api, registration.registrationId, code);
+    expect(error).toBe("event_code_invalid");
   });
 
   test("returns an unpaid status document without a QR code", async ({ api }) => {
@@ -383,101 +242,19 @@ describe("registration status API", () => {
     expect(document.data?.answerFields?.length).toBeGreaterThan(0);
   });
 
-  test("falls back to the event currency when a registration has no tickets", async ({ api }) => {
-    const event = await api.db.events
-      .prepare("SELECT id FROM events WHERE slug = 'summer-picnic-2027'")
-      .first<{ id: string }>();
-    const registrationId = "01a19000-0001-7000-8000-0000000000aa";
-    const token = "status-currency-fallback-token-1234567890";
-
-    await api.db.events
-      .prepare(
-        `INSERT INTO registrations
-          (id, event_id, form_version, full_name, full_name_normalized, manual, consent_at, metadata_json, created_at)
-         VALUES (?, ?, 1, 'Manual Person', 'manual person', 1, ?, '{}', ?)`,
-      )
-      .bind(registrationId, event?.id ?? "", "2026-11-01T00:00:00.000Z", "2026-11-01T00:00:00.000Z")
-      .run();
-    await api.db.events
-      .prepare(
-        `INSERT INTO registration_status_sessions (id, registration_id, token_hash, expires_at)
-         VALUES (?, ?, ?, ?)`,
-      )
-      .bind(
-        "01a19000-0006-7000-8000-0000000000aa",
-        registrationId,
-        createHash("sha256").update(token).digest("hex"),
-        "2027-12-31T23:59:59.999Z",
-      )
+  test("closes the status page when its session expires", async ({ api }) => {
+    const token = "status-expired-token-1234567890";
+    const { registrationId } = await seededRegistration(api.db);
+    await api.db
+      .prepare("INSERT INTO status_sessions (token_hash, subject_id, expires_at) VALUES (?, ?, 1)")
+      .bind(createHash("sha256").update(token).digest("hex"), registrationId)
       .run();
 
-    try {
-      const response = await api.request("/api/events/status", {
-        headers: statusCookieHeader(token),
-      });
-      const document = (await response.json()) as { data?: { currency?: string } };
-
-      expect(response.status).toBe(200);
-      expect(document.data?.currency).toBe("CAD");
-    } finally {
-      await api.db.events
-        .prepare("DELETE FROM registrations WHERE id = ?")
-        .bind(registrationId)
-        .run();
-    }
-  });
-
-  test("returns 404 when the registration event cannot be loaded", async ({ api }) => {
-    const original = api.env.EVENT_ENGINE_DB;
-    const database = original as {
-      prepare: (sql: string) => unknown;
-    };
-    let injectedMisses = 0;
-    const injectedPrepare = vi.fn((sql: string) => {
-      if (sql.includes('from "events" as "d0"')) {
-        injectedMisses += 1;
-        const missing = {
-          bind: () => missing,
-          first: () => Promise.resolve(null),
-          all: () => Promise.resolve({ results: [] }),
-          raw: () => Promise.resolve([]),
-          run: () => Promise.resolve({}),
-        };
-
-        return missing;
-      }
-
-      return database.prepare(sql);
-    });
-    const proxy = new Proxy(database, {
-      get(target, property) {
-        if (property === "prepare") {
-          return injectedPrepare;
-        }
-
-        const value = Reflect.get(target, property, target);
-
-        return typeof value === "function" ? value.bind(target) : value;
-      },
+    const response = await api.request("/api/events/status", {
+      headers: statusCookieHeader(token),
     });
 
-    try {
-      api.env.EVENT_ENGINE_DB = proxy;
-
-      const response = await api.request("/api/events/status", {
-        headers: statusCookieHeader("local-alan-turing-summer-picnic-2027"),
-      });
-
-      expect(response.status).toBe(404);
-      // The 404 could also come from an unrelated failure; prove the injected
-      // event lookup actually ran and returned the simulated missing row.
-      expect(injectedPrepare).toHaveBeenCalledWith(
-        expect.stringContaining('from "events" as "d0"'),
-      );
-      expect(injectedMisses).toBeGreaterThan(0);
-    } finally {
-      api.env.EVENT_ENGINE_DB = original;
-    }
+    expect(response.status).toBe(404);
   });
 
   test("returns 404 when no status token is supplied", async ({ api }) => {
@@ -522,7 +299,7 @@ describe("registration status API", () => {
     // The emailed token lives far longer than an OTP session, so the cookie
     // must inherit the token's own remaining lifetime.
     const maxAge = /Max-Age=(?<maxAge>\d+)/u.exec(setCookie)?.groups?.maxAge ?? "0";
-    expect(Number(maxAge)).toBeGreaterThan(STATUS_OTP_TOKEN_TTL_SECONDS);
+    expect(Number(maxAge)).toBeGreaterThan(STATUS_SESSION_TTL_MS / 1000);
   });
 
   test("falls back to the default locale for unsupported link locales", async ({ api }) => {

@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-import { inArray, or, sql, type SQL } from "drizzle-orm";
+import { eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import { drizzle } from "drizzle-orm/sqlite-proxy";
 
@@ -11,28 +11,18 @@ import { createD1Context } from "#tooling/d1/d1";
 import { toSqlStatement } from "#tooling/d1/sql";
 import { defineBackfill } from "#tooling/manage/backfill";
 import { USER_ROLE } from "~/features/auth/roles";
-import type { EventStatus } from "~/features/events/domain/constants";
+import { AUDIT_ACTION, type EventStatus } from "~/features/events/domain/constants";
 import type { EventNotes, LocalizedText, PaymentMethod } from "~/features/events/domain/types";
+import { events, eventSlugs, formVersions, ticketTypes } from "~/features/events/server/db/events";
 import {
-  auditEvents,
-  checkins,
-  eventAliases,
-  eventFormVersions,
-  eventSlugClaims,
-  eventTicketLimits,
-  eventTicketTypes,
-  events,
+  auditLog,
+  emails,
   payments,
-  registrationContacts,
-  registrationFieldValues,
-  registrationPhoneClaims,
-  registrationStats,
-  registrationStatusOtps,
-  registrationStatusSessions,
-  registrationTickets,
   registrations,
-  ticketTypeStats,
-} from "~/platform/server/db/events/schemas";
+  registrationTickets,
+} from "~/features/events/server/db/registrations";
+import { statusSessions } from "~/features/events/server/db/status";
+import { normalizeFullName, normalizePhone } from "~/features/events/server/normalize";
 import { user } from "~/platform/server/db/user";
 
 interface SeedTicket {
@@ -48,11 +38,8 @@ interface SeedEvent {
   key: string;
   id: [number, number];
   slug: string;
-  eventType: string;
-  editionYear: number;
   defaultLocale: string;
   status: EventStatus;
-  enabled: boolean;
   registrationOpen: boolean;
   startsAt: string;
   endsAt: string;
@@ -131,6 +118,8 @@ function seededId(prefix: number, number: number) {
     .toString()
     .padStart(12, "0")}`;
 }
+
+const SEED_ADMIN = seededId(9, 1);
 
 function eventId(event: SeedEvent) {
   return seededId(event.id[0], event.id[1]);
@@ -234,11 +223,6 @@ export function seedFormSchemas(): { slug: string; schema: Record<string, unknow
   }));
 }
 
-function normalizeSeedPhone(value: string) {
-  const digits = value.replaceAll(/\D/gu, "");
-  return digits.length === 10 ? `+1${digits}` : `+${digits}`;
-}
-
 function insertStatement(table: SQLiteTable, rows: Record<string, unknown>[]) {
   if (rows.length === 0) {
     return null;
@@ -250,328 +234,235 @@ function deleteStatement(table: SQLiteTable, where: SQL) {
   return toSqlStatement(db.delete(table).where(where).getSQL());
 }
 
-function anyOf(...conditions: (SQL | undefined)[]): SQL {
-  const result = or(...conditions);
-  if (result === undefined) {
-    throw new Error("Seed cleanup requires at least one condition.");
-  }
-  return result;
-}
+const at = (value: string) => new Date(value);
 
-const registrationStatsSql = await readFile(
-  new URL("../registration-stats/backfill.sql", import.meta.url),
-  "utf8",
-);
-const REGISTRATION_STATS_SQL = registrationStatsSql.trim();
+function eventRows(event: SeedEvent, createdAt: Date) {
+  const id = eventId(event);
 
-// oxlint-disable-next-line eslint/max-lines-per-function -- seed fixture assembly is intentionally linear.
-function buildRows(): {
-  cleanup: string[];
-  inserts: string[];
-  tokens: [string, string][];
-} {
-  const { createdAt } = fixture;
-  const slugs = fixture.events.map((event) => event.slug);
-  const aliases = fixture.events.flatMap((event) => event.aliases);
-  const eventsByKey = new Map(fixture.events.map((event) => [event.key, event]));
-
-  const eventIds = db.select({ id: events.id }).from(events).where(inArray(events.slug, slugs));
-  const registrationIds = db
-    .select({ id: registrations.id })
-    .from(registrations)
-    .where(inArray(registrations.eventId, eventIds));
-
-  const cleanup = [
-    deleteStatement(registrationPhoneClaims, inArray(registrationPhoneClaims.eventId, eventIds)),
-    deleteStatement(
-      eventSlugClaims,
-      anyOf(inArray(eventSlugClaims.eventId, eventIds), inArray(eventSlugClaims.slug, aliases)),
-    ),
-    deleteStatement(
-      registrationStatusOtps,
-      inArray(registrationStatusOtps.registrationId, registrationIds),
-    ),
-    deleteStatement(
-      registrationStatusSessions,
-      inArray(registrationStatusSessions.registrationId, registrationIds),
-    ),
-    deleteStatement(checkins, inArray(checkins.registrationId, registrationIds)),
-    deleteStatement(payments, inArray(payments.registrationId, registrationIds)),
-    deleteStatement(auditEvents, inArray(auditEvents.eventId, eventIds)),
-    deleteStatement(
-      registrationFieldValues,
-      inArray(registrationFieldValues.registrationId, registrationIds),
-    ),
-    deleteStatement(
-      registrationTickets,
-      inArray(registrationTickets.registrationId, registrationIds),
-    ),
-    deleteStatement(
-      registrationContacts,
-      inArray(registrationContacts.registrationId, registrationIds),
-    ),
-    deleteStatement(registrations, inArray(registrations.eventId, eventIds)),
-    deleteStatement(ticketTypeStats, inArray(ticketTypeStats.eventId, eventIds)),
-    deleteStatement(registrationStats, inArray(registrationStats.eventId, eventIds)),
-    deleteStatement(eventFormVersions, inArray(eventFormVersions.eventId, eventIds)),
-    deleteStatement(eventTicketTypes, inArray(eventTicketTypes.eventId, eventIds)),
-    deleteStatement(eventTicketLimits, inArray(eventTicketLimits.eventId, eventIds)),
-    deleteStatement(
-      eventAliases,
-      anyOf(inArray(eventAliases.eventId, eventIds), inArray(eventAliases.alias, aliases)),
-    ),
-    deleteStatement(events, inArray(events.slug, slugs)),
-  ];
-
-  const eventRows: (typeof events.$inferInsert)[] = fixture.events.map((event) => ({
-    id: eventId(event),
-    slug: event.slug,
-    eventType: event.eventType,
-    editionYear: event.editionYear,
-    defaultLocale: event.defaultLocale,
-    status: event.status,
-    enabled: event.enabled,
-    registrationOpen: event.registrationOpen,
-    startsAt: event.startsAt,
-    endsAt: event.endsAt,
-    timezone: event.timezone,
-    titleJson: event.title,
-    summaryJson: event.summary,
-    locationName: event.location.name,
-    locationAddress: event.location.address,
-    locationMapUrl: event.location.mapUrl,
-    locationMapEmbedUrl: event.location.mapEmbedUrl,
-    paymentEtransferEnabled: event.payments.etransfer.enabled,
-    paymentEtransferEmail: event.payments.etransfer.email,
-    paymentCashEnabled: event.payments.cash.enabled,
-    paymentCashAddress: event.payments.cash.address,
-    paymentCashMapUrl: event.payments.cash.mapUrl,
-    paymentCashMapEmbedUrl: event.payments.cash.mapEmbedUrl,
-    notesJson: event.notes,
-    createdAt,
-    updatedAt: createdAt,
-  }));
-
-  const slugClaimRows: (typeof eventSlugClaims.$inferInsert)[] = [
-    ...fixture.events.map((event) => ({ slug: event.slug, eventId: eventId(event) })),
-    ...fixture.events.flatMap((event) =>
-      event.aliases.map((alias) => ({ slug: alias, eventId: eventId(event) })),
-    ),
-  ];
-
-  const limitsRows: (typeof eventTicketLimits.$inferInsert)[] = fixture.events.map((event) => ({
-    eventId: eventId(event),
-    currency: event.limits.currency,
-    maxTicketsPerRegistration: event.limits.maxTicketsPerRegistration,
-    maxTotalTickets: event.limits.maxTotalTickets,
-  }));
-
-  const ticketRows: (typeof eventTicketTypes.$inferInsert)[] = fixture.events.flatMap((event) =>
-    event.tickets.map((ticket, index) => ({
-      eventId: eventId(event),
-      key: ticket.key,
-      labelJson: ticket.label,
-      descriptionJson: null,
-      priceMinor: ticket.priceMinor,
-      minPerRegistration: 0,
-      maxPerRegistration: ticket.maxPerRegistration,
-      defaultQuantity: ticket.defaultQuantity,
-      capacity: ticket.capacity,
-      active: true,
+  return {
+    event: {
+      id,
+      status: event.status,
+      registrationOpen: event.registrationOpen,
+      startsAt: at(event.startsAt),
+      endsAt: at(event.endsAt),
+      timezone: event.timezone,
+      defaultLocale: event.defaultLocale,
+      title: event.title,
+      summary: event.summary,
+      location: event.location,
+      paymentOptions: event.payments,
+      notes: event.notes,
+      currency: event.limits.currency,
+      maxTicketsPerRegistration: event.limits.maxTicketsPerRegistration,
+      capacity: event.limits.maxTotalTickets,
+      createdAt,
+      updatedAt: createdAt,
+    } satisfies typeof events.$inferInsert,
+    slugs: [event.slug, ...event.aliases].map((slug, index) => ({
+      slug,
+      eventId: id,
+      isPrimary: index === 0,
+    })),
+    tickets: event.tickets.map((ticket, index) => ({
+      ...ticket,
+      eventId: id,
       sortOrder: 10 + index * 10,
     })),
-  );
+    form: {
+      eventId: id,
+      version: 1,
+      schema: seedFormSchema(
+        event.tickets.map((ticket) => ticket.key),
+        event.customFields,
+        event.formDetails,
+      ),
+      status: "published",
+      createdBy: SEED_ADMIN,
+      publishedAt: createdAt,
+    } satisfies typeof formVersions.$inferInsert,
+  };
+}
 
-  const formRows: (typeof eventFormVersions.$inferInsert)[] = fixture.events.map((event) => ({
-    eventId: eventId(event),
-    version: 1,
-    schemaJson: seedFormSchema(
-      event.tickets.map((ticket) => ticket.key),
-      event.customFields,
-      event.formDetails,
-    ),
-    status: "published",
-    createdBy: "seed-admin",
-    publishedAt: createdAt,
-  }));
+function registrationRows(input: SeedRegistration, event: SeedEvent, index: number) {
+  const id = seededId(1, index + 1);
+  const createdAt = at(input.created);
+  const tickets = input.tickets.map(([key, quantity]) => {
+    const ticket = event.tickets.find((item) => item.key === key);
 
-  const aliasRows: (typeof eventAliases.$inferInsert)[] = fixture.events.flatMap((event) =>
-    event.aliases.map((alias) => ({ alias, eventId: eventId(event), createdAt })),
-  );
+    if (ticket === undefined) {
+      throw new Error(`Unknown seed ticket ${key} for event ${event.slug}`);
+    }
 
-  const registrationRows: (typeof registrations.$inferInsert)[] = [];
-  const contactRows: (typeof registrationContacts.$inferInsert)[] = [];
-  const phoneClaimRows: (typeof registrationPhoneClaims.$inferInsert)[] = [];
-  const ticketPurchaseRows: (typeof registrationTickets.$inferInsert)[] = [];
-  const answerRows: (typeof registrationFieldValues.$inferInsert)[] = [];
-  const paymentRows: (typeof payments.$inferInsert)[] = [];
-  const auditRows: (typeof auditEvents.$inferInsert)[] = [];
-  const checkinRows: (typeof checkins.$inferInsert)[] = [];
-  const sessionRows: (typeof registrationStatusSessions.$inferInsert)[] = [];
-  const tokens: [string, string][] = [];
-  let contactNumber = 1;
+    return {
+      registrationId: id,
+      eventId: eventId(event),
+      ticketTypeKey: key,
+      quantity,
+      unitPriceMinor: ticket.priceMinor,
+      label: ticket.label,
+    };
+  });
 
-  for (const [index, registration] of fixture.registrations.entries()) {
-    const registrationId = seededId(1, index + 1);
+  return {
+    tickets,
+    registration: {
+      id,
+      eventId: eventId(event),
+      source: "public",
+      locale: "en",
+      fullName: input.name,
+      nameNormalized: normalizeFullName(input.name),
+      email: input.email.toLowerCase(),
+      phone: input.phone === null ? null : normalizePhone(input.phone),
+      address:
+        input.mail === null
+          ? null
+          : {
+              line1: input.mail.line1,
+              line2: null,
+              city: input.mail.city,
+              province: input.mail.province,
+              postalCode: input.mail.postal,
+              country: input.mail.country,
+            },
+      confirmBy: "email",
+      formVersion: 1,
+      answers: input.answers,
+      amountDueMinor: tickets.reduce(
+        (total, ticket) => total + ticket.quantity * ticket.unitPriceMinor,
+        0,
+      ),
+      currency: event.limits.currency,
+      consentAt: createdAt,
+      createdAt,
+    } satisfies typeof registrations.$inferInsert,
+    email: {
+      id: seededId(2, index + 1),
+      registrationId: id,
+      kind: "registration_received",
+      status: "sent",
+      sentAt: createdAt,
+      createdAt,
+    } satisfies typeof emails.$inferInsert,
+    payments:
+      input.payment === null
+        ? []
+        : [
+            {
+              id: seededId(3, index + 1),
+              registrationId: id,
+              method: input.payment.method,
+              amountMinor: input.payment.amount,
+              note: input.payment.note,
+              recordedBy: SEED_ADMIN,
+              createdAt,
+              updatedAt: createdAt,
+            },
+          ],
+    audit:
+      input.payment === null
+        ? []
+        : [
+            {
+              id: seededId(5, index + 1),
+              eventId: eventId(event),
+              registrationId: id,
+              actorId: SEED_ADMIN,
+              action: AUDIT_ACTION.paymentConfirm,
+              details: { method: input.payment.method },
+              createdAt,
+            },
+          ],
+    session: {
+      tokenHash: createHash("sha256").update(input.token).digest("hex"),
+      subjectId: id,
+      expiresAt: at("2027-12-31T23:59:59.999Z"),
+      createdAt,
+    },
+  };
+}
+
+/** Check-ins are updates, because the database only accepts them after payment. */
+function checkInStatement(input: SeedRegistration, index: number): string | null {
+  if (input.checkin === null) {
+    return null;
+  }
+
+  const isRegistration = eq(registrations.id, seededId(1, index + 1));
+  const update = db
+    .update(registrations)
+    .set({ checkedInAt: at(input.checkin) })
+    .where(isRegistration);
+
+  return toSqlStatement(update.getSQL());
+}
+
+function buildRows(): { cleanup: string[]; inserts: string[]; tokens: [string, string][] } {
+  const createdAt = at(fixture.createdAt);
+  const eventsByKey = new Map(fixture.events.map((event) => [event.key, event]));
+  const eventIds = fixture.events.map((event) => eventId(event));
+  const eventSets = fixture.events.map((event) => eventRows(event, createdAt));
+  const registrationSets = fixture.registrations.map((registration, index) => {
     const event = eventsByKey.get(registration.event);
+
     if (event === undefined) {
       throw new Error(`Unknown seed event: ${registration.event}`);
     }
-    const eventIdentifier = eventId(event);
-    const fullNameNormalized = registration.name.toLowerCase();
 
-    registrationRows.push({
-      id: registrationId,
-      eventId: eventIdentifier,
-      formVersion: 1,
-      fullName: registration.name,
-      fullNameNormalized,
-      consentAt: registration.created,
-      metadataJson: { source: "seed", locale: "en" },
-      createdAt: registration.created,
-    });
+    return registrationRows(registration, event, index);
+  });
 
-    const contacts = [
-      { kind: "email" as const, email: registration.email },
-      ...(registration.phone === null
-        ? []
-        : [{ kind: "phone" as const, phone: registration.phone }]),
-      ...(registration.mail === null ? [] : [{ kind: "mail" as const, mail: registration.mail }]),
-    ];
-
-    for (const contact of contacts) {
-      const email = "email" in contact ? contact.email : undefined;
-      const phone = "phone" in contact ? contact.phone : undefined;
-      const mail = "mail" in contact ? contact.mail : undefined;
-      contactRows.push({
-        id: seededId(2, contactNumber),
-        registrationId,
-        eventId: eventIdentifier,
-        kind: contact.kind,
-        label: null,
-        isPrimary: contact.kind === "email",
-        isConfirmationMethod: contact.kind === "email",
-        emailAddress: email ?? null,
-        emailNormalized: email?.toLowerCase() ?? null,
-        phoneNumber: phone ?? null,
-        phoneNormalized: phone === undefined ? null : normalizeSeedPhone(phone),
-        addressLine1: mail?.line1 ?? null,
-        addressLine2: null,
-        city: mail?.city ?? null,
-        province: mail?.province ?? null,
-        postalCode: mail?.postal ?? null,
-        country: mail?.country ?? null,
-        valueJson: {},
-        createdAt: registration.created,
-      });
-
-      if (phone !== undefined) {
-        phoneClaimRows.push({
-          registrationId,
-          eventId: eventIdentifier,
-          phoneNormalized: normalizeSeedPhone(phone),
-          fullNameNormalized,
-        });
-      }
-      contactNumber += 1;
-    }
-
-    const ticketMap = new Map(event.tickets.map((ticket) => [ticket.key, ticket]));
-    for (const [key, quantity] of registration.tickets) {
-      const ticket = ticketMap.get(key);
-      if (ticket === undefined) {
-        throw new Error(`Unknown seed ticket ${key} for event ${event.slug}`);
-      }
-      ticketPurchaseRows.push({
-        registrationId,
-        eventId: eventIdentifier,
-        ticketTypeKey: key,
-        quantity,
-        unitPriceMinor: ticket.priceMinor,
-        currency: "CAD",
-        labelSnapshotJson: ticket.label,
-        createdAt: registration.created,
-      });
-    }
-
-    for (const [fieldKey, value] of Object.entries(registration.answers)) {
-      answerRows.push({
-        registrationId,
-        eventId: eventIdentifier,
-        fieldKey,
-        formVersion: 1,
-        valueJson: value,
-        createdAt: registration.created,
-      });
-    }
-
-    if (registration.payment !== null) {
-      paymentRows.push({
-        id: seededId(3, index + 1),
-        eventId: eventIdentifier,
-        registrationId,
-        amountMinor: registration.payment.amount,
-        currency: "CAD",
-        method: registration.payment.method,
-        confirmedBy: "seed-admin",
-        note: registration.payment.note,
-        createdAt: registration.created,
-        updatedAt: registration.created,
-      });
-      auditRows.push({
-        id: seededId(5, index + 1),
-        eventId: eventIdentifier,
-        actorUserId: "seed-admin",
-        action: "payment.confirm",
-        targetId: registrationId,
-        metadata: {
-          amountMinor: registration.payment.amount,
-          currency: "CAD",
-          method: registration.payment.method,
-        },
-        createdAt: registration.created,
-      });
-    }
-
-    if (registration.checkin !== null) {
-      checkinRows.push({
-        id: seededId(4, index + 1),
-        eventId: eventIdentifier,
-        registrationId,
-        checkedInAt: registration.checkin,
-      });
-    }
-
-    sessionRows.push({
-      id: seededId(6, index + 1),
-      registrationId,
-      tokenHash: createHash("sha256").update(registration.token).digest("hex"),
-      expiresAt: "2027-12-31T23:59:59.999Z",
-      createdAt: registration.created,
-    });
-    tokens.push([registration.name, registration.token]);
-  }
-
-  const inserts = [
-    insertStatement(events, eventRows),
-    insertStatement(eventSlugClaims, slugClaimRows),
-    insertStatement(eventTicketLimits, limitsRows),
-    insertStatement(eventTicketTypes, ticketRows),
-    insertStatement(eventFormVersions, formRows),
-    insertStatement(eventAliases, aliasRows),
-    insertStatement(registrations, registrationRows),
-    insertStatement(registrationContacts, contactRows),
-    insertStatement(registrationPhoneClaims, phoneClaimRows),
-    insertStatement(registrationTickets, ticketPurchaseRows),
-    insertStatement(registrationFieldValues, answerRows),
-    insertStatement(payments, paymentRows),
-    insertStatement(auditEvents, auditRows),
-    insertStatement(checkins, checkinRows),
-    insertStatement(registrationStatusSessions, sessionRows),
-    REGISTRATION_STATS_SQL,
-  ].filter((value): value is string => value !== null);
-
-  return { cleanup, inserts, tokens };
+  return {
+    cleanup: [
+      deleteStatement(registrations, inArray(registrations.eventId, eventIds)),
+      deleteStatement(events, inArray(events.id, eventIds)),
+    ],
+    inserts: [
+      insertStatement(
+        events,
+        eventSets.map((set) => set.event),
+      ),
+      insertStatement(
+        eventSlugs,
+        eventSets.flatMap((set) => set.slugs),
+      ),
+      insertStatement(
+        ticketTypes,
+        eventSets.flatMap((set) => set.tickets),
+      ),
+      insertStatement(
+        formVersions,
+        eventSets.map((set) => set.form),
+      ),
+      insertStatement(
+        registrations,
+        registrationSets.map((set) => set.registration),
+      ),
+      insertStatement(
+        registrationTickets,
+        registrationSets.flatMap((set) => set.tickets),
+      ),
+      insertStatement(
+        payments,
+        registrationSets.flatMap((set) => set.payments),
+      ),
+      insertStatement(
+        auditLog,
+        registrationSets.flatMap((set) => set.audit),
+      ),
+      insertStatement(
+        emails,
+        registrationSets.map((set) => set.email),
+      ),
+      insertStatement(
+        statusSessions,
+        registrationSets.map((set) => set.session),
+      ),
+      ...fixture.registrations.map((registration, index) => checkInStatement(registration, index)),
+    ].filter((statement) => statement !== null),
+    tokens: fixture.registrations.map(({ name, token }) => [name, token]),
+  };
 }
 
 export function seedEventSql(): { sql: string; tokens: [string, string][] } {
@@ -583,7 +474,7 @@ export function seedEventSql(): { sql: string; tokens: [string, string][] } {
 export async function seedUsersSql(): Promise<string> {
   const now = Date.now();
   const createdAt = new Date(now);
-  const userIds = [seededId(9, 1), seededId(9, 2)] as const;
+  const userIds = [SEED_ADMIN, seededId(9, 2)] as const;
 
   return [
     toSqlStatement(
@@ -631,10 +522,10 @@ export default defineBackfill({
     }
 
     const { sql: seedSql, tokens } = seedEventSql();
-    d1.log("Seeding local DB users.");
+    d1.log("Seeding local staff accounts.");
     await d1.database.executeFile("DB", "seed-users.sql", await seedUsersSql());
-    d1.log("Seeding local EVENT_ENGINE_DB event data.");
-    await d1.database.executeFile("EVENT_ENGINE_DB", "seed-events.sql", seedSql);
+    d1.log("Seeding local events and registrations.");
+    await d1.database.executeFile("DB", "seed-events.sql", seedSql);
     d1.log("Seed complete. Test status links:");
     for (const [name, token] of tokens) {
       d1.log(

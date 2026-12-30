@@ -20,7 +20,7 @@ import {
   parseColumns,
 } from "~/platform/server/db/schema-parity";
 
-import { EVENT_TABLES, MAIN_TABLES } from "./schema-tables";
+import { TABLES } from "./schema-tables";
 
 interface D1Result {
   results?: Record<string, unknown>[];
@@ -50,17 +50,12 @@ async function query(
 }
 
 async function checkDatabase(config: TargetConfig, binding: string): Promise<string[]> {
-  const expected = expectedColumns(binding === "DB" ? MAIN_TABLES : EVENT_TABLES);
+  const expected = expectedColumns(TABLES);
   // One pragma join returns every table and column in a single Wrangler call.
   const columnRows = await query(config, binding, COLUMNS_SQL);
   const actual = parseColumns(columnRows);
-  const problems = compareColumns(expected, actual);
 
-  if (binding === "EVENT_ENGINE_DB" && !actual.has("registration_search")) {
-    problems.push("missing virtual table: registration_search (run events migrations)");
-  }
-
-  return problems;
+  return compareColumns(expected, actual);
 }
 
 async function check(target: TargetName, database: string | undefined) {

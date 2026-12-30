@@ -16,8 +16,6 @@ The contract is defined by ArkType in:
 ```ts
 {
   slug: string,                      // required
-  eventType: string,                 // required
-  editionYear: number,               // required
   title: LocalizedText,              // required
   limits: { currency: string, ... }, // required
   ticketTypes: TicketType[],         // required, at least 1
@@ -28,8 +26,7 @@ The contract is defined by ArkType in:
   startsAt?: string | null,          // default null (ISO timestamp)
   endsAt?: string | null,            // default null
   timezone?: string,                 // default "UTC"
-  status?: "draft" | "upcoming" | "active" | "archived", // default "draft"
-  enabled?: boolean,                 // default false
+  status?: "draft" | "published" | "archived", // default "draft"
   registrationOpen?: boolean,        // default false
   location?: Location,               // default empty location
   payments?: Payments,               // default both disabled
@@ -47,8 +44,6 @@ non-empty.
 | Field                              | Rules                                                                                                                                         |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `slug`                             | 1–80 chars, `^[a-z0-9]+(?:-[a-z0-9]+)*$`. Must be globally unique across events **and** aliases; a collision returns `409 event_exists`.      |
-| `eventType`                        | 1–40 chars, `^[a-z][a-z0-9-]*$`                                                                                                               |
-| `editionYear`                      | integer 2000–2100                                                                                                                             |
 | `aliases`                          | max 20 slug strings, unique, none equal to `slug`                                                                                             |
 | `startsAt` / `endsAt`              | ISO parseable date string or `null`; normalized to ISO on save. Creation currently does not check `endsAt >= startsAt`; the PATCH route does. |
 | `timezone`                         | 1–64 chars, must be a valid IANA zone (checked with `Intl.DateTimeFormat`)                                                                    |
@@ -97,8 +92,6 @@ Cross-field violations return `400` with field paths such as `ticketTypes/0/defa
 ```json
 {
   "slug": "summer-picnic-2027",
-  "eventType": "conference",
-  "editionYear": 2027,
   "defaultLocale": "en",
   "aliases": ["summer-picnic"],
   "title": { "en": "Summer Picnic", "fr": "Pique-nique d'été" },
@@ -106,8 +99,7 @@ Cross-field violations return `400` with field paths such as `ticketTypes/0/defa
   "startsAt": "2027-07-10T14:00:00.000Z",
   "endsAt": "2027-07-10T20:00:00.000Z",
   "timezone": "America/Toronto",
-  "status": "upcoming",
-  "enabled": true,
+  "status": "published",
   "registrationOpen": true,
   "limits": {
     "currency": "CAD",

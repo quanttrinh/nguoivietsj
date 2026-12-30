@@ -16,7 +16,7 @@ const post = (api: ApiHarness, path: string, body: unknown): Promise<Response> =
 
 /** Ask for a code and return the one that was emailed. */
 async function emailedCode(api: ApiHarness, email: string): Promise<string> {
-  await api.db.main.prepare("DELETE FROM staff_codes").run();
+  await api.db.prepare("DELETE FROM staff_codes").run();
   await post(api, "/api/auth/code", { email });
   await api.settle();
 
@@ -132,7 +132,7 @@ describe("staff sign-in", () => {
     });
     api.env.MAILTRAP_TEMPLATE_SIGN_IN_CODE = "";
     vi.spyOn(console, "error").mockReturnValue();
-    await api.db.main.prepare("DELETE FROM staff_codes").run();
+    await api.db.prepare("DELETE FROM staff_codes").run();
 
     expect(await statusOf(post(api, "/api/auth/code", { email: ADMIN }))).toBe(200);
     await expect(api.settle()).resolves.toBeUndefined();
@@ -151,7 +151,7 @@ describe("staff sessions", () => {
   test("stores only a hash of the token", async ({ api }) => {
     const cookie = await api.signIn(ADMIN);
     const token = expectRow(cookie.split("=")[1]);
-    const { results } = await api.db.main.prepare("SELECT token_hash FROM staff_sessions").all();
+    const { results } = await api.db.prepare("SELECT token_hash FROM staff_sessions").all();
 
     expect(JSON.stringify(results)).not.toContain(token);
   });

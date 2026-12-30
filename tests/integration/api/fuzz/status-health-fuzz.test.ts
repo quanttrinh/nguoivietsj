@@ -26,11 +26,7 @@ import {
 } from "./toolkit";
 
 /** Tables the status OTP flow is allowed to mutate. */
-const STATUS_TABLES = [
-  "registrations",
-  "registration_status_otps",
-  "registration_status_sessions",
-] as const;
+const STATUS_TABLES = ["registrations", "status_codes", "status_sessions"] as const;
 
 let api: ApiHarness;
 
@@ -50,7 +46,7 @@ fcTest.prop([query], FUZZ_PARAMS)(
 
     await expectSafeResponse(response, body);
     expect(response.status).toBe(200);
-    expect(body).toMatchObject({ ok: true, app: true, events: true });
+    expect(body).toMatchObject({ ok: true });
   },
 );
 
@@ -67,14 +63,14 @@ fcTest.prop([locale, locale], FUZZ_PARAMS)(
 
     await expectSafeResponse(response, body);
     expect(response.status).toBe(200);
-    expect(body).toMatchObject({ ok: true, app: true, events: true });
+    expect(body).toMatchObject({ ok: true });
   },
 );
 
 fcTest.prop([apiJsonBody], FUZZ_PARAMS)(
   "POST /api/events/status/request never 500s or writes OTPs on random bodies",
   async (body) => {
-    const before = await snapshotCounts(api.db.events, STATUS_TABLES);
+    const before = await snapshotCounts(api.db, STATUS_TABLES);
     const response = await api.request(
       "/api/events/status/request",
       fuzzInit({ body, method: "POST" }),
@@ -83,7 +79,7 @@ fcTest.prop([apiJsonBody], FUZZ_PARAMS)(
     await expectApiResponse(response);
 
     if (response.status >= 400) {
-      await expectNoWrites(api.db.events, before, STATUS_TABLES);
+      await expectNoWrites(api.db, before, STATUS_TABLES);
     }
   },
 );
@@ -91,7 +87,7 @@ fcTest.prop([apiJsonBody], FUZZ_PARAMS)(
 fcTest.prop([apiJsonBody, locale, locale], FUZZ_PARAMS)(
   "POST /api/events/status/verify localizes validation errors for arbitrary locales",
   async (body, headerLocale, acceptLanguage) => {
-    const before = await snapshotCounts(api.db.events, STATUS_TABLES);
+    const before = await snapshotCounts(api.db, STATUS_TABLES);
     const init = fuzzInit({ body, method: "POST" });
     const headers = new Headers(init.headers);
     headers.set("accept-language", safeHeaderValue(acceptLanguage));
@@ -110,7 +106,7 @@ fcTest.prop([apiJsonBody, locale, locale], FUZZ_PARAMS)(
         expect(String(parsed.error.message).length).toBeGreaterThan(0);
       }
 
-      await expectNoWrites(api.db.events, before, STATUS_TABLES);
+      await expectNoWrites(api.db, before, STATUS_TABLES);
     }
   },
 );

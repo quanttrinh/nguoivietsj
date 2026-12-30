@@ -11,7 +11,7 @@ export default defineBackfill({
   usage: "bun manage.ts backfill example -- <args>",
   run: async (context, args) => {
     const db = await createD1Context(context.target, context.dryRun, context.log);
-    await db.database.execute("EVENT_ENGINE_DB", "SELECT 1");
+    await db.database.execute("DB", "SELECT 1");
   },
 });
 ```
@@ -19,7 +19,7 @@ export default defineBackfill({
 The manager core only passes `target`, `dryRun`, and `log` — it does not import D1
 or Wrangler. Database-backed backfills opt in via `createD1Context()`, which reads
 the Wrangler config and discovers the physical database names for the target.
-Backfills address databases by Worker binding (`DB`, `EVENT_ENGINE_DB`); the
+Backfills address databases by Worker binding (`DB`); the
 CLI accepts any discovered binding or `all`. Since Wrangler's D1 CLI cannot bind
 positional parameters, SQL is serialized with Drizzle's `inlineParams()`. Dry-run
 prints that SQL instead of executing it.
@@ -28,9 +28,9 @@ prints that SQL instead of executing it.
 
 ```sh
 bun manage.ts list
-bun manage.ts help registration-stats
-bun manage.ts backfill registration-stats --target staging --dry-run
-bun manage.ts backfill registration-stats --target staging
+bun manage.ts help check
+bun manage.ts backfill check --target staging --dry-run
+bun manage.ts backfill check --target staging
 bun manage.ts backfill create-user --target production -- admin@example.com --role admin
 bun manage.ts backfill create-user --target staging -- admin@example.com --role admin
 ```
@@ -38,7 +38,7 @@ bun manage.ts backfill create-user --target staging -- admin@example.com --role 
 Global options (`--target`, `--dry-run`, `--help`) go before `--`; arguments
 after `--` belong to the backfill. Targets: `local`, `production`, and every
 environment defined in `wrangler.json` (currently `staging`). Databases: any
-discovered binding (`DB`, `EVENT_ENGINE_DB`) or `all`.
+discovered binding (`DB`) or `all`.
 
 `create-user` creates or updates a staff/admin account for passwordless email OTP
 sign-in. It sets the user's role and marks the email verified; the user then signs

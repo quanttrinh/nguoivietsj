@@ -1,10 +1,14 @@
 // @boundary server
+import { drizzle } from "drizzle-orm/d1";
+
 import { runAuthMaintenance } from "~/features/auth/server/maintenance";
-import { eventEmailQueue } from "~/features/events/server/services/email-queue";
-import { runEventMaintenance } from "~/features/events/server/services/maintenance";
+import { sendEventEmails } from "~/features/events/server/emails/messages";
+import { runEventMaintenance } from "~/features/events/server/maintenance";
 import { runMaintenance, type MaintenanceTask } from "~/maintenance";
 import { api } from "~/platform/app";
-import { isEmailQueue, processEmailBatch } from "~/platform/server/email/queue";
+
+/** Must match the daily schedule in wrangler.json. Any other schedule sends owed emails. */
+const DAILY_CRON = "0 3 * * *";
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -23,23 +27,16 @@ export default {
     return handle(request, env, ctx);
   },
 
-  queue(batch: MessageBatch, env: Env): Promise<void> {
-    if (isEmailQueue(batch.queue)) {
-      return processEmailBatch(batch, env, eventEmailQueue);
+  scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): void {
+    if (controller.cron !== DAILY_CRON) {
+      ctx.waitUntil(sendEventEmails(env, drizzle(env.DB), env.PUBLIC_ORIGIN));
+      return;
     }
 
-    for (const message of batch.messages) {
-      message.ack();
-    }
-
-    return Promise.resolve();
-  },
-
-  scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): void {
     const tasks: MaintenanceTask[] = [
       {
-        name: "event-engine",
-        run: (now) => runEventMaintenance(env.EVENT_ENGINE_DB, now),
+        name: "events",
+        run: (now) => runEventMaintenance(env.DB, now),
       },
       {
         name: "auth",

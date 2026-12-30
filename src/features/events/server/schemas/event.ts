@@ -71,10 +71,6 @@ export type EventTicketLimits = typeof limitsSchema.infer;
 
 const eventCreatePayloadSchema = type({
   slug: eventSlugSchema,
-  eventType: type(`1 <= string <= ${LIMITS.event.type}`).matching(/^[a-z][a-z0-9-]*$/u),
-  editionYear: type(
-    `${LIMITS.event.editionYearMin} <= number.integer <= ${LIMITS.event.editionYearMax}`,
-  ),
   "defaultLocale?": localeSchema,
   "aliases?": eventSlugSchema.array().atMostLength(LIMITS.event.aliases),
   title: localizedTextSchema,
@@ -83,7 +79,6 @@ const eventCreatePayloadSchema = type({
   "endsAt?": nullableTimestampSchema,
   "timezone?": type(`1 <= string <= ${LIMITS.event.timezone}`),
   "status?": type.valueOf(EVENT_STATUS),
-  "enabled?": type("boolean"),
   "registrationOpen?": type("boolean"),
   limits: limitsSchema,
   "location?": locationSchema,
@@ -101,7 +96,6 @@ export const eventCreateSchema = eventCreatePayloadSchema.pipe((value) => ({
   endsAt: value.endsAt ?? null,
   timezone: value.timezone ?? DEFAULT_TIMEZONE,
   status: value.status ?? EVENT_STATUS.draft,
-  enabled: value.enabled ?? false,
   registrationOpen: value.registrationOpen ?? false,
   location: value.location ?? {
     name: "",
@@ -126,7 +120,6 @@ export const eventUpdateSchema = type({
   "endsAt?": nullableTimestampSchema,
   "timezone?": type(`1 <= string <= ${LIMITS.event.timezone}`),
   "status?": type.valueOf(EVENT_STATUS),
-  "enabled?": type("boolean"),
   "registrationOpen?": type("boolean"),
   "limits?": limitsSchema,
   "location?": locationSchema,

@@ -20,10 +20,9 @@ import {
 /** Tables a registration attempt is allowed to mutate. */
 const MUTATION_TABLES = [
   "registrations",
-  "registration_contacts",
   "registration_tickets",
-  "registration_status_otps",
-  "registration_status_sessions",
+  "status_codes",
+  "status_sessions",
 ] as const;
 
 let api: ApiHarness;
@@ -69,7 +68,7 @@ fcTest.prop([pathSegment, locale], FUZZ_PARAMS)(
 fcTest.prop([pathSegment, apiJsonBody], FUZZ_PARAMS)(
   "POST /api/events/:slug/registrations never 500s or partially writes on random bodies",
   async (slug, body) => {
-    const before = await snapshotCounts(api.db.events, MUTATION_TABLES);
+    const before = await snapshotCounts(api.db, MUTATION_TABLES);
     const response = await api.request(
       `/api/events/${slug}/registrations`,
       // Turnstile must pass so the body validator (not the challenge) is fuzzed.
@@ -79,7 +78,7 @@ fcTest.prop([pathSegment, apiJsonBody], FUZZ_PARAMS)(
     await expectApiResponse(response);
 
     if (response.status >= 400) {
-      await expectNoWrites(api.db.events, before, MUTATION_TABLES);
+      await expectNoWrites(api.db, before, MUTATION_TABLES);
     }
   },
 );

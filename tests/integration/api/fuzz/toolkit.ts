@@ -177,16 +177,13 @@ export async function expectApiEnvelope(response: Response, body: unknown): Prom
 
 export type TableName =
   | "events"
-  | "event_aliases"
-  | "event_slug_claims"
-  | "event_ticket_types"
+  | "event_slugs"
+  | "ticket_types"
   | "registrations"
-  | "registration_contacts"
   | "registration_tickets"
-  | "checkins"
   | "payments"
-  | "registration_status_otps"
-  | "registration_status_sessions"
+  | "status_codes"
+  | "status_sessions"
   | "user";
 
 export type TableCounts = Record<TableName, number>;
@@ -241,12 +238,10 @@ export const apiMethod = fc.constantFrom<"GET" | "POST" | "PATCH" | "PUT" | "DEL
 export const API_TABLES = [
   "events",
   "registrations",
-  "registration_contacts",
   "registration_tickets",
-  "checkins",
   "payments",
-  "registration_status_otps",
-  "registration_status_sessions",
+  "status_codes",
+  "status_sessions",
   "user",
 ] as const satisfies readonly TableName[];
 

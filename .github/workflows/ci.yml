@@ -55,7 +55,6 @@ jobs:
           aubr db:migrations:events
           git diff --exit-code -- drizzle
           test -z "$(git status --porcelain --untracked-files=all -- drizzle)"
-          aube exec drizzle-kit check --config=drizzle.events.config.ts
           aube exec drizzle-kit check
       - name: Test
         run: |

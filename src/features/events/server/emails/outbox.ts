@@ -1,0 +1,88 @@
+// @boundary server
+import { and, asc, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
+
+import { emails } from "~/features/events/server/db/registrations";
+
+/** Small enough to build within the free plan's 10 ms of CPU. */
+const BATCH_SIZE = 20;
+/** Mailtrap allows 150 a day on the free plan. The other 40 are kept for codes. */
+const DAILY_MAX = 110;
+const DAY_MS = 24 * 60 * 60_000;
+const MAX_ATTEMPTS = 5;
+const FIRST_RETRY_MS = 5 * 60_000;
+
+export type PendingEmail = Pick<typeof emails.$inferSelect, "id" | "registrationId" | "kind">;
+
+/** Deliver emails in one request and return whether each was accepted, in order. */
+export type SendEmails = (batch: PendingEmail[]) => Promise<boolean[]>;
+
+export interface SendPendingOptions {
+  /** Send only this registration's emails, right after the change that caused them. */
+  registrationId?: string;
+}
+
+/**
+ * Claim and send emails that are due. Over the daily limit they wait without using up an attempt.
+ *
+ * Claiming sets the next retry first, so a crash or failed send needs no cleanup.
+ */
+export async function sendPendingEmails(
+  db: DrizzleD1Database,
+  send: SendEmails,
+  now: Date,
+  { registrationId }: SendPendingOptions = {},
+): Promise<{ sent: number; retrying: number; failed: number }> {
+  const due = and(
+    // A literal, because SQLite can't use the partial index with a bound value.
+    sql`${emails.status} = 'pending'`,
+    or(isNull(emails.retryAt), lte(emails.retryAt, now)),
+    registrationId === undefined ? undefined : eq(emails.registrationId, registrationId),
+  );
+  const sentToday = sql`(SELECT count(*) FROM ${emails} WHERE status = 'sent' AND sent_at > ${now.getTime() - DAY_MS})`;
+  const next = db
+    .select({ id: emails.id })
+    .from(emails)
+    .where(
+      and(due, lt(emails.attempts, MAX_ATTEMPTS), sql`${sentToday} <= ${DAILY_MAX - BATCH_SIZE}`),
+    )
+    .orderBy(eq(emails.kind, "payment_reminder"), asc(emails.createdAt))
+    .limit(BATCH_SIZE);
+
+  const [failed, claimed] = await db.batch([
+    db
+      .update(emails)
+      .set({ status: "failed" })
+      .where(and(due, sql`${emails.attempts} >= ${MAX_ATTEMPTS}`))
+      .returning({ id: emails.id }),
+    db
+      .update(emails)
+      .set({
+        attempts: sql`${emails.attempts} + 1`,
+        // Waits 5 minutes, then four times longer after each attempt.
+        retryAt: sql`${now.getTime()} + ${FIRST_RETRY_MS} * (1 << (2 * ${emails.attempts}))`,
+      })
+      .where(inArray(emails.id, next))
+      .returning({ id: emails.id, registrationId: emails.registrationId, kind: emails.kind }),
+  ]);
+
+  if (claimed.length === 0) {
+    return { sent: 0, retrying: 0, failed: failed.length };
+  }
+
+  const accepted = await send(claimed);
+  const sentIds = claimed.filter((_, index) => accepted[index] === true).map((email) => email.id);
+
+  if (sentIds.length > 0) {
+    await db
+      .update(emails)
+      .set({ status: "sent", sentAt: now, retryAt: null })
+      .where(inArray(emails.id, sentIds));
+  }
+
+  return {
+    sent: sentIds.length,
+    retrying: claimed.length - sentIds.length,
+    failed: failed.length,
+  };
+}

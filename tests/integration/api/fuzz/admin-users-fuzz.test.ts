@@ -32,7 +32,7 @@ const USER_TABLES = ["user"] as const;
 
 /** Snapshot the only tables a mutating admin-user request can write to. */
 function counts(): Promise<Partial<TableCounts>> {
-  return snapshotCounts(api.db.main, USER_TABLES);
+  return snapshotCounts(api.db, USER_TABLES);
 }
 
 /** Assert the Hono envelope and prove rejected mutations wrote nothing. */
@@ -40,7 +40,7 @@ async function expectSafeEnvelope(response: Response, before: Partial<TableCount
   await expectApiResponse(response);
 
   if (response.status >= 400 && response.status < 500) {
-    await expectNoWrites(api.db.main, before, USER_TABLES);
+    await expectNoWrites(api.db, before, USER_TABLES);
   }
 }
 

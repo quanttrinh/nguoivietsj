@@ -1,8 +1,7 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion -- API response bodies are asserted in tests. */
-import { describe, expect, vi } from "vitest";
+import { describe, expect } from "vitest";
 
-import { getTicketTypeRepository } from "~/platform/server/db/events";
-
+import { refuseWrites } from "../helpers/d1";
 import { test, type ApiHarness } from "./harness";
 
 const MISSING_EVENT_ID = "00000000-0000-7000-8000-000000000000";
@@ -36,8 +35,10 @@ interface PatchTicketTypeInput {
 }
 
 async function seededEventId(api: ApiHarness, offset = 0) {
-  const row = await api.db.events
-    .prepare("SELECT id, slug FROM events ORDER BY slug LIMIT 1 OFFSET ?")
+  const row = await api.db
+    .prepare(
+      "SELECT event_id AS id FROM event_slugs WHERE is_primary ORDER BY slug LIMIT 1 OFFSET ?",
+    )
     .bind(offset)
     .first<{ id: string; slug: string }>();
 
@@ -82,10 +83,8 @@ function patchTicketType(api: ApiHarness, input: PatchTicketTypeInput): Promise<
 }
 
 async function setPublishedFormSchema(api: ApiHarness, eventId: string, fields: unknown) {
-  await api.db.events
-    .prepare(
-      "UPDATE event_form_versions SET schema_json = ?, status = 'published' WHERE event_id = ?",
-    )
+  await api.db
+    .prepare("UPDATE form_versions SET schema = ?, status = 'published' WHERE event_id = ?")
     .bind(JSON.stringify({ fields }), eventId)
     .run();
 }
@@ -181,9 +180,7 @@ describe("admin ticket types API", () => {
 
   test("returns 500 when ticket type creation fails unexpectedly", async ({ api }) => {
     const eventId = await seededEventId(api);
-    vi.spyOn(getTicketTypeRepository(api.db.events), "create").mockRejectedValueOnce(
-      new Error("insert failed"),
-    );
+    await refuseWrites(api.db, "INSERT ON ticket_types");
 
     const response = await postTicketType(api, eventId, ticketPayload("create_failure"));
     const body = (await response.json()) as ErrorEnvelope;
@@ -232,10 +229,8 @@ describe("admin ticket type updates", () => {
 
   test("rejects capacity below tickets already sold", async ({ api }) => {
     const eventId = await seededEventId(api);
-    const stats = await api.db.events
-      .prepare(
-        "SELECT tickets_sold FROM ticket_type_stats WHERE event_id = ? AND ticket_type_key = ?",
-      )
+    const stats = await api.db
+      .prepare("SELECT sold AS tickets_sold FROM ticket_types WHERE event_id = ? AND key = ?")
       .bind(eventId, "general")
       .first<{ tickets_sold: number }>();
 
@@ -333,9 +328,7 @@ describe("admin ticket type updates", () => {
 
   test("returns 500 when ticket type update fails unexpectedly", async ({ api }) => {
     const eventId = await seededEventId(api);
-    vi.spyOn(getTicketTypeRepository(api.db.events), "update").mockRejectedValueOnce(
-      new Error("update failed"),
-    );
+    await refuseWrites(api.db, "UPDATE ON ticket_types");
 
     const response = await patchTicketType(api, {
       eventId,
@@ -382,8 +375,8 @@ describe("admin ticket type updates", () => {
 
   test("activates a ticket type when the event has no published form", async ({ api }) => {
     const eventId = await seededEventId(api, 1);
-    await api.db.events
-      .prepare("UPDATE event_form_versions SET status = 'draft' WHERE event_id = ?")
+    await api.db
+      .prepare("UPDATE form_versions SET status = 'draft' WHERE event_id = ?")
       .bind(eventId)
       .run();
     const created = await postTicketType(api, eventId, ticketPayload("no_published_form"));

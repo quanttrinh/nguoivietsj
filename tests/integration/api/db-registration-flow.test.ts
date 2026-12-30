@@ -1,36 +1,24 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion, typescript/no-unsafe-assignment, typescript/no-unsafe-member-access, typescript/no-unsafe-call -- API response bodies, D1 JSON columns and the fetched email stub are asserted here. */
 import { createHash } from "node:crypto";
 
-import { describe, expect, vi } from "vitest";
+import { describe, expect } from "vitest";
 
-import { issueStatusOtp } from "~/features/events/server/services/status";
-
-import { getRegistrationStatusRepository } from "../../../src/platform/server/db/events";
-import type { TestDatabase } from "../helpers/d1";
+import type { D1 } from "../helpers/d1";
 import { eventIdBySlug } from "../helpers/events";
-import { statusSessionToken } from "../helpers/status-session";
+import { requestStatusCode, statusSessionToken } from "../helpers/status-session";
 import { test, type ApiHarness } from "./harness";
 
 const REGISTRATION_SLUG = "test-event-2027";
 const FULL_NAME = "Db Flow Lifecycle Attendee";
 const EMAIL = "db-flow-lifecycle@example.com";
 const ANSWER = "DB Flow Co";
-const MAIL_KEYS = [
-  "MAILTRAP_API_URL",
-  "MAILTRAP_API_TOKEN",
-  "MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED",
-  "MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED",
-  "MAILTRAP_TEMPLATE_STATUS_OTP",
-  "MAILTRAP_TEMPLATE_SIGN_IN_CODE",
-] as const;
-
 /** Shared lifecycle state created once for the whole file. */
 let eventId = "";
 let registrationId = "";
 let creationStatus = 0;
 
-async function requireRow<Row>(db: TestDatabase, sql: string, ...params: unknown[]): Promise<Row> {
-  const row = await db.events
+async function requireRow<Row>(db: D1, sql: string, ...params: unknown[]): Promise<Row> {
+  const row = await db
     .prepare(sql)
     .bind(...params)
     .first<Row>();
@@ -39,8 +27,8 @@ async function requireRow<Row>(db: TestDatabase, sql: string, ...params: unknown
   return row;
 }
 
-async function countRows(db: TestDatabase, sql: string, ...params: unknown[]) {
-  const row = await db.events
+async function countRows(db: D1, sql: string, ...params: unknown[]) {
+  const row = await db
     .prepare(sql)
     .bind(...params)
     .first<{ count: number }>();
@@ -99,40 +87,11 @@ test.beforeAll(async ({ api }) => {
 
   eventId = await eventIdBySlug(api.db, REGISTRATION_SLUG);
 
-  const originalQueue = api.env.EMAIL_QUEUE;
-  const originalMail = MAIL_KEYS.map((key) => api.env[key]);
-  const originalFetch = globalThis.fetch;
-
-  // Make the email transport succeed locally and drop the queue binding so the
-  // registration email is claimed through the real delivery ledger in DEV.
-  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
-    if (typeof input === "string" && input.startsWith("https://mailtrap.test/")) {
-      return Promise.resolve(new Response("{}", { status: 200 }));
-    }
-
-    return originalFetch(input, init);
-  });
-
-  try {
-    api.env.MAILTRAP_API_URL = "https://mailtrap.test/send";
-    api.env.MAILTRAP_API_TOKEN = "test-token";
-    api.env.MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED = "test-registration-template";
-    api.env.MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED = "test-payment-template";
-    api.env.MAILTRAP_TEMPLATE_STATUS_OTP = "test-status-otp-template";
-    api.env.MAILTRAP_TEMPLATE_SIGN_IN_CODE = "test-sign-in-template";
-    api.env.EMAIL_QUEUE = undefined;
-
-    const response = await postRegistration(api, EMAIL);
-    creationStatus = response.status;
-    const data = await responseData<{ registration: { id: string } }>(response);
-    registrationId = data.registration.id;
-  } finally {
-    vi.stubGlobal("fetch", originalFetch);
-    api.env.EMAIL_QUEUE = originalQueue;
-    for (const [index, key] of MAIL_KEYS.entries()) {
-      api.env[key] = originalMail[index];
-    }
-  }
+  const response = await postRegistration(api, EMAIL);
+  creationStatus = response.status;
+  const data = await responseData<{ registration: { id: string } }>(response);
+  registrationId = data.registration.id;
+  await api.settle();
 });
 
 describe("registration creation persists D1 rows", () => {
@@ -141,98 +100,43 @@ describe("registration creation persists D1 rows", () => {
   }) => {
     expect(creationStatus).toBe(201);
 
-    const stored = await requireRow<{
-      id: string;
-      event_id: string;
-      form_version: number;
-      full_name: string;
-      full_name_normalized: string;
-    }>(
+    const stored = await requireRow<{ answers: string }>(
       api.db,
-      "SELECT id, event_id, form_version, full_name, full_name_normalized FROM registrations WHERE id = ?",
+      `SELECT event_id, form_version, full_name, name_normalized, email, confirm_by, answers,
+              amount_due_minor, currency
+         FROM registrations WHERE id = ?`,
       registrationId,
     );
     expect(stored).toMatchObject({
-      id: registrationId,
       event_id: eventId,
       form_version: 1,
       full_name: FULL_NAME,
-      full_name_normalized: FULL_NAME.toLowerCase(),
+      name_normalized: FULL_NAME.toLowerCase(),
+      email: EMAIL,
+      confirm_by: "email",
+      amount_due_minor: 2000,
+      currency: "CAD",
     });
+    expect(JSON.parse(stored.answers)).toEqual({ company: ANSWER });
 
-    const contact = await requireRow<{
-      registration_id: string;
-      event_id: string;
-      kind: string;
-      email_normalized: string;
-      is_confirmation_method: number;
-    }>(
+    const ticket = await requireRow(
       api.db,
-      `SELECT registration_id, event_id, kind, email_normalized, is_confirmation_method
-         FROM registration_contacts WHERE registration_id = ? AND kind = 'email'`,
+      "SELECT event_id, ticket_type_key, quantity, unit_price_minor FROM registration_tickets WHERE registration_id = ?",
       registrationId,
     );
-    expect(contact).toMatchObject({
-      registration_id: registrationId,
-      event_id: eventId,
-      kind: "email",
-      email_normalized: EMAIL,
-      is_confirmation_method: 1,
-    });
-
-    const ticket = await requireRow<{
-      registration_id: string;
-      event_id: string;
-      ticket_type_key: string;
-      quantity: number;
-      unit_price_minor: number;
-      currency: string;
-    }>(
-      api.db,
-      `SELECT registration_id, event_id, ticket_type_key, quantity, unit_price_minor, currency
-         FROM registration_tickets WHERE registration_id = ?`,
-      registrationId,
-    );
-    expect(ticket).toMatchObject({
-      registration_id: registrationId,
+    expect(ticket).toEqual({
       event_id: eventId,
       ticket_type_key: "general",
       quantity: 1,
       unit_price_minor: 2000,
-      currency: "CAD",
     });
 
-    const answer = await requireRow<{
-      registration_id: string;
-      field_key: string;
-      form_version: number;
-      value_json: string;
-    }>(
+    const email = await requireRow(
       api.db,
-      `SELECT registration_id, field_key, form_version, value_json
-         FROM registration_field_values WHERE registration_id = ?`,
+      "SELECT kind, status, attempts FROM emails WHERE registration_id = ?",
       registrationId,
     );
-    expect(answer).toMatchObject({
-      registration_id: registrationId,
-      field_key: "company",
-      form_version: 1,
-    });
-    expect(JSON.parse(answer.value_json)).toBe(ANSWER);
-
-    const idempotencyKey = `event.registration.received:${registrationId}`;
-    const delivery = await api.db.events
-      .prepare(
-        "SELECT idempotency_key, job_type, status FROM email_deliveries WHERE idempotency_key = ?",
-      )
-      .bind(idempotencyKey)
-      .first<{ idempotency_key: string; job_type: string; status: string }>();
-    expect.assert(delivery !== null, "expected a confirmation email delivery row");
-    expect(delivery).toMatchObject({
-      idempotency_key: idempotencyKey,
-      job_type: "event.registration.received",
-      status: "sent",
-    });
+    expect(email).toEqual({ kind: "registration_received", status: "sent", attempts: 1 });
   });
 });
 
@@ -240,14 +144,6 @@ describe("payment and QR reflect persisted state", () => {
   test("records a payment row and reflects the paid state through the QR endpoint", async ({
     api,
   }) => {
-    const due = await requireRow<{ amount_minor: number; currency: string }>(
-      api.db,
-      `SELECT SUM(quantity * unit_price_minor) AS amount_minor, MAX(currency) AS currency
-         FROM registration_tickets WHERE registration_id = ?`,
-      registrationId,
-    );
-    expect(due).toMatchObject({ amount_minor: 2000, currency: "CAD" });
-
     expect(
       await countRows(
         api.db,
@@ -276,33 +172,18 @@ describe("payment and QR reflect persisted state", () => {
       created: true,
       payment: {
         registrationId,
-        amountMinor: due.amount_minor,
-        currency: due.currency,
+        amountMinor: 2000,
+        currency: "CAD",
         method: "cash",
       },
     });
 
-    const stored = await requireRow<{
-      id: string;
-      event_id: string;
-      registration_id: string;
-      amount_minor: number;
-      currency: string;
-      method: string;
-    }>(
+    const stored = await requireRow(
       api.db,
-      `SELECT id, event_id, registration_id, amount_minor, currency, method
-         FROM payments WHERE registration_id = ?`,
+      "SELECT id, amount_minor, method FROM payments WHERE registration_id = ?",
       registrationId,
     );
-    expect(stored).toMatchObject({
-      id: data.payment.id,
-      event_id: eventId,
-      registration_id: registrationId,
-      amount_minor: due.amount_minor,
-      currency: due.currency,
-      method: "cash",
-    });
+    expect(stored).toEqual({ id: data.payment.id, amount_minor: 2000, method: "cash" });
     expect(
       await countRows(
         api.db,
@@ -327,148 +208,51 @@ describe("payment and QR reflect persisted state", () => {
   });
 });
 
-describe("check-in lifecycle persists and removes rows", () => {
-  test("creates exactly one check-in row after payment", async ({ api }) => {
+async function checkedInAt(db: D1) {
+  const row = await requireRow<{ checked_in_at: number | null }>(
+    db,
+    "SELECT checked_in_at FROM registrations WHERE id = ?",
+    registrationId,
+  );
+
+  return row.checked_in_at;
+}
+
+describe("check-in lifecycle", () => {
+  test("checks in once, keeps the first time on repeats, and can be undone", async ({ api }) => {
     const path = `/api/admin/events/${eventId}/registrations/${registrationId}/checkin`;
-    expect(
-      await countRows(
-        api.db,
-        "SELECT COUNT(*) AS count FROM checkins WHERE registration_id = ?",
-        registrationId,
-      ),
-    ).toBe(0);
+    expect(await checkedInAt(api.db)).toBeNull();
 
-    const response = await api.request(path, { method: "POST" });
-    const data = await responseData<{
-      registration: { id: string };
-      checkin: { checkedInAt: string };
-      alreadyCheckedIn: boolean;
-    }>(response);
+    const first = await api.request(path, { method: "POST" });
+    const repeat = await api.request(path, { method: "POST" });
+    const firstData = await responseData<{ checkin: { checkedInAt: string } }>(first);
+    const repeatData = await responseData<{ checkin: { checkedInAt: string } }>(repeat);
 
-    expect(response.status).toBe(201);
-    expect(data).toMatchObject({
+    expect(first.status).toBe(201);
+    expect(firstData).toMatchObject({
       registration: { id: registrationId },
       alreadyCheckedIn: false,
     });
-    expect(data.checkin.checkedInAt).toBeTruthy();
+    expect(repeat.status).toBe(200);
+    expect(repeatData).toMatchObject({ checkin: firstData.checkin, alreadyCheckedIn: true });
+    expect(await checkedInAt(api.db)).toBe(Date.parse(firstData.checkin.checkedInAt));
 
-    const stored = await requireRow<{
-      id: string;
-      event_id: string;
-      registration_id: string;
-      checked_in_at: string;
-    }>(
-      api.db,
-      "SELECT id, event_id, registration_id, checked_in_at FROM checkins WHERE registration_id = ?",
-      registrationId,
-    );
-    expect(stored).toMatchObject({
-      event_id: eventId,
-      registration_id: registrationId,
-    });
-    expect(stored.id).toBeTruthy();
-    expect(stored.checked_in_at).toBe(data.checkin.checkedInAt);
-  });
+    const removed = await api.request(path, { method: "DELETE" });
 
-  test.for([2, 3])("keeps a single check-in row on repeat %i", async (_attempt, { api }) => {
-    const response = await api.request(
-      `/api/admin/events/${eventId}/registrations/${registrationId}/checkin`,
-      { method: "POST" },
-    );
-    const data = await responseData<{
-      checkin: { checkedInAt: string };
-      alreadyCheckedIn: boolean;
-    }>(response);
-
-    expect(response.status).toBe(200);
-    expect(data.alreadyCheckedIn).toBe(true);
-    expect(
-      await countRows(
-        api.db,
-        "SELECT COUNT(*) AS count FROM checkins WHERE registration_id = ?",
-        registrationId,
-      ),
-    ).toBe(1);
-
-    const stored = await requireRow<{ id: string; checked_in_at: string }>(
-      api.db,
-      "SELECT id, checked_in_at FROM checkins WHERE registration_id = ?",
-      registrationId,
-    );
-    expect(stored).toMatchObject({ id: expect.any(String) });
-    expect(stored.checked_in_at).toBe(data.checkin.checkedInAt);
-  });
-
-  test("removes the check-in row when the check-in is deleted", async ({ api }) => {
-    const path = `/api/admin/events/${eventId}/registrations/${registrationId}/checkin`;
-    const response = await api.request(path, { method: "DELETE" });
-    const data = await responseData<{ removed: boolean }>(response);
-
-    expect(response.status).toBe(200);
-    expect(data).toEqual({ removed: true });
-    expect(
-      await countRows(
-        api.db,
-        "SELECT COUNT(*) AS count FROM checkins WHERE registration_id = ?",
-        registrationId,
-      ),
-    ).toBe(0);
+    expect(removed.status).toBe(200);
+    expect(await responseData(removed)).toEqual({ removed: true });
+    expect(await checkedInAt(api.db)).toBeNull();
   });
 });
 
 describe("status flow persists OTP and session rows", () => {
   test("issues, verifies and reads a status session back from D1", async ({ api }) => {
-    // Issue the OTP through the same service the status endpoint uses so we can
-    // read the plaintext code (D1 stores only its hash).
-    const issued = await issueStatusOtp(
-      getRegistrationStatusRepository(api.db.events),
-      registrationId,
-    );
-    expect(issued.ok).toBe(true);
-
-    if (!issued.ok) {
-      return;
-    }
-
-    const otp = await requireRow<{
-      id: string;
-      registration_id: string;
-      code_hash: string;
-      consumed_at: string | null;
-    }>(
-      api.db,
-      "SELECT id, registration_id, code_hash, consumed_at FROM registration_status_otps WHERE id = ?",
-      issued.otp.id,
-    );
-    expect(otp).toMatchObject({
-      id: issued.otp.id,
-      registration_id: registrationId,
-      consumed_at: null,
-    });
-    expect(otp.code_hash).toBeTruthy();
-
-    // The fresh OTP's resend window means the endpoint cannot add a second row.
-    const request = await api.request("/api/events/status/request", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ registrationId, email: EMAIL }),
-    });
-    const notice = await responseData<{ notice: string }>(request);
-
-    expect(request.status).toBe(200);
-    expect(notice.notice).toBe("event_code_sent");
-    expect(
-      await countRows(
-        api.db,
-        "SELECT COUNT(*) AS count FROM registration_status_otps WHERE registration_id = ?",
-        registrationId,
-      ),
-    ).toBe(1);
+    const code = await requestStatusCode(api, { registrationId, email: EMAIL });
 
     const verify = await api.request("/api/events/status/verify", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ registrationId, code: issued.otp.code }),
+      body: JSON.stringify({ registrationId, code }),
     });
     const verified = await responseData<{ ok: boolean }>(verify);
     const token = statusSessionToken(verify);
@@ -478,12 +262,12 @@ describe("status flow persists OTP and session rows", () => {
     expect(token).toBeTruthy();
 
     const tokenHash = createHash("sha256").update(token).digest("hex");
-    const session = await requireRow<{ registration_id: string; token_hash: string }>(
+    const session = await requireRow(
       api.db,
-      "SELECT registration_id, token_hash FROM registration_status_sessions WHERE token_hash = ?",
+      "SELECT subject_id FROM status_sessions WHERE token_hash = ?",
       tokenHash,
     );
-    expect(session).toMatchObject({ registration_id: registrationId, token_hash: tokenHash });
+    expect(session).toEqual({ subject_id: registrationId });
 
     // This harness carries an authenticated browser cookie, so use the API
     // header fallback instead of replacing its cookie jar.
@@ -504,15 +288,17 @@ describe("status flow persists OTP and session rows", () => {
 });
 
 describe("duplicate registration leaves D1 unchanged", () => {
-  test("rejects a duplicate email without adding registration or stats rows", async ({ api }) => {
+  test("rejects a duplicate email without adding a registration or sold tickets", async ({
+    api,
+  }) => {
     const before = await countRows(
       api.db,
       "SELECT COUNT(*) AS count FROM registrations WHERE event_id = ?",
       eventId,
     );
-    const statsBefore = await requireRow<{ registration_count: number; tickets_total: number }>(
+    const statsBefore = await requireRow(
       api.db,
-      "SELECT registration_count, tickets_total FROM registration_stats WHERE event_id = ?",
+      "SELECT sum(sold) AS sold FROM ticket_types WHERE event_id = ?",
       eventId,
     );
 
@@ -528,11 +314,11 @@ describe("duplicate registration leaves D1 unchanged", () => {
       ),
     ).toBe(before);
 
-    const statsAfter = await requireRow<{ registration_count: number; tickets_total: number }>(
+    const statsAfter = await requireRow(
       api.db,
-      "SELECT registration_count, tickets_total FROM registration_stats WHERE event_id = ?",
+      "SELECT sum(sold) AS sold FROM ticket_types WHERE event_id = ?",
       eventId,
     );
-    expect(statsAfter).toMatchObject(statsBefore);
+    expect(statsAfter).toEqual(statsBefore);
   });
 });

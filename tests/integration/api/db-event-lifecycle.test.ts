@@ -70,16 +70,13 @@ function ticketTypes(): TicketTypePayload[] {
 function createPayload(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     slug: NEW_SLUG,
-    eventType: "conference",
-    editionYear: 2031,
     defaultLocale: "en",
     title: TITLE,
     summary: SUMMARY,
     startsAt: "2031-05-01T10:00:00.000Z",
     endsAt: "2031-05-01T18:00:00.000Z",
     timezone: "UTC",
-    status: "upcoming",
-    enabled: true,
+    status: "published",
     registrationOpen: true,
     aliases: NEW_ALIASES,
     limits: LIMITS,
@@ -104,7 +101,7 @@ async function requireRow<Row>(
   sql: string,
   ...params: unknown[]
 ): Promise<Row> {
-  const row = await harness.db.events
+  const row = await harness.db
     .prepare(sql)
     .bind(...params)
     .first<Row>();
@@ -114,7 +111,7 @@ async function requireRow<Row>(
 }
 
 async function countRows(api: ApiHarness, table: string) {
-  const row = await api.db.events
+  const row = await api.db
     .prepare(`SELECT COUNT(*) AS count FROM ${table}`)
     .first<{ count: number }>();
   expect.assert(row !== null, `expected a count for ${table}`);
@@ -152,9 +149,7 @@ test.beforeAll(async ({ api }) => {
 });
 
 describe("admin create writes every child row to D1", () => {
-  test("commits a new event with its slug claims, aliases, limits and ticket types", async ({
-    api,
-  }) => {
+  test("commits a new event with its addresses, limits and ticket types", async ({ api }) => {
     const response = await api.request("/api/admin/events", jsonRequest("POST", createPayload()));
     const body = (await response.json()) as {
       data?: { event?: { id: string; slug: string } };
@@ -167,56 +162,28 @@ describe("admin create writes every child row to D1", () => {
     expect.assert(eventId !== undefined, "create response must carry the new event id");
     expect(eventId).toBe(await eventIdBySlug(api.db, NEW_SLUG));
 
-    const row = await requireRow<
-      Record<string, unknown> & {
-        slug: string;
-        event_type: string;
-        edition_year: number;
-        status: string;
-        enabled: number;
-        registration_open: number;
-        title_json: string;
-      }
-    >(
+    const row = await requireRow<{ title: string }>(
       api,
-      `SELECT slug, event_type, edition_year, status, enabled, registration_open,
-              title_json, timezone, starts_at, ends_at, created_at, updated_at
+      `SELECT status, registration_open, title, timezone, starts_at, ends_at,
+              currency, max_tickets_per_registration, capacity
        FROM events WHERE id = ?`,
       eventId,
     );
     expect(row).toMatchObject({
-      slug: NEW_SLUG,
-      event_type: "conference",
-      edition_year: 2031,
-      status: "upcoming",
-      enabled: 1,
+      status: "published",
       registration_open: 1,
       timezone: "UTC",
-      starts_at: "2031-05-01T10:00:00.000Z",
-      ends_at: "2031-05-01T18:00:00.000Z",
-    });
-    expect(JSON.parse(row.title_json)).toEqual(TITLE);
-    expect(typeof row.created_at).toBe("string");
-    expect(typeof row.updated_at).toBe("string");
-
-    const limits = await requireRow<{
-      currency: string;
-      max_tickets_per_registration: number;
-      max_total_tickets: number;
-    }>(
-      api,
-      "SELECT currency, max_tickets_per_registration, max_total_tickets FROM event_ticket_limits WHERE event_id = ?",
-      eventId,
-    );
-    expect(limits).toEqual({
+      starts_at: Date.parse("2031-05-01T10:00:00.000Z"),
+      ends_at: Date.parse("2031-05-01T18:00:00.000Z"),
       currency: "CAD",
       max_tickets_per_registration: 6,
-      max_total_tickets: 500,
+      capacity: 500,
     });
+    expect(JSON.parse(row.title)).toEqual(TITLE);
 
     // A published form version is written through its own endpoint, not by POST /events.
-    const beforeForm = await api.db.events
-      .prepare("SELECT COUNT(*) AS count FROM event_form_versions WHERE event_id = ?")
+    const beforeForm = await api.db
+      .prepare("SELECT COUNT(*) AS count FROM form_versions WHERE event_id = ?")
       .bind(eventId)
       .first<{ count: number }>();
     expect(beforeForm?.count).toBe(0);
@@ -229,18 +196,18 @@ describe("admin create writes every child row to D1", () => {
 
     const formRow = await requireRow<{
       version: number;
-      schema_json: string;
+      schema: string;
       status: string;
-      published_at: string | null;
+      published_at: number | null;
     }>(
       api,
-      "SELECT version, schema_json, status, published_at FROM event_form_versions WHERE event_id = ? AND version = 1",
+      "SELECT version, schema, status, published_at FROM form_versions WHERE event_id = ? AND version = 1",
       eventId,
     );
     expect(formRow.status).toBe("published");
     expect(formRow.version).toBe(1);
     expect(formRow.published_at).not.toBeNull();
-    expect(JSON.parse(formRow.schema_json)).toEqual(PUBLISHED_SCHEMA);
+    expect(JSON.parse(formRow.schema)).toEqual(PUBLISHED_SCHEMA);
   });
 
   test.for(["general", "vip"])(
@@ -252,16 +219,16 @@ describe("admin create writes every child row to D1", () => {
 
       const row = await requireRow<{
         key: string;
-        label_json: string;
-        description_json: string;
+        label: string;
+        description: string;
         price_minor: number;
         capacity: number;
         active: number;
         sort_order: number;
       }>(
         api,
-        `SELECT key, label_json, description_json, price_minor, capacity, active, sort_order
-         FROM event_ticket_types WHERE event_id = ? AND key = ?`,
+        `SELECT key, label, description, price_minor, capacity, active, sort_order
+         FROM ticket_types WHERE event_id = ? AND key = ?`,
         eventId,
         key,
       );
@@ -272,42 +239,31 @@ describe("admin create writes every child row to D1", () => {
         active: 1,
         sort_order: expected.sortOrder,
       });
-      expect(JSON.parse(row.label_json)).toEqual(expected.label);
-      expect(JSON.parse(row.description_json)).toEqual(expected.description);
+      expect(JSON.parse(row.label)).toEqual(expected.label);
+      expect(JSON.parse(row.description)).toEqual(expected.description);
     },
   );
 
   test.for([NEW_SLUG, ...NEW_ALIASES])(
-    "registers slug claim %s pointing at the new event",
+    "saves address %s for the new event",
     async (slug, { api }) => {
       const eventId = await eventIdBySlug(api.db, NEW_SLUG);
-      const row = await requireRow<{ slug: string; event_id: string }>(
+      const row = await requireRow<{ event_id: string; is_primary: number }>(
         api,
-        "SELECT slug, event_id FROM event_slug_claims WHERE slug = ?",
+        "SELECT event_id, is_primary FROM event_slugs WHERE slug = ?",
         slug,
       );
 
-      expect(row).toEqual({ slug, event_id: eventId });
+      expect(row).toEqual({ event_id: eventId, is_primary: slug === NEW_SLUG ? 1 : 0 });
     },
   );
-
-  test.for(NEW_ALIASES)("persists alias %s as its own D1 row", async (alias, { api }) => {
-    const eventId = await eventIdBySlug(api.db, NEW_SLUG);
-    const row = await requireRow<{ alias: string; event_id: string }>(
-      api,
-      "SELECT alias, event_id FROM event_aliases WHERE alias = ?",
-      alias,
-    );
-
-    expect(row).toEqual({ alias, event_id: eventId });
-  });
 });
 
 describe("public endpoints read the committed D1 state", () => {
   test("lists the new event with the slug and title stored in D1", async ({ api }) => {
-    const row = await requireRow<{ slug: string; title_json: string }>(
+    const row = await requireRow<{ slug: string; title: string }>(
       api,
-      "SELECT slug, title_json FROM events WHERE slug = ?",
+      "SELECT slug, title FROM events JOIN event_slugs ON event_id = id WHERE slug = ?",
       NEW_SLUG,
     );
     const response = await api.request("/api/events");
@@ -319,7 +275,7 @@ describe("public endpoints read the committed D1 state", () => {
     const listed = body.data?.events?.find((event) => event.slug === NEW_SLUG);
     expect(listed).toMatchObject({
       slug: row.slug,
-      title: JSON.parse(row.title_json) as unknown,
+      title: JSON.parse(row.title) as unknown,
     });
   });
 
@@ -327,12 +283,12 @@ describe("public endpoints read the committed D1 state", () => {
     const eventId = await eventIdBySlug(api.db, NEW_SLUG);
     const formRow = await requireRow<{ version: number }>(
       api,
-      "SELECT version FROM event_form_versions WHERE event_id = ? AND status = 'published'",
+      "SELECT version FROM form_versions WHERE event_id = ? AND status = 'published'",
       eventId,
     );
-    const row = await requireRow<{ title_json: string }>(
+    const row = await requireRow<{ title: string }>(
       api,
-      "SELECT title_json FROM events WHERE id = ?",
+      "SELECT title FROM events WHERE id = ?",
       eventId,
     );
     const body = await publicDetail(api, NEW_SLUG);
@@ -340,7 +296,7 @@ describe("public endpoints read the committed D1 state", () => {
     expect(body.data?.form?.event?.id).toBe(eventId);
     expect(body.data?.form?.event?.slug).toBe(NEW_SLUG);
     expect(body.data?.form?.event?.title).toEqual(
-      (JSON.parse(row.title_json) as Record<string, string>).en,
+      (JSON.parse(row.title) as Record<string, string>).en,
     );
     expect(body.data?.form?.client?.remainingTotal).toBe(500);
     expect(body.data?.form?.formVersion).toBe(formRow.version);
@@ -355,19 +311,19 @@ describe("public endpoints read the committed D1 state", () => {
       expect.assert(expected !== undefined, `expected payload for ticket ${key}`);
 
       const row = await requireRow<{
-        label_json: string;
+        label: string;
         price_minor: number;
         capacity: number;
       }>(
         api,
-        "SELECT label_json, price_minor, capacity FROM event_ticket_types WHERE event_id = ? AND key = ?",
+        "SELECT label, price_minor, capacity FROM ticket_types WHERE event_id = ? AND key = ?",
         eventId,
         key,
       );
       const detail = await publicDetail(api, NEW_SLUG);
       const publicTicket = detail.data?.form?.tickets?.find((type) => type.key === key);
 
-      expect(JSON.parse(row.label_json)).toEqual(expected.label);
+      expect(JSON.parse(row.label)).toEqual(expected.label);
       expect(publicTicket).toMatchObject({
         key,
         label: expected.label.en,
@@ -389,34 +345,32 @@ describe("public endpoints read the committed D1 state", () => {
 });
 
 describe("admin patch changes the events row and public detail", () => {
-  test("updates title_json, status and updated_at, then serves the new title", async ({ api }) => {
+  test("updates title and updated_at, then serves the new title", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, NEW_SLUG);
     const before = await requireRow<{
-      title_json: string;
+      title: string;
       status: string;
-      updated_at: string;
-    }>(api, "SELECT title_json, status, updated_at FROM events WHERE id = ?", eventId);
+      updated_at: number;
+    }>(api, "SELECT title, status, updated_at FROM events WHERE id = ?", eventId);
 
     const newTitle = { en: "Renamed DB Flow Event 2031" };
     const response = await api.request(
       `/api/admin/events/${eventId}`,
-      jsonRequest("PATCH", { title: newTitle, status: "active" }),
+      jsonRequest("PATCH", { title: newTitle }),
     );
     expect(response.status).toBe(200);
 
-    const after = await requireRow<{ title_json: string; status: string; updated_at: string }>(
+    const after = await requireRow<{ title: string; status: string; updated_at: number }>(
       api,
-      "SELECT title_json, status, updated_at FROM events WHERE id = ?",
+      "SELECT title, status, updated_at FROM events WHERE id = ?",
       eventId,
     );
-    expect(JSON.parse(after.title_json)).toEqual(newTitle);
-    expect(after.status).toBe("active");
-    expect(after.status).not.toBe(before.status);
+    expect(JSON.parse(after.title)).toEqual(newTitle);
+    expect(after.status).toBe(before.status);
     expect(after.updated_at).not.toBe(before.updated_at);
 
     const detail = await publicDetail(api, NEW_SLUG);
     expect(detail.data?.form?.event?.title).toEqual(newTitle.en);
-    expect(detail.data?.form?.event?.status).toBe("active");
   });
 });
 
@@ -432,15 +386,15 @@ describe("form version changes are committed and immediately published", () => {
     const row = await requireRow<{
       version: number;
       status: string;
-      published_at: string | null;
-      schema_json: string;
+      published_at: number | null;
+      schema: string;
     }>(
       api,
-      "SELECT version, status, published_at, schema_json FROM event_form_versions WHERE event_id = ? AND version = 2",
+      "SELECT version, status, published_at, schema FROM form_versions WHERE event_id = ? AND version = 2",
       eventId,
     );
     expect(row).toMatchObject({ version: 2, status: "draft", published_at: null });
-    expect(JSON.parse(row.schema_json)).toEqual(REVISED_SCHEMA);
+    expect(JSON.parse(row.schema)).toEqual(REVISED_SCHEMA);
 
     const detail = await publicDetail(api, NEW_SLUG);
     expect(detail.data?.form?.formVersion).toBe(1);
@@ -460,20 +414,20 @@ describe("form version changes are committed and immediately published", () => {
     const published = await requireRow<{
       version: number;
       status: string;
-      published_at: string | null;
-      schema_json: string;
+      published_at: number | null;
+      schema: string;
     }>(
       api,
-      "SELECT version, status, published_at, schema_json FROM event_form_versions WHERE event_id = ? AND version = 3",
+      "SELECT version, status, published_at, schema FROM form_versions WHERE event_id = ? AND version = 3",
       eventId,
     );
     expect(published.status).toBe("published");
     expect(published.published_at).not.toBeNull();
-    expect(JSON.parse(published.schema_json)).toEqual(REVISED_SCHEMA);
+    expect(JSON.parse(published.schema)).toEqual(REVISED_SCHEMA);
 
     const archived = await requireRow<{ status: string }>(
       api,
-      "SELECT status FROM event_form_versions WHERE event_id = ? AND version = 1",
+      "SELECT status FROM form_versions WHERE event_id = ? AND version = 1",
       eventId,
     );
     expect(archived.status).toBe("archived");
@@ -487,18 +441,16 @@ describe("form version changes are committed and immediately published", () => {
 });
 
 describe("ticket capacity updates are committed and reflected publicly", () => {
-  test("changes event_ticket_types.capacity and the public remaining count", async ({ api }) => {
+  test("changes ticket_types.capacity and the public remaining count", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, NEW_SLUG);
     const original = await requireRow<{ capacity: number | null }>(
       api,
-      "SELECT capacity FROM event_ticket_types WHERE event_id = ? AND key = 'general'",
+      "SELECT capacity FROM ticket_types WHERE event_id = ? AND key = 'general'",
       eventId,
     );
     onTestFinished(async () => {
-      await api.db.events
-        .prepare(
-          "UPDATE event_ticket_types SET capacity = ? WHERE event_id = ? AND key = 'general'",
-        )
+      await api.db
+        .prepare("UPDATE ticket_types SET capacity = ? WHERE event_id = ? AND key = 'general'")
         .bind(original.capacity, eventId)
         .run();
     });
@@ -511,7 +463,7 @@ describe("ticket capacity updates are committed and reflected publicly", () => {
 
     const row = await requireRow<{ capacity: number | null }>(
       api,
-      "SELECT capacity FROM event_ticket_types WHERE event_id = ? AND key = 'general'",
+      "SELECT capacity FROM ticket_types WHERE event_id = ? AND key = 'general'",
       eventId,
     );
     expect(row.capacity).toBe(70);
@@ -525,11 +477,10 @@ describe("ticket capacity updates are committed and reflected publicly", () => {
 });
 
 describe("a conflicting alias rolls the whole create batch back", () => {
-  test("returns 409 and inserts no events, aliases or slug claims", async ({ api }) => {
+  test("returns 409 and inserts no events or addresses", async ({ api }) => {
     const counts = {
       events: await countRows(api, "events"),
-      aliases: await countRows(api, "event_aliases"),
-      claims: await countRows(api, "event_slug_claims"),
+      slugs: await countRows(api, "event_slugs"),
     };
 
     const response = await api.request(
@@ -538,8 +489,6 @@ describe("a conflicting alias rolls the whole create batch back", () => {
         "POST",
         createPayload({
           slug: CONFLICT_SLUG,
-          eventType: "workshop",
-          editionYear: 2032,
           aliases: ["summer-picnic"],
         }),
       ),
@@ -549,7 +498,6 @@ describe("a conflicting alias rolls the whole create batch back", () => {
     expect(response.status).toBe(409);
     expect(body.error?.code).toBe("event_exists");
     expect(await countRows(api, "events")).toBe(counts.events);
-    expect(await countRows(api, "event_aliases")).toBe(counts.aliases);
-    expect(await countRows(api, "event_slug_claims")).toBe(counts.claims);
+    expect(await countRows(api, "event_slugs")).toBe(counts.slugs);
   });
 });

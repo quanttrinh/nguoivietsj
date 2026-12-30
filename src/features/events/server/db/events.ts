@@ -18,6 +18,15 @@ import {
 } from "~/platform/server/db/columns";
 import { user } from "~/platform/server/db/user";
 
+/** What an event achieved, without personal data. */
+export interface EventTotals {
+  registrations: number;
+  cancelled: number;
+  checkedIn: number;
+  paidMinor: number;
+  tickets: Record<string, number>;
+}
+
 export const events = defineTable(
   "events",
   {
@@ -40,6 +49,8 @@ export const events = defineTable(
     capacity: integer(),
     /** Days an unpaid registration keeps its tickets. Null means no limit. */
     paymentHoldDays: integer().default(7),
+    /** Counts kept after old registrations are deleted. */
+    totals: json<EventTotals>(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

@@ -21,11 +21,11 @@ describe("api error surface", () => {
   });
 
   test("a failed database call returns the localized error body", async ({ api }) => {
-    const original = api.env.EVENT_ENGINE_DB;
+    const original = api.env.DB;
     onTestFinished(() => {
-      api.env.EVENT_ENGINE_DB = original;
+      api.env.DB = original;
     });
-    api.env.EVENT_ENGINE_DB = {
+    api.env.DB = {
       prepare: () => {
         throw new Error("secret database detail");
       },

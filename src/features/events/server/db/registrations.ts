@@ -181,7 +181,8 @@ export const emails = defineTable(
       .notNull()
       .default("pending"),
     attempts: integer().notNull().default(0),
-    queuedAt: instant(),
+    /** When to try again. Null means it can be sent now. */
+    retryAt: instant(),
     sentAt: instant(),
     createdAt: createdAt(),
   },
@@ -190,6 +191,9 @@ export const emails = defineTable(
     index("emails_pending")
       .on(table.createdAt)
       .where(sql`${table.status} = 'pending'`),
+    index("emails_sent")
+      .on(table.sentAt)
+      .where(sql`${table.status} = 'sent'`),
     uniqueIndex("emails_one_reminder")
       .on(table.registrationId)
       .where(sql`${table.kind} = 'payment_reminder'`),
