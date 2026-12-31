@@ -242,6 +242,24 @@ describe("buildStart pre-scan", () => {
     expect(roots.size).toBe(2);
   });
 
+  test("includes the text of lazy pages in the island that opens them", async () => {
+    const options = setup();
+    write(
+      options.sourceDir,
+      "ui/Later.tsx",
+      'export default () => <p>{t("shared.loading")}</p>;\n',
+    );
+    const app = write(
+      options.sourceDir,
+      "ui/App.tsx",
+      'const Later = lazy(() => import("./Later"));\nexport default () => <Later />;\n',
+    );
+    write(options.sourceDir, "pages/app.astro", '---\nimport App from "~/ui/App";\n---\n<App />\n');
+
+    const { roots } = await scanSources(options);
+    expect(roots.get(app)).toEqual(["shared.loading"]);
+  });
+
   test("finds an island re-exported through a .ts barrel", async () => {
     const options = setup();
     const island = write(

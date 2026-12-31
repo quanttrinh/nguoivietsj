@@ -21,5 +21,12 @@
     "src/jobs/**/*.ts",
     "src/platform/**/*.ts"
   ],
-  "exclude": ["dist", "src/**/ui/**", "src/platform/client/**", "src/features/auth/client/**"]
+  "exclude": [
+    "dist",
+    "src/**/ui/**",
+    "src/features/events/public/**",
+    "src/features/events/staff/**",
+    "src/platform/client/**",
+    "src/features/auth/client/**"
+  ]
 }

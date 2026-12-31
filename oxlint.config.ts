@@ -8,11 +8,13 @@ const layers = {
   "src/features/events": ["~/app", "~/jobs/**"],
 };
 
+const screens = ["**/ui/**", "~/features/events/{public,staff}/**"];
+
 /** Browser code and server code can't import each other. The rest is shared, and can't import either. */
 const sides = {
-  "**": ["**/client/**", "**/server/**", "**/ui/**"],
-  "**/{client,layouts,ui}/**": ["**/server/**"],
-  "**/server/**": ["**/client/**", "**/ui/**"],
+  "**": ["**/client/**", "**/server/**", ...screens],
+  "**/{client,layouts,public,staff,ui}/**": ["**/server/**"],
+  "**/server/**": ["**/client/**", ...screens],
 };
 
 const importRules: OxlintOverride[] = Object.entries(layers).flatMap(([folder, layer]) =>

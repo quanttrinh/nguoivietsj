@@ -1,50 +1,17 @@
 ---
 import { useT } from "virtual:i18n-picker";
 
-import AdminHomeCards from "~/features/events/admin/ui/shared/AdminHomeCards";
-import AdminLayout from "~/features/events/admin/ui/shared/AdminLayout.astro";
-import AdminPageHeader from "~/features/events/admin/ui/shared/AdminPageHeader.astro";
-import { adminCatalogUrl, adminUsersUrl } from "~/features/events/admin/ui/shared/routes";
-import { locales, useLocale } from "~/platform/i18n";
-import { layout } from "~/platform/ui/recipes";
+import StaffApp from "~/features/events/staff/StaffApp";
+import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
+import { locales } from "~/platform/i18n";
 
 export function getStaticPaths(): { params: { locale: string } }[] {
   return locales.map((locale) => ({ params: { locale } }));
 }
 
-const { locale } = useLocale(Astro.url);
 const t = useT(Astro.currentLocale);
-
-const cards = [
-  {
-    href: adminUsersUrl(locale),
-    title: t("shared.userManagement"),
-    help: t("engineAdmin.manageUsersHelp"),
-    action: t("engineAdmin.openSection"),
-    permission: "users" as const,
-  },
-  {
-    href: adminCatalogUrl(locale),
-    title: t("shared.eventManagement"),
-    help: t("engineAdmin.manageEventsHelp"),
-    action: t("engineAdmin.openSection"),
-    permission: "events" as const,
-  },
-];
 ---
 
-<AdminLayout
-  title={t("shared.administration")}
-  description={t("engineAdmin.adminHomeIntro")}
-  noindex
->
-  <section class={layout.page} id="engine-admin-home">
-    <AdminPageHeader
-      locale={locale}
-      title={t("shared.administration")}
-      intro={t("engineAdmin.adminHomeIntro")}
-    />
-
-    <AdminHomeCards client:load cards={cards} empty={t("engineAdmin.noAdminSections")} />
-  </section>
-</AdminLayout>
+<BaseLayout title={t("shared.administration")} description={t("engineAdmin.adminHomeIntro")} noindex>
+  <StaffApp client:only="preact" />
+</BaseLayout>

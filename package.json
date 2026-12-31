@@ -45,6 +45,8 @@
     "hono": "5.0.7",
     "nanostores": "1.5.5",
     "preact": "11.2.0",
+    "preact-iso": "2.12.2",
+    "preact-render-to-string": "6.8.4",
     "qr": "0.7.2",
     "uuid": "14.0.3"
   },
@@ -74,7 +76,6 @@
     "oxlint": "1.95.0",
     "oxlint-tsgolint": "7.0.2009",
     "playwright": "1.65.2",
-    "preact-render-to-string": "6.8.4",
     "typescript": "6.0.3",
     "vite": "8.4.5",
     "vitest": "5.1.2",

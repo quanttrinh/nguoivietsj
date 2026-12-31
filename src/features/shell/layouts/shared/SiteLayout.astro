@@ -1,6 +1,5 @@
 ---
 import { Font, Image } from "astro:assets";
-import { ClientRouter } from "astro:transitions";
 
 import { css } from "styled-system/css";
 import { container, grid, hstack, vstack, visuallyHidden, wrap } from "styled-system/patterns";
@@ -202,16 +201,22 @@ const styles = {
     <title>{title}</title>
     <meta name="description" content={description} />
     <slot name="head" />
+    {/* Inline, because Chrome reads this before the stylesheet arrives. */}
+    <style is:inline>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+    </style>
     <link rel="icon" type="image/png" sizes="64x64" href={favicon.src} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link
       rel="stylesheet"
       href={appStylesUrl}
       data-qui-styles
-      data-astro-transition-persist="app-stylesheet"
     />
     <Font cssVariable="--font-literata" preload={[{ subset: "latin" }]} />
-    <ClientRouter />
   </head>
   <body>
     <div class={styles.page}>
@@ -280,11 +285,15 @@ const styles = {
       import "@quanttrinh/qui/loader";
 
       import { loadAnalytics } from "~/platform/client/analytics";
-      import { initLanguageLinks } from "~/platform/client/language-links";
-      import { initRouterLinks } from "~/platform/client/router-links";
 
-      initLanguageLinks();
-      initRouterLinks();
+      // Event and staff pages have addresses this page didn't have when it was built.
+      for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-language-link]")) {
+        link.addEventListener("click", () => {
+          const { hash, pathname, search } = globalThis.location;
+          link.href = `/${link.hreflang}/${pathname.split("/").slice(2).join("/")}${search}${hash}`;
+        });
+      }
+
       void loadAnalytics(PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN);
     </script>
   </body>

@@ -1,10 +1,15 @@
-import { and, gte, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, isNull, sum } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
 import { AUDIT_ACTION } from "~/features/events/domain/constants";
 import { auditRegistrationWhen } from "~/features/events/server/db/audit";
-import { registrations } from "~/features/events/server/db/registrations";
-import { inEvent } from "~/features/events/server/registrations/store";
+import { ticketTypes } from "~/features/events/server/db/events";
+import { registrations, registrationTickets } from "~/features/events/server/db/registrations";
+import {
+  inEvent,
+  withTickets,
+  type RegistrationPage,
+} from "~/features/events/server/registrations/store";
 
 interface CheckInInput {
   eventId: string;
@@ -51,4 +56,43 @@ export async function undoCheckIn(
   ]);
 
   return changed.length === 1;
+}
+
+const checkedInTo = (eventId: string) =>
+  and(eq(registrations.eventId, eventId), isNotNull(registrations.checkedInAt));
+
+/** The last people checked in, newest first. */
+export async function recentCheckIns(
+  db: DrizzleD1Database,
+  eventId: string,
+  limit: number,
+): Promise<RegistrationPage["rows"]> {
+  const rows = await db
+    .select()
+    .from(registrations)
+    .where(checkedInTo(eventId))
+    .orderBy(desc(registrations.checkedInAt))
+    .limit(limit);
+
+  return withTickets(db, rows);
+}
+
+/** Tickets sold for the event, and how many of them have arrived. */
+export async function countCheckIns(
+  db: DrizzleD1Database,
+  eventId: string,
+): Promise<{ sold: number; arrived: number }> {
+  const [sold, arrived] = await db.batch([
+    db
+      .select({ total: sum(ticketTypes.sold).mapWith(Number) })
+      .from(ticketTypes)
+      .where(eq(ticketTypes.eventId, eventId)),
+    db
+      .select({ total: sum(registrationTickets.quantity).mapWith(Number) })
+      .from(registrationTickets)
+      .innerJoin(registrations, eq(registrations.id, registrationTickets.registrationId))
+      .where(checkedInTo(eventId)),
+  ]);
+
+  return { sold: sold[0]?.total ?? 0, arrived: arrived[0]?.total ?? 0 };
 }

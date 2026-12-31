@@ -78,7 +78,7 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [ ] Event pages
   - [x] One link per event in each language, such as `/vi/events/tet-2027`, with old slugs redirecting
   - [x] Title, date and image in the HTML for link previews. The Worker fills in the static page with [HTMLRewriter](https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/)
-  - [ ] At launch, delete `public/_redirects`, which still sends event pages to the old Google app, and add `runWorkerFirst: ["/api/*", "/en/events/*", "/fr/events/*", "/vi/events/*"]` to `assets` in `cloudflare.config.ts`
+  - [ ] At launch, keep only the last rule in `public/_redirects`, which serves the staff app. The others send event pages to the old Google app and turn off the API. Then add `runWorkerFirst: ["/api/*", "/en/events/*", "/fr/events/*", "/vi/events/*"]` to `assets` in `cloudflare.config.ts`
 - [x] Event totals: save registrations, tickets, attendance and money, without personal data, before old registrations are deleted
 - [x] Export registrations to CSV and a printable check-in list, for admins only and recorded in the audit log
 - [x] Remove the old tables, repositories, unused code and dead error branches
@@ -418,14 +418,15 @@ qui controls and theme ─► src/platform/ui components ─► pages
 
 Public pages stay static with small interactive parts. The staff area becomes one app, because its 15 event pages are really screens sharing the same data.
 
-- [ ] One staff app per language with `preact-iso`, Preact's own router, loading each screen when it is opened
-- [ ] Real links, such as `/en/admin/events/<id>/check-in`, served by one static page through a `200` rule in `_redirects`, without using Worker requests
-- [ ] One place for the sign-in check, header, breadcrumbs, page title and errors
-- [ ] Remove what the separate pages needed: shared title store, title loader, refresh button and sign-in gate
-- [ ] After a change, refresh everything cached for that event with one rule, instead of a hand-kept list for each action
-- [ ] Try native page transitions on public pages in place of Astro's `ClientRouter`. If they work well, remove `router-links.ts`, which exists only to make qui links work with it
+- [x] One staff app per language with `preact-iso`, Preact's own router, loading each screen when it is opened
+- [x] Real links, such as `/en/admin/events/<id>/check-in`, served by one static page through a `200` rule in `_redirects`, without using Worker requests
+- [x] One place for the sign-in check, header, breadcrumbs, page title and errors
+- [x] Remove what the separate pages needed: shared title store, title loader, refresh button and sign-in gate
+- [x] After a change, refresh everything cached for that event with one rule, instead of a hand-kept list for each action
+- [x] The browser's own page transitions in place of Astro's `ClientRouter`, which also removes `router-links.ts` and most of the Turnstile code. The rule is inline in the page, because Chrome ignores it in the stylesheet
 - [x] Remove `module-preloads.ts`. On a slow phone connection, content now shows 0.3 to 0.4 seconds sooner, and pages can be used 0.1 to 0.45 seconds later
-- [ ] Group files by task: `events/public` for list, registration and status, and `events/staff` for the staff app
+- [x] Check-in screen in the approved design: the camera stays on, unpaid people show what they owe, and staff can record cash and check in at once. A new `check-ins` endpoint gives counts and search to people who may only check in
+- [x] Group files by task: `events/public` for list, registration and status, and `events/staff` for the staff app
 
 ### Tooling
 
@@ -441,7 +442,7 @@ Public pages stay static with small interactive parts. The staff area becomes on
 - [ ] Date and time pickers for event start and end, which are typed as `YYYY-MM-DDTHH:mm` today, in the event's time zone instead of the browser's
 - [ ] `qui-otp-input` for sign-in and status codes
 - [x] Shared confirmation dialog in place of browser confirmation boxes
-- [ ] Split `EventForm.tsx` and `AdminUsers.tsx`
+- [ ] Split `EventForm.tsx`. `AdminUsers.tsx` is done
 
 ### 5. With the new backend
 

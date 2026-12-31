@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { render } from "vitest-browser-preact";
 import { page } from "vitest/browser";
 
-import { FieldFrame } from "~/features/events/registration/ui/form/fields/FieldPrimitives";
+import { FieldFrame } from "~/features/events/public/registration/form/fields/FieldPrimitives";
 import { I18nProvider } from "~/platform/i18n/preact";
 
 describe("FieldFrame", () => {

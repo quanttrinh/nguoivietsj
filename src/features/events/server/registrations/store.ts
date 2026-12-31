@@ -260,6 +260,22 @@ const CHECKIN_FILTER = {
   not_checked_in: isNull(registrations.checkedInAt),
 } as const;
 
+/** Add the tickets of each registration, in one query. */
+export async function withTickets(
+  db: DrizzleD1Database,
+  rows: readonly RegistrationRow[],
+): Promise<RegistrationPage["rows"]> {
+  const tickets = await db
+    .select()
+    .from(registrationTickets)
+    .where(
+      sql`${registrationTickets.registrationId} IN (SELECT value FROM json_each(${JSON.stringify(rows.map((row) => row.id))}))`,
+    );
+  const ticketsById = Map.groupBy(tickets, (ticket) => ticket.registrationId);
+
+  return rows.map((row) => ({ row, summary: toSummary(row, ticketsById.get(row.id) ?? []) }));
+}
+
 export async function searchRegistrations(
   db: DrizzleD1Database,
   eventId: string,
@@ -299,17 +315,10 @@ export async function searchRegistrations(
     return { rows: [], nextCursor: null, prevCursor: null };
   }
 
-  const tickets = await db
-    .select()
-    .from(registrationTickets)
-    .where(
-      sql`${registrationTickets.registrationId} IN (SELECT value FROM json_each(${JSON.stringify(rows.map((row) => row.id))}))`,
-    );
-  const ticketsById = Map.groupBy(tickets, (ticket) => ticket.registrationId);
   const hasMore = found.length > options.limit;
 
   return {
-    rows: rows.map((row) => ({ row, summary: toSummary(row, ticketsById.get(row.id) ?? []) })),
+    rows: await withTickets(db, rows),
     nextCursor: backwards || hasMore ? toCursor(rows.at(-1)) : null,
     prevCursor: (backwards ? hasMore : cursor !== undefined) ? toCursor(rows[0]) : null,
   };

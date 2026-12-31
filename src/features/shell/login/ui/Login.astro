@@ -78,8 +78,6 @@ const styles = {
 </BaseLayout>
 
 <script>
-  import { navigate } from "astro:transitions/client";
-
   import { sendSignInCode, signInWithCode } from "~/features/auth/client/sign-in";
   import { apiErrorMessage } from "~/platform/client/api/client";
   import { readFormValue } from "~/platform/client/form-controls";
@@ -123,8 +121,8 @@ const styles = {
     return document.querySelector<HTMLFormElement>("[data-login-code]");
   }
 
-  function redirect(): Promise<void> {
-    return navigate(
+  function redirect(): void {
+    globalThis.location.assign(
       safeRedirect(globalThis.location.search, { origin: globalThis.location.origin }),
     );
   }
@@ -195,7 +193,7 @@ const styles = {
 
     try {
       await signInWithCode(pendingEmail, code);
-      await redirect();
+      redirect();
     } finally {
       codeSubmitting = false;
 
@@ -215,27 +213,23 @@ const styles = {
     }
   }
 
-  function initForms(): void {
-    for (const form of document.querySelectorAll<HTMLFormElement>("[data-login-form]")) {
-      if (form.dataset.ready !== "true") {
-        form.dataset.ready = "true";
-        form.addEventListener("submit", (event) => {
-          event.preventDefault();
-          void guarded(form, () => submitEmail(form));
-        });
+  document
+    .querySelector<HTMLFormElement>("[data-login-form]")
+    ?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+
+      if (form instanceof HTMLFormElement) {
+        void guarded(form, () => submitEmail(form));
       }
+    });
+
+  codeForm()?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+
+    if (form instanceof HTMLFormElement) {
+      void guarded(form, () => submitCode(form));
     }
-
-    const code = codeForm();
-
-    if (code !== null && code.dataset.ready !== "true") {
-      code.dataset.ready = "true";
-      code.addEventListener("submit", (event) => {
-        event.preventDefault();
-        void guarded(code, () => submitCode(code));
-      });
-    }
-  }
-
-  document.addEventListener("astro:page-load", initForms);
+  });
 </script>

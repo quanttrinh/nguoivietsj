@@ -6,7 +6,7 @@ import {
   issuesFromError,
   mapIssues,
   successResult,
-} from "~/features/events/registration/ui/form/registration-submit";
+} from "~/features/events/public/registration/form/registration-submit";
 
 import { identityTranslator } from "../../helpers/translator";
 

@@ -510,6 +510,13 @@ async function resolveLocal(
 function importsOf(program: AstNode | null): [string, string][] {
   const result: [string, string][] = [];
   walk(program, (node) => {
+    // Lazy pages, loaded with `import("./page")`.
+    if (node.type === "ImportExpression") {
+      if (isNode(node.source) && typeof node.source.value === "string") {
+        result.push(["", node.source.value]);
+      }
+      return;
+    }
     if (
       node.type !== "ImportDeclaration" &&
       node.type !== "ExportNamedDeclaration" &&

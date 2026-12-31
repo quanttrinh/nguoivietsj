@@ -1,16 +1,7 @@
 import { nanoquery } from "@nanostores/query";
 
-/**
- * Shared query cache for every island in the document.
- *
- * ClientRouter keeps bundled modules alive across navigations, so these stores
- * survive route changes without persistence. Data is only refetched when a
- * mutation invalidates it, a page calls `refresh`, or the document reloads.
- *
- * `dedupeTime` must stay `Infinity`: the library's default (4s) would refetch
- * whenever a route is revisited after a short delay.
- */
-export const [createFetcherStore, , { invalidateKeys, revalidateKeys, mutateCache }] = nanoquery({
+/** Saved answers for this page. They load again only after a change, a refresh or a reload. */
+export const [createFetcherStore, , { invalidateKeys, revalidateKeys }] = nanoquery({
   dedupeTime: Infinity,
   cacheLifetime: Infinity,
   // Permanent client errors should surface immediately; transient failures

@@ -14,6 +14,7 @@ export const LIMITS = {
     events: 25,
     activity: 200,
     supportPage: 25,
+    checkIns: 8,
     supportMaxPage: 10_000,
   },
   text: {

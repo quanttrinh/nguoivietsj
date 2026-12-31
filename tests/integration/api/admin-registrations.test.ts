@@ -375,6 +375,32 @@ describe("admin check-in API", () => {
     expect(stored).toEqual({ checked_in_at: null });
   });
 
+  test("lists arrivals, and what someone still owes, for the door", async ({ api }) => {
+    const { eventId } = await seededRegistration(api.db, "Dorothy Vaughan");
+    const list = async (search = "") => {
+      const response = await api.request(`/api/admin/events/${eventId}/check-ins${search}`);
+      expect(response.status).toBe(200);
+      return success<{
+        counts: { sold: number; arrived: number };
+        arrivals: { fullName: string; amountOwed: number; checkedInAt: string | null }[];
+      }>(response);
+    };
+
+    const recent = await list();
+    expect(recent.data.arrivals.every(({ checkedInAt }) => checkedInAt !== null)).toBe(true);
+    expect(recent.data.counts.arrived).toBeLessThan(recent.data.counts.sold);
+
+    const found = await list("?q=dorothy");
+    expect(found.data.counts).toEqual(recent.data.counts);
+    expect(found.data.arrivals).toHaveLength(1);
+    expect(found.data.arrivals[0]).toMatchObject({
+      fullName: "Dorothy Vaughan",
+      checkedInAt: null,
+    });
+    expect(found.data.arrivals[0]?.amountOwed).toBeGreaterThan(0);
+    expect(found.data.arrivals[0]).not.toHaveProperty("contacts");
+  });
+
   test("reports an existing check-in without creating a duplicate", async ({ api }) => {
     const { eventId, registrationId } = await seededRegistration(api.db, "Ada Lovelace");
     const response = await api.request(

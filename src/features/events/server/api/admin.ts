@@ -10,7 +10,12 @@ import { checkForm, type FormProblem, parseForm } from "~/features/events/domain
 import { publicForm } from "~/features/events/domain/forms/public-form";
 import { LIMITS } from "~/features/events/domain/limits";
 import type { EventDetail, StaffEvent, TicketTypeInput } from "~/features/events/domain/types";
-import { checkIn, undoCheckIn } from "~/features/events/server/check-ins/store";
+import {
+  checkIn,
+  countCheckIns,
+  recentCheckIns,
+  undoCheckIn,
+} from "~/features/events/server/check-ins/store";
 import { listAudit } from "~/features/events/server/db/audit";
 import { brokenRule } from "~/features/events/server/db/errors";
 import { sendEventEmails } from "~/features/events/server/emails/messages";
@@ -48,6 +53,7 @@ import {
 import {
   findRegistration,
   searchRegistrations,
+  type RegistrationPage,
 } from "~/features/events/server/registrations/store";
 import {
   isPaid,
@@ -125,6 +131,20 @@ const supportQuerySchema = type({
   "checkin?": type.enumerated("checked_in", "not_checked_in"),
   ...keysetQueryFields,
 });
+
+const checkInQuerySchema = type({ "q?": "string" });
+
+/** What volunteers at the door may see about someone. */
+function toArrival({ row, summary }: RegistrationPage["rows"][number]) {
+  return {
+    id: summary.id,
+    fullName: summary.fullName,
+    tickets: summary.tickets.map(({ key, label, quantity }) => ({ key, label, quantity })),
+    amountOwed: Math.max(0, summary.amountDue - summary.amountPaid),
+    cancelled: summary.state === "cancelled",
+    checkedInAt: row.checkedInAt?.toISOString() ?? null,
+  };
+}
 
 const previewQuerySchema = type({
   "version?": previewVersionSchema,
@@ -619,6 +639,41 @@ export const adminEvents = new Hono<HonoEnv>()
       );
     },
   )
+  .get(
+    "/:eventId/check-ins",
+    requirePermission("eventCheckin:read"),
+    sValidator("param", eventParamSchema, defaultValidationHandler),
+    sValidator("query", checkInQuerySchema, defaultValidationHandler),
+    async (ctx) => {
+      const { eventId } = ctx.req.valid("param");
+      const { q = "" } = ctx.req.valid("query");
+      const query = q.trim().slice(0, LIMITS.search.query);
+      const db = drizzle(ctx.env.DB);
+      const event = await findEvent(db, eventId);
+
+      if (event === null) {
+        return eventNotFound(ctx);
+      }
+
+      const [counts, found] = await Promise.all([
+        countCheckIns(db, eventId),
+        query === ""
+          ? recentCheckIns(db, eventId, LIMITS.list.checkIns)
+          : searchRegistrations(db, eventId, { query, limit: LIMITS.list.checkIns }),
+      ]);
+      const rows = Array.isArray(found) ? found : found.rows;
+
+      return apiSuccess(ctx, {
+        event: {
+          defaultLocale: event.defaultLocale,
+          timezone: event.timezone,
+          currency: event.limits.currency,
+        },
+        counts,
+        arrivals: rows.map((row) => toArrival(row)),
+      });
+    },
+  )
   .post(
     "/:eventId/registrations/:registrationId/checkin",
     requirePermission("eventCheckin:write"),
@@ -654,7 +709,11 @@ export const adminEvents = new Hono<HonoEnv>()
           registration: {
             id: registration.id,
             fullName: registration.fullName,
-            tickets: registration.tickets.map(({ key, quantity }) => ({ key, quantity })),
+            tickets: registration.tickets.map(({ key, label, quantity }) => ({
+              key,
+              label,
+              quantity,
+            })),
           },
           checkin: { checkedInAt: checkin.checkedInAt },
           alreadyCheckedIn: !created,
