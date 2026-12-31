@@ -2,7 +2,14 @@ locals {
   environments      = jsondecode(file("${path.module}/../environments.json")).environments
   zone_name         = local.environments.production.hostname
   staging_hostname  = local.environments.staging.hostname
-  turnstile_domains = distinct([local.zone_name, local.staging_hostname])
+
+  # Keep in step with the routes in `src/app.ts`.
+  rate_limited_paths = [
+    "/api/events/*/registrations",
+    "/api/events/status/*",
+    "/api/auth/sign-in",
+    "/api/auth/code",
+  ]
 
   # `security_header` is separate because its value is an object.
   zone_settings = {
@@ -91,40 +98,24 @@ resource "cloudflare_zone_setting" "security_header" {
   setting_id = "security_header"
   value = {
     strict_transport_security = {
-      enabled            = true
-      include_subdomains = var.hsts_include_subdomains
-      max_age            = var.hsts_max_age
+      enabled = true
+      # Turn this on only once every subdomain serves HTTPS.
+      include_subdomains = false
+      max_age            = 31536000
       nosniff            = true
-      preload            = var.hsts_preload
-    }
-  }
-
-  lifecycle {
-    precondition {
-      condition     = !var.hsts_preload || var.hsts_max_age >= 63072000
-      error_message = "HSTS preload requires hsts_max_age of at least 63072000 seconds (two years)."
+      preload            = false
     }
   }
 }
 
 resource "cloudflare_turnstile_widget" "registration" {
   account_id = local.account_id
-  name       = var.turnstile_widget_name
-  # The provider requires domains in alphabetical order to avoid perpetual drift.
-  domains         = sort(local.turnstile_domains)
-  mode            = var.turnstile_widget_mode
-  clearance_level = var.turnstile_clearance_level
+  name       = "Event registration"
+  # Sorted, because the provider reports a change otherwise.
+  domains         = sort([local.zone_name, local.staging_hostname])
+  mode            = "managed"
+  clearance_level = "managed"
   bot_fight_mode  = false
-
-  lifecycle {
-    precondition {
-      condition = contains(local.turnstile_domains, local.staging_hostname) && (
-        local.staging_hostname == local.zone_name ||
-        endswith(local.staging_hostname, ".${local.zone_name}")
-      )
-      error_message = "staging_hostname must be the apex zone or a subdomain of it, and must be listed in turnstile_domains."
-    }
-  }
 }
 
 resource "cloudflare_dns_record" "additional" {
@@ -141,24 +132,20 @@ resource "cloudflare_dns_record" "additional" {
 }
 
 resource "cloudflare_ruleset" "challenge" {
-  # Enable only after the Worker is deployed with the Turnstile key. Otherwise
-  # a fetch-based form can receive an HTML challenge.
+  # Before the Worker has the Turnstile keys, the form would get an HTML challenge.
   count = var.turnstile_preclearance_confirmed ? 1 : 0
 
   zone_id     = local.zone_id
   name        = "Path challenge"
-  description = "Managed Challenge for POST requests matching challenge_path_patterns."
+  description = "Managed Challenge for registrations."
   kind        = "zone"
   phase       = "http_request_firewall_custom"
 
   rules = [{
     ref         = "challenge_matched_paths"
-    description = "Challenge unverified POST requests matching challenge_path_patterns"
-    expression = join(" or ", [
-      for path in var.challenge_path_patterns :
-      "(http.request.method eq \"POST\" and http.request.uri.path wildcard ${jsonencode(path)})"
-    ])
-    action = "managed_challenge"
+    description = "Challenge unverified registrations"
+    expression  = "http.request.method eq \"POST\" and http.request.uri.path wildcard \"/api/events/*/registrations\""
+    action      = "managed_challenge"
   }]
 
   depends_on = [cloudflare_turnstile_widget.registration]
@@ -167,27 +154,24 @@ resource "cloudflare_ruleset" "challenge" {
 resource "cloudflare_ruleset" "rate_limit" {
   zone_id     = local.zone_id
   name        = "Path rate limit"
-  description = "Free-plan burst protection for requests matching rate_limit_paths."
+  description = "Burst protection for registrations and codes."
   kind        = "zone"
   phase       = "http_ratelimit"
 
+  # The free plan allows one rule, matching on paths only and counting over 10 seconds.
   rules = [{
     ref         = "rate_limit_matched_paths"
-    description = "Block bursts above ${var.rate_limit_requests} requests per ${var.rate_limit_period} seconds per IP"
-    # Free-plan rate limiting only permits Path and Verified Bot expression
-    # fields. Do not add http.request.method here; method filtering lives in the
-    # WAF custom rule above. A single rule is allowed, so list every path that
-    # benefits from burst protection in rate_limit_paths.
+    description = "Block bursts above 10 requests per 10 seconds per IP"
     expression = join(" or ", [
-      for path in var.rate_limit_paths : "(http.request.uri.path wildcard ${jsonencode(path)})"
+      for path in local.rate_limited_paths : "(http.request.uri.path wildcard ${jsonencode(path)})"
     ])
     action = "block"
 
     ratelimit = {
       characteristics     = ["cf.colo.id", "ip.src"]
-      period              = var.rate_limit_period
-      requests_per_period = var.rate_limit_requests
-      mitigation_timeout  = var.rate_limit_mitigation_timeout
+      period              = 10
+      requests_per_period = 10
+      mitigation_timeout  = 10
     }
   }]
 }
@@ -198,7 +182,7 @@ resource "cloudflare_zero_trust_access_application" "staging" {
   domain     = local.staging_hostname
   type       = "self_hosted"
 
-  session_duration           = var.staging_session_duration
+  session_duration           = "8h"
   auto_redirect_to_identity  = false
   app_launcher_visible       = false
   enable_binding_cookie      = true

@@ -11,7 +11,8 @@ Stored data uses `prevent_destroy`, so a plan can't delete it.
 
 ## Configuration
 
-Copy `terraform.tfvars.example` to `terraform.tfvars`, which git ignores, and fill it
+Zone policy, such as TLS, rate limits and bot settings, is in the code. For the few
+values that belong to the account, copy `terraform.tfvars.example` to `terraform.tfvars`, which git ignores, and fill it
 in. In CI the same values come from Doppler, with the credentials and state settings.
 
 ## Planning and applying

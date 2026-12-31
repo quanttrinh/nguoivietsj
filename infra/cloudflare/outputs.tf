@@ -14,16 +14,6 @@ output "d1_database_ids" {
   value       = { for name, database in cloudflare_d1_database.main : name => database.uuid }
 }
 
-output "zone_name" {
-  description = "Apex zone, which is the production hostname."
-  value       = local.zone_name
-}
-
-output "staging_hostname" {
-  description = "Staging hostname."
-  value       = local.staging_hostname
-}
-
 output "dnssec_ds_record" {
   description = "DS record to publish at the registrar for DNSSEC validation."
   value       = cloudflare_zone_dnssec.this.ds
