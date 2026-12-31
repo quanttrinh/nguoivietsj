@@ -5,7 +5,7 @@ import { can } from "~/features/auth/permissions";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { layout, panel, text } from "~/platform/ui/recipes";
 
-import { eventsUrl, usersUrl } from "./shared/routes";
+import { BLOG_EDITOR_URL, eventsUrl, usersUrl } from "./shared/routes";
 import { Screen } from "./shared/Screen";
 
 export default function StaffHome(): JSX.Element {
@@ -25,6 +25,13 @@ export default function StaffHome(): JSX.Element {
       help: t("engineAdmin.manageEventsHelp"),
       allowed: can(role, "event:list"),
     },
+    {
+      href: BLOG_EDITOR_URL,
+      title: t("engineAdmin.manageBlog"),
+      help: t("engineAdmin.manageBlogHelp"),
+      allowed: can(role, "blog:write"),
+      external: true,
+    },
   ].filter(({ allowed }) => allowed);
 
   return (
@@ -35,11 +42,19 @@ export default function StaffHome(): JSX.Element {
     >
       {cards.length === 0 ? <p class={text.muted}>{t("engineAdmin.noAdminSections")}</p> : null}
       <div class={layout.halves}>
-        {cards.map(({ href, title, help }) => (
-          <a key={href} class={panel({ link: true })} href={href}>
+        {cards.map(({ href, title, help, external = false }) => (
+          <a
+            key={href}
+            class={panel({ link: true })}
+            href={href}
+            target={external ? "_blank" : undefined}
+            rel={external ? "noreferrer" : undefined}
+          >
             <span class={text.title}>{title}</span>
             <span class={text.muted}>{help}</span>
-            <span class={text.strong}>{t("engineAdmin.openSection")} →</span>
+            <span class={text.strong}>
+              {t("engineAdmin.openSection")} {external ? "↗" : "→"}
+            </span>
           </a>
         ))}
       </div>

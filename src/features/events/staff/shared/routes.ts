@@ -13,6 +13,10 @@ export type EventView =
   | `registrations/${string}`
   | `ticket-types/${string}/edit`;
 
+/** The posts in Pages CMS. People also need an invitation there. */
+export const BLOG_EDITOR_URL =
+  "https://app.pagescms.org/github/quanttrinh/nguoivietsj/main/collection/blog";
+
 export function staffHomeUrl(locale: string): string {
   return `/${locale}/admin`;
 }

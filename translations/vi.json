@@ -127,6 +127,8 @@
     "locationName": "Tên địa điểm",
     "login": "Đăng nhập",
     "logout": "Đăng xuất",
+    "manageBlog": "Bài viết blog",
+    "manageBlogHelp": "Viết và sửa bài trong Pages CMS. Trang mở trong thẻ mới và cần đăng nhập riêng.",
     "manageEventsHelp": "Tạo sự kiện, biểu mẫu, loại vé và đăng ký.",
     "manageUsersHelp": "Quản lý tài khoản quản trị viên và nhân viên.",
     "maxLength": "Độ dài tối đa (ký tự)",

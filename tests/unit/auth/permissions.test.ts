@@ -4,6 +4,9 @@ import { can, type Permission } from "~/features/auth/permissions";
 
 const CASES: [role: string | null, permission: Permission, allowed: boolean][] = [
   ["admin", "user:manage", true],
+  ["admin", "blog:write", true],
+  ["event_staff", "blog:write", false],
+  ["event_checkin", "blog:write", false],
   ["admin", "event:create", true],
   ["admin", "eventTicket:write", true],
   ["event_staff", "event:read", true],

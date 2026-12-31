@@ -2,6 +2,7 @@ import type { UserRole } from "~/features/auth/roles";
 
 const PERMISSIONS = [
   "user:manage",
+  "blog:write",
   "event:list",
   "event:read",
   "event:create",

@@ -127,6 +127,8 @@
     "locationName": "Venue name",
     "login": "Sign in",
     "logout": "Log out",
+    "manageBlog": "Blog posts",
+    "manageBlogHelp": "Write and edit posts in Pages CMS. It opens in a new tab and has its own sign-in.",
     "manageEventsHelp": "Create events, forms, ticket types, and registrations.",
     "manageUsersHelp": "Manage admin and staff accounts.",
     "maxLength": "Longest answer (characters)",

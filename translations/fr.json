@@ -127,6 +127,8 @@
     "locationName": "Nom du lieu",
     "login": "Se connecter",
     "logout": "Se déconnecter",
+    "manageBlog": "Articles de blogue",
+    "manageBlogHelp": "Rédigez et modifiez des articles dans Pages CMS. Le site s'ouvre dans un nouvel onglet et demande une connexion distincte.",
     "manageEventsHelp": "Créez des événements, formulaires, types de billets et inscriptions.",
     "manageUsersHelp": "Gérez les comptes administrateurs et du personnel.",
     "maxLength": "Réponse la plus longue (caractères)",

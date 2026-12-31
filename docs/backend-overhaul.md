@@ -285,7 +285,52 @@ Tasks:
 - [ ] Let Pages CMS save to `main` without opening code to volunteers. Check this against the branch rules first
 - [x] Deploy to production when only post files change and checks pass. This also publishes code already merged to `main`, so `main` must always be ready to release
 - [x] Open a GitHub issue for the owner when a post fails to build or deploy, because volunteers won't see the error
+- [x] Link to the posts in Pages CMS from the staff area, for people with `blog:write`. Only admins until [roles](#staff-access) can be combined
 - [x] [Short guide for volunteers](blog-guide.md): writing, translating, drafts, image descriptions, and asking before posting photos of people
+
+## Staff access
+
+**Status: proposed.** Only the `blog:write` permission exists so far.
+
+Today each person has one role, and code maps each role to permissions. Every request reads the role from the database, so changes apply at once. Two things don't work:
+
+- Someone can't be event staff and write for the blog, because they can only have one role.
+- "Check-in only" people see an empty staff home. They need a direct link to the check-in page.
+
+### Design
+
+- **Routes and screens check permissions, never roles.** This is how it already works, with `requirePermission()` on the server and `can()` on screens.
+- **Roles are fixed lists of permissions in code.** They are typed, tested and reviewed like other code.
+- **A person can have several roles.** Their permissions add up, and no role takes anything away. No roles means no access, which replaces the `user` role.
+
+| Role          | Can do                                                                                             | Today                    |
+| ------------- | -------------------------------------------------------------------------------------------------- | ------------------------ |
+| Check-in      | See the names and dates of published events, and check people in                                   | Exists, without the list |
+| Event staff   | Check-in, plus registrations, payments, refunds, cancelling and registering people by hand         | Exists                   |
+| Event manager | Event staff, plus creating and editing events, forms and tickets, messages and the attendee export | New, only admins can now |
+| Blog writer   | See the link to Pages CMS                                                                          | New, only admins can now |
+| Admin         | Everything, including staff accounts                                                               | Exists                   |
+
+### Changes
+
+- [ ] Replace `user.role` with `user.roles`, a JSON list checked by the app, so a new role needs no migration
+- [ ] Make `can()` take the list of roles
+- [ ] Use checkboxes in the staff form, each with a line saying what it allows
+- [ ] Let check-in staff list published events, with a link straight to check-in
+- [ ] Add event manager and blog writer
+- [ ] Record role changes in the audit log. Its `event_id` must become optional, because these changes belong to no event
+- [ ] Test every role against every permission, so a change to access shows up in review
+
+### Rules to keep
+
+- Admins can't change their own roles or remove themselves, so there is always an admin.
+- Changing someone's roles signs them out.
+- Pages CMS has its own list of people. Blog writer only shows the link, so also invite them there, and remove them there when they leave.
+
+### Left out
+
+- **Roles made in the app:** needs more screens and tables, and mistakes are harder to see. Worth it only if roles change often.
+- **Access per event:** worth it only if some staff must not see other events. It would add an optional event to each role.
 
 ## Decisions
 
