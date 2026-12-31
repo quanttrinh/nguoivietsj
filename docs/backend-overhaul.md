@@ -118,7 +118,7 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [x] Pause to review OpenTofu plans before applying them
 - [x] Document database restore
 - [x] Update `getting-started.md`, `testing.md` and `backfills.md`
-- [ ] Delete the old databases, only after the owner confirms staging and production can be wiped
+- [ ] Delete the old staging and production databases once the new ones work. The owner approved this
 - [ ] Remove the `wrangler` agent skill from `apm.yml` and run `apm install` in the dev container
 - [ ] Vite stays on 8.4.5 until [Astro fixes its dev server on 8.4.6](https://github.com/withastro/astro/issues/19189). Then remove the Vite rule in `renovate.json`
 - [ ] Try the new deploy and infrastructure workflows on staging. They were checked locally, not run on GitHub
@@ -358,7 +358,7 @@ The API tests change with the schema. Each step should end with the full suite p
 - [x] Update `pnpm-lock.yaml` for the private qui package. A frozen install with the project's `aube` version passes
 - [ ] Before deploying: rename `BETTER_AUTH_SECRET` to `AUTH_SECRET` in Doppler, and remove `AUTH_PASSWORD_CONFIG`
 - [ ] Before deploying: apply `infra/mailtrap` to publish the shared email template. No email is sent, including sign-in codes, until `MAILTRAP_TEMPLATE` is set
-- [ ] Before deploying: apply `infra/cloudflare` to create the new databases. It stops managing the old databases, store and queues without deleting them. Delete them by hand only after the owner confirms
+- [ ] Before deploying: apply `infra/cloudflare` to create the new databases. It stops managing the old databases, store and queues without deleting them. Delete them by hand once the new ones work
 - [x] Attendees don't see staff payment notes. The status page receives only the payment method and date
 - [ ] Decide on `libphonenumber-js` for phone numbers
 - [ ] Load test on staging before a large event
