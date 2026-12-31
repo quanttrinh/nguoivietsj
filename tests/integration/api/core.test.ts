@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion -- API bodies are asserted in tests. */
 import { Hono } from "hono";
 import { describe, expect, test as unitTest, vi } from "vitest";
 
@@ -283,9 +282,7 @@ describe("common response helpers", () => {
     ] as const;
 
     for (const [path, status, code] of cases) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each helper is an independent assertion.
       const response = await app.request(path);
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each helper is an independent assertion.
       const body = (await response.json()) as { error?: { code?: string } };
 
       expect(response.status).toBe(status);

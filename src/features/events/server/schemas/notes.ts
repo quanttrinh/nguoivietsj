@@ -1,4 +1,3 @@
-// @boundary server
 import { type } from "arktype";
 
 import { LIMITS } from "~/features/events/domain/limits";

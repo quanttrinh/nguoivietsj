@@ -1,4 +1,3 @@
-// @boundary client
 import type { CommonSettings, FetcherStore } from "@nanostores/query";
 
 import { createFetcherStore, invalidateKeys } from "./client";

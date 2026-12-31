@@ -1,9 +1,8 @@
-// @boundary client
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
-
 import { css, cx } from "styled-system/css";
 import { grid } from "styled-system/patterns";
+
 import type { PublicForm } from "~/features/events/domain/forms/public-form";
 import { useLocale, useT } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";

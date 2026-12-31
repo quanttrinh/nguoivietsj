@@ -10,7 +10,6 @@ describe("safeExternalUrl", () => {
   });
 
   test("rejects script, data, and relative URLs", () => {
-    // oxlint-disable-next-line eslint/no-script-url -- asserting the sanitizer rejects it.
     expect(safeExternalUrl("javascript:alert(1)")).toBeNull();
     expect(safeExternalUrl("data:text/html,<script>alert(1)</script>")).toBeNull();
     expect(safeExternalUrl("/events")).toBeNull();

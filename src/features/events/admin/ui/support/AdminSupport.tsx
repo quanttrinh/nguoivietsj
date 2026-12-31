@@ -1,4 +1,3 @@
-// @boundary client
 import { navigate } from "astro:transitions/client";
 import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";

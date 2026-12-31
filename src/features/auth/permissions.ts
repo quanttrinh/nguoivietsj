@@ -1,4 +1,3 @@
-// @boundary shared
 import type { UserRole } from "~/features/auth/roles";
 
 const PERMISSIONS = [

@@ -1,4 +1,3 @@
-// @boundary client
 import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 

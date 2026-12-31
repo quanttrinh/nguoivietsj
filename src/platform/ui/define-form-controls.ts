@@ -1,4 +1,3 @@
-// @boundary client
 import { defineCustomElement as defineCheckbox } from "@quanttrinh/qui/qui-checkbox";
 import { defineCustomElement as defineInput } from "@quanttrinh/qui/qui-input";
 import { defineCustomElement as defineNumberInput } from "@quanttrinh/qui/qui-number-input";

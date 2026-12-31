@@ -1,4 +1,3 @@
-// @boundary client
 import { apiClient, readApiJson, setUnauthorizedHandler } from "~/platform/client/api/client";
 import { invalidateKeys } from "~/platform/client/query/client";
 import { isRecord } from "~/platform/utils/records";

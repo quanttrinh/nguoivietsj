@@ -1,4 +1,3 @@
-// @boundary client
 import { css, cva } from "styled-system/css";
 import { grid, vstack, wrap } from "styled-system/patterns";
 

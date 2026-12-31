@@ -1,5 +1,3 @@
-// @boundary shared
-
 import type { LocalizedText } from "~/features/events/domain/types";
 import { defaultLocale } from "~/platform/i18n";
 

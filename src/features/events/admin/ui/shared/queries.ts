@@ -1,4 +1,3 @@
-// @boundary client
 import type { FetcherStore } from "@nanostores/query";
 
 import type { UserRole } from "~/features/auth/roles";

@@ -1,4 +1,3 @@
-// @boundary server
 import { parseForm } from "~/features/events/domain/forms/check-form";
 import { isCustom, questionsOf } from "~/features/events/domain/forms/form";
 import type { AnswerFieldView } from "~/features/events/domain/types";

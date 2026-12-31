@@ -1,4 +1,3 @@
-// @boundary client
 /**
  * Resolve a same-origin `redirect` query value for a post-auth navigation.
  * Cross-origin, malformed, or missing values use the caller's fallback.

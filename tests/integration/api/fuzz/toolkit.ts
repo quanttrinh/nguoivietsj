@@ -196,7 +196,6 @@ export async function snapshotCounts(
   const result: Partial<TableCounts> = {};
 
   for (const table of tables) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each snapshot is a separate D1 read.
     const row = await db
       .prepare(`SELECT COUNT(*) AS count FROM ${table}`)
       .first<{ count: number }>();

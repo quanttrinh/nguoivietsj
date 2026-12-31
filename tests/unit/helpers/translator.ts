@@ -1,4 +1,3 @@
-// @boundary shared
 import type { Translator } from "~/platform/i18n/translate";
 
 /** Returns the key itself so assertions can check which key a helper chose. */

@@ -1,4 +1,3 @@
-// @boundary server
 import { SUPPORTED_CURRENCY_CODES } from "~/features/events/domain/defaults";
 import { isReservedSlug } from "~/features/events/domain/event-paths";
 import type { LocalizedText } from "~/features/events/domain/types";

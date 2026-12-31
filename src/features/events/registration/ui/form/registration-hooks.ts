@@ -1,4 +1,3 @@
-// @boundary client
 import type { RefObject } from "preact";
 import { useEffect } from "preact/hooks";
 

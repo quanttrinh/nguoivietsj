@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion -- API response bodies are asserted in tests. */
 import { drizzle } from "drizzle-orm/d1";
 import { describe, expect } from "vitest";
 
@@ -111,7 +110,6 @@ describe("admin event list", () => {
     for (let index = 1; index <= 26; index += 1) {
       const id = `01900000-0000-7000-8000-${String(index).padStart(12, "0")}`;
 
-      // oxlint-disable-next-line eslint/no-await-in-loop -- Keeps each event with its address.
       await api.db.batch([
         api.db
           .prepare(

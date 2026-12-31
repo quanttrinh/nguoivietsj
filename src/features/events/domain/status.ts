@@ -1,4 +1,3 @@
-// @boundary shared
 /** Digits in a code emailed for the status page. */
 export const STATUS_CODE_LENGTH = 6;
 

@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion -- fuzz bodies are intentionally untyped. */
 import { afterAll, beforeAll } from "vitest";
 
 import { createApiHarness, type ApiHarness } from "../harness";

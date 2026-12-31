@@ -1,4 +1,3 @@
-// @boundary client
 import { createContext, type ComponentChildren, type ComponentType, type JSX } from "preact";
 import { useContext, useMemo } from "preact/hooks";
 
@@ -54,7 +53,6 @@ export function withI18n<Props extends WithI18nProps>(
   Component: ComponentType<Omit<Props, "__i18n" | "__locale">>,
 ): ComponentType<Props> {
   function I18nWrapped(props: Props): JSX.Element {
-    // oxlint-disable-next-line eslint/no-underscore-dangle -- injected by the Vite transform.
     const { __i18n: dictionary, __locale: locale, ...rest } = props;
 
     if (dictionary === undefined) {

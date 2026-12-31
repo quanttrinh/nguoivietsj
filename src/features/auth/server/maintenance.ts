@@ -1,4 +1,3 @@
-// @boundary server
 import { lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 

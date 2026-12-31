@@ -1,4 +1,3 @@
-// @boundary server
 import { and, gte, isNotNull, isNull } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 

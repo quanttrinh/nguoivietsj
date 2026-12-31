@@ -1,4 +1,3 @@
-// @boundary client
 import { useEffect, useRef, useState } from "preact/hooks";
 
 export interface ApiQueryState<TData> {

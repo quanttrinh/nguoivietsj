@@ -1,4 +1,3 @@
-// @boundary client
 import type { JSX } from "preact";
 
 export function CloseIcon({ label }: { label: string }): JSX.Element {

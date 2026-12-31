@@ -1,4 +1,3 @@
-// @boundary server
 import type { Context } from "hono";
 import type { TypedResponse } from "hono/types";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -91,7 +90,6 @@ export function apiSuccess<TData>(
 }
 
 /** Build a partial response. The generic layer never invents text. */
-// oxlint-disable-next-line eslint/max-params -- partial responses carry data, error, and options explicitly.
 export function apiPartial<TData>(
   ctx: Context,
   data: TData,

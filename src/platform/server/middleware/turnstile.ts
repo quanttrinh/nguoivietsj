@@ -1,4 +1,3 @@
-// @boundary server
 import { type } from "arktype";
 import type { Context, MiddlewareHandler } from "hono";
 import { defineMiddleware } from "hono/handler";
@@ -80,7 +79,7 @@ export function requireTurnstile(expectedAction?: string): MiddlewareHandler<Hon
       result = await verifyTurnstile(ctx, {
         secret,
         response: token,
-        ...(remoteip ? { remoteip } : {}),
+        ...(remoteip === undefined ? {} : { remoteip }),
       });
     } catch (error) {
       serverLogger.error(error);

@@ -1,4 +1,3 @@
-// @boundary server
 const MAX_CAUSES = 4;
 
 /** Join an error with its causes, because D1 reports the failed rule in one of them. */

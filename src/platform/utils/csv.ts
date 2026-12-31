@@ -1,4 +1,3 @@
-// @boundary shared
 export type CsvCell = string | number | null;
 
 const PLAIN_NUMBER = /^[+-]?\d+(?:\.\d+)?$/u;

@@ -1,4 +1,3 @@
-// @boundary server
 import { and, count, desc, eq, ne, notExists, sql } from "drizzle-orm";
 import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
 import { alias } from "drizzle-orm/sqlite-core";

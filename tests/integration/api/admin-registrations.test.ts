@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion, eslint/max-lines -- API bodies are asserted in tests and route groups stay together. */
 import { describe, expect } from "vitest";
 
 import { refuseWrites, type D1 } from "../helpers/d1";

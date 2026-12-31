@@ -1,4 +1,3 @@
-// @boundary shared
 export const CSP_BASE_DIRECTIVES = {
   baseUri: ["'none'"],
   formAction: ["'self'"],

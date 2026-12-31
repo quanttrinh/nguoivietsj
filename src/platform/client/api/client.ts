@@ -1,4 +1,3 @@
-// @boundary client
 import { hc } from "hono/client";
 
 import type { ApiMeta, ApiPagination } from "~/platform/contracts/response";

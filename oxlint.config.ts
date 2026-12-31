@@ -1,40 +1,54 @@
-import { fileURLToPath } from "node:url";
+import { defineConfig, type OxlintOverride } from "oxlint";
 
-import { defineConfig } from "oxlint";
+/** Where each part of the app may not import from. Imports go app → features → platform. */
+const layers = {
+  "src/platform": ["~/app", "~/features/**", "~/jobs/**", "~/worker"],
+  "src/features/auth": ["~/app", "~/features/events/**", "~/features/shell/**", "~/jobs/**"],
+  "src/features/shell": ["~/app", "~/features/events/**", "~/jobs/**"],
+  "src/features/events": ["~/app", "~/jobs/**"],
+};
 
-process.env.PANDA_CONFIG_PATH ??= fileURLToPath(new URL("panda.config.ts", import.meta.url));
+/** Browser code and server code can't import each other. The rest is shared, and can't import either. */
+const sides = {
+  "**": ["**/client/**", "**/server/**", "**/ui/**"],
+  "**/{client,layouts,ui}/**": ["**/server/**"],
+  "**/server/**": ["**/client/**", "**/ui/**"],
+};
+
+const importRules: OxlintOverride[] = Object.entries(layers).flatMap(([folder, layer]) =>
+  Object.entries(sides).map(([files, side]) => ({
+    files: [`${folder}/${files}`],
+    rules: {
+      "typescript/no-restricted-imports": [
+        "error",
+        { patterns: [{ group: layer }, { group: side, allowTypeImports: true }] },
+      ],
+    },
+  })),
+);
 
 export default defineConfig({
-  options: {
-    typeAware: true,
-    typeCheck: true,
-  },
-  plugins: [
-    "eslint",
-    "import",
-    "jsx-a11y",
-    "node",
-    "oxc",
-    "promise",
-    "react",
-    "typescript",
-    "unicorn",
-  ],
-  jsPlugins: [
-    { name: "@pandacss", specifier: "@pandacss/eslint-plugin/oxlint" },
-    { name: "boundary", specifier: "./plugins/oxlint-boundary-plugin.ts" },
-  ],
-  categories: {
-    correctness: "error",
-    nursery: "error",
-    pedantic: "error",
-    perf: "error",
-    restriction: "error",
-    style: "error",
-    suspicious: "error",
-  },
+  options: { typeAware: true, typeCheck: true, reportUnusedDisableDirectives: "error" },
+  plugins: ["import", "jsx-a11y", "node", "oxc", "promise", "react", "typescript", "unicorn"],
+  jsPlugins: ["@pandacss/eslint-plugin/oxlint"],
+  categories: { correctness: "error", suspicious: "error", pedantic: "error", perf: "error" },
   rules: {
-    // --- Panda CSS ---------------------------------------------------------
+    // The rest of typescript-eslint's strict preset, which oxlint files under other categories.
+    "typescript/no-dynamic-delete": "error",
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-invalid-void-type": "error",
+    "typescript/no-namespace": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-require-imports": "error",
+    "typescript/no-unnecessary-condition": "error",
+    "typescript/prefer-literal-enum-member": "error",
+    "typescript/prefer-reduce-type-parameter": "error",
+    "typescript/prefer-return-this-type": "error",
+    "typescript/unified-signatures": "error",
+    "typescript/use-unknown-in-catch-callback-variable": "error",
+
+    // Panda's recommended rules, then the ones that keep styles on the design system.
     "@pandacss/extraction-diagnostics": "error",
     "@pandacss/file-not-included": "error",
     "@pandacss/no-debug": "error",
@@ -42,241 +56,52 @@ export default defineConfig({
     "@pandacss/no-dynamic-styling": "error",
     "@pandacss/no-invalid-nesting": "error",
     "@pandacss/no-invalid-token-paths": "error",
+    "@pandacss/no-unsafe-token-fn-usage": "error",
+    "@pandacss/prefer-token": ["error", { allow: ["0"] }],
+    "@pandacss/consistent-property-style": ["error", { style: "shorthand" }],
     "@pandacss/no-descendant-selectors": "error",
     "@pandacss/no-important": "error",
+    "@pandacss/no-margin-properties": "error",
     "@pandacss/no-physical-properties": "error",
     "@pandacss/no-primitive-token": "error",
     "@pandacss/no-shorthand-longhand-mix": "error",
-    "@pandacss/prefer-token": ["error", { allow: ["0"] }],
-    "@pandacss/consistent-property-style": ["error", { style: "shorthand" }],
-    "@pandacss/no-margin-properties": "error",
     "@pandacss/prefer-text-style": "error",
-    // --- ESLint ------------------------------------------------------------
-    "eslint/class-methods-use-this": ["error", { exceptMethods: ["render"] }],
-    "eslint/no-eq-null": "off",
-    "eslint/eqeqeq": ["error", "smart"],
-    "eslint/no-undefined": "off",
-    "eslint/no-ternary": "off",
-    "eslint/one-var": "off",
-    "eslint/func-style": "off",
-    "eslint/init-declarations": "off",
-    "eslint/no-magic-numbers": "off",
-    "eslint/no-void": "off",
-    "eslint/capitalized-comments": ["error", "always", { ignoreConsecutiveComments: true }],
-    "eslint/sort-imports": "off",
-    "eslint/sort-keys": "off",
-    "eslint/prefer-destructuring": "off",
-    "eslint/new-cap": [
-      "error",
-      {
-        capIsNewExceptions: [
-          "Check",
-          "Errors",
-          "Format",
-          "Integer",
-          "Literal",
-          "Never",
-          "Null",
-          "Omit",
-          "Optional",
-          "Partial",
-          "Record",
-          "Recursive",
-          "TaggedError",
-          "Union",
-          "Unknown",
-        ],
-      },
-    ],
-    "eslint/complexity": ["error", 60],
-    "eslint/id-length": [
-      "error",
-      { min: 2, max: 40, exceptions: ["_", "h", "M", "t"], properties: "never" },
-    ],
-    "eslint/max-lines": ["warn", { max: 600, skipBlankLines: true, skipComments: true }],
-    "eslint/max-lines-per-function": [
-      "warn",
-      { max: 240, skipBlankLines: true, skipComments: true },
-    ],
-    "eslint/max-statements": ["error", 80],
+
+    // The type-aware version replaces this one, as in the strict preset.
     "eslint/require-await": "off",
-    "eslint/max-params": ["error", { max: 6 }],
-    "eslint/no-continue": "off",
-
-    // --- Import ------------------------------------------------------------
-    "import/exports-last": "off",
-    "import/group-exports": "off",
-    "import/max-dependencies": "off",
-    "import/no-unassigned-import": ["error", { allow: ["~/platform/ui/define-form-controls"] }],
-    "import/no-named-export": "off",
-    "import/no-relative-parent-imports": "off",
-    "import/prefer-default-export": "off",
-    "import/consistent-type-specifier-style": "off",
-    "typescript/consistent-type-imports": "off",
-    "typescript/no-import-type-side-effects": "error",
-
-    // --- oxc ---------------------------------------------------------------
-    "oxc/no-async-await": "off",
-    "oxc/no-optional-chaining": "off",
-    "oxc/no-rest-spread-properties": "off",
-
-    // --- TypeScript --------------------------------------------------------
-    "typescript/explicit-function-return-type": "off",
-    "typescript/explicit-module-boundary-types": "off",
-    "typescript/explicit-member-accessibility": [
-      "error",
-      {
-        accessibility: "no-public",
-        overrides: { constructors: "no-public", properties: "no-public" },
-      },
-    ],
-    "typescript/prefer-readonly-parameter-types": "off",
-    "typescript/promise-function-async": "off",
-    "typescript/require-await": "off",
-    "typescript/strict-boolean-expressions": [
-      "error",
-      {
-        allowString: true,
-        allowNumber: true,
-        allowNullableObject: true,
-        allowNullableBoolean: true,
-        allowNullableString: true,
-        allowNullableNumber: true,
-        allowNullableEnum: true,
-        allowAny: false,
-      },
-    ],
-    "typescript/no-unsafe-type-assertion": "warn",
-
-    // --- Unicorn -----------------------------------------------------------
-    "unicorn/no-null": "off",
+    // `consistent-return` asks for the opposite.
     "unicorn/no-useless-undefined": "off",
-    "unicorn/filename-case": "off",
+    "import/no-unassigned-import": [
+      "error",
+      { allow: ["**/define-form-controls", "@quanttrinh/**"] },
+    ],
 
-    // --- Preact-specific React rule adjustments ----------------------------
+    // Don't fit Preact, or only count lines.
     "react/react-in-jsx-scope": "off",
     "react/no-unknown-property": "off",
-    "react/jsx-filename-extension": ["error", { extensions: [".tsx"] }],
-    "react/jsx-props-no-spreading": "off",
-    "react/no-multi-comp": ["error", { ignoreStateless: true }],
-    "react/jsx-no-literals": "off",
-    "react/jsx-max-depth": ["error", { max: 8 }],
-    "react/no-danger": "off",
-    "react/only-export-components": "off",
-    "react/todo": "off",
-    "react/function-component-definition": "off",
-    "jsx-a11y/prefer-tag-over-role": "off",
+    "eslint/max-lines": "off",
+    "eslint/max-lines-per-function": "off",
+    "import/max-dependencies": "off",
+    "typescript/prefer-readonly-parameter-types": "off",
+    "eslint/eqeqeq": ["error", "smart"],
   },
-  env: {
-    builtin: true,
-    "shared-node-browser": true,
-  },
-  globals: { HTMLRewriter: "readonly" },
-  ignorePatterns: [
-    "dist/",
-    "styled-system/",
-    ".astro/",
-    ".cloudflare/",
-    "node_modules/",
-    "src/generated/",
-    ".vitest/",
-    "coverage/",
-    "reports/",
-    "test-results/",
-    "playwright-report/",
-    ".agents/",
-    ".claude/",
-    ".codex/",
-  ],
+  ignorePatterns: [".*/", "src/generated/"],
   overrides: [
+    ...importRules,
     {
-      files: ["src/**/*.ts", "src/**/*.tsx", "src/**/*.astro"],
+      files: ["tests/**"],
       rules: {
-        "boundary/scopes": [
-          "error",
-          {
-            importExempt: ["src/types/api.d.ts"],
-            allowedServerTypes: ["src/types/api"],
-            featureImports: { events: ["auth", "shell"], shell: ["auth"] },
-          },
-        ],
+        // Tests assert response bodies, and often do one thing after another on purpose.
+        "typescript/no-unsafe-type-assertion": "off",
+        "eslint/no-await-in-loop": "off",
       },
     },
     {
-      files: [
-        "*.config.ts",
-        "src/jobs/backfills/**/*.ts",
-        "plugins/**/*.ts",
-        "scripts/**/*.ts",
-        "src/jobs/tooling/**/*.ts",
-        "manage.ts",
-        "tests/**/*.ts",
-      ],
-      env: { builtin: true, node: true, serviceworker: true },
+      files: ["**/*.astro"],
       rules: {
-        "import/no-nodejs-modules": "off",
-        "node/no-sync": "off",
-        "node/no-process-env": "off",
-        "node/no-top-level-await": "off",
-        "eslint/no-console": "off",
-        "import/no-default-export": "off",
-        "import/no-named-as-default": "off",
-        "import/no-named-as-default-member": "off",
-        "eslint/max-lines": "off",
-        "eslint/max-lines-per-function": "off",
-      },
-    },
-    {
-      files: ["**/*.tsx", "src/**/ui/**/*.ts", "src/**/client/**/*.ts"],
-      env: { builtin: true, browser: true, astro: true },
-      rules: {
-        "import/no-default-export": "off",
-      },
-    },
-    {
-      files: ["src/worker.ts"],
-      rules: {
-        "import/no-default-export": "off",
-      },
-    },
-    {
-      files: ["*.astro"],
-      env: { builtin: true, browser: true, astro: true },
-      rules: {
-        "no-undef": "off",
-        "import/no-unassigned-import": "off",
-        "unicorn/prefer-module": "off",
-        "import/unambiguous": "off",
-        "node/no-top-level-await": "off",
-        "@pandacss/extraction-diagnostics": "off",
+        // Astro's `useT` and `useLocale` aren't Preact hooks.
         "react-hooks/rules-of-hooks": "off",
-        "react-hooks/exhaustive-deps": "off",
-      },
-    },
-    {
-      files: ["**/*.d.ts"],
-      rules: {
-        "import/no-unassigned-import": "off",
-        "import/unambiguous": "off",
-      },
-    },
-    {
-      files: [
-        "src/**/server/**/*.ts",
-        "src/app.ts",
-        "src/platform/server/api/helpers/**/*.ts",
-        "src/features/*/server/api/**/*.ts",
-        "src/platform/i18n/**/*.ts",
-        "src/platform/server/middleware/**/*.ts",
-        "src/platform/server/email/**/*.ts",
-        "src/features/events/server/services/**/*.ts",
-        "src/platform/server/db/**/*.ts",
-        "src/worker.ts",
-      ],
-      env: { builtin: true, node: true, serviceworker: true },
-      rules: {
-        "import/no-nodejs-modules": "off",
-        "eslint/no-console": "off",
+        "@pandacss/extraction-diagnostics": "off",
       },
     },
   ],

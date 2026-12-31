@@ -1,4 +1,3 @@
-// @boundary shared
 /** Registration submission-source constants. */
 
 export const REGISTRATION_SOURCE = "events-web";

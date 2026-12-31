@@ -1,4 +1,3 @@
-// @boundary server
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
 import { eventPath, eventSlugFromPath } from "~/features/events/domain/event-paths";

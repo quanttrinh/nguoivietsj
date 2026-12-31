@@ -19,6 +19,9 @@ This file records rules learned the hard way on this repo. Read it before changi
 - **Never use `!` non-null assertions or unsafe `as` casts.** Narrow with type guards
   (`isObject`, `isNode`, `isLeaf`, `isArray`, `Map.get()` checks, optional chaining + `undefined`
   checks). Index signatures should be `Record<string, unknown>`, not fake precise interfaces.
+- Lint uses oxlint's `correctness`, `suspicious`, `pedantic` and `perf` categories plus
+  typescript-eslint's strict rules. Formatting uses oxfmt's defaults. Turn a rule off only with a
+  one-line reason in `oxlint.config.ts`; unused suppressions are errors.
 - All new code must pass: `oxlint`, `tsc -b tsconfig.json`, `astro check`,
   `vitest run --project unit`, and `astro build` (with dummy `TURNSTILE_SITE_KEY` /
   `TURNSTILE_SCRIPT_URL` if env is missing).
@@ -199,17 +202,17 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
 - **[P0] DON'T** use `!`, unsafe `as`, or `@ts-ignore`; narrow with guards instead (§0).
   Prefer `const x: Foo = {...}` over `const x = {...} as Foo` — `as` hides stale fields.
 - **[P0] DON'T** hide magic strings/numbers in handlers; derive them from config/enums/literal
-  unions. `eslint/no-magic-numbers` is off here, so this is review-enforced.
+  unions. No lint rule checks this, so it is review-enforced.
 - **[P1] DO** use guard clauses and early returns; keep nesting ≤2–3 levels. Keep functions
-  single-purpose and short (treat `max-statements: 80` / `max-lines-per-function: 240` as
-  ceilings, not targets).
+  single-purpose and short. Oxlint doesn't count lines, so this is review-enforced.
 - **[P1] DON'T** use primitive obsession or boolean traps (`fn(true, false, true)`). Use literal
-  unions/branded types and named object params with destructuring (`max-params: 6`).
+  unions/branded types and named object params with destructuring.
 - **[P1] DON'T** write speculative abstractions, generic factories for one call site, or deeply
   nested re-export barrels. Import from the defining module; extract only on real repetition
   (rule of three).
-- **[P1] DON'T** let features import each other unless `featureImports` in `oxlint.config.ts` lists
-  it; imports go app → features → platform. The `boundary/scopes` lint rule enforces this.
+- **[P1] DON'T** let features import each other unless `layers` in `oxlint.config.ts` allows
+  it; imports go app → features → platform. Browser code (`ui/`, `client/`) and `server/` can't
+  import each other, except for types. `no-restricted-imports` enforces both by folder.
 - **[P1] DON'T** write comments that restate code or types. Use `/** JSDoc */` for exported APIs
   and `//` for non-obvious _why_.
 - **[P2] DO** use `const` by default, `===`/`!==` (repo permits `== null`), `new Error(...)`, named
@@ -269,7 +272,7 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
 - **[P1] DO** give Effects cleanup and depend on stable values (`t`, primitives). DON'T create
   objects in render and depend on them.
 - **[P1] DON'T** prop-drill deeply; lift shared state or use context for genuinely cross-cutting
-  data (`useT()`). DON'T build giant components — keep JSX depth ≤8 (`jsx-max-depth`).
+  data (`useT()`). DON'T build giant components — keep JSX depth ≤8.
 - **[P1] DON'T** use HOCs as a general abstraction — prefer hooks. Exception: `withI18n` is the
   accepted thin build-time bridge at island roots (§1).
 - **[P2] DO** import from `preact` / `preact/hooks`, use `class`, `onInput`, `Fragment key`;
@@ -297,7 +300,7 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
 - `eslint-plugin-react-hooks` is not installed; hook correctness is enforced by Preact's
   positional model plus review.
 - "No default exports" is false for `.tsx`/`.astro`/configs/tests — islands need default exports
-  (oxlint disables `import/no-default-export` there).
+  (no lint rule bans them).
 - Request-time Astro features (`Astro.request`, server islands, sessions) don't apply to
   `output: "static"`, `session: false`.
 - `useMemo` in `I18nProvider` is required for reference identity (D19), not premature

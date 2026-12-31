@@ -1,4 +1,3 @@
-// @boundary shared
 import { type } from "arktype";
 
 export const MAX_EMAIL_ADDRESS_LENGTH = 254;

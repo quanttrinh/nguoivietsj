@@ -1,4 +1,3 @@
-// @boundary client
 import type { JSX } from "preact";
 
 import { useT } from "~/platform/i18n/preact";
@@ -55,7 +54,7 @@ export function RegistrationSuccess({
       <p class={text.body}>
         {t("engineRegistration.success.reference")}: <code class={text.code}>{success.id}</code>
       </p>
-      {success.statusUrl && (
+      {success.statusUrl == null ? null : (
         <a class={text.link} href={success.statusUrl}>
           {t("engineRegistration.success.statusLink")}
         </a>

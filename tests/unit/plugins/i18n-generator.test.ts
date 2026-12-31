@@ -1,5 +1,3 @@
-// @boundary shared
-// oxlint-disable no-unsafe-type-assertion -- Vite/Astro hook doubles are intentionally narrowed in tests.
 import {
   existsSync,
   mkdirSync,
@@ -450,7 +448,6 @@ describe("generateI18n", () => {
     await generateI18n(options);
 
     const keys = readFileSync(path.join(options.generatedDir, "keys.ts"), "utf8");
-    expect(keys.startsWith("// @boundary shared")).toBe(true);
     expect(keys).toContain("export type TranslationKey =");
     expect(keys).toContain('  | "shared.loading"');
     expect(keys).toContain('  | "engineAdmin.meta.subtitle"');
@@ -472,7 +469,6 @@ describe("generateI18n", () => {
     expect(declarations).toContain("export function useT(locale: string | undefined):");
 
     const api = readFileSync(path.join(options.generatedDir, "apiMessages.ts"), "utf8");
-    expect(api.startsWith("// @boundary server")).toBe(true);
     expect(api).toContain("export type ApiCode =");
     expect(api).toContain('  | "unauthorized"');
     expect(api).toContain('  | "event_not_found"');

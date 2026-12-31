@@ -1,4 +1,3 @@
-// @boundary shared
 import { type } from "arktype";
 
 import { type Form, formSchema, isCustom, type Question, type ShowRule } from "./form";

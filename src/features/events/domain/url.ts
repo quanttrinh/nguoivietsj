@@ -1,4 +1,3 @@
-// @boundary shared
 const SAFE_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
 
 /**

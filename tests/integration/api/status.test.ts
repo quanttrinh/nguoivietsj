@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion -- API response bodies are asserted in tests. */
 import { createHash } from "node:crypto";
 
 import { describe, expect, onTestFinished } from "vitest";
@@ -159,7 +158,6 @@ describe("registration status API", () => {
     const errors: (string | undefined)[] = [];
 
     for (let attempt = 0; attempt < CODE_POLICY.maxAttempts; attempt += 1) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- Attempts are counted in order.
       const { error } = await verify(api, registration.registrationId, wrong);
       errors.push(error);
     }

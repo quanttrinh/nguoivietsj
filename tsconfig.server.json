@@ -1,13 +1,7 @@
 {
-  "extends": ["astro/tsconfigs/strictest", "./tsconfig.paths.json"],
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "composite": true,
-    "noEmit": false,
-    "declaration": true,
-    "emitDeclarationOnly": true,
-    "outDir": "./.astro/tsconfig/server",
     "tsBuildInfoFile": "./.astro/tsconfig/server.tsbuildinfo",
-    "types": ["node"],
     "lib": ["ESNext"]
   },
   "include": [

@@ -1,4 +1,3 @@
-// @boundary shared
 /** Event-engine defaults and the ISO 4217 currency allowlist. */
 
 export const DEFAULT_TIMEZONE = "UTC";

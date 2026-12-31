@@ -123,7 +123,6 @@ export async function createApiHarness(): Promise<ApiHarness> {
   });
 
   // Minimal ExecutionContext for direct app.request calls.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- tests do not run inside workerd.
   const context = {
     waitUntil: (promise: Promise<unknown>) => {
       background.push(promise);

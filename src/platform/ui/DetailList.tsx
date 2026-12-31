@@ -1,6 +1,4 @@
-// @boundary client
 import type { ComponentChildren, JSX } from "preact";
-
 import { css } from "styled-system/css";
 import { grid } from "styled-system/patterns";
 

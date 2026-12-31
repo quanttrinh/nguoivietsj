@@ -1,4 +1,3 @@
-// @boundary shared
 import { glob, readFile, writeFile } from "node:fs/promises";
 
 import { renderToString } from "@quanttrinh/qui/ssr";

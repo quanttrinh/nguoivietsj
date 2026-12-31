@@ -1,4 +1,3 @@
-// @boundary client
 import type { RegistrationState } from "~/features/events/domain/registration-state";
 import type { RegistrationRecord } from "~/features/events/domain/types";
 import { useT } from "~/platform/i18n/preact";

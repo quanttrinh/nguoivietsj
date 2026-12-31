@@ -1,4 +1,3 @@
-// @boundary server
 import { eq, inArray } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 

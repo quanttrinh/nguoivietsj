@@ -1,4 +1,3 @@
-// @boundary client
 import { eventSlugFromPath } from "~/features/events/domain/event-paths";
 import type { Locale } from "~/platform/i18n";
 

@@ -1,4 +1,3 @@
-// @boundary shared
 import { describe, expect, test } from "vitest";
 
 import { ANSWER_PROBLEMS } from "~/features/events/domain/forms/check-registration";

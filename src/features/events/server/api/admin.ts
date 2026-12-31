@@ -1,6 +1,4 @@
-// @boundary server
 import { sValidator } from "@hono/standard-validator";
-/* oxlint-disable eslint/max-lines, import/max-dependencies -- Admin routes share repository wiring; response types stay inferred for Hono RPC. */
 import { type } from "arktype";
 import { drizzle } from "drizzle-orm/d1";
 import { type Context, Hono } from "hono";

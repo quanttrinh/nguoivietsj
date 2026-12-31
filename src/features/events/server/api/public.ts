@@ -1,5 +1,3 @@
-// @boundary server
-/* oxlint-disable import/max-dependencies -- Public router wiring is explicit. */
 import { sValidator } from "@hono/standard-validator";
 import { type } from "arktype";
 import { drizzle } from "drizzle-orm/d1";

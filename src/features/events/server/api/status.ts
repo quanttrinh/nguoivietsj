@@ -1,4 +1,3 @@
-// @boundary server
 import { sValidator } from "@hono/standard-validator";
 import { drizzle } from "drizzle-orm/d1";
 import { type Context, Hono } from "hono";

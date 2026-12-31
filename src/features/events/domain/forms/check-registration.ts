@@ -1,4 +1,3 @@
-// @boundary shared
 import { LIMITS } from "~/features/events/domain/limits";
 import type { ContactInput, RegistrationInput } from "~/features/events/domain/types";
 

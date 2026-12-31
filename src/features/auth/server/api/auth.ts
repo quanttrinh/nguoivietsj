@@ -1,4 +1,3 @@
-// @boundary server
 import { sValidator } from "@hono/standard-validator";
 import { type } from "arktype";
 import { Hono, type Context } from "hono";

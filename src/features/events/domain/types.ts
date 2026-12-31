@@ -1,5 +1,3 @@
-// @boundary shared
-/* oxlint-disable unicorn/prefer-export-from -- schema types are also used by record interfaces in this module. */
 /** Shared event-engine record types plus schema-derived input types. */
 
 import type { RegistrationState } from "~/features/events/domain/registration-state";

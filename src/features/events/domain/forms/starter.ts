@@ -1,4 +1,3 @@
-// @boundary shared
 import type { Form } from "./form";
 
 /** A working form to start a new event from. */

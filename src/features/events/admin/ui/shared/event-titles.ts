@@ -1,4 +1,3 @@
-// @boundary client
 import { atom } from "nanostores";
 
 import type { LocalizedText } from "~/features/events/domain/types";

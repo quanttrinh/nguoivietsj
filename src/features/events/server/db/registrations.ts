@@ -1,4 +1,3 @@
-// @boundary server
 import { sql } from "drizzle-orm";
 import {
   check,

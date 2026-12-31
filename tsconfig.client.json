@@ -1,16 +1,9 @@
 {
-  "extends": ["astro/tsconfigs/strictest", "./tsconfig.paths.json"],
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "composite": true,
-    "noEmit": false,
-    "declaration": true,
-    "emitDeclarationOnly": true,
-    "outDir": "./.astro/tsconfig/client",
     "tsBuildInfoFile": "./.astro/tsconfig/client.tsbuildinfo",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "jsx": "preserve",
-    "jsxImportSource": "preact",
-    "types": ["node"]
+    "jsxImportSource": "preact"
   },
   "include": [
     ".astro/types.d.ts",

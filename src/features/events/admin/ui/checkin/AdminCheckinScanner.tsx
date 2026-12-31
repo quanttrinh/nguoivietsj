@@ -1,10 +1,8 @@
-// @boundary client
-/* oxlint-disable eslint/max-lines-per-function -- Scanner keeps camera, manual entry, and result flow together. */
 import type { JSX } from "preact";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
-
 import { css } from "styled-system/css";
 import { vstack } from "styled-system/patterns";
+
 import { adminRefresh } from "~/features/events/admin/ui/shared/queries";
 import { ticketSummary } from "~/features/events/domain/presentation";
 import {

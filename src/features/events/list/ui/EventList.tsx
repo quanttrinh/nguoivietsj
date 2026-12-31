@@ -1,8 +1,7 @@
-// @boundary client
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
-
 import { cx } from "styled-system/css";
+
 import { eventPath } from "~/features/events/domain/event-paths";
 import { localized } from "~/features/events/domain/localized";
 import type { PublicEventSummary } from "~/features/events/domain/types";
@@ -80,9 +79,9 @@ export default function EventList(): JSX.Element | null {
 
   if (state.kind === "error" || state.events.length === 0) {
     return (
-      <p class={text.muted} role="status">
+      <output class={text.muted}>
         {state.kind === "error" ? state.message : t("engineEvents.noEvents")}
-      </p>
+      </output>
     );
   }
 

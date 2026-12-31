@@ -1,4 +1,3 @@
-// @boundary server
 import { parseArgs } from "node:util";
 
 import { sql } from "drizzle-orm";

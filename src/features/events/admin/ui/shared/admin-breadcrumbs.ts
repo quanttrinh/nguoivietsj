@@ -1,4 +1,3 @@
-// @boundary client
 import type { Translator } from "~/platform/i18n/translate";
 
 import { adminCatalogUrl, adminEventUrl, adminHomeUrl } from "./routes";

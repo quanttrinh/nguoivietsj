@@ -1,4 +1,3 @@
-// @boundary server
 import { sql } from "drizzle-orm";
 import { integer, snakeCase, text } from "drizzle-orm/sqlite-core";
 

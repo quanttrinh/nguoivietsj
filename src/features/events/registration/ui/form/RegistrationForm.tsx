@@ -1,12 +1,9 @@
-// @boundary client
-
 import { TURNSTILE_SITE_KEY } from "astro:env/client";
-/* oxlint-disable eslint/max-lines-per-function -- registration form owns hydration, validation, submission, and success state. */
 import type { JSX } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-
 import { css, cx } from "styled-system/css";
 import { vstack } from "styled-system/patterns";
+
 import type { PublicForm } from "~/features/events/domain/forms/public-form";
 import { visibleQuestions } from "~/features/events/domain/forms/visibility";
 import { REGISTRATION_TURNSTILE_ACTION } from "~/features/events/domain/registration";
@@ -232,7 +229,6 @@ export function RegistrationForm({
       <div
         id="engine-registration-success"
         class={cx(layout.stack, styles.success)}
-        role="status"
         tabIndex={-1}
         ref={successRef}
       >

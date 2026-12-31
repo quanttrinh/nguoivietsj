@@ -1,7 +1,5 @@
-// @boundary client
-import { navigate } from "astro:transitions/client";
-
 import { prefetch } from "astro:prefetch";
+import { navigate } from "astro:transitions/client";
 
 /** Matches the debounce Astro uses for its own hover strategy. */
 const PREFETCH_HOVER_DELAY_MS = 80;

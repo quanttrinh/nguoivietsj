@@ -1,5 +1,3 @@
-/* oxlint-disable eslint/max-lines -- middleware coverage needs one focused app per failure mode. */
-/* oxlint-disable typescript/no-unsafe-type-assertion -- test responses and env objects are asserted. */
 import { Hono } from "hono";
 import { describe, expect, test as unitTest, vi } from "vitest";
 
@@ -499,9 +497,7 @@ describe("API message catalog", () => {
       }));
 
       try {
-        const module =
-          // oxlint-disable-next-line eslint/no-await-in-loop -- each case loads a freshly mocked module.
-          await import("~/platform/server/api/helpers/responses/api-error-factory");
+        const module = await import("~/platform/server/api/helpers/responses/api-error-factory");
 
         expect(module.messageFor(code, "fr")).toBe(expected);
       } finally {

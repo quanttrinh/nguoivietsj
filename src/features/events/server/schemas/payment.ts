@@ -1,4 +1,3 @@
-// @boundary server
 import { type } from "arktype";
 
 import { PAYMENT_METHOD } from "~/features/events/domain/constants";

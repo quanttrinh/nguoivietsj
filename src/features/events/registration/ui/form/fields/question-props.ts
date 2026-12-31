@@ -1,4 +1,3 @@
-// @boundary client
 import type { Question } from "~/features/events/domain/forms/form";
 import type { LocalizedText } from "~/features/events/domain/types";
 

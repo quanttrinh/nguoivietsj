@@ -1,4 +1,3 @@
-// @boundary server
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
 import { FORM_VERSION_STATUS } from "~/features/events/domain/constants";

@@ -1,4 +1,3 @@
-// @boundary shared
 /** Small bounded cache shared by client formatters and server-side memos. */
 
 export interface BoundedCache<TKey, TValue> {

@@ -1,4 +1,3 @@
-// @boundary client
 import { useStore } from "@nanostores/preact";
 import type { FetcherStore } from "@nanostores/query";
 import { atom } from "nanostores";

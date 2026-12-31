@@ -1,4 +1,3 @@
-// @boundary client
 interface AdminEventUrlOptions {
   eventId: string;
   view?: string;

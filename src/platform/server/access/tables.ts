@@ -1,4 +1,3 @@
-// @boundary server
 import { index, integer, text, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 import { createdAt, defineTable, instant } from "~/platform/server/db/columns";

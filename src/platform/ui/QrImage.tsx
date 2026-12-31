@@ -1,4 +1,3 @@
-// @boundary client
 import type { JSX } from "preact";
 
 import { svgDataUri } from "~/platform/utils/svg";

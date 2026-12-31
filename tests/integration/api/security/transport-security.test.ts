@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion -- API response bodies and the minimal Workers context are asserted in tests. */
 import type { ExecutionContext } from "@cloudflare/workers-types";
 import { describe, expect } from "vitest";
 

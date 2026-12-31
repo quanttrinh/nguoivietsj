@@ -1,5 +1,3 @@
-// @boundary server
-
 import { type as ark } from "arktype";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 

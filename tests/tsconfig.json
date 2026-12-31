@@ -1,11 +1,11 @@
 {
-  "extends": ["astro/tsconfigs/strictest", "../tsconfig.paths.json"],
+  "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
     "jsxImportSource": "preact",
     "types": ["node", "vite/client"],
-    "noEmit": true
+    "composite": false
   },
   "include": ["./**/*.ts", "./**/*.tsx"]
 }

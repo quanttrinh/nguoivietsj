@@ -1,4 +1,3 @@
-// @boundary shared
 /** Shared JSON API response contract for event-engine and admin endpoints. */
 
 export interface ApiIssue {

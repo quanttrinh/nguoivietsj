@@ -1,4 +1,3 @@
-// @boundary client
 /** Helpers for native controls and form-associated qui custom elements. */
 
 type ValueControl = HTMLElement & { getValue: () => Promise<unknown> };

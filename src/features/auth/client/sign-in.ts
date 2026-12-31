@@ -1,4 +1,3 @@
-// @boundary client
 import { apiClient, readApiJson } from "~/platform/client/api/client";
 
 import { resetSharedSession } from "./session";

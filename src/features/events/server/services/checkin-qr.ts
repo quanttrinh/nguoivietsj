@@ -1,4 +1,3 @@
-// @boundary server
 import { encodeQR } from "qr";
 
 import { boundedCache } from "~/platform/utils/cache";

@@ -3,7 +3,6 @@
 Operational commands live in `src/jobs/backfills/<name>/index.ts` and run through `manage.ts`:
 
 ```ts
-// @boundary server
 import { openDatabase } from "#tooling/d1/d1";
 import { defineBackfill } from "#tooling/manage/backfill";
 

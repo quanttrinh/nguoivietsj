@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion, eslint/max-lines -- API bodies are asserted in tests and the attack-surface matrix stays together. */
 import { describe, expect, onTestFinished } from "vitest";
 
 import { JSON_HEADERS } from "../../helpers/constants";

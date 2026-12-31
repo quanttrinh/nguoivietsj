@@ -1,4 +1,3 @@
-// @boundary server
 import { type } from "arktype";
 
 /** Position of a registration row in (createdAt, id) descending order. */

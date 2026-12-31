@@ -90,7 +90,6 @@ describe("emailed codes", () => {
     const results: string[] = [];
 
     for (const guess of wrongCodes(code, CODE_POLICY.maxAttempts)) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- the order of guesses matters.
       results.push(await verify(guess));
     }
 
@@ -140,7 +139,6 @@ describe("emailed codes", () => {
 
   it("limits codes per day", async () => {
     for (let count = 0; count < CODE_POLICY.dailyMax; count += 1) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each code depends on the one before.
       expect(await issue()).not.toBeNull();
       wait(CODE_POLICY.resendMs);
     }

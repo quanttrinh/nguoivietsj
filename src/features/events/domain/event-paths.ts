@@ -1,4 +1,3 @@
-// @boundary shared
 /** Pages that live next to event links, so no event may use these names. */
 const RESERVED_SLUGS = new Set(["registration", "status"]);
 

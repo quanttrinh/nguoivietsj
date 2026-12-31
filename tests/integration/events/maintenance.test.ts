@@ -46,7 +46,6 @@ test("keeps an ended event's totals, then removes who registered", async () => {
     expect(await db.$count(registrationTickets, eq(registrationTickets.eventId, id))).toBe(0);
     // Everything about a removed person goes too.
     for (const table of [payments, emails]) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- Two short queries.
       const orphans = await db
         .select({ id: table.id })
         .from(table)

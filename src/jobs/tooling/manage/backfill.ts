@@ -1,4 +1,3 @@
-// @boundary server
 import { glob } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";

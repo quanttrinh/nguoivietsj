@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion, typescript/no-unsafe-assignment, typescript/no-unsafe-member-access -- API response bodies are asserted here. */
 import { describe, expect, onTestFinished } from "vitest";
 
 import type { D1 } from "../helpers/d1";

@@ -1,4 +1,3 @@
-// @boundary shared
 import { CONTACT_KIND } from "~/features/events/domain/constants";
 import { localized } from "~/features/events/domain/localized";
 import type { AnswerFieldView, RegistrationContactRecord } from "~/features/events/domain/types";

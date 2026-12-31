@@ -28,7 +28,7 @@ registerHooks({
         : nextResolve(pathToFileURL(target).href, context);
     }
 
-    if (specifier.startsWith(".") && !path.extname(specifier) && context.parentURL) {
+    if (specifier.startsWith(".") && !path.extname(specifier) && context.parentURL !== undefined) {
       const parent = new URL(context.parentURL);
 
       if (parent.protocol === "file:") {

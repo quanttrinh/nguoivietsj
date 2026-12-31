@@ -1,9 +1,8 @@
-// @boundary client
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
-
 import { css, cx } from "styled-system/css";
 import { wrap } from "styled-system/patterns";
+
 import { can } from "~/features/auth/permissions";
 import { adminQueries } from "~/features/events/admin/ui/shared/queries";
 import { adminEventUrl, adminNewEventUrl } from "~/features/events/admin/ui/shared/routes";

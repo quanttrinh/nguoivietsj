@@ -139,9 +139,7 @@ describe("pending emails", () => {
     let now = START;
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each attempt follows the last.
       await sendPendingEmails(db, rejectAll, now);
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each attempt follows the last.
       const email = await find("one");
       const retryAt = email?.retryAt ?? now;
       waits.push((retryAt.getTime() - now.getTime()) / MINUTE_MS);
@@ -177,7 +175,6 @@ describe("pending emails", () => {
     let sent = 0;
 
     for (let run = 0; run < 8; run += 1) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- Each run sees what the last one sent.
       sent += await countSent(db, acceptAll, START);
     }
 

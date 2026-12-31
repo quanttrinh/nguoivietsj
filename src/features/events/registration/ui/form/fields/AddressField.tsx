@@ -1,4 +1,3 @@
-// @boundary client
 import type { ComponentProps, JSX } from "preact";
 
 import { addressRef } from "~/features/events/domain/forms/check-registration";

@@ -1,4 +1,3 @@
-// @boundary astro
 import type { APIRoute } from "astro";
 
 /**

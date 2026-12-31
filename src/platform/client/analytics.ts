@@ -1,4 +1,3 @@
-// @boundary client
 /** Load Cloudflare Web Analytics from a hashed module so a strict CSP permits it. */
 
 const BEACON_URL = "https://static.cloudflareinsights.com/beacon.min.js";
@@ -11,7 +10,6 @@ export function loadAnalytics(token: string): Promise<void> {
     return Promise.resolve();
   }
 
-  // oxlint-disable-next-line promise/avoid-new -- a script `load` event is a callback, not a promise.
   loader ??= new Promise<void>((resolve) => {
     const script = document.createElement("script");
     script.defer = true;

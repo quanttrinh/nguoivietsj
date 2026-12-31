@@ -1,4 +1,3 @@
-// @boundary client
 import type { PublicForm } from "~/features/events/domain/forms/public-form";
 
 const calendarText = (value: string) =>

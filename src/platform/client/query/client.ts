@@ -1,4 +1,3 @@
-// @boundary client
 import { nanoquery } from "@nanostores/query";
 
 /**

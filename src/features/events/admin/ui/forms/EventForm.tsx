@@ -1,5 +1,3 @@
-// @boundary client
-/* oxlint-disable eslint/complexity, import/max-dependencies, eslint/max-lines, eslint/max-lines-per-function, eslint/no-negated-condition, eslint/no-nested-ternary, eslint/no-plusplus, oxc/no-map-spread, react/no-array-index-key, react/purity, unicorn/no-negated-condition, unicorn/no-nested-ternary -- Admin forms keep related editable sections together and copy nested note blocks before mutating state. */
 import { navigate } from "astro:transitions/client";
 import type { InferRequestType } from "hono/client";
 import type { JSX } from "preact";
@@ -22,13 +20,7 @@ import {
   MAX_EVENT_SLUG_LENGTH,
   MAX_EVENT_SUMMARY_LENGTH,
 } from "~/features/events/domain/limits";
-import type {
-  EventDetail,
-  EventNoteBlock,
-  EventNotes,
-  EventStatus,
-  TicketTypeInput,
-} from "~/features/events/domain/types";
+import type { EventDetail, EventStatus, TicketTypeInput } from "~/features/events/domain/types";
 import { EMAIL_PATTERN } from "~/features/events/registration/ui/shared/contact-patterns";
 import { apiClient, apiResponseMessage } from "~/platform/client/api/client";
 import { readFormChecked, readFormValue } from "~/platform/client/form-controls";
@@ -41,7 +33,7 @@ import { Panel } from "~/platform/ui/Panel";
 import { layout, text } from "~/platform/ui/recipes";
 import "~/platform/ui/define-form-controls";
 
-import { NoteBlockFields } from "./NoteBlockFields";
+import { eventNotes, noteDrafts, NotesPanel } from "./NotesPanel";
 import {
   TicketTypeFields,
   emptyTicketDraft,
@@ -113,55 +105,6 @@ function localizedValues(
   return values;
 }
 
-function cleanNotes(notes: EventNotes): EventNotes {
-  const result: EventNotes = {};
-
-  for (const [language, blocks] of Object.entries(notes)) {
-    const cleaned: EventNoteBlock[] = [];
-
-    for (const block of blocks) {
-      if (block.type === "paragraph") {
-        const paragraph = block.text.trim();
-
-        if (paragraph.length > 0) {
-          cleaned.push({ type: "paragraph", text: paragraph });
-        }
-      } else if (block.type === "bullets") {
-        const items = block.items.map((item) => item.trim()).filter((item) => item.length > 0);
-
-        if (items.length > 0) {
-          cleaned.push({ type: "bullets", items });
-        }
-      } else {
-        const label = block.label.trim();
-        const href = block.href.trim();
-
-        if (label.length > 0 && href.length > 0) {
-          cleaned.push({ type: "link", label, href });
-        }
-      }
-    }
-
-    if (cleaned.length > 0) {
-      result[language] = cleaned;
-    }
-  }
-
-  return result;
-}
-
-function defaultNoteBlock(type: "paragraph" | "bullets" | "link"): EventNoteBlock {
-  if (type === "paragraph") {
-    return { type, text: "" };
-  }
-
-  if (type === "bullets") {
-    return { type, items: [""] };
-  }
-
-  return { type, label: "", href: "" };
-}
-
 function EventFormBody({
   mode,
   event,
@@ -188,65 +131,12 @@ function EventFormBody({
       ? [newTicket(emptyTicketDraft())]
       : source.ticketTypes.map((ticket) => newTicket(ticketDraft(ticket)));
   });
-  const [noteState, setNoteState] = useState<EventNotes>(() => {
-    const initial: EventNotes = {};
-
-    for (const language of LANGUAGES) {
-      initial[language] = [...(notes[language] ?? [])].map((block) => ({
-        ...block,
-      }));
-    }
-
-    return initial;
-  });
+  const [noteState, setNoteState] = useState(() => noteDrafts(notes));
 
   const value = (name: string) =>
     formRef.current === null ? "" : readFormValue(formRef.current, name).trim();
   const checked = (name: string) =>
     formRef.current !== null && readFormChecked(formRef.current, name);
-
-  const updateNote = (language: string, index: number, block: EventNoteBlock) => {
-    setNoteState((current) => {
-      const blocks = [...(current[language] ?? [])];
-      blocks[index] = block;
-      return { ...current, [language]: blocks };
-    });
-  };
-
-  const moveNote = (language: string, index: number, direction: -1 | 1) => {
-    setNoteState((current) => {
-      const blocks = [...(current[language] ?? [])];
-      const target = index + direction;
-
-      if (target < 0 || target >= blocks.length) {
-        return current;
-      }
-
-      const currentBlock = blocks[index];
-      const targetBlock = blocks[target];
-
-      if (currentBlock === undefined || targetBlock === undefined) {
-        return current;
-      }
-
-      [blocks[index], blocks[target]] = [targetBlock, currentBlock];
-      return { ...current, [language]: blocks };
-    });
-  };
-
-  const removeNote = (language: string, index: number) => {
-    setNoteState((current) => ({
-      ...current,
-      [language]: (current[language] ?? []).filter((_, itemIndex) => itemIndex !== index),
-    }));
-  };
-
-  const addNote = (language: string, type: "paragraph" | "bullets" | "link") => {
-    setNoteState((current) => ({
-      ...current,
-      [language]: [...(current[language] ?? []), defaultNoteBlock(type)],
-    }));
-  };
 
   const updateTicket = (index: number, next: TicketTypeDraft) => {
     setTicketStates((current) =>
@@ -343,7 +233,7 @@ function EventFormBody({
           mapEmbedUrl: nullableText(value("cashMapEmbedUrl")),
         },
       },
-      notes: cleanNotes(noteState),
+      notes: eventNotes(noteState),
     };
 
     const eventId = source?.id ?? "";
@@ -704,70 +594,9 @@ function EventFormBody({
         </div>
       </Panel>
 
-      <Panel title={t("engineAdmin.notesSection")} description={t("engineAdmin.notesHelp")}>
-        <qui-accordion multiple>
-          {LANGUAGES.map((language) => (
-            <qui-accordion-item key={language} value={language}>
-              <qui-accordion-trigger>
-                {t("engineAdmin.notesSection")} · {language.toUpperCase()}
-              </qui-accordion-trigger>
-              <qui-accordion-content>
-                <div class={layout.stack}>
-                  {(noteState[language] ?? []).map((block, index) => (
-                    <NoteBlockFields
-                      key={`${language}-${index}-${block.type}`}
-                      block={block}
-                      onChange={(next) => {
-                        updateNote(language, index, next);
-                      }}
-                      onMoveUp={() => {
-                        moveNote(language, index, -1);
-                      }}
-                      onMoveDown={() => {
-                        moveNote(language, index, 1);
-                      }}
-                      onRemove={() => {
-                        removeNote(language, index);
-                      }}
-                    />
-                  ))}
-                  <div class={layout.row}>
-                    <qui-button
-                      variant="outlined"
-                      size="sm"
-                      onClick={() => {
-                        addNote(language, "paragraph");
-                      }}
-                    >
-                      {t("engineAdmin.addParagraph")}
-                    </qui-button>
-                    <qui-button
-                      variant="outlined"
-                      size="sm"
-                      onClick={() => {
-                        addNote(language, "bullets");
-                      }}
-                    >
-                      {t("engineAdmin.addBulletList")}
-                    </qui-button>
-                    <qui-button
-                      variant="outlined"
-                      size="sm"
-                      onClick={() => {
-                        addNote(language, "link");
-                      }}
-                    >
-                      {t("engineAdmin.addLink")}
-                    </qui-button>
-                  </div>
-                </div>
-              </qui-accordion-content>
-            </qui-accordion-item>
-          ))}
-        </qui-accordion>
-      </Panel>
+      <NotesPanel drafts={noteState} onChange={setNoteState} />
 
-      {mode !== "edit" ? (
+      {mode === "edit" ? null : (
         <Panel title={t("engineAdmin.initialTicketTypes")}>
           <div class={layout.stack}>
             {ticketStates.map((ticket, index) => (
@@ -798,7 +627,7 @@ function EventFormBody({
             </qui-button>
           </div>
         </Panel>
-      ) : null}
+      )}
 
       <div class={layout.row}>
         <qui-button type="submit" variant="filled" disabled={saving}>

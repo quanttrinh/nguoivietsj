@@ -1,4 +1,3 @@
-// @boundary shared
 /** Shared event-engine domain constants. */
 
 export const CONTACT_KIND = {

@@ -1,4 +1,3 @@
-// @boundary server
 import { type } from "arktype";
 
 import { EVENT_STATUS } from "~/features/events/domain/constants";

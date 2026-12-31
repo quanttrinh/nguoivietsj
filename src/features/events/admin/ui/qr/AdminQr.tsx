@@ -1,10 +1,9 @@
-// @boundary client
 import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
-
 import { css } from "styled-system/css";
 import { vstack } from "styled-system/patterns";
+
 import { adminQueries } from "~/features/events/admin/ui/shared/queries";
 import { adminEventUrl } from "~/features/events/admin/ui/shared/routes";
 import { apiClient, apiErrorMessage } from "~/platform/client/api/client";

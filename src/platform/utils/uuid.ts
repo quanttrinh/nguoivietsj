@@ -1,4 +1,3 @@
-// @boundary shared
 import { v7 as uuidv7, validate as uuidValidate, version as uuidVersion } from "uuid";
 
 /**

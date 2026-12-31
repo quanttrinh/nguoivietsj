@@ -1,4 +1,3 @@
-// @boundary client
 import type { ApiIssue } from "~/platform/contracts/response";
 import { isRecord } from "~/platform/utils/records";
 

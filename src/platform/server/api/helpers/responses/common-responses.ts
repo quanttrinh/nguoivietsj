@@ -1,4 +1,3 @@
-// @boundary server
 import type { Context } from "hono";
 
 import { apiError } from "./api-error-factory";

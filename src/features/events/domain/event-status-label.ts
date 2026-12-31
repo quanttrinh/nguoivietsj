@@ -1,4 +1,3 @@
-// @boundary shared
 import type { Translator } from "~/platform/i18n/translate";
 
 import { EVENT_STATUS, type EventStatus } from "./constants";

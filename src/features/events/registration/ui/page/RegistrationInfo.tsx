@@ -1,8 +1,7 @@
-// @boundary client
 import type { ComponentChildren, JSX } from "preact";
-
 import { css } from "styled-system/css";
 import { vstack } from "styled-system/patterns";
+
 import type { PublicForm } from "~/features/events/domain/forms/public-form";
 import { safeExternalUrl } from "~/features/events/domain/url";
 import { downloadText } from "~/platform/client/download";

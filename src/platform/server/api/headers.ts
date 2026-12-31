@@ -1,4 +1,3 @@
-// @boundary server
 /** Response headers shared by API helpers and feature routes. */
 
 export const NO_STORE = { "cache-control": "no-store" } as const;

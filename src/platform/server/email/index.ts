@@ -1,4 +1,3 @@
-// @boundary server
 import { type } from "arktype";
 
 const TIMEOUT_MS = 8000;

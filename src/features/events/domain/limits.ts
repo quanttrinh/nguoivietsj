@@ -1,4 +1,3 @@
-// @boundary shared
 /**
  * Single source of truth for event-engine limits.
  *

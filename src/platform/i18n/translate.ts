@@ -1,4 +1,3 @@
-// @boundary shared
 import type { TranslationKey, TranslationListKey } from "~/generated/i18n/keys";
 
 /** A dictionary containing only the keys a page or island actually uses. */

@@ -1,4 +1,3 @@
-// @boundary server
 import type { Locale } from "~/generated/i18n/locales";
 
 export interface EventEmailText {

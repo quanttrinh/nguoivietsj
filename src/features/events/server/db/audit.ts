@@ -1,4 +1,3 @@
-// @boundary server
 import { desc, eq, sql, type SQL } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 

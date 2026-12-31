@@ -1,4 +1,3 @@
-// @boundary shared
 import { h } from "preact";
 import { render } from "preact-render-to-string";
 import { describe, expect, test } from "vitest";

@@ -1,10 +1,9 @@
-// @boundary client
 import { useStore } from "@nanostores/preact";
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
-
 import { css } from "styled-system/css";
 import { wrap } from "styled-system/patterns";
+
 import { localized } from "~/features/events/domain/localized";
 import { useLocale, useT } from "~/platform/i18n/preact";
 

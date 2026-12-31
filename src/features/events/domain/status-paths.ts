@@ -1,4 +1,3 @@
-// @boundary shared
 import { defaultLocale, isLocale } from "~/platform/i18n";
 
 /** Resolve a caller-supplied locale to a supported one, falling back to the default. */

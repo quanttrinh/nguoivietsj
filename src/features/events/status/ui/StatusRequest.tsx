@@ -1,9 +1,8 @@
-// @boundary client
 import { navigate } from "astro:transitions/client";
 import type { JSX } from "preact";
 import { useRef, useState } from "preact/hooks";
-
 import { vstack } from "styled-system/patterns";
+
 import { STATUS_CODE_LENGTH } from "~/features/events/domain/status";
 import { statusViewPath } from "~/features/events/domain/status-paths";
 import { EMAIL_PATTERN } from "~/features/events/registration/ui/shared/contact-patterns";

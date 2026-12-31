@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion, typescript/no-unsafe-assignment, typescript/no-unsafe-member-access, typescript/no-unsafe-call -- API response bodies, D1 JSON columns and the fetched email stub are asserted here. */
 import { createHash } from "node:crypto";
 
 import { describe, expect } from "vitest";

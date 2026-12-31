@@ -1,4 +1,3 @@
-// @boundary server
 import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 

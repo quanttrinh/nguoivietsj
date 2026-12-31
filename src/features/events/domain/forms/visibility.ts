@@ -1,4 +1,3 @@
-// @boundary shared
 import { type Form, isCustom, type Question, questionsOf, type ShowRule } from "./form";
 
 /** What someone filled in, before or after it is sent. */

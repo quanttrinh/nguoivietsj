@@ -1,7 +1,7 @@
 import { precompile } from "@ark/aot/unplugin";
 import cloudflare from "@astrojs/cloudflare";
 import preact from "@astrojs/preact";
-import pandacss from "@pandacss/vite";
+import { pandacss } from "@pandacss/vite";
 import { defineConfig, envField, fontProviders } from "astro/config";
 
 import { i18nConfig } from "./i18n.config";

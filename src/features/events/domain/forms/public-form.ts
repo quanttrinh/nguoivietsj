@@ -1,4 +1,3 @@
-// @boundary shared
 import { localized, nullableLocalized } from "~/features/events/domain/localized";
 import type { EventDetail, FormVersionRecord } from "~/features/events/domain/types";
 

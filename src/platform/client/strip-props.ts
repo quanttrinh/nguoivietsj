@@ -1,4 +1,3 @@
-// @boundary client
 type StripNullish<Props> = {
   [
     PropertyKey in keyof Props as null extends Props[PropertyKey]

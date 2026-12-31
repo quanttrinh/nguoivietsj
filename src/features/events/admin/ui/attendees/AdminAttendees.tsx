@@ -1,8 +1,7 @@
-// @boundary client
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
-
 import { css, cx } from "styled-system/css";
+
 import { adminRefresh } from "~/features/events/admin/ui/shared/queries";
 import { localized } from "~/features/events/domain/localized";
 import type { AttendeeListFormat } from "~/features/events/domain/types";

@@ -1,4 +1,3 @@
-// @boundary server
 import { openDatabase } from "#tooling/d1/d1";
 import { defineBackfill } from "#tooling/manage/backfill";
 import {

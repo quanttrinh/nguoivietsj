@@ -1,7 +1,6 @@
-// @boundary client
 import type { JSX } from "preact";
-
 import { css } from "styled-system/css";
+
 import { ticketRef } from "~/features/events/domain/forms/check-registration";
 import type { PublicTicket } from "~/features/events/domain/forms/public-form";
 import { MAX_TICKETS_PER_REGISTRATION } from "~/features/events/domain/limits";

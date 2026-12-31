@@ -1,4 +1,3 @@
-// @boundary client
 import {
   addressRef,
   answerRef,

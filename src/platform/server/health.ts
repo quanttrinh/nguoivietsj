@@ -1,4 +1,3 @@
-// @boundary server
 import { Hono } from "hono";
 
 import { NO_STORE } from "~/platform/server/api/headers";

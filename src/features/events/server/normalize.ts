@@ -1,4 +1,3 @@
-// @boundary server
 const DEFAULT_COUNTRY_CODE = "1";
 
 /** Normalize short codes (province, postal code, country) to trimmed uppercase. */

@@ -1,4 +1,3 @@
-// @boundary server
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
@@ -11,7 +10,6 @@ import { toSqlStatement } from "#tooling/d1/sql";
 import { defineBackfill } from "#tooling/manage/backfill";
 import { USER_ROLE } from "~/features/auth/roles";
 import { AUDIT_ACTION, type EventStatus } from "~/features/events/domain/constants";
-/* oxlint-disable eslint/max-lines -- Seed fixture assembly is intentionally linear. */
 import { type Form, FORM_FORMAT, type Question } from "~/features/events/domain/forms/form";
 import type { EventNotes, LocalizedText, PaymentMethod } from "~/features/events/domain/types";
 import { events, eventSlugs, formVersions, ticketTypes } from "~/features/events/server/db/events";
@@ -409,7 +407,7 @@ export function seedEventSql(): { sql: string; tokens: [string, string][] } {
 }
 
 /** Seed local staff accounts, who sign in with an emailed code. */
-export async function seedUsersSql(): Promise<string> {
+export function seedUsersSql(): string {
   const now = Date.now();
   const createdAt = new Date(now);
   const userIds = [SEED_ADMIN, seededId(9, 2)] as const;
@@ -461,7 +459,7 @@ export default defineBackfill({
 
     const { sql: seedSql, tokens } = seedEventSql();
     context.log("Seeding local staff accounts.");
-    await d1.execute(await seedUsersSql());
+    await d1.execute(seedUsersSql());
     context.log("Seeding local events and registrations.");
     await d1.execute(seedSql);
     context.log("Seed complete. Test status links:");

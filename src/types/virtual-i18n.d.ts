@@ -1,4 +1,3 @@
-// @boundary shared
 /* oxlint-disable eslint/no-underscore-dangle -- virtual module API matches the injected __i18n prop convention. */
 declare module "virtual:i18n-picker" {
   import type { TranslationKey } from "~/generated/i18n/keys";

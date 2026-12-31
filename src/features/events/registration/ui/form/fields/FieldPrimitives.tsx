@@ -1,4 +1,3 @@
-// @boundary client
 import type { ComponentChildren, JSX } from "preact";
 
 import { useT } from "~/platform/i18n/preact";
@@ -33,7 +32,7 @@ export function FieldFrame({
         </qui-field-label>
       )}
       {children}
-      {help ? <qui-field-helper-text>{help}</qui-field-helper-text> : null}
+      {(help ?? "") === "" ? null : <qui-field-helper-text>{help}</qui-field-helper-text>}
       <qui-field-error-text>
         {error ?? t("engineRegistration.errors.required")}
       </qui-field-error-text>

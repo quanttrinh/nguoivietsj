@@ -1,4 +1,3 @@
-// @boundary server
 import { and, inArray, lte, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 

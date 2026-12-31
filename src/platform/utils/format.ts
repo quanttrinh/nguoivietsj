@@ -1,4 +1,3 @@
-// @boundary shared
 import { boundedCache } from "./cache";
 /** Shared locale-aware formatting helpers. */
 

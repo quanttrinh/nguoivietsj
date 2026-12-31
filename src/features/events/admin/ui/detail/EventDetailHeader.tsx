@@ -1,8 +1,7 @@
-// @boundary client
 import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
-
 import { css } from "styled-system/css";
+
 import { can } from "~/features/auth/permissions";
 import { adminEventUrl } from "~/features/events/admin/ui/shared/routes";
 import { eventPath } from "~/features/events/domain/event-paths";

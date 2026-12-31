@@ -1,4 +1,3 @@
-// @boundary server
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 
 import { staffCodes, staffSessions } from "~/features/auth/server/db/access";

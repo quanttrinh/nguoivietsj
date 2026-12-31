@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion, typescript/no-unsafe-assignment, typescript/no-unsafe-call, typescript/no-unsafe-member-access, typescript/no-unsafe-return -- API response bodies and proxy test doubles are asserted here. */
 import type { Context } from "hono";
 import { HonoRequest } from "hono/request";
 import { describe, expect } from "vitest";

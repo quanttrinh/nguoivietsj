@@ -1,4 +1,3 @@
-// @boundary server
 import { type } from "arktype";
 
 import { registrationCursorSchema } from "~/features/events/server/pagination";

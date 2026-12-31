@@ -1,4 +1,3 @@
-// @boundary client
 /** Keep language links on the current query string after client navigation. */
 function syncLanguageLinks() {
   const search = globalThis.location.search;

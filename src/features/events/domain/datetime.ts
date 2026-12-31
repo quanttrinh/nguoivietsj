@@ -1,4 +1,3 @@
-// @boundary shared
 function pad(part: number) {
   return String(part).padStart(2, "0");
 }

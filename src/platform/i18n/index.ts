@@ -1,4 +1,3 @@
-// @boundary shared
 import {
   defaultLocale,
   isLocale,

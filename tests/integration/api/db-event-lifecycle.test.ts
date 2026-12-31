@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion -- API response bodies and raw D1 JSON columns are asserted in tests. */
 import { describe, expect, onTestFinished } from "vitest";
 
 import { seedForm } from "~/jobs/backfills/seed";

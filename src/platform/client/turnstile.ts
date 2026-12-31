@@ -1,4 +1,3 @@
-// @boundary client
 import { TURNSTILE_SCRIPT_URL } from "astro:env/client";
 
 import { clientLogger } from "~/platform/client/logger";
@@ -29,7 +28,6 @@ function loadTurnstile(): Promise<TurnstileApi> {
     return Promise.resolve(existing);
   }
 
-  // oxlint-disable-next-line promise/avoid-new -- a script `load` event is a callback, not a promise.
   loader ??= new Promise<TurnstileApi>((resolve, reject) => {
     const script = document.createElement("script");
     script.src = TURNSTILE_SCRIPT_URL;

@@ -1,4 +1,3 @@
-// @boundary server
 import type { MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 

@@ -1,4 +1,3 @@
-// @boundary server
 import { getTableConfig, type SQLiteTable } from "drizzle-orm/sqlite-core";
 
 /** Columns for every table, read in a single query. */

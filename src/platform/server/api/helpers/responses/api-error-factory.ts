@@ -1,4 +1,3 @@
-// @boundary server
 import type { Context } from "hono";
 
 import { type ApiCode, dictionaries } from "~/generated/i18n/apiMessages";

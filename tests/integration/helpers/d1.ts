@@ -46,7 +46,6 @@ async function applyMigrations(db: D1, migrations: Record<string, string>): Prom
       const trimmed = statement.trim();
 
       if (trimmed.length > 0) {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- migrations must run in order.
         await db.prepare(trimmed).run();
       }
     }
@@ -84,7 +83,7 @@ export async function startDatabase(): Promise<{ db: D1; dispose: () => Promise<
 /** Start a database with the same data as `manage.ts seed`. */
 export async function startSeededDatabase(): ReturnType<typeof startDatabase> {
   const database = await startDatabase();
-  await runScript(database.db, await seedUsersSql());
+  await runScript(database.db, seedUsersSql());
   await runScript(database.db, seedEventSql().sql);
 
   return database;

@@ -1,4 +1,3 @@
-// @boundary server
 import { defineCodes, defineSessions } from "~/platform/server/access/tables";
 
 import { registrations } from "./registrations";

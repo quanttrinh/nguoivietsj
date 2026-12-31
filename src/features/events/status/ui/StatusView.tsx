@@ -1,9 +1,8 @@
-// @boundary client
 import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
-
 import { css } from "styled-system/css";
+
 import { eventPath } from "~/features/events/domain/event-paths";
 import { localized } from "~/features/events/domain/localized";
 import {
@@ -110,9 +109,9 @@ function PaymentPanel({ payload, onReported }: { payload: StatusPayload; onRepor
           {t("engineRegistrationStatus.paymentSent")}
         </qui-button>
       ) : null}
-      <p class={text.body} role="status">
+      <output class={text.body}>
         {reported ? t("engineRegistrationStatus.paymentSentThanks") : null}
-      </p>
+      </output>
       {error === null ? null : <Notice tone="error">{error}</Notice>}
     </>
   );

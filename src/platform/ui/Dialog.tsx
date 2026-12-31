@@ -1,4 +1,3 @@
-// @boundary client
 import type { ComponentChildren, JSX } from "preact";
 
 import { useT } from "~/platform/i18n/preact";

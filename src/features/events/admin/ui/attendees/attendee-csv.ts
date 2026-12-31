@@ -1,4 +1,3 @@
-// @boundary client
 import type { InferResponseType } from "hono/client";
 
 import { localized } from "~/features/events/domain/localized";

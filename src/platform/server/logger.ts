@@ -1,4 +1,3 @@
-// @boundary server
 export const serverLogger = {
   debug: (message: string, context?: unknown): void => {
     if (context === undefined) {

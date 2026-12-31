@@ -1,10 +1,8 @@
-// @boundary client
-/* oxlint-disable eslint/max-lines-per-function, typescript/prefer-nullish-coalescing, unicorn/max-nested-calls -- The editor keeps loading, schema, save, and JSON editing state in one component. */
 import { navigate } from "astro:transitions/client";
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-
 import { css } from "styled-system/css";
+
 import { adminQueries, adminRefresh } from "~/features/events/admin/ui/shared/queries";
 import { adminCatalogUrl, adminEventUrl } from "~/features/events/admin/ui/shared/routes";
 import { FORM_VERSION_STATUS } from "~/features/events/domain/constants";
@@ -286,8 +284,7 @@ export function FormEditor(): JSX.Element | null {
       >
         <div class={layout.row}>
           <span class={badge()}>
-            {t("engineAdmin.sourceVersion")}:{" "}
-            <span>{sourceVersion === null ? "—" : sourceVersion}</span>
+            {t("engineAdmin.sourceVersion")}: <span>{sourceVersion ?? "—"}</span>
           </span>
           <span class={badge()}>
             {editsDraft ? t("engineAdmin.editingDraft") : t("engineAdmin.newVersion")}:{" "}

@@ -2,7 +2,6 @@ import { expect } from "vitest";
 
 /** Parse a JSON response body; each caller asserts the shape it expects. */
 export async function parseJson<TBody>(response: Response): Promise<TBody> {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- API bodies are asserted at the call site.
   return (await response.json()) as TBody;
 }
 

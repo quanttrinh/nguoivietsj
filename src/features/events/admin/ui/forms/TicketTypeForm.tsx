@@ -1,4 +1,3 @@
-// @boundary client
 import { navigate } from "astro:transitions/client";
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";

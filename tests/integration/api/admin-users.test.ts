@@ -124,14 +124,10 @@ describe("staff changes", () => {
     let current = email;
 
     for (const [change, remaining] of changes) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each change builds on the last one.
       await api.signIn(current);
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each change builds on the last one.
       await api.signIn(ADMIN);
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each change builds on the last one.
       const response = await send(api, "PATCH", `/${id}`, change);
       expect(response.status).toBe(200);
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each change builds on the last one.
       expect(await sessionCount(api, id)).toBe(remaining);
       current = "email" in change ? change.email : current;
     }
