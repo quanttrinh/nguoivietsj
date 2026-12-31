@@ -463,7 +463,9 @@ Public pages stay static with small interactive parts. The staff area becomes on
 - [x] Types, lint, tests and build pass
 - [x] No console errors, rendering warnings or unstyled flash on a hard reload
 - [x] Forms submit, reset and validate. Dialogs and selects work by mouse and keyboard
-- [x] Focus, disabled and error states look right, on phone and desktop, in all three languages
+- [x] Every page fits on phone and desktop in all three languages
+- [x] Focus, disabled and error states look right in English
+- [ ] Look at error states in French and Vietnamese, and try the site in Safari and on a real phone
 
 ## References
 
