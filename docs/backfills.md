@@ -1,60 +1,42 @@
 # Backfills
 
-Every manage CLI task is a backfill under `src/backfills/<name>/index.ts`:
+Operational commands live in `src/jobs/backfills/<name>/index.ts` and run through `manage.ts`:
 
 ```ts
-import { createD1Context } from "#tooling/d1/d1";
+// @boundary server
+import { openDatabase } from "#tooling/d1/d1";
 import { defineBackfill } from "#tooling/manage/backfill";
 
 export default defineBackfill({
   description: "What this does.",
-  usage: "bun manage.ts backfill example -- <args>",
   run: async (context, args) => {
-    const db = await createD1Context(context.target, context.dryRun, context.log);
-    await db.database.execute("DB", "SELECT 1");
+    const database = await openDatabase(context);
+    await database.execute("PRAGMA optimize");
   },
 });
 ```
 
-The manager core only passes `target`, `dryRun`, and `log` — it does not import D1
-or Wrangler. Database-backed backfills opt in via `createD1Context()`, which reads
-the Wrangler config and discovers the physical database names for the target.
-Backfills address databases by Worker binding (`DB`); the
-CLI accepts any discovered binding or `all`. Since Wrangler's D1 CLI cannot bind
-positional parameters, SQL is serialized with Drizzle's `inlineParams()`. Dry-run
-prints that SQL instead of executing it.
+`openDatabase` gives you `query`, `execute` and `migrate` for the chosen target. D1 takes plain SQL here, so build statements with Drizzle and serialize them with the helpers in `src/jobs/tooling/d1/sql.ts`.
 
 ## Usage
 
-```sh
-bun manage.ts list
-bun manage.ts help check
-bun manage.ts backfill check --target staging --dry-run
-bun manage.ts backfill check --target staging
-bun manage.ts backfill create-user --target production -- admin@example.com --role admin
-bun manage.ts backfill create-user --target staging -- admin@example.com --role admin
-```
-
-Global options (`--target`, `--dry-run`, `--help`) go before `--`; arguments
-after `--` belong to the backfill. Targets: `local`, `production`, and every
-environment defined in `wrangler.json` (currently `staging`). Databases: any
-discovered binding (`DB`) or `all`.
-
-`create-user` creates or updates a staff/admin account for passwordless email OTP
-sign-in. It sets the user's role and marks the email verified; the user then signs
-in with a one-time code sent to that address.
-
-Cloudflare credentials for remote targets come from the `infra` Doppler config;
-app secrets come from the target's config (`stg` / `prd`). For example:
+`aubr db:migrate`, `aubr db:seed` and `aubr db:check` are shortcuts. For the rest:
 
 ```sh
-acc=$(doppler secrets get CLOUDFLARE_ACCOUNT_ID --config infra --plain)
-tok=$(doppler secrets get CLOUDFLARE_API_TOKEN --config infra --plain)
-CLOUDFLARE_ACCOUNT_ID="$acc" CLOUDFLARE_API_TOKEN="$tok" \
-  doppler run --config stg -- \
-  node --import ./scripts/register-node.ts manage.ts create-user --target staging -- user@example.com --role admin
+node --import ./scripts/register-node.ts manage.ts list
+node --import ./scripts/register-node.ts manage.ts help create-user
+node --import ./scripts/register-node.ts manage.ts optimize --target staging --dry-run
 ```
 
-`seed`, `migrate`, `check`, `optimize`, and `create-user` are backfills too;
-`bun manage.ts seed` is shorthand for `bun manage.ts backfill seed`. These
-commands default to `--target local`.
+- `--target` is `local` (the default), `staging` or `production`.
+- `--dry-run` shows what would run without changing anything.
+- Arguments after `--` go to the backfill.
+
+Remote targets need Cloudflare credentials from the `infra` Doppler config:
+
+```sh
+doppler run --config infra -- node --import ./scripts/register-node.ts manage.ts \
+  create-user --target staging -- user@example.com --role admin
+```
+
+`create-user` creates a staff or admin account, or changes its role. That person then signs in with an emailed code.

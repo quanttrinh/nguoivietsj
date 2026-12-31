@@ -184,8 +184,8 @@ https://docs.astro.build/en/reference/integrations-reference/, https://rolldown.
 3. `astro check` — 0 errors/warnings/hints.
 4. `vitest run --project unit` — all pass.
 5. `astro build` with dummy Turnstile env vars — completes; then assert:
-   - `grep -c 'No upcoming events right now' dist/server/entry.mjs` → `0` (no UI strings in Worker)
-   - no `virtual:i18n-picker` / `__pickI18n` in `dist/client/_astro/*.js` (server-only module)
+   - `grep -c 'No upcoming events right now' .cloudflare/output/v1/workers/default/bundle/entry.mjs` → `0` (no UI strings in Worker)
+   - no `virtual:i18n-picker` / `__pickI18n` in `.cloudflare/output/v1/workers/default/assets/_astro/*.js` (server-only module)
    - prerendered islands contain only the used dictionary in their serialized `__i18n` props.
 6. Re-run codegen and confirm no generated-file drift.
 

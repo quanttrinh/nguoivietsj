@@ -6,8 +6,7 @@ forms, manual payments, QR check-in, and staff tools.
 
 ## Quick start
 
-Requirements: Node.js 26, aube, Doppler CLI, and Wrangler. Node.js, aube,
-Doppler, and OpenTofu are pinned with [aqua](https://aquaproj.github.io/) in
+Requirements: Node.js 26, aube and the Doppler CLI. They and OpenTofu are pinned with [aqua](https://aquaproj.github.io/) in
 `aqua/aqua.yaml` and used by CI and the devcontainer.
 
 ```sh
@@ -23,7 +22,7 @@ Seeded local accounts: `admin@example.com`, `staff@example.com`. Sign in by
 requesting a one-time code sent to your email. Event list:
 `http://localhost:4321/en/events/`.
 
-`aube install` generates Panda CSS, Wrangler types, and the i18n modules from
+`aube install` generates Panda CSS, Worker types, and the i18n modules from
 `plugins/i18n.ts`; `doppler run -- aube install` also supplies the GitHub Packages
 token for the private Qui packages.
 
@@ -57,9 +56,10 @@ from `infra/mailtrap/templates/`; do not edit it in the Mailtrap UI.
 ## Documentation
 
 - [Getting started](./docs/getting-started.md) — setup, environment variables, local URLs
-- [Cloudflare infrastructure](./infra/cloudflare/README.md) — OpenTofu Cloudflare resources and generated config
+- [Cloudflare infrastructure](./infra/cloudflare/README.md) — Cloudflare resources managed by OpenTofu
 - [Mailtrap infrastructure](./infra/mailtrap/README.md) — email template managed by OpenTofu
 - [Backfills](./docs/backfills.md) — manage CLI
+- [Restoring the database](./docs/database-restore.md) — undoing a bad migration
 - [Creating an event](./docs/event-creation.md) — event creation payload and validation rules
 - [Testing](./docs/testing.md) — test projects, coverage, CI
 

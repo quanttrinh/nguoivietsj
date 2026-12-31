@@ -40,15 +40,15 @@ use the standardized `{status, data, error, meta}` envelope.
 
 ### Baseline measurements (audit reference)
 
-| Metric                     | Value               | Command                                                        |
-| -------------------------- | ------------------- | -------------------------------------------------------------- |
-| `all.ts`                   | 98 KB / 2,283 lines | `wc -c -l src/generated/client/all.ts`                         |
-| Pages importing `all`      | 25                  | `grep -rl 'generated/client/all' src --include='*.astro'`      |
-| Generated client modules   | ~268 KB             | `du -ch src/generated/client/*.ts`                             |
-| `EventList` island props   | 257 bytes           | prerendered `dist/client/en/events/index.html`                 |
-| Client JS total            | ~493 KB             | `find dist/client -name '*.js' -printf '%s\n'`                 |
-| Worker entry               | 1.8 MB              | `ls -lh dist/server/entry.mjs`                                 |
-| UI strings in Worker entry | **0** (verified)    | `grep -c 'No upcoming events right now' dist/server/entry.mjs` |
+| Metric                     | Value               | Command                                                                                         |
+| -------------------------- | ------------------- | ----------------------------------------------------------------------------------------------- |
+| `all.ts`                   | 98 KB / 2,283 lines | `wc -c -l src/generated/client/all.ts`                                                          |
+| Pages importing `all`      | 25                  | `grep -rl 'generated/client/all' src --include='*.astro'`                                       |
+| Generated client modules   | ~268 KB             | `du -ch src/generated/client/*.ts`                                                              |
+| `EventList` island props   | 257 bytes           | prerendered `.cloudflare/output/v1/workers/default/assets/en/events/index.html`                 |
+| Client JS total            | ~493 KB             | `find .cloudflare/output/v1/workers/default/assets -name '*.js' -printf '%s\n'`                 |
+| Worker entry               | 1.8 MB              | `ls -lh .cloudflare/output/v1/workers/default/bundle/entry.mjs`                                 |
+| UI strings in Worker entry | **0** (verified)    | `grep -c 'No upcoming events right now' .cloudflare/output/v1/workers/default/bundle/entry.mjs` |
 
 The last row is important: the Worker is already clean of UI strings; the design must
 **keep** it that way with an assertion, not fix a current leak.
@@ -252,13 +252,13 @@ pnpm check && pnpm lint && pnpm fmt:check && pnpm ark:check
 pnpm test
 TURNSTILE_SITE_KEY=dummy TURNSTILE_SCRIPT_URL=https://example.com/script.js pnpm exec astro build
 grep -rl 'generated/client/all' src        # expect no matches
-grep -c 'No upcoming events right now' dist/server/entry.mjs   # expect 0
-grep -rl 'virtual:i18n-picker' dist/client/_astro/*.js         # expect no matches
+grep -c 'No upcoming events right now' .cloudflare/output/v1/workers/default/bundle/entry.mjs   # expect 0
+grep -rl 'virtual:i18n-picker' .cloudflare/output/v1/workers/default/assets/_astro/*.js         # expect no matches
 ```
 
 Additional assertions:
 
-- All locale builds produce identical `dist/client/_astro/*.js` hashes; only HTML differs.
+- All locale builds produce identical `.cloudflare/output/v1/workers/default/assets/_astro/*.js` hashes; only HTML differs.
 - Prerendered `<astro-island props>` contains only the used dictionary for that island.
 - Every component with a non-empty transitive key set mounted in `.astro` — hydrated or
   SSR-only — receives `__i18n` and has its export wrapped with `withI18n`.
@@ -278,20 +278,20 @@ Additional assertions:
 
 ## 10. Risks and mitigations
 
-| Risk                                        | Mitigation                                                                                        |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `.astro` pre-transform fragility            | Use `@astrojs/compiler-rs` AST, not raw regex; generator tests with representative pages          |
-| Transitive key walk misses a child          | Unit tests with multi-file island fixtures; dev fail-fast throws on missing key                   |
-| Island export shape mismatch                | Plugin handles both default and named exports; test both                                          |
-| Transform ordering race                     | `buildStart` pre-scan of all `.astro` files before any `transform()`                              |
-| SSR-only `useT()` crashes at prerender      | Inject `__i18n` for every mounted component with keys, not just `client:*`                        |
-| Component tests break under dev fail-fast   | `withI18n` renders directly when `__i18n` is absent; tests use their own provider                 |
-| `astro check` cannot resolve virtual module | Ambient `declare module "virtual:i18n-picker"` in handwritten `src/types/virtual-i18n.d.ts`       |
-| Virtual module imported from client         | Build guard + CI grep of client chunks                                                            |
-| Per-render `t` allocations / effect churn   | Context stores `TranslateFn` created once in the provider; rerender test asserts stable reference |
-| Offset drift in multi-edit transforms       | `magic-string` with parser offsets and sourcemaps; dev stack-trace check                          |
-| UI strings leak into Worker                 | CI assertion on `dist/server/entry.mjs` for known UI-only strings                                 |
-| Runtime grows                               | Review limit: no new runtime files; `{param}` omitted (verified unused)                           |
+| Risk                                        | Mitigation                                                                                         |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `.astro` pre-transform fragility            | Use `@astrojs/compiler-rs` AST, not raw regex; generator tests with representative pages           |
+| Transitive key walk misses a child          | Unit tests with multi-file island fixtures; dev fail-fast throws on missing key                    |
+| Island export shape mismatch                | Plugin handles both default and named exports; test both                                           |
+| Transform ordering race                     | `buildStart` pre-scan of all `.astro` files before any `transform()`                               |
+| SSR-only `useT()` crashes at prerender      | Inject `__i18n` for every mounted component with keys, not just `client:*`                         |
+| Component tests break under dev fail-fast   | `withI18n` renders directly when `__i18n` is absent; tests use their own provider                  |
+| `astro check` cannot resolve virtual module | Ambient `declare module "virtual:i18n-picker"` in handwritten `src/types/virtual-i18n.d.ts`        |
+| Virtual module imported from client         | Build guard + CI grep of client chunks                                                             |
+| Per-render `t` allocations / effect churn   | Context stores `TranslateFn` created once in the provider; rerender test asserts stable reference  |
+| Offset drift in multi-edit transforms       | `magic-string` with parser offsets and sourcemaps; dev stack-trace check                           |
+| UI strings leak into Worker                 | CI assertion on `.cloudflare/output/v1/workers/default/bundle/entry.mjs` for known UI-only strings |
+| Runtime grows                               | Review limit: no new runtime files; `{param}` omitted (verified unused)                            |
 
 ## 11. Progress tracker
 

@@ -78,7 +78,7 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [ ] Event pages
   - [x] One link per event in each language, such as `/vi/events/tet-2027`, with old slugs redirecting
   - [x] Title, date and image in the HTML for link previews. The Worker fills in the static page with [HTMLRewriter](https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/)
-  - [ ] At launch, delete `public/_redirects`, which still sends event pages to the old Google app, and add `"run_worker_first": ["/api/*", "/en/events/*", "/fr/events/*", "/vi/events/*"]` to `assets` in the Worker config
+  - [ ] At launch, delete `public/_redirects`, which still sends event pages to the old Google app, and add `runWorkerFirst: ["/api/*", "/en/events/*", "/fr/events/*", "/vi/events/*"]` to `assets` in `cloudflare.config.ts`
 - [x] Event totals: save registrations, tickets, attendance and money, without personal data, before old registrations are deleted
 - [x] Export registrations to CSV and a printable check-in list, for admins only and recorded in the audit log
 - [x] Remove the old tables, repositories, unused code and dead error branches
@@ -105,20 +105,22 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 
 ### 4. Infrastructure
 
-- [ ] Astro 7.5 and `@astrojs/cloudflare` 15, tried on a separate branch first
-- [ ] `cloudflare.config.ts` and `cf` in place of `wrangler.json` and Wrangler
-- [ ] Shared resource names in a small JSON file, because OpenTofu reads `wrangler.json` today
-- [ ] One D1 database with an eastern North America location hint
+- [x] Astro 7.5 and `@astrojs/cloudflare` 15, tried on a separate branch first
+- [x] `cloudflare.config.ts` and `cf` in place of `wrangler.json` and Wrangler
+- [x] Shared resource names in a small JSON file, because OpenTofu reads `wrangler.json` today
+- [x] One D1 database with an eastern North America location hint
 - [x] Remove the unused `AUTH_SESSION_KV` store
-- [ ] Remove `scripts/deploy.py`
-- [ ] Deploy order: build, verify, record a restore point, migrate, deploy, check `/api/health`
-- [ ] Require passing CI for production
-- [ ] Keep all logs and sample only traces
-- [ ] Give each deploy log its own name in R2
-- [ ] Pause to review OpenTofu plans before applying them
-- [ ] Document database restore
-- [ ] Update `getting-started.md`, `testing.md` and `backfills.md`
+- [x] Remove `scripts/deploy.py`
+- [x] Deploy order: build, verify, record a restore point, migrate, deploy, check `/api/health`
+- [x] Require passing CI for production
+- [x] Keep all logs and sample only traces
+- [x] Give each deploy log its own name in R2
+- [x] Pause to review OpenTofu plans before applying them
+- [x] Document database restore
+- [x] Update `getting-started.md`, `testing.md` and `backfills.md`
 - [ ] Delete the old databases, only after the owner confirms staging and production can be wiped
+- [ ] Remove the `wrangler` agent skill from `apm.yml` and run `apm install` in the dev container
+- [ ] Try the new deploy and infrastructure workflows on staging. They were checked locally, not run on GitHub
 
 ## Architecture
 
@@ -355,7 +357,7 @@ The API tests change with the schema. Each step should end with the full suite p
 - [x] Update `pnpm-lock.yaml` for the private qui package. A frozen install with the project's `aube` version passes
 - [ ] Before deploying: rename `BETTER_AUTH_SECRET` to `AUTH_SECRET` in Doppler, and remove `AUTH_PASSWORD_CONFIG`
 - [ ] Before deploying: apply `infra/mailtrap` to publish the shared email template. No email is sent, including sign-in codes, until `MAILTRAP_TEMPLATE` is set
-- [ ] Before deploying: run `tofu state rm` for the old `APP_DB`, `EVENT_ENGINE_DB`, `AUTH_SESSION_KV` and email queue resources, because OpenTofu refuses to delete them. Delete them by hand only after the owner confirms
+- [ ] Before deploying: apply `infra/cloudflare` to create the new databases. It stops managing the old databases, store and queues without deleting them. Delete them by hand only after the owner confirms
 - [ ] Decide whether attendees should see staff payment notes. The status page shows them today
 - [ ] Decide on `libphonenumber-js` for phone numbers
 - [ ] Load test on staging before a large event

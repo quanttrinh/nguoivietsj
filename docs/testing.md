@@ -2,50 +2,38 @@
 
 Vitest runs three projects:
 
-- `unit` — pure modules in Node (`tests/unit/`, mirroring the source tree)
-- `integration` — the Hono app against a real Miniflare D1 database and seeded staff sessions (`tests/integration/`)
-- `browser` — Preact components in headless Chromium via Playwright (`tests/browser/`)
+- `unit`: plain modules in Node, in `tests/unit/`
+- `integration`: the API against a real local D1 database, in `tests/integration/`
+- `browser`: Preact components in Chromium, in `tests/browser/`
 
 ```sh
-bun run test
-bunx vitest run --project unit   # or integration / browser
+aubr test
+aube exec vitest run --project unit
 ```
 
-Browser tests need `bunx playwright install chromium` once locally.
+Browser tests need `aube exec playwright install chromium` once.
 
 ## Coverage and reports
 
-`bun run test:coverage` runs `unit` + `integration` with V8 coverage over server
-modules. Statements, functions, and lines must be 100%; branches at least 95%.
-CI also publishes a **Vitest** check run with per-test annotations and uploads a
-**vitest-reports** artifact (open `html/index.html`).
+`aubr test:coverage` covers the server code with the `unit` and `integration` projects. The required percentages are in `vitest.config.ts`. CI adds a **Vitest** check with a note on each failed test, and a **vitest-reports** download.
 
-## Fuzzing and security tests
+## Fuzzing and security
 
-`tests/integration/api/fuzz/` property-tests every API endpoint with
-`@fast-check/vitest`: hostile paths, bodies, queries, and headers are checked for
-a valid response envelope, no 5xx, and no database mutation on rejection.
-Failures report a replayable seed; `FUZZ_RUNS` overrides the default of 20.
+- `tests/integration/api/fuzz/` sends random input to every API endpoint, and checks that nothing returns a 500 or is partly saved. A failure prints a seed that replays it. `FUZZ_RUNS` changes the default of 20 runs.
+- `tests/integration/api/security/` covers headers, cross-site requests, sessions, injection, Turnstile, rate limits and guessing sign-in codes.
 
-`tests/integration/api/security/` verifies secure headers, CSRF, session/cookie
-behavior, injection resistance, and abuse throttling (Turnstile, rate limiters,
-OTP brute-force protection) against real D1/KV state.
-
-## Verification
+## Before opening a pull request
 
 ```sh
-bun run auth:schema
-bun run db:migrations:app
-bun run db:migrations:events
-git diff --exit-code -- drizzle src/db/app/schemas/auth-schema.ts
-bun run test
-bun run check
-bun run lint
-bun run fmt:check
-bunx astro build
+aubr codegen
+aubr db:migrations
+git diff --exit-code -- drizzle src/generated
+aubr fmt:check
+aubr lint
+aubr check
+aubr test
+doppler run -- aubr astro build
+aube exec cf deploy --prebuilt --dry-run
 ```
 
-CI checks migration drift, runs affected test projects on PRs (full suite on
-`main`), type checks, lints (including the boundary plugin), checks formatting,
-and builds the Worker. The integration project applies all migrations to a fresh
-Miniflare D1, compares the schema with the Drizzle definitions, and seeds fixtures.
+CI runs the same checks. On pull requests it only runs the tests affected by the change.
