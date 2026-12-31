@@ -141,6 +141,12 @@ export const layout = {
   /** A fieldset that groups fields. */
   group: css({ display: "grid", gap: "3", minW: "0", border: "0", p: "0" }),
   full: css({ gridColumn: "1 / -1" }),
+  /** A field with a button after it. */
+  withAction: grid({
+    gap: "3",
+    gridTemplateColumns: "minmax(0, 1fr) auto",
+    alignItems: "end",
+  }),
   /** Search field, two choices and the buttons. */
   filters: grid({
     gap: "3",

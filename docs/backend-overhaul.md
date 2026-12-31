@@ -16,7 +16,7 @@ The first release replaces the old Google registration page. Anything not listed
 **After launch:**
 
 - [ ] Blog written by volunteers, as described in [Blog](#blog). It doesn't depend on the new backend
-- [ ] Visual form builder
+- [x] Visual form builder
 - [x] Live updates
 - [x] Attendees fix their email or phone, or cancel until they pay. A new email address gets the registration link, and links sent to the old one stop working
 - [x] Messages to everyone, or only to people who have or haven't paid. Reminders go out a day before the event, or earlier when it has more than 80 attendees. Together they use at most 80 of the 110 daily emails, so registrations always have room
@@ -53,7 +53,7 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [x] Events, slugs and ticket types
   - [x] Cache public event pages for about 30 seconds instead of up to 5 minutes
 - [x] Forms, as described in [Form engine](#form-engine)
-  - [x] One format and one set of checks for the JSON editor, public form and server. The builder comes after launch
+  - [x] One format and one set of checks for the builder, JSON tab, public form and server
   - [x] Show rules, limited to earlier questions and tickets
   - [x] Edit drafts in place, and never change a published version
   - [x] Convert the sample forms, then remove groups, nested conditions and placement
@@ -451,11 +451,11 @@ Public pages stay static with small interactive parts. The staff area becomes on
 - [x] Public form on the new form format
 - [x] Preact 11.3 and Panda 2.8, the latest versions
 - [ ] TypeScript 7, once Astro and `@astrojs/check` accept it. Both still require version 6
-- [ ] Form builder with a JSON tab and live preview, after launch
-  - [ ] Add, edit, copy, remove and move questions and sections, by mouse and keyboard
-  - [ ] Settings for each question type, labels in each language, and show rules
-  - [ ] Show errors on the matching question in the builder, or by path in JSON
-  - [ ] Import and export JSON
+- [x] Form builder with a JSON tab and live preview
+  - [x] Add, edit, copy, remove and move questions and sections, by mouse and keyboard
+  - [x] Settings for each question type, labels in each language, and show rules
+  - [x] Show errors on the matching question in the builder, or by path in JSON
+  - [x] Import and export by copying and pasting in the JSON tab
 
 ### Checks for each step
 

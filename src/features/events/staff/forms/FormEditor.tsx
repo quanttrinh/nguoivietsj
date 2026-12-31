@@ -1,38 +1,34 @@
 import type { JSX } from "preact";
 import { useLocation } from "preact-iso";
-import { useState } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
 import { css } from "styled-system/css";
 
 import { FORM_VERSION_STATUS } from "~/features/events/domain/constants";
+import { checkForm, type FormProblem, parseForm } from "~/features/events/domain/forms/check-form";
+import { publicForm } from "~/features/events/domain/forms/public-form";
 import { EXAMPLE_FORM, STARTER_FORM } from "~/features/events/domain/forms/starter";
 import { MAX_FORM_SCHEMA_BYTES } from "~/features/events/domain/limits";
+import { RegistrationForm } from "~/features/events/public/registration/form/RegistrationForm";
 import { staffQueries, refreshEvent } from "~/features/events/staff/shared/queries";
 import { eventUrl } from "~/features/events/staff/shared/routes";
 import { apiClient, apiErrorMessage, apiResponseMessage } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
+import { locales } from "~/platform/i18n";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
 import { Panel } from "~/platform/ui/Panel";
 import { badge, layout, text } from "~/platform/ui/recipes";
-import { isRecord } from "~/platform/utils/records";
 import "~/platform/ui/define-form-controls";
 
 import { Loaded } from "../shared/Loaded";
 import { Screen } from "../shared/Screen";
+import { FormBuilder } from "./builder/FormBuilder";
+import { Field } from "./Field";
 
 const formVersionsApi = apiClient.api.admin.events[":eventId"]["form-versions"];
 const createFormVersion = formVersionsApi.$post;
 const updateFormDraft = formVersionsApi[":version"].$put;
-
-type JsonRecord = Record<string, unknown>;
-
-const FORM_EXAMPLE = JSON.stringify(EXAMPLE_FORM, null, 2);
-
-interface FormIssue {
-  path: string;
-  message: string;
-}
 
 const styles = {
   issues: css({ ps: "5", listStyleType: "disc" }),
@@ -51,22 +47,15 @@ const styles = {
 interface EditorNotice {
   message: string;
   tone: "success" | "error";
-  issues?: FormIssue[];
+  problems?: FormProblem[];
 }
 
-function formIssues(value: unknown): FormIssue[] {
-  return Array.isArray(value)
-    ? value.filter(
-        (issue): issue is FormIssue =>
-          isRecord(issue) && typeof issue.path === "string" && typeof issue.message === "string",
-      )
-    : [];
-}
+const toJson = (value: unknown) => JSON.stringify(value, null, 2);
 
-function parseSchema(source: string): JsonRecord | null {
+/** Null when the text isn't JSON at all. */
+function readJson(source: string): ReturnType<typeof parseForm> | null {
   try {
-    const parsed = JSON.parse(source) as unknown;
-    return isRecord(parsed) ? parsed : null;
+    return parseForm(JSON.parse(source));
   } catch {
     return null;
   }
@@ -78,10 +67,7 @@ type FormVersions = NonNullable<
 
 function FormEditorBody({
   eventId,
-  data: {
-    event: { ticketTypes },
-    formVersions,
-  },
+  data: { event, formVersions },
   source,
 }: {
   eventId: string;
@@ -92,16 +78,30 @@ function FormEditorBody({
   const t = useStaffT();
   const locale = useLocale();
   const { route } = useLocation();
-  const [schemaText, setSchemaText] = useState(() =>
-    JSON.stringify(source?.schema ?? STARTER_FORM, null, 2),
-  );
+  const [tab, setTab] = useState("builder");
+  const [language, setLanguage] = useState<string>(locale);
+  // The builder and the JSON tab edit the same text, so they can't disagree.
+  const [json, setJson] = useState(() => toJson(source?.schema ?? STARTER_FORM));
+  const read = useMemo(() => readJson(json), [json]);
   const [notice, setNotice] = useState<EditorNotice | null>(null);
   const [saving, setSaving] = useState<"draft" | "published" | null>(null);
   const editsDraft = source?.status === FORM_VERSION_STATUS.draft;
   const nextVersion = editsDraft
     ? source.version
     : Math.max(0, ...formVersions.map(({ version }) => version)) + 1;
-  const activeTickets = ticketTypes.filter(({ active }) => active).length;
+  const tickets = event.ticketTypes.filter(({ active }) => active);
+  const form = read !== null && "form" in read ? read.form : null;
+  const problems =
+    form === null
+      ? read !== null && "problems" in read
+        ? read.problems
+        : []
+      : checkForm(
+          form,
+          tickets.map(({ key }) => key),
+        );
+  const preview =
+    form === null ? null : publicForm(event, { version: nextVersion, schema: form }, language);
   const detailUrl = eventUrl(locale, eventId);
 
   const submit = (status: "draft" | "published"): void => {
@@ -109,14 +109,18 @@ function FormEditorBody({
       return;
     }
 
-    setNotice(null);
-    const parsed = parseSchema(schemaText);
-
-    if (parsed === null) {
+    if (read === null) {
       setNotice({ message: t("engineAdmin.formatFailed"), tone: "error" });
       return;
     }
 
+    // A draft can be incomplete, but it has to be a form.
+    if (form === null || (status === "published" && problems.length > 0)) {
+      setNotice({ message: t("engineAdmin.formValidationFailed"), tone: "error", problems });
+      return;
+    }
+
+    setNotice(null);
     setSaving(status);
 
     void (async (): Promise<void> => {
@@ -125,37 +129,18 @@ function FormEditorBody({
         const response = editsDraft
           ? await updateFormDraft({
               param: { ...param, version: String(nextVersion) },
-              json: { schema: parsed, status },
+              json: { schema: form, status },
             })
           : await createFormVersion({
               param,
-              json: { version: nextVersion, schema: parsed, status },
+              json: { version: nextVersion, schema: form, status },
             });
         if (!response.ok) {
           const body = await response.json();
-          const errorBody = "error" in body && typeof body.error === "object" ? body.error : null;
-          const issues =
-            errorBody !== null && "issues" in errorBody ? formIssues(errorBody.issues) : [];
-
-          if (
-            errorBody !== null &&
-            "code" in errorBody &&
-            errorBody.code === "event_invalid_form_schema" &&
-            issues.length > 0
-          ) {
-            setNotice({
-              message: apiResponseMessage(body, t("engineAdmin.formValidationFailed")),
-              tone: "error",
-              issues,
-            });
-          } else {
-            const fallback =
-              status === FORM_VERSION_STATUS.published
-                ? t("engineAdmin.formValidationFailed")
-                : t("engineAdmin.saveFailed");
-
-            setNotice({ message: apiResponseMessage(body, fallback), tone: "error" });
-          }
+          setNotice({
+            message: apiResponseMessage(body, t("engineAdmin.saveFailed")),
+            tone: "error",
+          });
           return;
         }
 
@@ -184,23 +169,19 @@ function FormEditorBody({
     })();
   };
 
+  const unreadable =
+    form === null ? <Notice tone="error">{t("engineAdmin.jsonUnreadable")}</Notice> : null;
+
   return (
-    <form
-      id="engine-form-editor"
-      class={layout.stack}
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit(FORM_VERSION_STATUS.draft);
-      }}
-    >
+    <div id="engine-form-editor" class={layout.stack}>
       {notice === null ? null : (
         <Notice tone={notice.tone} focusOn={notice}>
           <strong>{notice.message}</strong>
-          {notice.issues === undefined || notice.issues.length === 0 ? null : (
+          {notice.problems === undefined ? null : (
             <ul class={styles.issues}>
-              {notice.issues.map((issue) => (
-                <li key={`${issue.path}-${issue.message}`}>
-                  {issue.path}: {issue.message}
+              {notice.problems.map((problem) => (
+                <li key={`${problem.path}-${problem.message}`}>
+                  {problem.path}: {problem.message}
                 </li>
               ))}
             </ul>
@@ -208,10 +189,7 @@ function FormEditorBody({
         </Notice>
       )}
 
-      <Panel
-        title={t("engineAdmin.formSchema")}
-        description={t("engineAdmin.formEditorCopyNotice")}
-      >
+      <Panel title={t("engineAdmin.form")} description={t("engineAdmin.formEditorCopyNotice")}>
         <div class={layout.row}>
           <span class={badge()}>
             {t("engineAdmin.sourceVersion")}: <span>{source?.version ?? "—"}</span>
@@ -221,68 +199,29 @@ function FormEditorBody({
             <span>{nextVersion}</span>
           </span>
           <span class={badge()}>
-            {t("shared.active")}: <span>{activeTickets}</span>
+            {t("shared.active")}: <span>{tickets.length}</span>
           </span>
         </div>
-        {activeTickets === 0 ? (
+        {tickets.length === 0 ? (
           <Notice tone="error">{t("engineAdmin.noTicketTypesForForm")}</Notice>
         ) : null}
 
-        <qui-accordion collapsible>
-          <qui-accordion-item value="json-instructions">
-            <qui-accordion-trigger>
-              {t("engineAdmin.formSchemaInstructionsTitle")}
-            </qui-accordion-trigger>
-            <qui-accordion-content>
-              <div class={layout.stack}>
-                <p class={text.muted}>{t("engineAdmin.formSchemaInstructionsIntro")}</p>
-                <p class={text.muted}>{t("engineAdmin.formSchemaInstructionsKeys")}</p>
-                <p class={text.muted}>{t("engineAdmin.formSchemaInstructionsRefs")}</p>
-                <p class={text.muted}>{t("engineAdmin.formSchemaInstructionsConditions")}</p>
-                <div>
-                  <p class={text.strong}>{t("engineAdmin.formSchemaInstructionsExample")}</p>
-                  <pre class={styles.example}>
-                    <code>{FORM_EXAMPLE}</code>
-                  </pre>
-                </div>
-              </div>
-            </qui-accordion-content>
-          </qui-accordion-item>
-        </qui-accordion>
-
-        <qui-field required>
-          <qui-field-label>{t("engineAdmin.formSchema")}</qui-field-label>
-          <qui-textarea
-            id="engine-form-schema"
-            value={schemaText}
-            rows={20}
-            resize="vertical"
-            maxLength={MAX_FORM_SCHEMA_BYTES}
-
-            onvaluechange={(event) => {
-              setSchemaText(event.detail.value);
-            }}
-          />
-          <qui-field-helper-text>{t("engineAdmin.formSchemaHelp")}</qui-field-helper-text>
-        </qui-field>
-
+        <div class={layout.fields}>
+          <Field label={t("engineAdmin.language")} help={t("engineAdmin.languageHelp")}>
+            <qui-select
+              value={[language]}
+              items={locales.map((value) => ({
+                value,
+                label: value.toUpperCase(),
+                disabled: false,
+              }))}
+              onvaluechange={(change) => {
+                setLanguage(change.detail.value[0] ?? language);
+              }}
+            />
+          </Field>
+        </div>
         <div class={layout.row}>
-          <qui-button
-            variant="outlined"
-            onClick={() => {
-              const parsed = parseSchema(schemaText);
-
-              if (parsed === null) {
-                setNotice({ message: t("engineAdmin.formatFailed"), tone: "error" });
-                return;
-              }
-
-              setSchemaText(JSON.stringify(parsed, null, 2));
-              setNotice(null);
-            }}
-          >
-            {t("engineAdmin.formatJson")}
-          </qui-button>
           <qui-button
             type="button"
             variant="outlined"
@@ -308,7 +247,98 @@ function FormEditorBody({
           </qui-button>
         </div>
       </Panel>
-    </form>
+
+      <qui-tabs
+        value={tab}
+        ontabchange={(change) => {
+          setTab(change.detail.value ?? tab);
+        }}
+      >
+        <qui-tab-list>
+          <qui-tab-trigger value="builder">{t("engineAdmin.builder")}</qui-tab-trigger>
+          <qui-tab-trigger value="json">JSON</qui-tab-trigger>
+          <qui-tab-trigger value="preview">{t("engineAdmin.previewForm")}</qui-tab-trigger>
+        </qui-tab-list>
+        <qui-tab-panel value="builder">
+          {tab === "builder" && form !== null ? (
+            <FormBuilder
+              form={form}
+              tickets={tickets}
+              problems={problems}
+              language={language}
+              onChange={(next) => {
+                setJson(toJson(next));
+              }}
+            />
+          ) : (
+            unreadable
+          )}
+        </qui-tab-panel>
+        <qui-tab-panel value="json">
+          <Panel>
+            <qui-accordion collapsible>
+              <qui-accordion-item value="json-instructions">
+                <qui-accordion-trigger>
+                  {t("engineAdmin.formSchemaInstructionsTitle")}
+                </qui-accordion-trigger>
+                <qui-accordion-content>
+                  <div class={layout.stack}>
+                    <p class={text.muted}>{t("engineAdmin.formSchemaInstructionsIntro")}</p>
+                    <p class={text.muted}>{t("engineAdmin.formSchemaInstructionsKeys")}</p>
+                    <p class={text.muted}>{t("engineAdmin.formSchemaInstructionsRefs")}</p>
+                    <p class={text.muted}>{t("engineAdmin.formSchemaInstructionsConditions")}</p>
+                    <div>
+                      <p class={text.strong}>{t("engineAdmin.formSchemaInstructionsExample")}</p>
+                      <pre class={styles.example}>
+                        <code>{toJson(EXAMPLE_FORM)}</code>
+                      </pre>
+                    </div>
+                  </div>
+                </qui-accordion-content>
+              </qui-accordion-item>
+            </qui-accordion>
+
+            <qui-field required>
+              <qui-field-label>{t("engineAdmin.formSchema")}</qui-field-label>
+              <qui-textarea
+                id="engine-form-schema"
+                value={json}
+                rows={20}
+                resize="vertical"
+                maxLength={MAX_FORM_SCHEMA_BYTES}
+
+                onvaluechange={(change) => {
+                  setJson(change.detail.value);
+                }}
+              />
+              <qui-field-helper-text>{t("engineAdmin.formSchemaHelp")}</qui-field-helper-text>
+            </qui-field>
+            <div class={layout.row}>
+              <qui-button
+                variant="outlined"
+                disabled={form === null}
+                onClick={() => {
+                  if (form !== null) {
+                    setJson(toJson(form));
+                  }
+                }}
+              >
+                {t("engineAdmin.formatJson")}
+              </qui-button>
+            </div>
+          </Panel>
+        </qui-tab-panel>
+        <qui-tab-panel value="preview">
+          {tab === "preview" && preview !== null ? (
+            <Panel>
+              <RegistrationForm key={language} form={preview} preview staff={false} />
+            </Panel>
+          ) : (
+            unreadable
+          )}
+        </qui-tab-panel>
+      </qui-tabs>
+    </div>
   );
 }
 

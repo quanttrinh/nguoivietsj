@@ -4,7 +4,11 @@ import type { EventDetail, FormVersionRecord } from "~/features/events/domain/ty
 import { parseForm } from "./check-form";
 
 /** An event with its form and tickets, in one language, as the registration page needs it. */
-export function publicForm(event: EventDetail, version: FormVersionRecord, locale: string) {
+export function publicForm(
+  event: EventDetail,
+  version: Pick<FormVersionRecord, "schema" | "version">,
+  locale: string,
+) {
   const parsed = parseForm(version.schema);
 
   if ("problems" in parsed) {
