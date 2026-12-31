@@ -120,6 +120,7 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [x] Update `getting-started.md`, `testing.md` and `backfills.md`
 - [ ] Delete the old databases, only after the owner confirms staging and production can be wiped
 - [ ] Remove the `wrangler` agent skill from `apm.yml` and run `apm install` in the dev container
+- [ ] Vite stays on 8.4.5 until [Astro fixes its dev server on 8.4.6](https://github.com/withastro/astro/issues/19189). Then remove the Vite rule in `renovate.json`
 - [ ] Try the new deploy and infrastructure workflows on staging. They were checked locally, not run on GitHub
 
 ## Architecture

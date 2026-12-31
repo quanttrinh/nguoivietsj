@@ -66,6 +66,8 @@ export default defineConfig({
     resolve: {
       tsconfigPaths: true,
     },
+    // Added while compiling JSX, so Vite would find them late and reload in the middle of a request.
+    optimizeDeps: { include: ["preact/devtools", "preact/jsx-dev-runtime"] },
     build: {
       assetsInlineLimit: 0,
     },

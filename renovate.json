@@ -100,6 +100,11 @@
       "automerge": false
     },
     {
+      "description": "Vite 8.4.6 breaks astro dev; remove once https://github.com/withastro/astro/issues/19189 is released.",
+      "matchDepNames": ["vite"],
+      "enabled": false
+    },
+    {
       "description": "Group Hono packages with their APM skill.",
       "groupName": "Hono",
       "matchDepNames": ["hono", "@hono/standard-validator", "/^honojs/"],
