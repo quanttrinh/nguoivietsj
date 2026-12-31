@@ -1,6 +1,7 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 
+import { useCan } from "~/features/auth/client/session";
 import { DEFAULT_PAYMENT_HOLD_DAYS, MAX_PAYMENT_HOLD_DAYS } from "~/features/events/domain/limits";
 import type { RegistrationRecord } from "~/features/events/domain/types";
 import { refreshEvent } from "~/features/events/staff/shared/queries";
@@ -32,14 +33,16 @@ export default function RegistrationActions({
   const [action, setAction] = useState<Action | null>(null);
   const { notice, pending, run, setNotice } = useAction();
   const { amountDue, amountPaid, eventId, id, paymentDueAt, refundDue, state } = registration;
+  const can = useCan();
   const isCancelled = state === "cancelled";
-  const canExtend = !isCancelled && paymentDueAt !== null && amountPaid < amountDue;
+  const canExtend =
+    can("payments") && !isCancelled && paymentDueAt !== null && amountPaid < amountDue;
 
   const available: Action[] = [
     ...(canExtend ? (["extend"] as const) : []),
-    ...(refundDue > 0 ? (["refund"] as const) : []),
-    ...(isCancelled ? (["restore"] as const) : []),
-    ...(isCancelled || state === "checked_in" ? [] : (["cancel"] as const)),
+    ...(can("refunds") && refundDue > 0 ? (["refund"] as const) : []),
+    ...(can("refunds") && isCancelled ? (["restore"] as const) : []),
+    ...(can("refunds") && !isCancelled && state !== "checked_in" ? (["cancel"] as const) : []),
   ];
   const labels: Record<Action, string> = {
     cancel: t("engineAdmin.cancelRegistration"),

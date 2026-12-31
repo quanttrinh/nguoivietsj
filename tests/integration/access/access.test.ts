@@ -3,6 +3,7 @@ import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { staffCodes, staffSessions } from "~/features/auth/server/db/access";
+import { user } from "~/features/auth/server/db/user";
 import { CODE_POLICY, issueCode, verifyCode } from "~/platform/server/access/codes";
 import {
   createSession,
@@ -10,7 +11,6 @@ import {
   revokeSession,
   revokeSessions,
 } from "~/platform/server/access/sessions";
-import { user } from "~/platform/server/db/user";
 
 import { startDatabase } from "../helpers/d1";
 

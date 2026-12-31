@@ -2,9 +2,9 @@ import { eq } from "drizzle-orm";
 import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
 
 import { staffCodes } from "~/features/auth/server/db/access";
+import { user } from "~/features/auth/server/db/user";
 import type { Locale } from "~/platform/i18n/locales";
 import { issueCode, verifyCode } from "~/platform/server/access/codes";
-import { user } from "~/platform/server/db/user";
 import { sendEmail } from "~/platform/server/email";
 import { codeEmail } from "~/platform/server/email/code-email";
 

@@ -45,7 +45,7 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
   - [x] Staff sign-in, sign-out and session routes on the shared codes and sessions
   - [x] Give the same answer for known and unknown emails
   - [x] Hono's CSRF check and secure cookies
-  - [x] Roles as a plain typed map
+  - [x] Permissions for each person, as described in [Staff access](#staff-access)
   - [x] Staff list with create, edit, remove and sign out everywhere
   - [x] Small sign-in client on the existing API client
   - [x] Remove Better Auth, its adapter, schema generator and config
@@ -162,7 +162,7 @@ src/
 
 | Table                             | Purpose                                                                              | State |
 | --------------------------------- | ------------------------------------------------------------------------------------ | ----- |
-| `user`                            | Staff accounts and roles                                                             | done  |
+| `user`                            | Staff accounts and permissions                                                       | done  |
 | `staff_codes`, `staff_sessions`   | Staff sign-in                                                                        | done  |
 | `events`                          | Status, dates, limits, payment hold, and JSON for text, location and payment options | done  |
 | `event_slugs`                     | Main and old slugs                                                                   | done  |
@@ -285,52 +285,39 @@ Tasks:
 - [ ] Let Pages CMS save to `main` without opening code to volunteers. Check this against the branch rules first
 - [x] Deploy to production when only post files change and checks pass. This also publishes code already merged to `main`, so `main` must always be ready to release
 - [x] Open a GitHub issue for the owner when a post fails to build or deploy, because volunteers won't see the error
-- [x] Link to the posts in Pages CMS from the staff area, for people with `blog:write`. Only admins until [roles](#staff-access) can be combined
+- [x] Link to the posts in Pages CMS from the staff area, for people with the [blog permission](#staff-access)
 - [x] [Short guide for volunteers](blog-guide.md): writing, translating, drafts, image descriptions, and asking before posting photos of people
 
 ## Staff access
 
-**Status: proposed.** Only the `blog:write` permission exists so far.
+Each person has a list of permissions. There are no roles.
 
-Today each person has one role, and code maps each role to permissions. Every request reads the role from the database, so changes apply at once. Two things don't work:
+| Permission                | Allows                                                                | Also includes |
+| ------------------------- | --------------------------------------------------------------------- | ------------- |
+| Check-in                  | See published events and check people in                              |               |
+| Registrations             | Find and view registrations and activity, and register people by hand |               |
+| Payments                  | Record payments and give more time to pay                             | Registrations |
+| Refunds and cancellations | Refund, cancel and restore registrations                              | Registrations |
+| Events                    | Create and edit events, forms and ticket types                        |               |
+| Messages                  | Email the people registered for an event                              |               |
+| Attendee list             | Print or download everyone registered                                 | Registrations |
+| Blog                      | See the link to Pages CMS                                             |               |
+| Staff accounts            | Add people and choose their permissions, which amounts to full access |               |
 
-- Someone can't be event staff and write for the blog, because they can only have one role.
-- "Check-in only" people see an empty staff home. They need a direct link to the check-in page.
+- **Stored** as a JSON list on the person, and read on every request, so changes apply at once. A new permission needs no migration.
+- **Checked on the server only**, with [CASL](https://casl.js.org/v7/en/guide/intro). Its aliases say what each permission includes, in `src/features/auth/server/ability.ts`.
+- **Screens get a plain list** of what the person can do, to show or hide buttons. CASL never reaches the browser.
+- **Nobody can change their own permissions** or remove themselves, so someone can always manage staff.
+- **Pages CMS has its own list of people.** Invite blog writers there too, and remove them there when they leave.
 
-### Design
+Tasks:
 
-- **Routes and screens check permissions, never roles.** This is how it already works, with `requirePermission()` on the server and `can()` on screens.
-- **Roles are fixed lists of permissions in code.** They are typed, tested and reviewed like other code.
-- **A person can have several roles.** Their permissions add up, and no role takes anything away. No roles means no access, which replaces the `user` role.
+- [x] Replace roles with permissions, in the database, API and staff form
+- [x] Give check-in staff the list of published events, with links straight to check-in
+- [x] Test what every permission allows, and which one each route needs
+- [ ] Record permission changes. The audit log only holds changes to an event, and there is no screen for others yet
 
-| Role          | Can do                                                                                             | Today                    |
-| ------------- | -------------------------------------------------------------------------------------------------- | ------------------------ |
-| Check-in      | See the names and dates of published events, and check people in                                   | Exists, without the list |
-| Event staff   | Check-in, plus registrations, payments, refunds, cancelling and registering people by hand         | Exists                   |
-| Event manager | Event staff, plus creating and editing events, forms and tickets, messages and the attendee export | New, only admins can now |
-| Blog writer   | See the link to Pages CMS                                                                          | New, only admins can now |
-| Admin         | Everything, including staff accounts                                                               | Exists                   |
-
-### Changes
-
-- [ ] Replace `user.role` with `user.roles`, a JSON list checked by the app, so a new role needs no migration
-- [ ] Make `can()` take the list of roles
-- [ ] Use checkboxes in the staff form, each with a line saying what it allows
-- [ ] Let check-in staff list published events, with a link straight to check-in
-- [ ] Add event manager and blog writer
-- [ ] Record role changes in the audit log. Its `event_id` must become optional, because these changes belong to no event
-- [ ] Test every role against every permission, so a change to access shows up in review
-
-### Rules to keep
-
-- Admins can't change their own roles or remove themselves, so there is always an admin.
-- Changing someone's roles signs them out.
-- Pages CMS has its own list of people. Blog writer only shows the link, so also invite them there, and remove them there when they leave.
-
-### Left out
-
-- **Roles made in the app:** needs more screens and tables, and mistakes are harder to see. Worth it only if roles change often.
-- **Access per event:** worth it only if some staff must not see other events. It would add an optional event to each role.
+Left out: limits per event, and rules that depend on the data, such as "only their own events". CASL supports both on the server if they are needed.
 
 ## Decisions
 

@@ -26,11 +26,10 @@ describe("admin events API", () => {
   test("lists events for an admin", async ({ api }) => {
     const response = await api.request("/api/admin/events");
     const body = await response.json<{
-      data?: { role?: string; events?: { id: string }[] };
+      data?: { events?: { id: string }[] };
     }>();
 
     expect(response.status).toBe(200);
-    expect(body.data?.role).toBe("admin");
     expect(body.data?.events?.length).toBeGreaterThan(0);
   });
 

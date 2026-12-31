@@ -2,7 +2,7 @@ import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 
-import { USER_ROLE } from "~/features/auth/roles";
+import { PERMISSIONS, type Permission } from "~/features/auth/permissions";
 import {
   refreshUsers,
   staffQueries,
@@ -24,7 +24,6 @@ import { dateFormatter } from "~/platform/utils/format";
 
 import { Loaded } from "../shared/Loaded";
 import { Screen } from "../shared/Screen";
-import { roleLabel, toUserRole, USER_ROLES } from "./roles";
 import { UserForm, type UserDraft } from "./UserForm";
 import "~/platform/ui/define-form-controls";
 
@@ -33,7 +32,7 @@ const userApi = usersApi[":userId"];
 
 type AdminUser = InferResponseType<typeof usersApi.$get, 200>["data"]["users"][number];
 
-const EVERYONE: AdminUsersFilters = { query: "", field: "email", role: "", page: 1 };
+const EVERYONE: AdminUsersFilters = { query: "", field: "email", page: 1 };
 
 export default function AdminUsers(): JSX.Element {
   const t = useStaffT();
@@ -45,6 +44,16 @@ export default function AdminUsers(): JSX.Element {
   const { notice, pending: busy, run, setNotice } = useAction();
   const [confirmDialog, confirm] = useConfirm();
 
+  function permissionText(permissions: readonly Permission[]): string {
+    if (permissions.length === 0) {
+      return t("engineAdmin.noPermissions");
+    }
+
+    return permissions.length === PERMISSIONS.length
+      ? t("engineAdmin.allPermissions")
+      : permissions.map((name) => t(`engineAdmin.permission.${name}`)).join(", ");
+  }
+
   function search(event: Event): void {
     event.preventDefault();
 
@@ -53,7 +62,6 @@ export default function AdminUsers(): JSX.Element {
       setFilters({
         query: readFormValue(form, "q").trim().slice(0, MAX_EMAIL_ADDRESS_LENGTH),
         field: readFormValue(form, "field") === "name" ? "name" : "email",
-        role: toUserRole(readFormValue(form, "role")) ?? "",
         page: 1,
       });
     }
@@ -144,17 +152,6 @@ export default function AdminUsers(): JSX.Element {
             <qui-option value="name">{t("shared.name")}</qui-option>
           </qui-select>
         </qui-field>
-        <qui-field>
-          <qui-field-label>{t("engineAdmin.userRole")}</qui-field-label>
-          <qui-select name="role" defaultValue={[""]}>
-            <qui-option value="">{t("engineAdmin.allRoles")}</qui-option>
-            {USER_ROLES.map((role) => (
-              <qui-option key={role} value={role}>
-                {roleLabel(role, t)}
-              </qui-option>
-            ))}
-          </qui-select>
-        </qui-field>
         <div class={layout.row}>
           <qui-button type="submit" variant="filled">
             {t("engineAdmin.userSearchAction")}
@@ -181,11 +178,7 @@ export default function AdminUsers(): JSX.Element {
       >
         {editing === null ? null : (
           <UserForm
-            user={
-              editing === "new"
-                ? null
-                : { ...editing, role: toUserRole(editing.role) ?? USER_ROLE.user }
-            }
+            user={editing === "new" ? null : editing}
             busy={busy}
             onSubmit={(draft) => void saveUser(draft)}
             onCancel={() => {
@@ -206,8 +199,8 @@ export default function AdminUsers(): JSX.Element {
                   { label: t("shared.name"), render: ({ name }) => name },
                   { label: t("shared.email"), render: ({ email }) => email },
                   {
-                    label: t("engineAdmin.userRole"),
-                    render: ({ role }) => roleLabel(toUserRole(role) ?? USER_ROLE.user, t),
+                    label: t("engineAdmin.permissions"),
+                    render: ({ permissions }) => permissionText(permissions),
                   },
                   {
                     label: t("shared.created"),

@@ -65,7 +65,7 @@ import {
   eventNotFound,
   registrationNotFound,
   invalidPayload,
-  eventForRole,
+  visibleEvent,
 } from "./shared";
 
 const supportQuerySchema = type({
@@ -99,7 +99,7 @@ const paymentToggleRateLimit = rateLimit({
 export const adminRegistrations = new Hono<HonoEnv>()
   .get(
     "/:eventId/support",
-    requirePermission("eventSupport:read"),
+    requirePermission("registrations"),
     eventParam,
     sValidator("query", supportQuerySchema, onInvalid),
     loadEvent,
@@ -144,7 +144,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
       return apiSuccess(
         ctx,
         {
-          event: eventForRole(event, ctx.get("user").role),
+          event: visibleEvent(event, ctx.get("ability")),
           registrations: page.rows.map(({ summary }) => summary),
           payments,
           checkins: page.rows.map(({ row }) => toCheckin(row)).filter((item) => item !== null),
@@ -166,7 +166,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
   )
   .get(
     "/:eventId/check-ins",
-    requirePermission("eventCheckin:read"),
+    requirePermission("checkIn"),
     eventParam,
     sValidator("query", checkInQuerySchema, onInvalid),
     loadEvent,
@@ -198,7 +198,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
   )
   .post(
     "/:eventId/registrations/:registrationId/checkin",
-    requirePermission("eventCheckin:write"),
+    requirePermission("checkIn"),
     registrationParam,
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
@@ -246,7 +246,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
   )
   .delete(
     "/:eventId/registrations/:registrationId/checkin",
-    requirePermission("eventCheckin:write"),
+    requirePermission("checkIn"),
     registrationParam,
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
@@ -260,7 +260,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
   )
   .post(
     "/:eventId/registrations/:registrationId/payment",
-    requirePermission("eventPayment:write"),
+    requirePermission("payments"),
     paymentToggleRateLimit,
     registrationParam,
     sValidator("json", paymentSchema, onInvalid),
@@ -306,7 +306,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
   )
   .delete(
     "/:eventId/registrations/:registrationId/payment",
-    requirePermission("eventPayment:write"),
+    requirePermission("payments"),
     paymentToggleRateLimit,
     registrationParam,
     async (ctx) => {
@@ -326,7 +326,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
   )
   .post(
     "/:eventId/registrations/:registrationId/cancel",
-    requirePermission("eventPayment:write"),
+    requirePermission("refunds"),
     registrationParam,
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
@@ -346,7 +346,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
   )
   .post(
     "/:eventId/registrations/:registrationId/restore",
-    requirePermission("eventPayment:write"),
+    requirePermission("refunds"),
     registrationParam,
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
@@ -387,7 +387,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
   )
   .post(
     "/:eventId/registrations/:registrationId/refund",
-    requirePermission("eventPayment:write"),
+    requirePermission("refunds"),
     registrationParam,
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
@@ -400,7 +400,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
   )
   .post(
     "/:eventId/registrations/:registrationId/extend",
-    requirePermission("eventPayment:write"),
+    requirePermission("payments"),
     registrationParam,
     sValidator("json", paymentExtensionSchema, onInvalid),
     async (ctx) => {
@@ -415,7 +415,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
   )
   .post(
     "/:eventId/registrations/manual",
-    requirePermission("eventRegistration:manual"),
+    requirePermission("registrations"),
     eventParam,
     sValidator("json", manualRegistrationSchema, onInvalid),
     loadEvent,
@@ -446,7 +446,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
   // A POST because each use is recorded.
   .post(
     "/:eventId/attendees",
-    requirePermission("eventRegistration:export"),
+    requirePermission("attendeeExport"),
     eventParam,
     sValidator("json", attendeeListSchema, onInvalid),
     loadEvent,
@@ -463,7 +463,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
   )
   .get(
     "/:eventId/registrations/:registrationId",
-    requirePermission("eventRegistration:read"),
+    requirePermission("registrations"),
     registrationParam,
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
@@ -479,7 +479,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
   )
   .get(
     "/:eventId/registrations/:registrationId/qr",
-    requirePermission("eventQr:read"),
+    requirePermission("registrations"),
     registrationParam,
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");

@@ -11,7 +11,7 @@ interface Account {
   id: string;
   name: string;
   email: string;
-  role: string;
+  permissions: string[];
   createdAt: string;
 }
 
@@ -37,7 +37,7 @@ async function create(api: ApiHarness, details: Partial<Account> = {}): Promise<
   const response = await send(api, "POST", "", {
     name: "New Person",
     email: `${crypto.randomUUID()}@example.com`,
-    role: "event_staff",
+    permissions: ["registrations"],
     ...details,
   });
   expect(response.status).toBe(201);
@@ -67,16 +67,14 @@ test.beforeEach(async ({ api }) => {
 });
 
 describe("staff list", () => {
-  test("searches, filters and counts", async ({ api }) => {
+  test("searches and counts", async ({ api }) => {
     const all = await list(api);
     const byName = await list(api, "?field=name&q=%20ADMIN%20");
-    const byRole = await list(api, "?role=admin");
     const wildcard = await list(api, "?q=%25");
 
     expect(all.meta.pagination).toMatchObject({ page: 1, totalPages: 1 });
     expect(all.data.users).toHaveLength(all.meta.pagination.total);
     expect(byName.data.users.map((user) => user.email)).toEqual([ADMIN]);
-    expect(byRole.data.users.every((user) => user.role === "admin")).toBe(true);
     expect(wildcard.data.users).toEqual([]);
   });
 
@@ -86,39 +84,34 @@ describe("staff list", () => {
     expect(body.data.users).toEqual([]);
   });
 
-  test.for(["page=0", "page=abc", "field=phone", "role=superadmin"])(
-    "rejects ?%s",
-    async (query, { api }) => {
-      expect(await statusOf(send(api, "GET", `?${query}`))).toBe(400);
-    },
-  );
+  test.for(["page=0", "page=abc", "field=phone"])("rejects ?%s", async (query, { api }) => {
+    expect(await statusOf(send(api, "GET", `?${query}`))).toBe(400);
+  });
 });
 
 describe("staff changes", () => {
   test("creates an account with a lowercase email", async ({ api }) => {
     const email = `${crypto.randomUUID()}@Example.com`;
-    const account = await create(api, { email, role: "event_checkin" });
+    const account = await create(api, { email, permissions: ["checkIn"] });
 
-    expect(account).toMatchObject({ email: email.toLowerCase(), role: "event_checkin" });
+    expect(account).toMatchObject({ email: email.toLowerCase(), permissions: ["checkIn"] });
     expect(Date.parse(account.createdAt)).not.toBeNaN();
   });
 
   test("refuses an email that is already used", async ({ api }) => {
     const { id } = await create(api);
-    const created = await send(api, "POST", "", { name: "X", email: STAFF, role: "user" });
+    const created = await send(api, "POST", "", { name: "X", email: STAFF, permissions: [] });
     const updated = await send(api, "PATCH", `/${id}`, { email: STAFF.toUpperCase() });
 
     expect([created.status, updated.status]).toEqual([409, 409]);
     expect(await errorCodeOf(updated)).toBe("user_exists");
   });
 
-  test("keeps sessions on a name change, and ends them on a role or email change", async ({
-    api,
-  }) => {
+  test("keeps sessions unless the email changes", async ({ api }) => {
     const { id, email } = await create(api);
     const changes = [
-      [{ name: "Renamed", email, role: "event_staff" }, 1],
-      [{ role: "event_checkin" }, 0],
+      [{ name: "Renamed", email }, 1],
+      [{ permissions: ["checkIn"] }, 2],
       [{ email: `${crypto.randomUUID()}@example.com` }, 0],
     ] as const;
     let current = email;
@@ -155,28 +148,34 @@ describe("staff changes", () => {
     expect(await statusOf(send(api, "PATCH", `/${id}`, { name: "Gone" }))).toBe(404);
   });
 
-  test("lets admins rename themselves, but not demote or delete themselves", async ({ api }) => {
-    const { id, name } = await find(api, ADMIN);
-    const renamed = await send(api, "PATCH", `/${id}`, { name, email: ADMIN, role: "admin" });
-    const demoted = await send(api, "PATCH", `/${id}`, { role: "user" });
+  test("lets people rename themselves, but not change their own permissions or delete themselves", async ({
+    api,
+  }) => {
+    const { id, name, permissions } = await find(api, ADMIN);
+    const renamed = await send(api, "PATCH", `/${id}`, {
+      name,
+      email: ADMIN,
+      permissions: permissions.toReversed(),
+    });
+    const demoted = await send(api, "PATCH", `/${id}`, { permissions: ["staff"] });
     const removed = await send(api, "DELETE", `/${id}`);
 
     expect(renamed.status).toBe(200);
-    expect(await errorCodeOf(demoted)).toBe("cannot_change_own_role");
+    expect(await errorCodeOf(demoted)).toBe("cannot_change_own_permissions");
     expect(await errorCodeOf(removed)).toBe("cannot_delete_own_account");
   });
 
   test.for([
-    { name: "", email: "x@example.com", role: "user" },
-    { name: "X", role: "user" },
-    { name: "X", email: "bad", role: "user" },
-    { name: "X", email: "x@example.com", role: "superadmin" },
+    { name: "", email: "x@example.com", permissions: [] },
+    { name: "X", permissions: [] },
+    { name: "X", email: "bad", permissions: [] },
+    { name: "X", email: "x@example.com", permissions: ["everything"] },
     {},
   ])("rejects creating %o", async (body, { api }) => {
     expect(await statusOf(send(api, "POST", "", body))).toBe(400);
   });
 
-  test.for([{}, { name: "x".repeat(201) }, { email: "bad" }, { role: "superadmin" }])(
+  test.for([{}, { name: "x".repeat(201) }, { email: "bad" }, { permissions: ["everything"] }])(
     "rejects updating with %o",
     async (body, { api }) => {
       expect(await statusOf(send(api, "PATCH", "/any", body))).toBe(400);
@@ -193,7 +192,7 @@ describe("staff permissions", () => {
     ["DELETE", "/any"],
   ] as const;
 
-  test.for(ROUTES)("%s %s is for admins only", async ([method, path], { api }) => {
+  test.for(ROUTES)("%s %s needs the staff permission", async ([method, path], { api }) => {
     api.clearSession();
     const signedOut = await send(api, method, path);
     await api.signIn(STAFF);

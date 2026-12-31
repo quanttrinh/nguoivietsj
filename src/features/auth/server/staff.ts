@@ -2,9 +2,9 @@ import { and, count, desc, eq, ne, notExists, sql } from "drizzle-orm";
 import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
 import { alias } from "drizzle-orm/sqlite-core";
 
-import type { UserRole } from "~/features/auth/roles";
+import type { Permission } from "~/features/auth/permissions";
 import { staffCodes, staffSessions } from "~/features/auth/server/db/access";
-import { user } from "~/platform/server/db/user";
+import { user } from "~/features/auth/server/db/user";
 import { newId } from "~/platform/utils/uuid";
 
 export const STAFF_PAGE_SIZE = 25;
@@ -14,25 +14,22 @@ export type StaffAccount = typeof user.$inferSelect;
 export interface StaffDetails {
   name: string;
   email: string;
-  role: UserRole;
+  permissions: Permission[];
 }
 
 interface StaffFilters {
   page: number;
   query: string;
   field: "email" | "name";
-  role: UserRole | undefined;
 }
 
 export async function listStaff(
   database: D1Database,
-  { page, query, field, role }: StaffFilters,
+  { page, query, field }: StaffFilters,
 ): Promise<{ accounts: StaffAccount[]; total: number }> {
   const db = drizzle(database);
-  const matches = and(
-    query.length === 0 ? undefined : sql`instr(lower(${user[field]}), lower(${query})) > 0`,
-    role === undefined ? undefined : eq(user.role, role),
-  );
+  const matches =
+    query.length === 0 ? undefined : sql`instr(lower(${user[field]}), lower(${query})) > 0`;
   const [accounts, [totals]] = await db.batch([
     db
       .select()
@@ -79,7 +76,7 @@ export async function signOutStaff(database: D1Database, id: string): Promise<vo
   await signOutEverywhere(drizzle(database), id);
 }
 
-/** Save changes, and sign the person out when their email or role changed. */
+/** Save changes, and sign the person out when their email changed. */
 export async function updateStaff(
   database: D1Database,
   current: StaffAccount,
@@ -94,7 +91,7 @@ export async function updateStaff(
     .where(and(eq(other.email, next.email), ne(other.id, current.id)));
   const updated = await db
     .update(user)
-    .set({ name: next.name, email: next.email, role: next.role })
+    .set({ name: next.name, email: next.email, permissions: next.permissions })
     .where(and(eq(user.id, current.id), notExists(taken)))
     .returning({ id: user.id });
 
@@ -102,7 +99,7 @@ export async function updateStaff(
     return "email_taken";
   }
 
-  if (next.email !== current.email || next.role !== current.role) {
+  if (next.email !== current.email) {
     await signOutEverywhere(db, current.id);
   }
 

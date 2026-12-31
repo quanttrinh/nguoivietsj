@@ -31,7 +31,7 @@ export const live = new Hono<HonoEnv>()
   .get(
     "/api/admin/events/:eventId/live",
     requireAuth,
-    requirePermission("eventCheckin:read"),
+    requirePermission("viewEvents"),
     sValidator("param", type({ eventId: "string.uuid.v7" }), onInvalid),
     (ctx) => connect(ctx, ctx.req.valid("param").eventId),
   );

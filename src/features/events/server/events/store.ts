@@ -55,11 +55,13 @@ const activeRegistrations = (eventId: SQL | string) =>
 
 export async function listEvents(
   db: DrizzleD1Database,
-  { limit, offset }: { limit: number; offset: number },
+  { limit, offset, publishedOnly }: { limit: number; offset: number; publishedOnly: boolean },
 ): Promise<{ events: StaffEvent<EventRecord>[]; total: number }> {
+  const visible = publishedOnly ? eq(events.status, EVENT_STATUS.published) : undefined;
   const page = db
     .select({ id: events.id })
     .from(events)
+    .where(visible)
     .orderBy(desc(events.createdAt), desc(events.id))
     .limit(limit)
     .offset(offset);
@@ -74,7 +76,10 @@ export async function listEvents(
       .where(inArray(events.id, page))
       .orderBy(desc(events.createdAt), desc(events.id)),
     db.select().from(eventSlugs).where(inArray(eventSlugs.eventId, page)),
-    db.select({ total: sql<number>`count(*)` }).from(events),
+    db
+      .select({ total: sql<number>`count(*)` })
+      .from(events)
+      .where(visible),
   ]);
   const slugsByEvent = Map.groupBy(slugs, (slug) => slug.eventId);
 

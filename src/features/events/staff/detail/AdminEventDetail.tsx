@@ -2,7 +2,7 @@ import type { JSX } from "preact";
 import { useLocation } from "preact-iso";
 import { useState } from "preact/hooks";
 
-import { can } from "~/features/auth/permissions";
+import { useCan } from "~/features/auth/client/session";
 import { localized } from "~/features/events/domain/localized";
 import { refreshEvent, staffQueries } from "~/features/events/staff/shared/queries";
 import { eventsUrl } from "~/features/events/staff/shared/routes";
@@ -21,6 +21,7 @@ export default function AdminEventDetail({ eventId }: { eventId: string }): JSX.
   useLiveEvent(eventId);
   const t = useStaffT();
   const locale = useLocale();
+  const can = useCan();
   const { route } = useLocation();
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmDialog, confirm] = useConfirm();
@@ -66,11 +67,10 @@ export default function AdminEventDetail({ eventId }: { eventId: string }): JSX.
             <EventDetailHeader
               current={data.event}
               emails={data.emails}
-              role={data.role}
               notice={notice}
               onArchive={() => void archiveEvent()}
             />
-            {can(data.role, "eventTicket:read") ? <TicketTypesPanel current={data.event} /> : null}
+            {can("events") ? <TicketTypesPanel current={data.event} /> : null}
           </>
         )}
       </Loaded>

@@ -4,8 +4,7 @@ import { useState } from "preact/hooks";
 import { css, cva } from "styled-system/css";
 import { hstack } from "styled-system/patterns";
 
-import { useSession } from "~/features/auth/client/session";
-import { can } from "~/features/auth/permissions";
+import { useCan } from "~/features/auth/client/session";
 import { LIMITS } from "~/features/events/domain/limits";
 import { localized } from "~/features/events/domain/localized";
 import { refreshEvent, staffQueries } from "~/features/events/staff/shared/queries";
@@ -95,7 +94,7 @@ export default function AdminCheckin({ eventId }: { eventId: string }): JSX.Elem
   useLiveEvent(eventId);
   const t = useStaffT();
   const locale = useLocale();
-  const canTakePayment = can(useSession().data?.user?.role, "eventPayment:write");
+  const canTakePayment = useCan()("payments");
   const [search, setSearch] = useState("");
   const [timer, setTimer] = useState<ReturnType<typeof setTimeout>>();
   const [busy, setBusy] = useState(false);

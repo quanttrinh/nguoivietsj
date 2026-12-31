@@ -5,9 +5,9 @@ import { onTestFinished, test as baseTest, vi } from "vitest";
 
 import { api } from "~/app";
 import { staffSessions } from "~/features/auth/server/db/access";
+import { user } from "~/features/auth/server/db/user";
 import { STAFF_SESSION_POLICY } from "~/features/auth/server/session";
 import { createSession } from "~/platform/server/access/sessions";
-import { user } from "~/platform/server/db/user";
 import { isRecord } from "~/platform/utils/records";
 
 import { startSeededDatabase, type D1 } from "../helpers/d1";

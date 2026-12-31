@@ -1,18 +1,21 @@
 import type { JSX } from "preact";
+import { css } from "styled-system/css";
 
-import { USER_ROLE, type UserRole } from "~/features/auth/roles";
-import { readFormValue } from "~/platform/client/form-controls";
+import { PERMISSIONS, type Permission } from "~/features/auth/permissions";
+import { readFormChecked, readFormValue } from "~/platform/client/form-controls";
 import { useStaffT } from "~/platform/i18n/preact";
-import { layout } from "~/platform/ui/recipes";
+import { layout, text } from "~/platform/ui/recipes";
 import "~/platform/ui/define-form-controls";
-
-import { roleLabel, toUserRole, USER_ROLES } from "./roles";
 
 export interface UserDraft {
   name: string;
   email: string;
-  role: UserRole;
+  permissions: Permission[];
 }
+
+const styles = {
+  option: css({ display: "grid" }),
+};
 
 /** Add someone to the staff, or change their details. */
 export function UserForm({
@@ -37,7 +40,7 @@ export function UserForm({
         onSubmit({
           name: readFormValue(form, "name").trim(),
           email: readFormValue(form, "email").trim(),
-          role: toUserRole(readFormValue(form, "role")) ?? USER_ROLE.user,
+          permissions: PERMISSIONS.filter((name) => readFormChecked(form, name)),
         });
       }}
     >
@@ -56,17 +59,22 @@ export function UserForm({
             defaultValue={user?.email ?? ""}
           />
         </qui-field>
-        <qui-field>
-          <qui-field-label>{t("engineAdmin.userRole")}</qui-field-label>
-          <qui-select name="role" defaultValue={[user?.role ?? USER_ROLE.user]}>
-            {USER_ROLES.map((role) => (
-              <qui-option key={role} value={role}>
-                {roleLabel(role, t)}
-              </qui-option>
-            ))}
-          </qui-select>
-        </qui-field>
       </div>
+      <fieldset class={layout.stack}>
+        <legend class={text.strong}>{t("engineAdmin.permissions")}</legend>
+        {PERMISSIONS.map((name) => (
+          <qui-checkbox
+            key={name}
+            name={name}
+            defaultChecked={user?.permissions.includes(name) ?? false}
+          >
+            <span class={styles.option}>
+              {t(`engineAdmin.permission.${name}`)}
+              <span class={text.caption}>{t(`engineAdmin.permissionHelp.${name}`)}</span>
+            </span>
+          </qui-checkbox>
+        ))}
+      </fieldset>
       <div class={layout.row}>
         <qui-button type="button" variant="text" disabled={busy} onClick={onCancel}>
           {t("shared.cancel")}

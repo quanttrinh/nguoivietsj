@@ -1,4 +1,3 @@
-import type { UserRole } from "~/features/auth/roles";
 import type { PaymentFilter } from "~/features/events/domain/constants";
 import { asPublicForm } from "~/features/events/ui/public-form";
 import {
@@ -26,7 +25,6 @@ type AdminUserSearchField = "email" | "name";
 export interface AdminUsersFilters {
   query: string;
   field: AdminUserSearchField;
-  role: "" | UserRole;
   page: number;
 }
 
@@ -123,14 +121,13 @@ export const staffQueries = {
       readApiData(await getFormVersions({ param: { eventId } })),
     ),
 
-  users: ({ field, page, query: q, role }: AdminUsersFilters) =>
-    queryStore(`users:${page}:${field}:${role}:${q}`, async () => {
+  users: ({ field, page, query: q }: AdminUsersFilters) =>
+    queryStore(`users:${page}:${field}:${q}`, async () => {
       const { data, meta } = await readApiJson(
         await getUsers({
           query: {
             page: String(page),
             ...(q === "" ? {} : { q, field }),
-            ...(role === "" ? {} : { role }),
           },
         }),
       );

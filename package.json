@@ -17,6 +17,7 @@
     "@astrojs/markdown-satteri": "0.5.1",
     "@astrojs/preact": "6.1.7",
     "@astrojs/rss": "4.0.20",
+    "@casl/ability": "7.1.4",
     "@hono/standard-validator": "0.4.3",
     "@internationalized/date": "3.12.4",
     "@nanostores/preact": "1.1.1",

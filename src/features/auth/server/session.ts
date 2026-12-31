@@ -4,8 +4,9 @@ import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { CookieOptions } from "hono/utils/cookie";
 
-import type { UserRole } from "~/features/auth/roles";
+import { abilityFor, type StaffAbility } from "~/features/auth/server/ability";
 import { staffSessions } from "~/features/auth/server/db/access";
+import { user } from "~/features/auth/server/db/user";
 import {
   createSession,
   findSession,
@@ -13,7 +14,6 @@ import {
   type NewSession,
   type SessionPolicy,
 } from "~/platform/server/access/sessions";
-import { user } from "~/platform/server/db/user";
 
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -23,11 +23,11 @@ export interface Staff {
   id: string;
   name: string;
   email: string;
-  role: UserRole;
 }
 
 export interface StaffSession {
   staff: Staff;
+  ability: StaffAbility;
   session: NewSession;
 }
 
@@ -62,7 +62,7 @@ export async function endStaffSession(ctx: Context<HonoEnv>): Promise<void> {
   deleteCookie(ctx, name, options);
 }
 
-/** Read the signed-in staff member from the database, so role changes apply at once. */
+/** Read the signed-in staff member from the database, so permission changes apply at once. */
 export async function currentStaff<TEnv extends HonoEnv>(
   ctx: Context<TEnv>,
 ): Promise<StaffSession | null> {
@@ -79,10 +79,20 @@ export async function currentStaff<TEnv extends HonoEnv>(
     return null;
   }
 
-  const [staff] = await db
-    .select({ id: user.id, name: user.name, email: user.email, role: user.role })
+  const [account] = await db
+    .select({ id: user.id, name: user.name, email: user.email, permissions: user.permissions })
     .from(user)
     .where(eq(user.id, session.subjectId));
 
-  return staff === undefined ? null : { staff, session: { token, expiresAt: session.expiresAt } };
+  if (account === undefined) {
+    return null;
+  }
+
+  const { permissions, ...staff } = account;
+
+  return {
+    staff,
+    ability: abilityFor(permissions),
+    session: { token, expiresAt: session.expiresAt },
+  };
 }

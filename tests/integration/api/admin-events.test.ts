@@ -78,11 +78,10 @@ test.beforeAll(async ({ api }) => {
 });
 
 describe("admin event list", () => {
-  test("returns the admin role and the seeded events with pagination metadata", async ({ api }) => {
+  test("returns the seeded events with pagination metadata", async ({ api }) => {
     const response = await api.request("/api/admin/events");
     const body = await response.json<{
       data?: {
-        role?: string;
         events?: { id: string; slug: string }[];
       };
       meta?: { pagination?: { page: number; pageSize: number; total: number; totalPages: number } };
@@ -90,7 +89,6 @@ describe("admin event list", () => {
 
     expect(response.status).toBe(200);
     expect(body).toMatchObject({ status: "success" });
-    expect(body.data?.role).toBe("admin");
     expect(body.data?.events?.length).toBeGreaterThan(0);
     expect(body.data?.events?.[0]).toHaveProperty("id");
     expect(body.meta?.pagination).toMatchObject({ page: 1, pageSize: 25 });
@@ -371,17 +369,16 @@ describe("admin event title and activity", () => {
 });
 
 describe("admin event overview", () => {
-  test("returns the role and event for an admin", async ({ api }) => {
+  test("returns the event and its unsent emails", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
     const response = await api.request(`/api/admin/events/${eventId}/overview`);
     const body = await response.json<{
-      data?: { role?: string; event?: { id: string } };
+      data?: { event?: { id: string } };
     }>();
 
     expect(response.status).toBe(200);
-    expect(body.data).toMatchObject({ role: "admin" });
     expect(body.data?.event?.id).toBe(eventId);
-    expect(Object.keys(body.data ?? {})).toEqual(["role", "event", "emails"]);
+    expect(Object.keys(body.data ?? {})).toEqual(["event", "emails"]);
   });
 
   test("returns not_found from the overview endpoint for an unknown event", async ({ api }) => {
@@ -747,7 +744,7 @@ describe("admin event support", () => {
     expect(back.rows.map(({ row }) => row.id)).toEqual(first.rows.map(({ row }) => row.id));
   });
 
-  test("hides ticket data from a role without eventTicket read", async ({ api }) => {
+  test("hides ticket data from people who can't edit events", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
 
     await api.signIn("staff@example.com");
@@ -842,20 +839,19 @@ describe("admin event update repository failures", () => {
   });
 });
 
-describe("admin event overview for a limited role", () => {
-  test("returns the compact overview for a limited role", async ({ api }) => {
+describe("event overview for someone who can't edit events", () => {
+  test("leaves out the ticket types", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
 
     await api.signIn("staff@example.com");
 
     const response = await api.request(`/api/admin/events/${eventId}/overview`);
     const body = await response.json<{
-      data?: { role?: string; event?: { ticketTypes?: unknown[] } };
+      data?: { event?: { ticketTypes?: unknown[] } };
     }>();
 
     expect(response.status).toBe(200);
-    expect(body.data?.role).toBe("event_staff");
     expect(body.data?.event?.ticketTypes).toEqual([]);
-    expect(Object.keys(body.data ?? {})).toEqual(["role", "event", "emails"]);
+    expect(Object.keys(body.data ?? {})).toEqual(["event", "emails"]);
   });
 });

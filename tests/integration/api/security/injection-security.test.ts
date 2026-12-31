@@ -259,7 +259,7 @@ describe("SQL metacharacters in JSON string fields", () => {
       const created = await api.request("/api/admin/users", {
         method: "POST",
         headers: JSON_HEADERS,
-        body: JSON.stringify({ name: payload, email, role: "user" }),
+        body: JSON.stringify({ name: payload, email, permissions: [] }),
       });
 
       expect(created.status).toBe(201);
@@ -333,7 +333,7 @@ describe("HTML and script injection", () => {
       const created = await api.request("/api/admin/users", {
         method: "POST",
         headers: JSON_HEADERS,
-        body: JSON.stringify({ name: payload, email, role: "user" }),
+        body: JSON.stringify({ name: payload, email, permissions: [] }),
       });
 
       expect(created.status).toBe(201);

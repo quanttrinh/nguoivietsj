@@ -8,7 +8,7 @@ const ADMIN = "admin@example.com";
 const STAFF = "staff@example.com";
 
 interface SessionBody {
-  data: { user: { email: string; role: string } | null };
+  data: { user: { email: string; allowed: string[] } | null };
 }
 
 const post = (api: ApiHarness, path: string, body: unknown): Promise<Response> =>
@@ -49,10 +49,9 @@ describe("staff sign-in", () => {
     expect(cookie).toContain("SameSite=Strict");
     expect(cookie).toContain("Path=/");
     const [session = ""] = cookie.split(";");
-    expect(await sessionFor(api, session)).toMatchObject({
-      email: ADMIN,
-      role: "admin",
-    });
+    const user = expectRow(await sessionFor(api, session));
+    expect(user.email).toBe(ADMIN);
+    expect(user.allowed).toContain("staff");
     expect(await statusOf(post(api, "/api/auth/sign-in", { email: ADMIN, code }))).toBe(401);
   });
 
@@ -165,7 +164,7 @@ describe("staff sessions", () => {
     expect(await sessionFor(api, cookie)).toBeNull();
   });
 
-  test("guards staff routes by session and role", async ({ api }) => {
+  test("guards staff routes by session and permission", async ({ api }) => {
     const signedOut = await api.request("/api/admin/users");
     await api.signIn(STAFF);
     const staff = await api.request("/api/admin/users");

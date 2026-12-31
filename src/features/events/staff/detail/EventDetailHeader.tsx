@@ -2,7 +2,7 @@ import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
 import { css } from "styled-system/css";
 
-import { can } from "~/features/auth/permissions";
+import { useCan } from "~/features/auth/client/session";
 import { eventPath } from "~/features/events/domain/event-paths";
 import { eventStatusLabel } from "~/features/events/domain/event-status-label";
 import { eventUrl } from "~/features/events/staff/shared/routes";
@@ -24,27 +24,17 @@ const styles = {
 export function EventDetailHeader({
   current,
   emails,
-  role,
   notice,
   onArchive,
 }: {
   current: Overview["event"];
   emails: Overview["emails"];
-  role: string | null;
   notice: string | null;
   onArchive: () => void;
 }): JSX.Element {
   const t = useStaffT();
   const locale = useLocale();
-
-  const canCreateEvent = can(role, "event:create");
-  const canEditEvent = can(role, "event:update");
-  const canReadForm = can(role, "eventForm:read");
-  const canReadCheckin = can(role, "eventCheckin:read");
-  const canReadSupport = can(role, "eventSupport:read");
-  const canExport = can(role, "eventRegistration:export");
-  const canMessage = can(role, "eventMessage:send");
-  const canReadActivity = can(role, "eventActivity:read");
+  const can = useCan();
 
   return (
     <div class={layout.halves}>
@@ -75,42 +65,42 @@ export function EventDetailHeader({
 
       <Panel title={t("engineAdmin.actions")}>
         <div class={layout.row}>
-          {canEditEvent ? (
+          {can("events") ? (
             <qui-button href={eventUrl(locale, current.id, "edit")} variant="filled">
               {t("shared.editEvent")}
             </qui-button>
           ) : null}
-          {canReadForm ? (
+          {can("events") ? (
             <qui-button href={eventUrl(locale, current.id, "form")} variant="outlined">
               {t("shared.newFormVersion")}
             </qui-button>
           ) : null}
-          {canReadCheckin ? (
+          {can("checkIn") ? (
             <qui-button href={eventUrl(locale, current.id, "check-in")} variant="outlined">
               {t("shared.checkIn")}
             </qui-button>
           ) : null}
-          {canReadSupport ? (
+          {can("registrations") ? (
             <qui-button href={eventUrl(locale, current.id, "registrations")} variant="outlined">
               {t("engineAdmin.supportLink")}
             </qui-button>
           ) : null}
-          {canExport ? (
+          {can("attendeeExport") ? (
             <qui-button href={eventUrl(locale, current.id, "attendees")} variant="outlined">
               {t("engineAdmin.attendeeList")}
             </qui-button>
           ) : null}
-          {canMessage ? (
+          {can("messages") ? (
             <qui-button href={eventUrl(locale, current.id, "messages")} variant="outlined">
               {t("engineAdmin.messages")}
             </qui-button>
           ) : null}
-          {canReadActivity ? (
+          {can("registrations") ? (
             <qui-button href={eventUrl(locale, current.id, "activity")} variant="outlined">
               {t("shared.activity")}
             </qui-button>
           ) : null}
-          {canCreateEvent ? (
+          {can("events") ? (
             <qui-button href={eventUrl(locale, current.id, "clone")} variant="outlined">
               {t("shared.cloneEvent")}
             </qui-button>
@@ -120,7 +110,7 @@ export function EventDetailHeader({
               {t("engineAdmin.viewPublicPage")}
             </qui-button>
           ) : null}
-          {canEditEvent && current.status !== "archived" ? (
+          {can("events") && current.status !== "archived" ? (
             <qui-button class={styles.danger} variant="text" onClick={onArchive}>
               {t("engineAdmin.archiveEvent")}
             </qui-button>

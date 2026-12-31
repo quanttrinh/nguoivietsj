@@ -3,17 +3,20 @@ import { describe, expect, test as unitTest, vi } from "vitest";
 import { expectRow } from "../helpers/http";
 import { test, type ApiHarness } from "./harness";
 
-async function userRoleFor(api: ApiHarness, email: string): Promise<string | null> {
+async function permissionsOf(api: ApiHarness, email: string): Promise<string> {
   const row = await api.db
-    .prepare("SELECT role FROM user WHERE email = ?")
+    .prepare("SELECT permissions FROM user WHERE email = ?")
     .bind(email)
-    .first<{ role: string | null }>();
+    .first<{ permissions: string }>();
 
-  return expectRow(row).role;
+  return expectRow(row).permissions;
 }
 
-async function setUserRole(api: ApiHarness, email: string, role: string | null): Promise<void> {
-  await api.db.prepare("UPDATE user SET role = ? WHERE email = ?").bind(role, email).run();
+async function setPermissions(api: ApiHarness, email: string, permissions: string): Promise<void> {
+  await api.db
+    .prepare("UPDATE user SET permissions = ? WHERE email = ?")
+    .bind(permissions, email)
+    .run();
 }
 
 describe("api app wiring", () => {
@@ -78,18 +81,18 @@ describe("auth middleware", () => {
     expect(response.status).toBe(401);
   });
 
-  test("applies a role change on the next request", async ({ api }) => {
+  test("applies a permission change on the next request", async ({ api }) => {
     await api.signIn("admin@example.com");
-    const originalRole = await userRoleFor(api, "admin@example.com");
+    const original = await permissionsOf(api, "admin@example.com");
 
-    await setUserRole(api, "admin@example.com", "user");
+    await setPermissions(api, "admin@example.com", "[]");
 
     try {
       const response = await api.request("/api/admin/users");
 
       expect(response.status).toBe(403);
     } finally {
-      await setUserRole(api, "admin@example.com", originalRole);
+      await setPermissions(api, "admin@example.com", original);
     }
   });
 

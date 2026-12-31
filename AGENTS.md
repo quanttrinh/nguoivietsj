@@ -213,6 +213,8 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
   Use `c.set`/`c.var` (typed via `createMiddleware<{ Variables: ... }>`) for cross-cutting values.
 - **[P1] DO** use `loadEvent` from `server/api/admin/shared.ts` on staff routes that need the event,
   after the validators. It answers 404, and `ctx.get("event")` is never null.
+- **[P1] DO** guard staff routes with `requirePermission()`, and add them to `tests/integration/api/permissions.test.ts`.
+  What a permission includes is in `auth/server/ability.ts`. Screens use `useCan()`; CASL stays on the server.
 - **[P1] DO** answer with the helpers in `~/platform/server/api/responses`, and limit routes with `rateLimit(policy)`.
   New public routes that cost something also go in `rate_limited_paths` in `infra/cloudflare/main.tf`.
 - **[P1] DO** put rules between event fields in `validateEvent`, so creating and updating share them.

@@ -2,6 +2,7 @@ import { sValidator } from "@hono/standard-validator";
 import { type } from "arktype";
 import { Hono } from "hono";
 
+import { allowedActions } from "~/features/auth/server/ability";
 import { checkSignInCode, sendSignInCode } from "~/features/auth/server/codes";
 import {
   currentStaff,
@@ -98,5 +99,8 @@ export const authRoutes = new Hono<HonoEnv>()
       saveSessionCookie(ctx, current.session);
     }
 
-    return apiSuccess(ctx, { user: current?.staff ?? null }, { headers: NO_STORE });
+    const user =
+      current === null ? null : { ...current.staff, allowed: allowedActions(current.ability) };
+
+    return apiSuccess(ctx, { user }, { headers: NO_STORE });
   });

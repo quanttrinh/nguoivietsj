@@ -27,7 +27,7 @@ const messageSchema = type({
 });
 
 export const adminMessages = new Hono<HonoEnv>()
-  .get("/:eventId/messages", requirePermission("eventMessage:send"), eventParam, async (ctx) => {
+  .get("/:eventId/messages", requirePermission("messages"), eventParam, async (ctx) => {
     const { eventId } = ctx.req.valid("param");
     const db = drizzle(ctx.env.DB);
     const [event, audience, messages] = await Promise.all([
@@ -47,7 +47,7 @@ export const adminMessages = new Hono<HonoEnv>()
   })
   .post(
     "/:eventId/messages",
-    requirePermission("eventMessage:send"),
+    requirePermission("messages"),
     eventParam,
     sValidator("json", messageSchema, onInvalid),
     loadEvent,

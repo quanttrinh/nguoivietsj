@@ -3,6 +3,7 @@ import type { JSX } from "preact";
 import { useLocation } from "preact-iso";
 import { useState } from "preact/hooks";
 
+import { useCan } from "~/features/auth/client/session";
 import { PAYMENT_FILTERS } from "~/features/events/domain/constants";
 import { LIMITS } from "~/features/events/domain/limits";
 import { indexByRegistrationId, ticketSummary } from "~/features/events/domain/presentation";
@@ -112,6 +113,7 @@ function RegistrationResults({
   const locale = useLocale();
 
   const paymentText = usePaymentText();
+  const canTakePayment = useCan()("payments");
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Message | null>(null);
@@ -138,7 +140,7 @@ function RegistrationResults({
             {t("shared.refundDue")}: {money.format(registration.refundDue / 100)}
           </p>
         )}
-        {registration.amountDue === 0 && !hasPayment ? null : (
+        {!canTakePayment || (registration.amountDue === 0 && !hasPayment) ? null : (
           <p>
             <button
               type="button"

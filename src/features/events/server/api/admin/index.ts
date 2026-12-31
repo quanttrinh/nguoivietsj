@@ -8,12 +8,7 @@ import { LIMITS } from "~/features/events/domain/limits";
 import { listAudit } from "~/features/events/server/db/audit";
 import { brokenRule } from "~/features/events/server/db/errors";
 import { countUnsentEmails } from "~/features/events/server/emails/outbox";
-import {
-  createEvent,
-  findEvent,
-  listEvents,
-  updateEvent,
-} from "~/features/events/server/events/store";
+import { createEvent, listEvents, updateEvent } from "~/features/events/server/events/store";
 import { notifyStaffChanges } from "~/features/events/server/live/notify";
 import { eventCreateSchema, eventUpdateSchema } from "~/features/events/server/schemas/event";
 import { validateEvent, validateTicketTypes } from "~/features/events/server/validation";
@@ -29,7 +24,7 @@ import {
   eventNotFound,
   invalidPayload,
   integerStringSchema,
-  eventForRole,
+  visibleEvent,
 } from "./shared";
 import { adminTickets } from "./tickets";
 
@@ -50,7 +45,7 @@ export const adminEvents = new Hono<HonoEnv>()
   .route("/", adminTickets)
   .get(
     "/",
-    requirePermission("event:list"),
+    requirePermission("viewEvents"),
     sValidator("query", eventsQuerySchema, onInvalid),
     async (ctx) => {
       const page = ctx.req.valid("query").page ?? 1;
@@ -58,11 +53,12 @@ export const adminEvents = new Hono<HonoEnv>()
       const result = await listEvents(drizzle(ctx.env.DB), {
         limit: pageSize,
         offset: (page - 1) * pageSize,
+        publishedOnly: !ctx.get("ability").can("viewUnpublished"),
       });
 
       return apiSuccess(
         ctx,
-        { role: ctx.get("user").role, events: result.events },
+        { events: result.events },
         {
           meta: {
             pagination: {
@@ -78,7 +74,7 @@ export const adminEvents = new Hono<HonoEnv>()
   )
   .post(
     "/",
-    requirePermission("event:create"),
+    requirePermission("events"),
     sValidator("json", eventCreateSchema, onInvalid),
     async (ctx) => {
       const input = ctx.req.valid("json");
@@ -102,12 +98,12 @@ export const adminEvents = new Hono<HonoEnv>()
       }
     },
   )
-  .get("/:eventId", requirePermission("event:read"), eventParam, loadEvent, (ctx) =>
-    apiSuccess(ctx, { event: eventForRole(ctx.get("event"), ctx.get("user").role) }),
+  .get("/:eventId", requirePermission("viewEvents"), eventParam, loadEvent, (ctx) =>
+    apiSuccess(ctx, { event: visibleEvent(ctx.get("event"), ctx.get("ability")) }),
   )
   .patch(
     "/:eventId",
-    requirePermission("event:update"),
+    requirePermission("events"),
     eventParam,
     sValidator("json", eventUpdateSchema, onInvalid),
     loadEvent,
@@ -135,14 +131,14 @@ export const adminEvents = new Hono<HonoEnv>()
       }
     },
   )
-  .get("/:eventId/title", requirePermission("eventCheckin:read"), eventParam, loadEvent, (ctx) => {
+  .get("/:eventId/title", requirePermission("viewEvents"), eventParam, loadEvent, (ctx) => {
     const { id, title, slug, defaultLocale } = ctx.get("event");
 
     return apiSuccess(ctx, { event: { id, title, slug, defaultLocale } });
   })
   .get(
     "/:eventId/activity",
-    requirePermission("eventActivity:read"),
+    requirePermission("registrations"),
     eventParam,
     loadEvent,
     async (ctx) => {
@@ -152,19 +148,15 @@ export const adminEvents = new Hono<HonoEnv>()
       return apiSuccess(ctx, { event: { id, title, slug, defaultLocale, timezone }, activity });
     },
   )
-  .get("/:eventId/overview", requirePermission("event:read"), eventParam, async (ctx) => {
-    const { eventId } = ctx.req.valid("param");
-    const db = drizzle(ctx.env.DB);
-    const role = ctx.get("user").role;
+  .get(
+    "/:eventId/overview",
+    requirePermission("viewEvents"),
+    eventParam,
+    loadEvent,
+    async (ctx) => {
+      const event = ctx.get("event");
+      const emails = await countUnsentEmails(drizzle(ctx.env.DB), event.id);
 
-    const [event, emails] = await Promise.all([
-      findEvent(db, eventId),
-      countUnsentEmails(db, eventId),
-    ]);
-
-    if (event === null) {
-      return eventNotFound(ctx);
-    }
-
-    return apiSuccess(ctx, { role, event: eventForRole(event, role), emails });
-  });
+      return apiSuccess(ctx, { event: visibleEvent(event, ctx.get("ability")), emails });
+    },
+  );

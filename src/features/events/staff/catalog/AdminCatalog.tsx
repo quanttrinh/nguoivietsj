@@ -3,8 +3,7 @@ import { useState } from "preact/hooks";
 import { css, cx } from "styled-system/css";
 import { wrap } from "styled-system/patterns";
 
-import { useSession } from "~/features/auth/client/session";
-import { can } from "~/features/auth/permissions";
+import { useCan } from "~/features/auth/client/session";
 import { eventStatusLabel } from "~/features/events/domain/event-status-label";
 import { localized } from "~/features/events/domain/localized";
 import { staffQueries } from "~/features/events/staff/shared/queries";
@@ -33,8 +32,8 @@ export default function AdminCatalog(): JSX.Element {
   const t = useStaffT();
   const locale = useLocale();
 
-  const role = useSession().data?.user?.role;
-  const canCreate = can(role, "event:create");
+  const can = useCan();
+  const canCreate = can("events");
   const [page, setPage] = useState(1);
   const query = useQuery(staffQueries.events(page));
 
@@ -58,7 +57,7 @@ export default function AdminCatalog(): JSX.Element {
               <a
                 key={event.id}
                 class={cx(panel({ size: "sm", link: true }), styles.row)}
-                href={eventUrl(locale, event.id)}
+                href={eventUrl(locale, event.id, can("viewUnpublished") ? undefined : "check-in")}
               >
                 <h2 class={text.subtitle}>{localized(event.title, locale, event.slug)}</h2>
                 <div class={styles.meta}>

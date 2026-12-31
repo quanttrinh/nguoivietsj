@@ -1,32 +1,35 @@
 import { describe, expect, test } from "vitest";
 
-import { can, type Permission } from "~/features/auth/permissions";
+import { type Access, type Permission, PERMISSIONS } from "~/features/auth/permissions";
+import { abilityFor, allowedActions } from "~/features/auth/server/ability";
 
-const CASES: [role: string | null, permission: Permission, allowed: boolean][] = [
-  ["admin", "user:manage", true],
-  ["admin", "blog:write", true],
-  ["event_staff", "blog:write", false],
-  ["event_checkin", "blog:write", false],
-  ["admin", "event:create", true],
-  ["admin", "eventTicket:write", true],
-  ["event_staff", "event:read", true],
-  ["event_staff", "eventCheckin:write", true],
-  ["event_staff", "eventPayment:write", true],
-  ["admin", "eventRegistration:export", true],
-  ["event_staff", "eventRegistration:export", false],
-  ["event_staff", "event:create", false],
-  ["event_staff", "eventTicket:read", false],
-  ["event_staff", "user:manage", false],
-  ["event_checkin", "eventCheckin:write", true],
-  ["event_checkin", "event:read", false],
-  ["event_checkin", "eventPayment:write", false],
-  ["user", "event:read", false],
-  ["toString", "event:read", false],
-  [null, "event:read", false],
-];
+/** Everything each permission allows. A change here is a change to who can do what. */
+const ALLOWED: Record<Permission, Access[]> = {
+  checkIn: ["checkIn", "viewEvents"],
+  registrations: ["registrations", "viewEvents", "viewUnpublished"],
+  payments: ["registrations", "payments", "viewEvents", "viewUnpublished"],
+  refunds: ["registrations", "refunds", "viewEvents", "viewUnpublished"],
+  events: ["events", "viewEvents", "viewUnpublished"],
+  messages: ["messages", "viewEvents", "viewUnpublished"],
+  attendeeExport: ["registrations", "attendeeExport", "viewEvents", "viewUnpublished"],
+  blog: ["blog"],
+  staff: ["staff"],
+};
 
-describe("role permissions", () => {
-  test.each(CASES)("%s with %s: %s", (role, permission, allowed) => {
-    expect(can(role, permission)).toBe(allowed);
+describe("permissions", () => {
+  test.each(PERMISSIONS)("%s allows only what it lists", (permission) => {
+    expect(allowedActions(abilityFor([permission]))).toEqual(ALLOWED[permission]);
+  });
+
+  test("add up", () => {
+    expect(allowedActions(abilityFor(["blog", "checkIn"]))).toEqual([
+      "checkIn",
+      "blog",
+      "viewEvents",
+    ]);
+  });
+
+  test("allow nothing when there are none", () => {
+    expect(allowedActions(abilityFor([]))).toEqual([]);
   });
 });

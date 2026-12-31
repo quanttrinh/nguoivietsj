@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 
-import { USER_ROLE } from "~/features/auth/roles";
+import { PERMISSIONS } from "~/features/auth/permissions";
+import { user } from "~/features/auth/server/db/user";
 import { AUDIT_ACTION } from "~/features/events/domain/constants";
 import type { Form, Question } from "~/features/events/domain/forms/form";
 import { events, eventSlugs, formVersions, ticketTypes } from "~/features/events/server/db/events";
@@ -16,7 +17,6 @@ import {
 } from "~/features/events/server/db/registrations";
 import { statusSessions } from "~/features/events/server/db/status";
 import { normalizeFullName, parsePhone } from "~/features/events/server/normalize";
-import { user } from "~/platform/server/db/user";
 
 import { builder as db, type D1Target, toSqlStatement } from "../database";
 import { fixture, type SeedEvent, type SeedRegistration } from "./fixture";
@@ -331,7 +331,7 @@ export function seedUsersSql(): string {
             email: "admin@example.com",
             createdAt,
             updatedAt: createdAt,
-            role: USER_ROLE.admin,
+            permissions: [...PERMISSIONS],
           },
           {
             id: userIds[1],
@@ -339,12 +339,12 @@ export function seedUsersSql(): string {
             email: "staff@example.com",
             createdAt,
             updatedAt: createdAt,
-            role: USER_ROLE.event_staff,
+            permissions: ["checkIn", "registrations", "payments", "refunds"],
           },
         ])
         .onConflictDoUpdate({
           target: user.email,
-          set: { role: sql`excluded.role` },
+          set: { permissions: sql`excluded.permissions` },
         }),
     ),
   ].join("\n");

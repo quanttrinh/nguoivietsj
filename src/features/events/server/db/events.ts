@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
+import { user } from "~/features/auth/server/db/user";
 import type {
   EventLocation,
   EventNotes,
@@ -15,7 +16,6 @@ import {
   json,
   updatedAt,
 } from "~/platform/server/db/columns";
-import { user } from "~/platform/server/db/user";
 
 /** What an event achieved, without personal data. */
 export interface EventTotals {

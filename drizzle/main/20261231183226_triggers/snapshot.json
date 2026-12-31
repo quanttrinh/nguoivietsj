@@ -1,21 +1,21 @@
 {
-  "id": "f00122b0-897f-4d9f-8ea5-d0785e951c68",
+  "id": "dd790f2a-f951-448a-b4d2-d67c5fb88aa7",
   "prevIds": [
-    "cd22b524-4d45-493d-81f0-c01f73d47e3a"
+    "dfb05e45-1f49-40ba-8071-15494816dc4d"
   ],
   "version": "7",
   "dialect": "sqlite",
   "ddl": [
-    {
-      "name": "user",
-      "entityType": "tables"
-    },
     {
       "name": "staff_codes",
       "entityType": "tables"
     },
     {
       "name": "staff_sessions",
+      "entityType": "tables"
+    },
+    {
+      "name": "user",
       "entityType": "tables"
     },
     {
@@ -65,66 +65,6 @@
     {
       "name": "status_sessions",
       "entityType": "tables"
-    },
-    {
-      "table": "user",
-      "name": "id",
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "user",
-      "name": "name",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "user",
-      "name": "email",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "user",
-      "name": "role",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "'user'",
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "user",
-      "name": "created_at",
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "(cast(unixepoch('subsecond') * 1000 as integer))",
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "user",
-      "name": "updated_at",
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "(cast(unixepoch('subsecond') * 1000 as integer))",
-      "generated": null,
-      "entityType": "columns"
     },
     {
       "table": "staff_codes",
@@ -229,6 +169,66 @@
     {
       "table": "staff_sessions",
       "name": "created_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "(cast(unixepoch('subsecond') * 1000 as integer))",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "user",
+      "name": "id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "user",
+      "name": "name",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "user",
+      "name": "email",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "user",
+      "name": "permissions",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "'[]'",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "user",
+      "name": "created_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "(cast(unixepoch('subsecond') * 1000 as integer))",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "user",
+      "name": "updated_at",
       "type": "integer",
       "notNull": true,
       "autoincrement": false,
@@ -2180,15 +2180,6 @@
       "entityType": "pks"
     },
     {
-      "table": "user",
-      "name": "user_pk",
-      "columns": [
-        "id"
-      ],
-      "nameExplicit": false,
-      "entityType": "pks"
-    },
-    {
       "table": "staff_codes",
       "name": "staff_codes_pk",
       "columns": [
@@ -2202,6 +2193,15 @@
       "name": "staff_sessions_pk",
       "columns": [
         "token_hash"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "user",
+      "name": "user_pk",
+      "columns": [
+        "id"
       ],
       "nameExplicit": false,
       "entityType": "pks"
@@ -2300,12 +2300,6 @@
       "table": "user",
       "name": "user_email",
       "value": "\"email\" = lower(\"email\")",
-      "entityType": "checks"
-    },
-    {
-      "table": "user",
-      "name": "user_role",
-      "value": "\"role\" IN ('user', 'admin', 'event_staff', 'event_checkin')",
       "entityType": "checks"
     },
     {

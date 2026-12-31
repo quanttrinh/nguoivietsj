@@ -1,14 +1,3 @@
-CREATE TABLE `user` (
-	`id` text PRIMARY KEY,
-	`name` text NOT NULL,
-	`email` text NOT NULL UNIQUE,
-	`role` text DEFAULT 'user' NOT NULL,
-	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
-	`updated_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
-	CONSTRAINT "user_email" CHECK("email" = lower("email")),
-	CONSTRAINT "user_role" CHECK("role" IN ('user', 'admin', 'event_staff', 'event_checkin'))
-);
---> statement-breakpoint
 CREATE TABLE `staff_codes` (
 	`id` text PRIMARY KEY,
 	`subject_id` text NOT NULL,
@@ -26,6 +15,16 @@ CREATE TABLE `staff_sessions` (
 	`expires_at` integer NOT NULL,
 	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
 	CONSTRAINT `fk_staff_sessions_subject_id_user_id_fk` FOREIGN KEY (`subject_id`) REFERENCES `user`(`id`) ON DELETE CASCADE
+);
+--> statement-breakpoint
+CREATE TABLE `user` (
+	`id` text PRIMARY KEY,
+	`name` text NOT NULL,
+	`email` text NOT NULL UNIQUE,
+	`permissions` text DEFAULT '[]' NOT NULL,
+	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	`updated_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	CONSTRAINT "user_email" CHECK("email" = lower("email"))
 );
 --> statement-breakpoint
 CREATE TABLE `event_slugs` (

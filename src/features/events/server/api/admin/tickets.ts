@@ -29,7 +29,7 @@ const eventAndTicketKeyParamSchema = type({
 export const adminTickets = new Hono<HonoEnv>()
   .post(
     "/:eventId/ticket-types",
-    requirePermission("eventTicket:write"),
+    requirePermission("events"),
     eventParam,
     sValidator("json", ticketTypeSchema, onInvalid),
     async (ctx) => {
@@ -68,7 +68,7 @@ export const adminTickets = new Hono<HonoEnv>()
   )
   .patch(
     "/:eventId/ticket-types/:key",
-    requirePermission("eventTicket:write"),
+    requirePermission("events"),
     sValidator("param", eventAndTicketKeyParamSchema, onInvalid),
     sValidator("json", ticketTypeUpdateSchema, onInvalid),
     async (ctx) => {

@@ -6,7 +6,7 @@ import { seed } from "./seed";
 
 interface Command {
   usage: string;
-  run: (database: D1Target, options: { email: string; role: string }) => Promise<void>;
+  run: (database: D1Target, email: string) => Promise<void>;
 }
 
 const commands = new Map<string, Command>(
@@ -24,7 +24,7 @@ const commands = new Map<string, Command>(
       run: async (database) => database.execute("PRAGMA optimize"),
     },
     "create-user": {
-      usage: "create-user <email> [--role] Add staff, or change their role: event_staff or admin",
+      usage: "create-user <email>          Add someone with every permission, or restore theirs",
       run: createUser,
     },
   } satisfies Record<string, Command>),
@@ -35,7 +35,6 @@ const { positionals, values } = parseArgs({
   options: {
     target: { type: "string", default: "local" },
     "dry-run": { type: "boolean", default: false },
-    role: { type: "string", default: "event_staff" },
   },
 });
 const [name = "", email = ""] = positionals;
@@ -46,8 +45,5 @@ if (command === undefined) {
   console.log([...commands.values()].map(({ usage }) => `  ${usage}`).join("\n"));
   process.exitCode = 2;
 } else {
-  await command.run(await openDatabase(values.target, values["dry-run"]), {
-    email,
-    role: values.role,
-  });
+  await command.run(await openDatabase(values.target, values["dry-run"]), email);
 }

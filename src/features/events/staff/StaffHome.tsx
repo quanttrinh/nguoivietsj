@@ -1,7 +1,6 @@
 import type { JSX } from "preact";
 
-import { useSession } from "~/features/auth/client/session";
-import { can } from "~/features/auth/permissions";
+import { useCan } from "~/features/auth/client/session";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { layout, panel, text } from "~/platform/ui/recipes";
 
@@ -11,25 +10,25 @@ import { Screen } from "./shared/Screen";
 export default function StaffHome(): JSX.Element {
   const t = useStaffT();
   const locale = useLocale();
-  const role = useSession().data?.user?.role;
+  const can = useCan();
   const cards = [
     {
       href: usersUrl(locale),
       title: t("shared.userManagement"),
       help: t("engineAdmin.manageUsersHelp"),
-      allowed: can(role, "user:manage"),
+      allowed: can("staff"),
     },
     {
       href: eventsUrl(locale),
       title: t("shared.eventManagement"),
       help: t("engineAdmin.manageEventsHelp"),
-      allowed: can(role, "event:list"),
+      allowed: can("viewEvents"),
     },
     {
       href: BLOG_EDITOR_URL,
       title: t("engineAdmin.manageBlog"),
       help: t("engineAdmin.manageBlogHelp"),
-      allowed: can(role, "blog:write"),
+      allowed: can("blog"),
       external: true,
     },
   ].filter(({ allowed }) => allowed);

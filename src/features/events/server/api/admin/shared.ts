@@ -4,7 +4,8 @@ import { drizzle } from "drizzle-orm/d1";
 import { type Context } from "hono";
 import { defineMiddleware } from "hono/handler";
 
-import { can } from "~/features/auth/permissions";
+import type { StaffAbility } from "~/features/auth/server/ability";
+import { EVENT_STATUS } from "~/features/events/domain/constants";
 import type { EventDetail, StaffEvent } from "~/features/events/domain/types";
 import { findEvent } from "~/features/events/server/events/store";
 import { onInvalid } from "~/platform/server/api/on-invalid";
@@ -19,13 +20,16 @@ export const registrationParam = sValidator(
   onInvalid,
 );
 
-/** Gives the route its event, or answers that there isn't one. Goes after the checks. */
+/** Gives the route its event, or answers that there isn't one they can see. Goes after the checks. */
 export const loadEvent = defineMiddleware<
-  HonoEnv & { Variables: { event: StaffEvent<EventDetail> } }
+  HonoEnv & { Variables: { event: StaffEvent<EventDetail>; ability: StaffAbility } }
 >(async (ctx, next) => {
   const event = await findEvent(drizzle(ctx.env.DB), ctx.req.param("eventId") ?? "");
 
-  if (event === null) {
+  const visible =
+    event?.status === EVENT_STATUS.published || ctx.get("ability").can("viewUnpublished");
+
+  if (event === null || !visible) {
     return eventNotFound(ctx);
   }
 
@@ -48,10 +52,10 @@ export function invalidPayload(ctx: Context, fields: string[]) {
 
 export const integerStringSchema = type("string.integer.parse");
 
-/** Ticket pricing and capacity require an explicit ticket-read grant. */
-export function eventForRole(
+/** Only people who edit events see ticket prices and limits. */
+export function visibleEvent(
   event: StaffEvent<EventDetail>,
-  role: string | null | undefined,
+  ability: StaffAbility,
 ): StaffEvent<EventDetail> {
-  return can(role, "eventTicket:read") ? event : { ...event, ticketTypes: [] };
+  return ability.can("events") ? event : { ...event, ticketTypes: [] };
 }

@@ -56,7 +56,7 @@ function invalidForm(ctx: Context, problems: readonly FormProblem[]) {
 export const adminForms = new Hono<HonoEnv>()
   .get(
     "/:eventId/form-versions",
-    requirePermission("eventForm:read"),
+    requirePermission("events"),
     eventParam,
     loadEvent,
     async (ctx) => {
@@ -79,7 +79,7 @@ export const adminForms = new Hono<HonoEnv>()
   )
   .post(
     "/:eventId/form-versions",
-    requirePermission("eventForm:write"),
+    requirePermission("events"),
     eventParam,
     sValidator("json", formVersionCreateSchema, onInvalid),
     loadEvent,
@@ -113,7 +113,7 @@ export const adminForms = new Hono<HonoEnv>()
   )
   .put(
     "/:eventId/form-versions/:version",
-    requirePermission("eventForm:write"),
+    requirePermission("events"),
     sValidator("param", formVersionParamSchema, onInvalid),
     sValidator("json", formDraftUpdateSchema, onInvalid),
     loadEvent,
@@ -137,7 +137,7 @@ export const adminForms = new Hono<HonoEnv>()
   )
   .get(
     "/:eventId/preview",
-    requirePermission("event:read"),
+    requirePermission("viewUnpublished"),
     eventParam,
     sValidator("query", previewQuerySchema, onInvalid),
     loadEvent,

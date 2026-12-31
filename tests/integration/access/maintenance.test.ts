@@ -2,11 +2,11 @@ import { drizzle } from "drizzle-orm/d1";
 import { expect, test } from "vitest";
 
 import { staffCodes, staffSessions } from "~/features/auth/server/db/access";
+import { user } from "~/features/auth/server/db/user";
 import { runAuthMaintenance } from "~/features/auth/server/maintenance";
 import { STAFF_SESSION_POLICY } from "~/features/auth/server/session";
 import { CODE_POLICY, issueCode } from "~/platform/server/access/codes";
 import { createSession } from "~/platform/server/access/sessions";
-import { user } from "~/platform/server/db/user";
 
 import { startDatabase } from "../helpers/d1";
 

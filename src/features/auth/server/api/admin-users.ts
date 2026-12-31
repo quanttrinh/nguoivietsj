@@ -2,7 +2,7 @@ import { sValidator } from "@hono/standard-validator";
 import { type } from "arktype";
 import { Hono } from "hono";
 
-import { USER_ROLE } from "~/features/auth/roles";
+import { PERMISSIONS } from "~/features/auth/permissions";
 import { requireAuth, requirePermission } from "~/features/auth/server/middleware";
 import {
   createStaff,
@@ -19,23 +19,26 @@ import { onInvalid } from "~/platform/server/api/on-invalid";
 import { apiError, apiSuccess, notFound } from "~/platform/server/api/responses";
 import { emailSchema, MAX_EMAIL_ADDRESS_LENGTH, normalizeEmail } from "~/platform/utils/email";
 
-const roleSchema = type.valueOf(USER_ROLE);
+const permissionsSchema = type.enumerated(...PERMISSIONS).array();
 const nameSchema = type("1 <= string <= 200");
 const userIdSchema = type({ userId: "string" });
 
-const createUserSchema = type({ name: nameSchema, email: emailSchema, role: roleSchema });
+const createUserSchema = type({
+  name: nameSchema,
+  email: emailSchema,
+  permissions: permissionsSchema,
+});
 
 const usersQuerySchema = type({
   "page?": type.pipe(type("string.integer.parse"), type("1 <= number.integer <= 10000")),
   "q?": "string",
   "field?": type.enumerated("email", "name"),
-  "role?": roleSchema,
 });
 
 const updateUserSchema = type({
   "name?": nameSchema,
   "email?": emailSchema,
-  "role?": roleSchema,
+  "permissions?": permissionsSchema,
 });
 
 function userDto(account: StaffAccount) {
@@ -43,20 +46,19 @@ function userDto(account: StaffAccount) {
     id: account.id,
     name: account.name,
     email: account.email,
-    role: account.role,
+    permissions: account.permissions,
     createdAt: account.createdAt.toISOString(),
   };
 }
 
 export const adminUsers = new Hono<HonoEnv>()
-  .use("*", requireAuth, requirePermission("user:manage"))
+  .use("*", requireAuth, requirePermission("staff"))
   .get("/", sValidator("query", usersQuerySchema, onInvalid), async (ctx) => {
-    const { page = 1, q: query = "", field = "email", role } = ctx.req.valid("query");
+    const { page = 1, q: query = "", field = "email" } = ctx.req.valid("query");
     const { accounts, total } = await listStaff(ctx.env.DB, {
       page,
       query: query.trim().slice(0, MAX_EMAIL_ADDRESS_LENGTH),
       field,
-      role,
     });
 
     return apiSuccess(
@@ -75,8 +77,12 @@ export const adminUsers = new Hono<HonoEnv>()
     );
   })
   .post("/", sValidator("json", createUserSchema, onInvalid), async (ctx) => {
-    const { name, email, role } = ctx.req.valid("json");
-    const account = await createStaff(ctx.env.DB, { name, email: normalizeEmail(email), role });
+    const { name, email, permissions } = ctx.req.valid("json");
+    const account = await createStaff(ctx.env.DB, {
+      name,
+      email: normalizeEmail(email),
+      permissions,
+    });
 
     return account === null
       ? apiError(ctx, "user_exists", 409)
@@ -88,9 +94,9 @@ export const adminUsers = new Hono<HonoEnv>()
     sValidator("json", updateUserSchema, onInvalid),
     async (ctx) => {
       const { userId } = ctx.req.valid("param");
-      const { name, email, role } = ctx.req.valid("json");
+      const { name, email, permissions } = ctx.req.valid("json");
 
-      if (name === undefined && email === undefined && role === undefined) {
+      if (name === undefined && email === undefined && permissions === undefined) {
         return apiError(ctx, "user_update_empty", 400);
       }
 
@@ -100,15 +106,17 @@ export const adminUsers = new Hono<HonoEnv>()
         return notFound(ctx);
       }
 
-      // Admins can't demote themselves, so there is always one left.
-      if (role !== undefined && role !== current.role && userId === ctx.get("user").id) {
-        return apiError(ctx, "cannot_change_own_role", 400);
+      const changed = new Set(permissions).symmetricDifference(new Set(current.permissions));
+
+      // Nobody can change their own, so there is always someone left to manage staff.
+      if (permissions !== undefined && changed.size > 0 && userId === ctx.get("user").id) {
+        return apiError(ctx, "cannot_change_own_permissions", 400);
       }
 
       const result = await updateStaff(ctx.env.DB, current, {
         ...(name === undefined ? {} : { name }),
         ...(email === undefined ? {} : { email: normalizeEmail(email) }),
-        ...(role === undefined ? {} : { role }),
+        ...(permissions === undefined ? {} : { permissions }),
       });
 
       return result === "email_taken"
