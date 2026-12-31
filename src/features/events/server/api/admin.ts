@@ -96,6 +96,7 @@ import { isEmailConfigured } from "~/platform/server/email";
 import { serverLogger } from "~/platform/server/logger";
 import { clientKey, rateLimit } from "~/platform/server/middleware/rate-limit";
 
+import { adminMessages } from "./admin-messages";
 import { registrationFailureResponse } from "./registration-errors";
 
 const eventParamSchema = type({
@@ -231,6 +232,7 @@ function mergeTicketType(
 
 export const adminEvents = new Hono<HonoEnv>()
   .use("*", requireAuth)
+  .route("/", adminMessages)
   .get(
     "/",
     requirePermission("event:list"),

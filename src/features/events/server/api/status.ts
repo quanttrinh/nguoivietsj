@@ -2,13 +2,23 @@ import { sValidator } from "@hono/standard-validator";
 import { drizzle } from "drizzle-orm/d1";
 import { type Context, Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
+import { defineMiddleware } from "hono/handler";
 
 import { STATUS_SESSION_TTL_MS } from "~/features/events/domain/status";
 import { statusViewPath } from "~/features/events/domain/status-paths";
-import { EVENT_EMAIL_FROM } from "~/features/events/server/emails/messages";
+import { brokenRule } from "~/features/events/server/db/errors";
+import { EVENT_EMAIL_FROM, sendEventEmails } from "~/features/events/server/emails/messages";
+import { changeContact } from "~/features/events/server/registrations/contact";
 import { reportPayment } from "~/features/events/server/registrations/holds";
+import { cancelOwnRegistration } from "~/features/events/server/registrations/manage";
+import {
+  FAILURE_BY_RULE,
+  prepareContact,
+  RegistrationFailureError,
+} from "~/features/events/server/registrations/register";
 import { canCheckIn, loadRegistrationView } from "~/features/events/server/registrations/view";
 import {
+  statusContactSchema,
   statusRequestBodySchema,
   statusVerifyBodySchema,
 } from "~/features/events/server/schemas/status";
@@ -37,6 +47,8 @@ import {
 } from "~/platform/server/middleware/rate-limit";
 import { normalizeEmail } from "~/platform/utils/email";
 
+import { registrationFailureResponse } from "./registration-errors";
+
 const STATUS_SESSION_COOKIE = "status_session";
 
 /** Browsers (and Hono's serializer) cap cookie lifetimes at 400 days. */
@@ -62,6 +74,10 @@ const statusOtpIpRateLimit = {
   key: (request) => clientKey("status-otp", request),
   label: "Status OTP rate limiter",
 } satisfies RateLimitSettings;
+
+interface StatusVariables {
+  status: { registrationId: string; token: string };
+}
 
 const MAX_STATUS_BODY_BYTES = 2 * 1024;
 
@@ -124,6 +140,22 @@ async function deliverStatusCode(
     serverLogger.error(error, "Status code could not be sent");
   }
 }
+
+/** Open the registration behind the status cookie. */
+const requireStatus = defineMiddleware<HonoEnv & { Variables: StatusVariables }>(
+  async (ctx, next) => {
+    const token = getCookie(ctx, STATUS_SESSION_COOKIE);
+    const access = token === undefined ? null : await findStatusAccess(drizzle(ctx.env.DB), token);
+
+    if (token === undefined || access === null) {
+      return notFound(ctx);
+    }
+
+    ctx.set("status", { ...access, token });
+
+    return next();
+  },
+);
 
 export const eventStatus = new Hono<HonoEnv>()
   .post(
@@ -194,19 +226,67 @@ export const eventStatus = new Hono<HonoEnv>()
 
     return ctx.redirect(destination, 302);
   })
-  .post("/payment-sent", async (ctx) => {
-    const token = getCookie(ctx, STATUS_SESSION_COOKIE);
-    const db = drizzle(ctx.env.DB);
-    const access = token === undefined ? null : await findStatusAccess(db, token);
+  .post("/payment-sent", requireStatus, async (ctx) => {
+    const { registrationId } = ctx.get("status");
 
-    if (access === null) {
-      return notFound(ctx);
-    }
-
-    return (await reportPayment(db, access.registrationId, new Date()))
+    return (await reportPayment(drizzle(ctx.env.DB), registrationId, new Date()))
       ? apiSuccess(ctx, { ok: true })
       : apiError(ctx, "event_registration_change_refused", 409);
   })
+  .post("/cancel", requireStatus, async (ctx) => {
+    const { registrationId } = ctx.get("status");
+    const db = drizzle(ctx.env.DB);
+
+    if (!(await cancelOwnRegistration(db, registrationId, new Date()))) {
+      return apiError(ctx, "event_registration_change_refused", 409);
+    }
+
+    ctx.executionCtx.waitUntil(
+      sendEventEmails(ctx.env, db, new URL(ctx.req.url).origin, { registrationId }),
+    );
+
+    return apiSuccess(ctx, { ok: true });
+  })
+  .post(
+    "/contact",
+    requireStatus,
+    apiBodyLimit(MAX_STATUS_BODY_BYTES),
+    sValidator("json", statusContactSchema, defaultValidationHandler),
+    async (ctx) => {
+      const { registrationId, token } = ctx.get("status");
+      const db = drizzle(ctx.env.DB);
+
+      try {
+        const { email, phone } = prepareContact(ctx.req.valid("json"));
+
+        if (
+          email === null ||
+          !(await changeContact(db, { email, phone, registrationId, token }, new Date()))
+        ) {
+          return apiError(ctx, "event_registration_change_refused", 409);
+        }
+      } catch (error) {
+        if (error instanceof RegistrationFailureError) {
+          return registrationFailureResponse(ctx, error);
+        }
+
+        if (brokenRule(error) === "duplicate_registration") {
+          return registrationFailureResponse(
+            ctx,
+            new RegistrationFailureError(FAILURE_BY_RULE.duplicate_registration),
+          );
+        }
+
+        throw error;
+      }
+
+      ctx.executionCtx.waitUntil(
+        sendEventEmails(ctx.env, db, new URL(ctx.req.url).origin, { registrationId }),
+      );
+
+      return apiSuccess(ctx, { ok: true });
+    },
+  )
   .get("/", async (ctx) => {
     // Read the HttpOnly session cookie first. The header remains as a fallback
     // for API clients and tests that cannot carry browser cookies.

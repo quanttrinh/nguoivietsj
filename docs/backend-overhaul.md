@@ -15,13 +15,13 @@ The first release replaces the old Google registration page. Anything not listed
 
 **After launch:**
 
-- Blog written by volunteers, as described in [Blog](#blog). It doesn't depend on the new backend
-- Visual form builder
-- Live updates
-- Attendees fix their contact details, or cancel an unpaid registration
-- Messages to attendees and a day-before reminder, within the daily email limit
-- Add to calendar link
-- Waitlist, only if events often sell out
+- [ ] Blog written by volunteers, as described in [Blog](#blog). It doesn't depend on the new backend
+- [ ] Visual form builder
+- [ ] Live updates
+- [x] Attendees fix their email or phone, or cancel until they pay. A new email address gets the registration link, and links sent to the old one stop working
+- [x] Messages to everyone, or only to people who have or haven't paid. Reminders go out a day before the event, or earlier when it has more than 80 attendees. Together they use at most 80 of the 110 daily emails, so registrations always have room
+- [x] Add to calendar link
+- [ ] Waitlist, only if events often sell out
 
 ## Progress
 
@@ -154,7 +154,7 @@ src/
 
 ## Data model
 
-14 tables replace 24. All dates are UTC epoch milliseconds, and money is in minor units.
+15 tables replace 24. All dates are UTC epoch milliseconds, and money is in minor units.
 
 | Table                             | Purpose                                                                              | State |
 | --------------------------------- | ------------------------------------------------------------------------------------ | ----- |
@@ -169,6 +169,7 @@ src/
 | `registration_tickets`            | Quantity, with price and label copied at purchase                                    | done  |
 | `status_codes`, `status_sessions` | Status page access                                                                   | done  |
 | `emails`                          | Pending and sent registration emails                                                 | done  |
+| `messages`                        | What staff wrote to attendees                                                        | done  |
 | `audit_log`                       | Who changed what, and when                                                           | done  |
 
 A registration's state is worked out from its dates and the amount paid, never stored:

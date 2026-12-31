@@ -112,7 +112,7 @@ function preparePhone(input: string): string {
 }
 
 /** Store contact details the same way every time, so repeats can be found. */
-function prepareContact({
+export function prepareContact({
   address,
   email,
   phone,

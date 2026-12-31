@@ -29,7 +29,15 @@ export interface EventEmailText {
     body: (event: string) => string;
     overdue: string;
     byOrganizers: string;
+    byYou: string;
     mistake: string;
+  };
+  upcoming: {
+    heading: string;
+    body: (event: string) => string;
+    date: string;
+    place: string;
+    qrHelp: string;
   };
 }
 
@@ -72,7 +80,15 @@ export const EVENT_EMAIL_TEXT: Record<Locale, EventEmailText> = {
       body: (event) => `Your registration for ${event} was cancelled.`,
       overdue: "We did not receive payment in time.",
       byOrganizers: "The organizers cancelled it.",
+      byYou: "You cancelled it.",
       mistake: "If this is a mistake, or you already paid, please contact the organizers.",
+    },
+    upcoming: {
+      heading: "Coming up soon",
+      body: (event) => `${event} is coming up. We look forward to seeing you.`,
+      date: "Date",
+      place: "Place",
+      qrHelp: "Open your registration below and show its QR code at the entrance.",
     },
   },
   fr: {
@@ -117,8 +133,16 @@ export const EVENT_EMAIL_TEXT: Record<Locale, EventEmailText> = {
       body: (event) => `Votre inscription à ${event} a été annulée.`,
       overdue: "Nous n'avons pas reçu le paiement à temps.",
       byOrganizers: "Les organisateurs l'ont annulée.",
+      byYou: "Vous l'avez annulée.",
       mistake:
         "S'il s'agit d'une erreur ou si vous avez déjà payé, veuillez communiquer avec les organisateurs.",
+    },
+    upcoming: {
+      heading: "À bientôt",
+      body: (event) => `${event} approche. Au plaisir de vous y voir.`,
+      date: "Date",
+      place: "Lieu",
+      qrHelp: "Ouvrez votre inscription ci-dessous et présentez son code QR à l'entrée.",
     },
   },
   vi: {
@@ -160,7 +184,15 @@ export const EVENT_EMAIL_TEXT: Record<Locale, EventEmailText> = {
       body: (event) => `Đăng ký của bạn cho ${event} đã bị hủy.`,
       overdue: "Chúng tôi không nhận được thanh toán đúng hạn.",
       byOrganizers: "Ban tổ chức đã hủy đăng ký này.",
+      byYou: "Bạn đã hủy đăng ký này.",
       mistake: "Nếu có nhầm lẫn hoặc bạn đã thanh toán, vui lòng liên hệ ban tổ chức.",
+    },
+    upcoming: {
+      heading: "Sắp diễn ra",
+      body: (event) => `${event} sắp diễn ra. Rất mong được gặp bạn.`,
+      date: "Thời gian",
+      place: "Địa điểm",
+      qrHelp: "Mở đăng ký bên dưới và đưa mã QR tại lối vào.",
     },
   },
 };

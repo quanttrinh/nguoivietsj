@@ -21,6 +21,7 @@ const AdminAttendees = lazy(() => import("./attendees/AdminAttendees"));
 const AdminCatalog = lazy(() => import("./catalog/AdminCatalog"));
 const AdminCheckin = lazy(() => import("./checkin/AdminCheckin"));
 const AdminEventDetail = lazy(() => import("./detail/AdminEventDetail"));
+const AdminMessages = lazy(() => import("./messages/AdminMessages"));
 const AdminQr = lazy(() => import("./qr/AdminQr"));
 const AdminRegistration = lazy(() => import("./registration/AdminRegistration"));
 const AdminSupport = lazy(() => import("./support/AdminSupport"));
@@ -126,6 +127,7 @@ function Screens() {
       <Route path={`${event}/clone`} component={EventForm} mode="clone" />
       <Route path={`${event}/edit`} component={EventForm} mode="edit" />
       <Route path={`${event}/form`} component={FormEditor} />
+      <Route path={`${event}/messages`} component={AdminMessages} />
       <Route path={`${event}/preview`} component={StaffRegistration} mode="preview" />
       <Route path={`${event}/register`} component={StaffRegistration} mode="register" />
       <Route path={`${event}/registrations`} component={AdminSupport} />

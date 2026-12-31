@@ -9,7 +9,8 @@ type AuditAction = (typeof AUDIT_ACTION)[keyof typeof AUDIT_ACTION];
 
 interface AuditEntry {
   eventId: string;
-  actorId: string;
+  /** Null when an attendee made the change. */
+  actorId: string | null;
   action: AuditAction;
   details?: Record<string, unknown>;
 }

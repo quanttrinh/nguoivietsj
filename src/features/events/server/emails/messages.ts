@@ -5,7 +5,11 @@ import { localized } from "~/features/events/domain/localized";
 import { statusPageUrl } from "~/features/events/domain/status-paths";
 import type { EventPayments, PaymentRecord } from "~/features/events/domain/types";
 import { events } from "~/features/events/server/db/events";
-import { registrations, registrationTickets } from "~/features/events/server/db/registrations";
+import {
+  messages,
+  registrations,
+  registrationTickets,
+} from "~/features/events/server/db/registrations";
 import { statusSessions } from "~/features/events/server/db/status";
 import { findPayments } from "~/features/events/server/payments/store";
 import { createCheckinQrGif } from "~/features/events/server/services/checkin-qr";
@@ -32,6 +36,7 @@ interface EmailFacts {
   event: typeof events.$inferSelect;
   tickets: readonly (typeof registrationTickets.$inferSelect)[];
   payment: PaymentRecord | undefined;
+  message: typeof messages.$inferSelect | undefined;
   statusUrl: string;
 }
 
@@ -49,7 +54,7 @@ type KindContent = Omit<EmailContent, "locale" | "subject" | "greeting" | "butto
 /** The part of an email that depends on what happened, or null when it can't be sent any more. */
 function kindContent(
   kind: PendingEmail["kind"],
-  { event, payment, registration, tickets }: EmailFacts,
+  { event, message, payment, registration, tickets }: EmailFacts,
   { eventTitle, locale, text }: { eventTitle: string; locale: Locale; text: EventEmailText },
 ): KindContent | null {
   const money = (amountMinor: number) => formatMoney(amountMinor, locale, registration.currency);
@@ -93,13 +98,17 @@ function kindContent(
       };
     }
     case "cancelled": {
-      const isOverdue = registration.cancelReason === "payment_overdue";
+      const reasons = {
+        attendee: text.cancelled.byYou,
+        payment_overdue: text.cancelled.overdue,
+        staff: text.cancelled.byOrganizers,
+      };
 
       return {
         heading: text.cancelled.heading,
         paragraphs: [
           text.cancelled.body(eventTitle),
-          isOverdue ? text.cancelled.overdue : text.cancelled.byOrganizers,
+          reasons[registration.cancelReason ?? "staff"],
           text.cancelled.mistake,
         ],
       };
@@ -121,6 +130,31 @@ function kindContent(
               help: text.confirmed.qrHelp,
             },
           };
+    }
+    case "event_reminder": {
+      const { address, name } = event.location;
+      const place = [name, address].filter((part) => part !== "").join("\n");
+
+      return {
+        heading: text.upcoming.heading,
+        paragraphs: [text.upcoming.body(eventTitle), text.upcoming.qrHelp],
+        rows: [
+          ...(event.startsAt === null
+            ? []
+            : [
+                {
+                  label: text.upcoming.date,
+                  value: dateTimeFormatter(locale, event.timezone).format(event.startsAt),
+                },
+              ]),
+          ...(place === "" ? [] : [{ label: text.upcoming.place, value: place }]),
+        ],
+      };
+    }
+    case "message": {
+      return message === undefined
+        ? null
+        : { heading: message.subject, paragraphs: message.body.split(/\n{2,}/u) };
     }
     default: {
       return kind satisfies never;
@@ -175,7 +209,8 @@ async function deliver(
 ): Promise<boolean[]> {
   const ids = [...new Set(batch.map((email) => email.registrationId))];
   // Not a batch, because D1 batches mix up joined columns that share a name.
-  const [rows, tickets, payments] = await Promise.all([
+  const messageIds = [...new Set(batch.flatMap(({ messageId }) => messageId ?? []))];
+  const [rows, tickets, payments, written] = await Promise.all([
     db
       .select({ registration: registrations, event: events })
       .from(registrations)
@@ -183,6 +218,9 @@ async function deliver(
       .where(inArray(registrations.id, ids)),
     db.select().from(registrationTickets).where(inArray(registrationTickets.registrationId, ids)),
     findPayments(db, ids),
+    messageIds.length === 0
+      ? []
+      : db.select().from(messages).where(inArray(messages.id, messageIds)),
   ]);
   const links = await Promise.all(
     ids.map(async (id) => {
@@ -191,7 +229,7 @@ async function deliver(
       return { id, session, tokenHash };
     }),
   );
-  const messages = batch.map(({ kind, registrationId }) => {
+  const contents = batch.map(({ kind, messageId, registrationId }) => {
     const row = rows.find(({ registration }) => registration.id === registrationId);
     const link = links.find(({ id }) => id === registrationId);
 
@@ -202,13 +240,14 @@ async function deliver(
           event: row.event,
           tickets: tickets.filter((ticket) => ticket.registrationId === registrationId),
           payment: payments.find((payment) => payment.registrationId === registrationId),
+          message: written.find((message) => message.id === messageId),
           statusUrl: statusPageUrl(origin, row.registration.locale, link.session.token),
         });
   });
-  const ready = messages.filter((message) => message !== null);
+  const ready = contents.filter((message) => message !== null);
 
   if (ready.length === 0) {
-    return messages.map(() => false);
+    return contents.map(() => false);
   }
 
   await db.insert(statusSessions).values(
@@ -220,7 +259,7 @@ async function deliver(
   );
   const accepted = await sendEmails(env, ready);
 
-  return messages.map((message) => message !== null && accepted[ready.indexOf(message)] === true);
+  return contents.map((message) => message !== null && accepted[ready.indexOf(message)] === true);
 }
 
 /** Send what is owed and log the outcome. Anything left is retried by the scheduled job. */

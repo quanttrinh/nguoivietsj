@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import { events } from "~/features/events/server/db/events";
 import { emails, registrations } from "~/features/events/server/db/registrations";
+import { remindAttendees } from "~/features/events/server/emails/announcements";
 import { sendPendingEmails, type SendEmails } from "~/features/events/server/emails/outbox";
 
 import { startDatabase } from "../helpers/d1";
@@ -181,5 +182,40 @@ describe("pending emails", () => {
     expect(sent).toBe(100);
     expect(await db.$count(emails, eq(emails.attempts, 0))).toBe(30);
     expect(await countSent(db, acceptAll, minute(24 * 60 + 1))).toBe(20);
+  });
+
+  it("sends reminders after everything else and keeps room for registrations", async () => {
+    await db.batch([owe("first"), ...Array.from({ length: 79 }, (_, index) => owe(`${index}`))]);
+    await db.update(emails).set({ status: "sent", sentAt: START });
+    await db
+      .insert(emails)
+      .values({ id: "soon", registrationId: "person", kind: "event_reminder" });
+    await owe("new");
+
+    expect(await countSent(db, acceptAll, START)).toBe(1);
+    expect(await find("new")).toMatchObject({ status: "sent" });
+    expect(await find("soon")).toMatchObject({ status: "pending", attempts: 0 });
+  });
+
+  it("reminds people with a confirmed place once, a day before the event", async () => {
+    const startsAt = minute(3 * 24 * 60);
+    await db.update(events).set({ startsAt });
+    await db.update(registrations).set({ createdAt: START });
+    await db
+      .update(registrations)
+      .set({ amountDueMinor: 100 })
+      .where(eq(registrations.id, "other"));
+
+    await remindAttendees(db, minute(2 * 24 * 60 - 1));
+    expect(await db.$count(emails)).toBe(0);
+    await remindAttendees(db, minute(2 * 24 * 60));
+    await remindAttendees(db, minute(2 * 24 * 60 + 5));
+    expect(await db.select({ to: emails.registrationId, kind: emails.kind }).from(emails)).toEqual([
+      { to: "person", kind: "event_reminder" },
+    ]);
+
+    // Too late once the event has started.
+    expect(await countSent(db, acceptAll, startsAt)).toBe(0);
+    expect(await db.$count(emails)).toBe(0);
   });
 });

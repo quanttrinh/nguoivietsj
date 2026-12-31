@@ -25,6 +25,8 @@ export function RegistrationEmailsCard({
     payment_reminder: t("engineAdmin.emailReminder"),
     payment_confirmed: t("engineAdmin.emailConfirmed"),
     cancelled: t("engineAdmin.emailCancelled"),
+    event_reminder: t("engineAdmin.emailEventReminder"),
+    message: t("engineAdmin.emailMessage"),
   };
   const statuses: Record<Email["status"], string> = {
     pending: t("engineAdmin.emailWaiting"),

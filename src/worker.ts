@@ -2,6 +2,7 @@ import { drizzle } from "drizzle-orm/d1";
 
 import { api } from "~/app";
 import { runAuthMaintenance } from "~/features/auth/server/maintenance";
+import { remindAttendees } from "~/features/events/server/emails/announcements";
 import { sendEventEmails } from "~/features/events/server/emails/messages";
 import { runEventMaintenance } from "~/features/events/server/maintenance";
 import { eventPage } from "~/features/events/server/pages/event-page";
@@ -22,6 +23,7 @@ async function settleUnpaid(env: Env, now: Date): Promise<void> {
       },
     },
     { name: "remind unpaid", run: () => remindUnpaid(db, now) },
+    { name: "remind attendees", run: () => remindAttendees(db, now) },
   ];
 
   await runMaintenance(tasks, now);

@@ -16,6 +16,7 @@ const PERMISSIONS = [
   "eventRegistration:read",
   "eventRegistration:manual",
   "eventRegistration:export",
+  "eventMessage:send",
   "eventQr:read",
   "eventTicket:read",
   "eventTicket:write",

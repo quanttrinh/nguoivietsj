@@ -32,6 +32,7 @@ const getOverview = apiClient.api.admin.events[":eventId"].overview.$get;
 const getCheckIns = apiClient.api.admin.events[":eventId"]["check-ins"].$get;
 const getPreview = apiClient.api.admin.events[":eventId"].preview.$get;
 const getActivity = apiClient.api.admin.events[":eventId"].activity.$get;
+const getMessages = apiClient.api.admin.events[":eventId"].messages.$get;
 const getSupport = apiClient.api.admin.events[":eventId"].support.$get;
 const getFormVersions = apiClient.api.admin.events[":eventId"]["form-versions"].$get;
 const getRegistration =
@@ -96,6 +97,13 @@ export const staffQueries = {
       const payload = await readApiJson(await getActivity({ param: { eventId } }));
 
       return payload.data;
+    }),
+
+  messages: (eventId: string) =>
+    queryStore(`messages:${eventId}`, async () => {
+      const { data } = await readApiJson(await getMessages({ param: { eventId } }));
+
+      return data;
     }),
 
   // Unlike the other factories, `registration` and `support` keep the full

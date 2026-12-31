@@ -49,9 +49,12 @@ export const AUDIT_ACTION = {
   paymentRefund: "payment.refund",
   paymentExtend: "payment.extend",
   registrationCancel: "registration.cancel",
+  registrationCancelSelf: "registration.cancel_self",
+  registrationContact: "registration.contact",
   registrationOverdue: "registration.payment_overdue",
   registrationRestore: "registration.restore",
   attendeesExport: "attendees.export",
+  messageSend: "message.send",
   checkIn: "checkin.create",
   checkInUndo: "checkin.remove",
 } as const;

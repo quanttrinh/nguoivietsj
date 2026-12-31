@@ -119,14 +119,26 @@ CREATE TABLE `emails` (
 	`id` text PRIMARY KEY,
 	`registration_id` text NOT NULL,
 	`kind` text NOT NULL,
+	`message_id` text,
 	`status` text DEFAULT 'pending' NOT NULL,
 	`attempts` integer DEFAULT 0 NOT NULL,
 	`retry_at` integer,
 	`sent_at` integer,
 	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
 	CONSTRAINT `fk_emails_registration_id_registrations_id_fk` FOREIGN KEY (`registration_id`) REFERENCES `registrations`(`id`) ON DELETE CASCADE,
-	CONSTRAINT "emails_kind" CHECK("kind" IN ('registration_received', 'payment_reminder', 'payment_confirmed', 'cancelled')),
+	CONSTRAINT `fk_emails_message_id_messages_id_fk` FOREIGN KEY (`message_id`) REFERENCES `messages`(`id`) ON DELETE CASCADE,
+	CONSTRAINT "emails_kind" CHECK("kind" IN ('registration_received', 'payment_reminder', 'payment_confirmed', 'cancelled', 'event_reminder', 'message')),
+	CONSTRAINT "emails_message" CHECK(("kind" = 'message') = ("message_id" IS NOT NULL)),
 	CONSTRAINT "emails_status" CHECK("status" IN ('pending', 'sent', 'failed'))
+);
+--> statement-breakpoint
+CREATE TABLE `messages` (
+	`id` text PRIMARY KEY,
+	`event_id` text NOT NULL,
+	`subject` text NOT NULL,
+	`body` text NOT NULL,
+	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	CONSTRAINT `fk_messages_event_id_events_id_fk` FOREIGN KEY (`event_id`) REFERENCES `events`(`id`) ON DELETE CASCADE
 );
 --> statement-breakpoint
 CREATE TABLE `payments` (
@@ -193,7 +205,7 @@ CREATE TABLE `registrations` (
 	CONSTRAINT "registrations_source" CHECK("source" IN ('public', 'staff')),
 	CONSTRAINT "registrations_amount_due" CHECK("amount_due_minor" >= 0),
 	CONSTRAINT "registrations_public_consent" CHECK("source" = 'staff' OR "consent_at" IS NOT NULL),
-	CONSTRAINT "registrations_cancelled" CHECK(("cancelled_at" IS NULL) = ("cancel_reason" IS NULL) AND ("cancel_reason" IS NULL OR "cancel_reason" IN ('payment_overdue', 'staff'))),
+	CONSTRAINT "registrations_cancelled" CHECK(("cancelled_at" IS NULL) = ("cancel_reason" IS NULL) AND ("cancel_reason" IS NULL OR "cancel_reason" IN ('attendee', 'payment_overdue', 'staff'))),
 	CONSTRAINT "registrations_checked_in" CHECK("checked_in_at" IS NULL OR "cancelled_at" IS NULL)
 );
 --> statement-breakpoint
@@ -228,7 +240,9 @@ CREATE INDEX `audit_log_registration` ON `audit_log` (`registration_id`);--> sta
 CREATE INDEX `emails_registration` ON `emails` (`registration_id`);--> statement-breakpoint
 CREATE INDEX `emails_pending` ON `emails` (`created_at`) WHERE "emails"."status" = 'pending';--> statement-breakpoint
 CREATE INDEX `emails_sent` ON `emails` (`sent_at`) WHERE "emails"."status" = 'sent';--> statement-breakpoint
-CREATE UNIQUE INDEX `emails_one_reminder` ON `emails` (`registration_id`) WHERE "emails"."kind" = 'payment_reminder';--> statement-breakpoint
+CREATE UNIQUE INDEX `emails_one_reminder` ON `emails` (`registration_id`,`kind`) WHERE "emails"."kind" IN ('payment_reminder', 'event_reminder');--> statement-breakpoint
+CREATE INDEX `emails_message` ON `emails` (`message_id`);--> statement-breakpoint
+CREATE INDEX `messages_event` ON `messages` (`event_id`,`created_at`);--> statement-breakpoint
 CREATE INDEX `payments_registration` ON `payments` (`registration_id`);--> statement-breakpoint
 CREATE UNIQUE INDEX `payments_provider_ref` ON `payments` (`provider`,`provider_ref`);--> statement-breakpoint
 CREATE INDEX `registration_tickets_sold` ON `registration_tickets` (`event_id`,`ticket_type_key`,`quantity`);--> statement-breakpoint

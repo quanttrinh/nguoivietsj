@@ -28,9 +28,12 @@ export default function AdminActivity({ eventId }: { eventId: string }): JSX.Ele
     [AUDIT_ACTION.paymentRefund, t("engineAdmin.paymentRefundAction")],
     [AUDIT_ACTION.paymentExtend, t("engineAdmin.paymentExtendAction")],
     [AUDIT_ACTION.registrationCancel, t("engineAdmin.registrationCancelAction")],
+    [AUDIT_ACTION.registrationCancelSelf, t("engineAdmin.registrationCancelSelfAction")],
+    [AUDIT_ACTION.registrationContact, t("engineAdmin.registrationContactAction")],
     [AUDIT_ACTION.registrationOverdue, t("engineAdmin.registrationOverdueAction")],
     [AUDIT_ACTION.registrationRestore, t("engineAdmin.registrationRestoreAction")],
     [AUDIT_ACTION.attendeesExport, t("engineAdmin.attendeesExportAction")],
+    [AUDIT_ACTION.messageSend, t("engineAdmin.messageSendAction")],
     [AUDIT_ACTION.checkIn, t("engineAdmin.checkInAction")],
     [AUDIT_ACTION.checkInUndo, t("engineAdmin.checkInUndoAction")],
   ]);

@@ -46,7 +46,7 @@ export const registrations = defineTable(
     /** Completed payments minus refunds. Database triggers keep this up to date. */
     paidMinor: integer().notNull().default(0),
     cancelledAt: instant(),
-    cancelReason: text({ enum: ["payment_overdue", "staff"] }),
+    cancelReason: text({ enum: ["attendee", "payment_overdue", "staff"] }),
     checkedInAt: instant(),
     checkedInBy: text().references(() => user.id, { onDelete: "set null" }),
     createdAt: createdAt(),
@@ -84,7 +84,7 @@ export const registrations = defineTable(
     ),
     check(
       "registrations_cancelled",
-      sql`(${table.cancelledAt} IS NULL) = (${table.cancelReason} IS NULL) AND (${table.cancelReason} IS NULL OR ${table.cancelReason} IN ('payment_overdue', 'staff'))`,
+      sql`(${table.cancelledAt} IS NULL) = (${table.cancelReason} IS NULL) AND (${table.cancelReason} IS NULL OR ${table.cancelReason} IN ('attendee', 'payment_overdue', 'staff'))`,
     ),
     check(
       "registrations_checked_in",
@@ -155,6 +155,21 @@ export const payments = defineTable(
   ],
 );
 
+/** What staff wrote to an event's attendees. Each person's copy is a row in `emails`. */
+export const messages = defineTable(
+  "messages",
+  {
+    id: text().primaryKey(),
+    eventId: text()
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    subject: text().notNull(),
+    body: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index("messages_event").on(table.eventId, table.createdAt)],
+);
+
 /** Emails owed for a registration, saved with the change that caused them. */
 export const emails = defineTable(
   "emails",
@@ -164,8 +179,16 @@ export const emails = defineTable(
       .notNull()
       .references(() => registrations.id, { onDelete: "cascade" }),
     kind: text({
-      enum: ["registration_received", "payment_reminder", "payment_confirmed", "cancelled"],
+      enum: [
+        "registration_received",
+        "payment_reminder",
+        "payment_confirmed",
+        "cancelled",
+        "event_reminder",
+        "message",
+      ],
     }).notNull(),
+    messageId: text().references(() => messages.id, { onDelete: "cascade" }),
     status: text({ enum: ["pending", "sent", "failed"] })
       .notNull()
       .default("pending"),
@@ -184,12 +207,14 @@ export const emails = defineTable(
       .on(table.sentAt)
       .where(sql`${table.status} = 'sent'`),
     uniqueIndex("emails_one_reminder")
-      .on(table.registrationId)
-      .where(sql`${table.kind} = 'payment_reminder'`),
+      .on(table.registrationId, table.kind)
+      .where(sql`${table.kind} IN ('payment_reminder', 'event_reminder')`),
+    index("emails_message").on(table.messageId),
     check(
       "emails_kind",
-      sql`${table.kind} IN ('registration_received', 'payment_reminder', 'payment_confirmed', 'cancelled')`,
+      sql`${table.kind} IN ('registration_received', 'payment_reminder', 'payment_confirmed', 'cancelled', 'event_reminder', 'message')`,
     ),
+    check("emails_message", sql`(${table.kind} = 'message') = (${table.messageId} IS NOT NULL)`),
     check("emails_status", sql`${table.status} IN ('pending', 'sent', 'failed')`),
   ],
 );

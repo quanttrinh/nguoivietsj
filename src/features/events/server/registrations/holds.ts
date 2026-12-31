@@ -12,7 +12,7 @@ const REMINDER_LEAD_MS = 2 * DAY_MS;
 const newRowId = sql`lower(hex(randomblob(16)))`;
 
 /** Registrations with no money received or reported. Part payments are left for staff. */
-const unpaid = and(
+export const unpaid = and(
   // A literal, because SQLite can't use the partial index with a bound value.
   sql`${registrations.paidMinor} = 0`,
   isNull(registrations.paymentReportedAt),

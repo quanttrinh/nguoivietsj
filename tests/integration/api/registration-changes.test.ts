@@ -1,12 +1,14 @@
 import { describe, expect } from "vitest";
 
-import { statusSessionCookie } from "../helpers/status-session";
+import { requestStatusCode, statusSessionCookie } from "../helpers/status-session";
 import { test, type ApiHarness } from "./harness";
 
 const EVENT = "01a19000-0000-7000-8000-000000000001";
 const DAY_MS = 24 * 60 * 60_000;
 
 interface Registration {
+  email: string | null;
+  phone: string | null;
   state: string;
   paymentDueAt: string | null;
   amountDue: number;
@@ -224,5 +226,96 @@ describe("changing a registration", () => {
 
     const anonymous = await api.request("/api/events/status/payment-sent", { method: "POST" });
     expect(anonymous.status).toBe(404);
+  });
+
+  test("lets the attendee cancel until they say they paid", async ({ api }) => {
+    const id = await add(api);
+    const headers = await openStatus(api);
+    const cancel = () => api.request("/api/events/status/cancel", { method: "POST", headers });
+
+    expect(await cancel()).toMatchObject({ status: 200 });
+    await api.settle();
+    expect(api.sentEmails.at(-1)).toContain("You cancelled it.");
+    expect(await find(api, id)).toMatchObject({ state: "cancelled" });
+    expect(await cancel()).toMatchObject({ status: 409 });
+
+    await send(api, `/${id}/restore`);
+    await api.request("/api/events/status/payment-sent", { method: "POST", headers });
+    expect(await cancel()).toMatchObject({ status: 409 });
+  });
+
+  test("lets the attendee fix their email, and stops links sent to the old one", async ({
+    api,
+  }) => {
+    const id = await add(api);
+    const old = await openStatus(api);
+    const code = await requestStatusCode(api, {
+      registrationId: id,
+      email: `payer-${people}@example.com`,
+    });
+    const opened = await api.request("/api/events/status/verify", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ registrationId: id, code }),
+    });
+    const headers = { cookie: statusSessionCookie(opened), "content-type": "application/json" };
+    const save = (json: Record<string, unknown>) =>
+      api.request("/api/events/status/contact", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(json),
+      });
+
+    expect(await save({ email: "not an email" })).toMatchObject({ status: 400 });
+    expect(await save({ email: "Fixed@Example.com", phone: "506 555 0001" })).toMatchObject({
+      status: 200,
+    });
+    await api.settle();
+    expect(api.sentEmails.at(-1)).toContain("fixed@example.com");
+    // A phone number can't be added where the form had none.
+    expect(await find(api, id)).toMatchObject({ email: "fixed@example.com", phone: null });
+    expect(await api.request("/api/events/status", { headers: old })).toMatchObject({
+      status: 404,
+    });
+    expect(await api.request("/api/events/status", { headers })).toMatchObject({ status: 200 });
+
+    const sent = api.sentEmails.length;
+    expect(await save({ email: "fixed@example.com" })).toMatchObject({ status: 200 });
+    await api.settle();
+    expect(api.sentEmails).toHaveLength(sent);
+
+    for (let change = 0; change < 3; change += 1) {
+      expect(await save({ email: "fixed@example.com" })).toMatchObject({ status: 200 });
+    }
+    expect(await save({ email: "sixth@example.com" })).toMatchObject({ status: 409 });
+  });
+
+  test("sends a message to the chosen attendees and shows how far it got", async ({ api }) => {
+    const id = await add(api);
+    const path = `/api/admin/events/${EVENT}/messages`;
+    const write = (json: Record<string, unknown>) =>
+      api.request(path, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(json),
+      });
+    const message = { subject: "Parking", body: "Use lot B.\n\nSee you.", audience: "unpaid" };
+
+    expect(await write({ ...message, subject: "  " })).toMatchObject({ status: 400 });
+    expect(await write(message)).toMatchObject({ status: 201 });
+    await api.settle();
+    expect(api.sentEmails.at(-1)).toContain('"paragraphs":["Use lot B.","See you."]');
+
+    const response = await api.request(path);
+    const { data } = (await response.json()) as {
+      data: { audience: Record<string, number>; messages: { sent: number; subject: string }[] };
+    };
+    expect(data.messages).toMatchObject([
+      { subject: "Parking", sent: data.audience.unpaid, waiting: 0, failed: 0 },
+    ]);
+    const detail = await api.request(`/api/admin/events/${EVENT}/registrations/${id}`);
+    expect(await detail.json()).toMatchObject({
+      data: { emails: [{ kind: "registration_received" }, { kind: "message", status: "sent" }] },
+    });
   });
 });

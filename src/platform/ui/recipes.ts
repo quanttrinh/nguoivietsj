@@ -104,6 +104,7 @@ export const text = {
   subtitle: css({ textStyle: "subtitle", color: "onSurface" }),
   intro: css({ textStyle: "lead", maxW: "2xl", color: "onSurfaceVariant" }),
   body: css({ textStyle: "body", color: "onSurface" }),
+  multiline: css({ textStyle: "body", color: "onSurface", whiteSpace: "pre-line" }),
   strong: css({ textStyle: "bodyStrong", color: "onSurface" }),
   muted: css({ textStyle: "body", color: "onSurfaceVariant" }),
   caption: css({ textStyle: "caption", color: "onSurfaceVariant" }),

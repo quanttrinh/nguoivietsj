@@ -7,7 +7,7 @@ import { auditRegistrationWhen } from "~/features/events/server/db/audit";
 import { emails, registrations } from "~/features/events/server/db/registrations";
 import { newId } from "~/platform/utils/uuid";
 
-import { holdUntil } from "./holds";
+import { holdUntil, unpaid } from "./holds";
 import { inEvent, type RegistrationRow } from "./store";
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -20,6 +20,7 @@ interface StaffAction {
 
 type RegistrationAction =
   | typeof AUDIT_ACTION.registrationCancel
+  | typeof AUDIT_ACTION.registrationCancelSelf
   | typeof AUDIT_ACTION.registrationRestore
   | typeof AUDIT_ACTION.paymentExtend;
 
@@ -32,7 +33,7 @@ function change(
     values,
   }: {
     action: RegistrationAction;
-    actorId: string;
+    actorId: string | null;
     values: Partial<typeof registrations.$inferInsert>;
   },
 ) {
@@ -53,13 +54,14 @@ function forgetNotices(db: DrizzleD1Database, allowed: SQL | undefined) {
 }
 
 /** Cancel, with an email to the attendee. Someone already checked in can't be cancelled. */
-export async function cancelRegistration(
+async function cancel(
   db: DrizzleD1Database,
-  { actorId, eventId, registrationId }: StaffAction,
+  condition: SQL | undefined,
+  by: Pick<Parameters<typeof change>[2], "action" | "actorId"> & { reason: "attendee" | "staff" },
   now: Date,
 ): Promise<boolean> {
   const allowed = and(
-    inEvent(eventId, registrationId),
+    condition,
     isNull(registrations.cancelledAt),
     isNull(registrations.checkedInAt),
   );
@@ -71,14 +73,35 @@ export async function cancelRegistration(
       FROM ${registrations} WHERE ${canEmail}
     `),
     ...change(db, allowed, {
-      action: AUDIT_ACTION.registrationCancel,
-      actorId,
-      values: { cancelledAt: now, cancelReason: "staff" },
+      action: by.action,
+      actorId: by.actorId,
+      values: { cancelledAt: now, cancelReason: by.reason },
     }),
   ]);
 
   return results[2].length === 1;
 }
+
+export const cancelRegistration = (
+  db: DrizzleD1Database,
+  { actorId, eventId, registrationId }: StaffAction,
+  now: Date,
+) =>
+  cancel(
+    db,
+    inEvent(eventId, registrationId),
+    { action: AUDIT_ACTION.registrationCancel, actorId, reason: "staff" },
+    now,
+  );
+
+/** Attendees can cancel only until they pay or say they did. */
+export const cancelOwnRegistration = (db: DrizzleD1Database, registrationId: string, now: Date) =>
+  cancel(
+    db,
+    and(eq(registrations.id, registrationId), unpaid),
+    { action: AUDIT_ACTION.registrationCancelSelf, actorId: null, reason: "attendee" },
+    now,
+  );
 
 /** Restore with a new pay-by date. The database refuses when no tickets are left. */
 export async function restoreRegistration(

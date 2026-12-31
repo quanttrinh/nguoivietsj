@@ -105,8 +105,10 @@ export function RegistrationOverviewCard({
 
 export function RegistrationContactCard({
   contact: { address, email, phone },
+  actions,
 }: {
   contact: Contact;
+  actions?: ComponentChildren;
 }): JSX.Element {
   const t = useT();
   const fields = [
@@ -133,6 +135,7 @@ export function RegistrationContactCard({
           ))}
         </DetailList>
       )}
+      {actions}
     </Panel>
   );
 }

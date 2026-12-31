@@ -5,6 +5,7 @@ export type EventView =
   | "clone"
   | "edit"
   | "form"
+  | "messages"
   | "preview"
   | "register"
   | "registrations"

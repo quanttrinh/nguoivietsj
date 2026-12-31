@@ -24,7 +24,7 @@ export interface Session {
 }
 
 /** A plain hash is enough here, because the token is 256 random bits. */
-async function hashToken(token: string): Promise<string> {
+export async function hashToken(token: string): Promise<string> {
   const hash = await crypto.subtle.digest("SHA-256", TEXT_ENCODER.encode(token));
 
   return new Uint8Array(hash).toHex();

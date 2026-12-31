@@ -14,18 +14,30 @@ import {
 } from "~/features/events/ui/RegistrationOverviewCards";
 import { usePaymentText } from "~/features/events/ui/use-payment-text";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
-import { useApiQuery } from "~/platform/client/api/use-api-query";
 import { clientLogger } from "~/platform/client/logger";
+import { queryStore } from "~/platform/client/query/registry";
+import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useT, withI18n } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
 import { Panel } from "~/platform/ui/Panel";
 import { QrImage } from "~/platform/ui/QrImage";
 import { badge, layout, text } from "~/platform/ui/recipes";
+import { useConfirm } from "~/platform/ui/use-confirm";
 import { dateTimeFormatter, moneyFormatter } from "~/platform/utils/format";
 
+import { ContactEditor } from "./ContactEditor";
+
 const getStatus = apiClient.api.events.status.$get;
+const cancelRegistration = apiClient.api.events.status.cancel.$post;
 const reportPayment = apiClient.api.events.status["payment-sent"].$post;
 type StatusPayload = InferResponseType<typeof getStatus, 200>["data"];
+
+const statusQuery = () =>
+  queryStore("status", async () => {
+    const { data } = await readApiJson(await getStatus());
+
+    return data;
+  });
 
 const styles = {
   qr: css({
@@ -43,7 +55,7 @@ const styles = {
 } as const;
 
 /** Payment details, with a way to say the money was sent. */
-function PaymentPanel({ payload, onReported }: { payload: StatusPayload; onReported: () => void }) {
+function PaymentPanel({ payload, onChange }: { payload: StatusPayload; onChange: () => void }) {
   const t = useT();
   const locale = useLocale();
   const [pending, setPending] = useState(false);
@@ -59,7 +71,7 @@ function PaymentPanel({ payload, onReported }: { payload: StatusPayload; onRepor
     setError(null);
     try {
       await readApiJson(await reportPayment());
-      onReported();
+      onChange();
     } catch (error_) {
       clientLogger.error(error_);
       setError(apiErrorMessage(error_, t("engineRegistrationStatus.paymentSentFailed")));
@@ -117,19 +129,66 @@ function PaymentPanel({ payload, onReported }: { payload: StatusPayload; onRepor
   );
 }
 
+/** Lets people give their tickets back before they pay. */
+function CancelButton({ onChange }: { onChange: () => void }) {
+  const t = useT();
+  const [error, setError] = useState<string | null>(null);
+  const [dialog, confirm] = useConfirm();
+
+  async function cancel() {
+    const isSure = await confirm({
+      title: t("engineRegistrationStatus.cancel"),
+      message: t("engineRegistrationStatus.cancelConfirm"),
+    });
+
+    if (!isSure) {
+      return;
+    }
+
+    setError(null);
+    try {
+      await readApiJson(await cancelRegistration());
+      onChange();
+    } catch (error_) {
+      clientLogger.error(error_);
+      setError(apiErrorMessage(error_, t("engineRegistrationStatus.changeFailed")));
+    }
+  }
+
+  return (
+    <>
+      <div class={layout.row}>
+        <qui-button
+          type="button"
+          variant="outlined"
+          onClick={() => {
+            void cancel();
+          }}
+        >
+          {t("engineRegistrationStatus.cancel")}
+        </qui-button>
+      </div>
+      {error === null ? null : <Notice tone="error">{error}</Notice>}
+      {dialog}
+    </>
+  );
+}
+
 function NextStepPanel({
   payload,
   eventUrl,
-  onReported,
+  onChange,
 }: {
   payload: StatusPayload;
   eventUrl: string;
-  onReported: () => void;
+  onChange: () => void;
 }) {
   const t = useT();
   const locale = useLocale();
   const { qrSvg } = payload;
-  const isCancelled = payload.registration.state === "cancelled";
+  const { amountPaid, state } = payload.registration;
+  const isCancelled = state === "cancelled";
+  const canCancel = amountPaid === 0 && (state === "awaiting_payment" || state === "confirmed");
 
   function heading() {
     if (isCancelled) {
@@ -151,8 +210,9 @@ function NextStepPanel({
         </>
       )}
       {isCancelled || qrSvg !== null ? null : (
-        <PaymentPanel payload={payload} onReported={onReported} />
+        <PaymentPanel payload={payload} onChange={onChange} />
       )}
+      {canCancel ? <CancelButton onChange={onChange} /> : null}
       <div class={layout.row}>
         <a class={text.link} href={eventUrl}>
           {t("shared.backToEvent")}
@@ -170,13 +230,7 @@ function StatusView(): JSX.Element | null {
   const locale = useLocale();
 
   const paymentText = usePaymentText();
-  const [reported, setReported] = useState(false);
-
-  const { data, error, loading } = useApiQuery("status", async () => {
-    const payload = await readApiJson(await getStatus());
-
-    return payload.data;
-  });
+  const { data, error, loading, refresh } = useQuery(statusQuery());
 
   useEffect(() => {
     if (data === null) {
@@ -187,11 +241,7 @@ function StatusView(): JSX.Element | null {
     document.title = `${t("shared.yourRegistration")}: ${title}`;
   }, [data, locale, t]);
 
-  if (loading) {
-    return null;
-  }
-
-  if (data === null && error !== null) {
+  if (data === null && error !== null && !loading) {
     return (
       <section class={layout.guard} role="alert">
         <h1 class={text.display}>{t("engineRegistrationStatus.linkInvalidTitle")}</h1>
@@ -211,10 +261,7 @@ function StatusView(): JSX.Element | null {
   const money = moneyFormatter(locale, data.currency);
   const dateTime = dateTimeFormatter(locale, data.event.timezone);
   const eventUrl = eventPath(locale, data.event.slug);
-  const { payment, checkin, answerFields } = data;
-  const registration = reported
-    ? { ...data.registration, state: "payment_reported" as const }
-    : data.registration;
+  const { registration, payment, checkin, answerFields } = data;
 
   return (
     <section class={layout.page}>
@@ -239,16 +286,17 @@ function StatusView(): JSX.Element | null {
           money={money}
           dateTime={dateTime}
         />
-        <NextStepPanel
-          payload={{ ...data, registration }}
-          eventUrl={eventUrl}
-          onReported={() => {
-            setReported(true);
-          }}
-        />
+        <NextStepPanel payload={data} eventUrl={eventUrl} onChange={refresh} />
       </div>
       <div class={layout.halves}>
-        <RegistrationContactCard contact={registration} />
+        <RegistrationContactCard
+          contact={registration}
+          actions={
+            registration.state === "cancelled" || registration.state === "checked_in" ? null : (
+              <ContactEditor contact={registration} onChange={refresh} />
+            )
+          }
+        />
         <RegistrationTicketsCard
           tickets={registration.tickets}
           defaultLocale={data.event.defaultLocale}

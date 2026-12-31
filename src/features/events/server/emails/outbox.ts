@@ -1,17 +1,24 @@
 import { and, asc, count, eq, gt, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
+import { events } from "~/features/events/server/db/events";
 import { emails, registrations } from "~/features/events/server/db/registrations";
 
 /** Small enough to build within the free plan's 10 ms of CPU. */
 const BATCH_SIZE = 20;
 /** Mailtrap allows 150 a day on the free plan. The other 40 are kept for codes. */
 const DAILY_MAX = 110;
+/** Reminders and messages can wait, so they leave room for people registering or paying. */
+export const ANNOUNCEMENTS_PER_DAY = 80;
 const DAY_MS = 24 * 60 * 60_000;
+const isAnnouncement = inArray(emails.kind, ["event_reminder", "message"]);
 const MAX_ATTEMPTS = 5;
 const FIRST_RETRY_MS = 5 * 60_000;
 
-export type PendingEmail = Pick<typeof emails.$inferSelect, "id" | "registrationId" | "kind">;
+export type PendingEmail = Pick<
+  typeof emails.$inferSelect,
+  "id" | "registrationId" | "kind" | "messageId"
+>;
 
 /** Deliver emails in one request and return whether each was accepted, in order. */
 export type SendEmails = (batch: PendingEmail[]) => Promise<boolean[]>;
@@ -43,9 +50,13 @@ export async function sendPendingEmails(
     .select({ id: emails.id })
     .from(emails)
     .where(
-      and(due, lt(emails.attempts, MAX_ATTEMPTS), sql`${sentToday} <= ${DAILY_MAX - BATCH_SIZE}`),
+      and(
+        due,
+        lt(emails.attempts, MAX_ATTEMPTS),
+        sql`${sentToday} <= iif(${isAnnouncement}, ${ANNOUNCEMENTS_PER_DAY}, ${DAILY_MAX}) - ${BATCH_SIZE}`,
+      ),
     )
-    .orderBy(eq(emails.kind, "payment_reminder"), asc(emails.createdAt))
+    .orderBy(isAnnouncement, eq(emails.kind, "payment_reminder"), asc(emails.createdAt))
     .limit(BATCH_SIZE);
 
   const isSettled = or(
@@ -54,14 +65,22 @@ export async function sendPendingEmails(
     gt(registrations.paidMinor, 0),
   );
   const settled = db.select({ id: registrations.id }).from(registrations).where(isSettled);
+  const isOver = or(isNotNull(registrations.cancelledAt), lte(events.startsAt, now));
+  const over = db
+    .select({ id: registrations.id })
+    .from(registrations)
+    .innerJoin(events, eq(events.id, registrations.eventId))
+    .where(isOver);
   const pointless = and(
     due,
-    eq(emails.kind, "payment_reminder"),
-    inArray(emails.registrationId, settled),
+    or(
+      and(eq(emails.kind, "payment_reminder"), inArray(emails.registrationId, settled)),
+      and(eq(emails.kind, "event_reminder"), inArray(emails.registrationId, over)),
+    ),
   );
 
   const [, failed, claimed] = await db.batch([
-    // A reminder is pointless once someone paid, said so or was cancelled.
+    // A reminder is pointless once someone paid, said so or was cancelled, or the event started.
     db.delete(emails).where(pointless),
     db
       .update(emails)
@@ -76,7 +95,12 @@ export async function sendPendingEmails(
         retryAt: sql`${now.getTime()} + ${FIRST_RETRY_MS} * (1 << (2 * ${emails.attempts}))`,
       })
       .where(inArray(emails.id, next))
-      .returning({ id: emails.id, registrationId: emails.registrationId, kind: emails.kind }),
+      .returning({
+        id: emails.id,
+        registrationId: emails.registrationId,
+        kind: emails.kind,
+        messageId: emails.messageId,
+      }),
   ]);
 
   if (claimed.length === 0) {

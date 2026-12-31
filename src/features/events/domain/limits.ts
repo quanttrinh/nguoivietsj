@@ -53,6 +53,10 @@ export const LIMITS = {
     note: 500,
     amountMinor: 100_000_000,
   },
+  message: {
+    subject: 120,
+    body: 4000,
+  },
   search: {
     query: 40,
   },
