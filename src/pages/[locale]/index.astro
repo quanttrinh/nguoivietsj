@@ -1,4 +1,5 @@
 ---
+import LatestPosts from "~/features/blog/ui/LatestPosts.astro";
 import HomePage from "~/features/shell/home/ui/HomePage.astro";
 import { locales } from "~/platform/i18n";
 
@@ -7,4 +8,4 @@ export function getStaticPaths(): { params: { locale: string } }[] {
 }
 ---
 
-<HomePage />
+<HomePage><LatestPosts /></HomePage>

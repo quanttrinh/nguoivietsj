@@ -144,11 +144,12 @@ https://docs.astro.build/en/reference/integrations-reference/, https://rolldown.
 
 - Add a key to all three `translations/*.json` files. TypeScript reads the keys from `en.json`, and a
   key missing from another language is a type error. There is no plugin and nothing to generate.
-- `.astro` files use `useT(Astro.currentLocale)` from `~/platform/i18n/catalogs`. That module holds
+- `.astro` files use `getT(Astro.currentLocale)` from `~/platform/i18n/catalogs`. That module holds
   every language, so browser code can't import it.
 - `.astro` files pass `i18n={publicI18n(Astro.currentLocale)}` or `staffI18n(...)` to components
   wrapped in `withI18n`. Inside them, `useT()` reads the public groups and `useStaffT()` all of them.
 - `~/platform/i18n` re-exports `localeCodes as locales`, so consumers use an array.
+- Blog fields are listed twice, in `src/content.config.ts` and `.pages.yml`. Change both together.
 - **ArkType AOT trap:** do **not** define `type("string").narrow(isLocale)` in a shared module
   imported by `.astro` files (e.g. `src/platform/i18n/index.ts`). `astro build` fails with
   `styles.message reads message, which a standalone validator lacks`. Keep such schemas in the

@@ -1,0 +1,73 @@
+---
+import { getImage, Image } from "astro:assets";
+import { render } from "astro:content";
+import { getT } from "~/platform/i18n/catalogs";
+
+import { css } from "styled-system/css";
+import { type BlogPost, getPosts } from "~/features/blog/posts";
+import PostMeta from "~/features/blog/ui/PostMeta.astro";
+import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
+import { getLocalizedUrl, locales, useLocale } from "~/platform/i18n";
+import { layout, text } from "~/platform/ui/recipes";
+
+export async function getStaticPaths() {
+  const pages = await Promise.all(
+    locales.map(async (locale) =>
+      (await getPosts(locale)).map((props) => ({ params: { locale, slug: props.slug }, props })),
+    ),
+  );
+
+  return pages.flat();
+}
+
+type Props = BlogPost;
+
+const { language, post, slug }: Props = Astro.props;
+const { locale } = useLocale(Astro.url);
+const t = getT(Astro.currentLocale);
+const { author, cover, coverAlt, event, summary, title } = post.data;
+const { Content } = await render(post);
+const share = await getImage({ src: cover, width: 1200, height: 630, fit: "cover", format: "jpg" });
+
+const styles = {
+  article: css({ display: "grid", gap: "6", w: "full", maxW: "3xl", marginInline: "auto" }),
+  cover: css({ w: "full", h: "auto", rounded: "2xl" }),
+};
+---
+
+<BaseLayout
+  title={title}
+  description={summary}
+  share={{ type: "article", image: share.src, alt: coverAlt }}
+  canonical={getLocalizedUrl(`/blog/${slug}/`, language)}
+>
+  <article class={styles.article}>
+    <a class={text.link} href={getLocalizedUrl("/blog/", locale)}>{t("blog.all")}</a>
+    <header class={layout.stack}>
+      <PostMeta post={post} language={language} />
+      <h1 class={text.display} lang={language}>{title}</h1>
+      <p class={text.muted}>{t("blog.by")} {author}</p>
+      {language === locale ? null : <p class={text.muted}>{t("blog.notTranslated")}</p>}
+    </header>
+    <Image
+      class={styles.cover}
+      src={cover}
+      alt={coverAlt}
+      lang={language}
+      widths={[480, 768, 1536]}
+      sizes="(min-width: 768px) 768px, 100vw"
+      loading="eager"
+      fetchpriority="high"
+    />
+    <div class="prose" lang={language}><Content /></div>
+    {
+      event === undefined ? null : (
+        <p>
+          <qui-button variant="outlined" href={getLocalizedUrl(`/events/${event}`, locale)}>
+            {t("blog.event")}
+          </qui-button>
+        </p>
+      )
+    }
+  </article>
+</BaseLayout>

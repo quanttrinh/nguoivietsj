@@ -1,31 +1,15 @@
 ---
-import { publicI18n, useT } from "~/platform/i18n/catalogs";
+import { publicI18n, getT } from "~/platform/i18n/catalogs";
 
 import PublicRegistration from "~/features/events/public/registration/PublicRegistration";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
-import { getLocalizedUrl, useLocale } from "~/platform/i18n";
 
-const { locale } = useLocale(Astro.url);
-const t = useT(Astro.currentLocale);
+const t = getT(Astro.currentLocale);
 ---
 
 <BaseLayout
   title={t("engineRegistration.meta.title")}
   description={t("engineRegistration.meta.description")}
 >
-    <Fragment slot="head">
-      {/* The Worker fills these in for each event. */}
-      <link rel="canonical" href={getLocalizedUrl("/events", locale)} />
-      <meta property="og:type" content="website" />
-      <meta property="og:site_name" content={t("site.brand")} />
-      <meta property="og:title" content={t("engineRegistration.meta.title")} />
-      <meta property="og:description" content={t("engineRegistration.meta.description")} />
-      <meta property="og:url" content={getLocalizedUrl("/events", locale)} />
-      <meta property="og:image" content="/share.png" />
-      <meta property="og:image:width" content="1200" />
-      <meta property="og:image:height" content="630" />
-      <meta property="og:image:alt" content={t("site.brand")} />
-      <meta name="twitter:card" content="summary_large_image" />
-    </Fragment>
   <PublicRegistration client:load i18n={publicI18n(Astro.currentLocale)} />
 </BaseLayout>

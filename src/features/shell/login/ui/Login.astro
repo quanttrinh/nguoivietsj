@@ -1,10 +1,10 @@
 ---
-import { useT } from "~/platform/i18n/catalogs";
+import { getT } from "~/platform/i18n/catalogs";
 
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
 import { layout, notice, panel, text } from "~/platform/ui/recipes";
 
-const t = useT(Astro.currentLocale);
+const t = getT(Astro.currentLocale);
 ---
 
 <BaseLayout title={t("login.metaTitle")} description={t("login.metaDescription")} noindex>

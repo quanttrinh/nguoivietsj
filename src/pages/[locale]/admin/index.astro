@@ -1,5 +1,5 @@
 ---
-import { staffI18n, useT } from "~/platform/i18n/catalogs";
+import { staffI18n, getT } from "~/platform/i18n/catalogs";
 
 import StaffApp from "~/features/events/staff/StaffApp";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
@@ -9,7 +9,7 @@ export function getStaticPaths(): { params: { locale: string } }[] {
   return locales.map((locale) => ({ params: { locale } }));
 }
 
-const t = useT(Astro.currentLocale);
+const t = getT(Astro.currentLocale);
 ---
 
 <BaseLayout title={t("shared.administration")} description={t("engineAdmin.adminHomeIntro")} noindex>

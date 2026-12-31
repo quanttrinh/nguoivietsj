@@ -1,4 +1,16 @@
 {
+  "blog": {
+    "all": "Tất cả bài viết",
+    "by": "Tác giả:",
+    "culture": "Văn hóa",
+    "empty": "Những sự kiện trước, hình ảnh và câu chuyện sẽ xuất hiện ở đây.",
+    "event": "Xem sự kiện",
+    "intro": "Tin tức, hình ảnh sự kiện và câu chuyện của cộng đồng.",
+    "news": "Tin tức",
+    "notTranslated": "Bài viết này chưa có bản tiếng Việt.",
+    "recap": "Nhìn lại sự kiện",
+    "title": "Blog"
+  },
   "engineAdmin": {
     "action": "Thao tác",
     "actionFailed": "Không thể lưu thay đổi.",
@@ -521,10 +533,6 @@
         "body": "Những gia đình, sinh viên, người mới đến và người hàng xóm người Việt tại Saint John.",
         "title": "Chúng tôi là ai"
       }
-    },
-    "log": {
-      "title": "Nhật ký",
-      "wip": "Kho lưu trữ cộng đồng đang được chuẩn bị. Những sự kiện trước, hình ảnh và câu chuyện sẽ xuất hiện ở đây."
     },
     "wipLabel": "Đang thực hiện"
   },

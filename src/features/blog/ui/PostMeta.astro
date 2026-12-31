@@ -1,0 +1,29 @@
+---
+import { getT } from "~/platform/i18n/catalogs";
+
+import { getLocaleName, useLocale } from "~/platform/i18n";
+import { badge, layout, text } from "~/platform/ui/recipes";
+import { dateFormatter } from "~/platform/utils/format";
+
+import type { BlogPost } from "../posts";
+
+type Props = Pick<BlogPost, "post" | "language">;
+
+const { post, language }: Props = Astro.props;
+const { locale } = useLocale(Astro.url);
+const t = getT(Astro.currentLocale);
+const { category, date } = post.data;
+const categories = {
+  news: t("blog.news"),
+  recap: t("blog.recap"),
+  culture: t("blog.culture"),
+};
+---
+
+<p class={layout.row}>
+  <span class={badge()}>{categories[category]}</span>
+  {language === locale ? null : <span class={badge({ tone: "accent" })}>{getLocaleName(language)}</span>}
+  <time class={text.caption} datetime={date.toISOString().slice(0, 10)}>
+    {dateFormatter(locale, "UTC").format(date)}
+  </time>
+</p>

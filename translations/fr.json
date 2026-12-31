@@ -1,4 +1,16 @@
 {
+  "blog": {
+    "all": "Tous les articles",
+    "by": "Par",
+    "culture": "Culture",
+    "empty": "Les événements passés, les photos et les récits apparaîtront ici.",
+    "event": "Voir l'événement",
+    "intro": "Nouvelles, retours sur nos événements et récits de notre communauté.",
+    "news": "Nouvelles",
+    "notTranslated": "Cet article n'est pas encore offert en français.",
+    "recap": "Retour sur un événement",
+    "title": "Blogue"
+  },
   "engineAdmin": {
     "action": "Action",
     "actionFailed": "Impossible d'enregistrer la modification.",
@@ -524,10 +536,6 @@
         "body": "Des familles, des étudiants, des nouveaux arrivants et des voisins vietnamiens à Saint John.",
         "title": "Qui nous sommes"
       }
-    },
-    "log": {
-      "title": "Le journal",
-      "wip": "Les archives communautaires sont en préparation. Les événements passés, les photos et les récits apparaîtront ici."
     },
     "wipLabel": "En cours"
   },

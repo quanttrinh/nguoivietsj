@@ -65,12 +65,6 @@ function withEventDetails(
     .on('meta[property="og:title"]', attribute("content", title))
     .on('meta[property="og:description"]', attribute("content", description))
     .on('meta[property="og:url"]', attribute("content", link))
-    .on('meta[property="og:image"]', {
-      element(element) {
-        const image = element.getAttribute("content") ?? "";
-        element.setAttribute("content", new URL(image, origin).href);
-      },
-    })
     .on('link[rel="canonical"]', attribute("href", link))
     .on("a[data-language-link]", {
       element(element) {

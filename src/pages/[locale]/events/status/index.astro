@@ -1,5 +1,5 @@
 ---
-import { publicI18n, useT } from "~/platform/i18n/catalogs";
+import { publicI18n, getT } from "~/platform/i18n/catalogs";
 
 import StatusRequest from "~/features/events/public/status/StatusRequest";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
@@ -11,7 +11,7 @@ export function getStaticPaths(): { params: { locale: string } }[] {
 }
 
 const { locale } = useLocale(Astro.url);
-const t = useT(Astro.currentLocale);
+const t = getT(Astro.currentLocale);
 ---
 
 <BaseLayout

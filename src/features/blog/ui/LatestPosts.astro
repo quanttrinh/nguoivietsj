@@ -1,0 +1,48 @@
+---
+import { getT } from "~/platform/i18n/catalogs";
+
+import { css } from "styled-system/css";
+import { getLocalizedUrl, useLocale } from "~/platform/i18n";
+import { badge, layout, text } from "~/platform/ui/recipes";
+
+import PostList from "./PostList.astro";
+import { getPosts } from "../posts";
+
+const LATEST = 3;
+const { locale } = useLocale(Astro.url);
+const t = getT(Astro.currentLocale);
+const posts = (await getPosts(locale)).slice(0, LATEST);
+
+const styles = {
+  section: css({
+    display: "grid",
+    gap: "6",
+    borderTopWidth: "thin",
+    borderColor: "outlineVariant",
+    paddingBlockStart: "8",
+  }),
+};
+---
+
+<section class={styles.section}>
+  <div class={layout.between}>
+    <h2 class={text.heading}>{t("blog.title")}</h2>
+    {
+      posts.length === 0 ? null : (
+        <a class={text.link} href={getLocalizedUrl("/blog/", locale)}>
+          {t("blog.all")}
+        </a>
+      )
+    }
+  </div>
+  {
+    posts.length === 0 ? (
+      <p class={layout.row}>
+        <span class={badge({ tone: "accent" })}>{t("home.wipLabel")}</span>
+        <span class={text.muted}>{t("blog.empty")}</span>
+      </p>
+    ) : (
+      <PostList posts={posts} heading="h3" />
+    )
+  }
+</section>

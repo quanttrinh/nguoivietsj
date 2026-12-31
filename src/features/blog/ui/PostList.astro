@@ -1,0 +1,61 @@
+---
+import { Image } from "astro:assets";
+import { css } from "styled-system/css";
+import { grid } from "styled-system/patterns";
+
+import { layout, text } from "~/platform/ui/recipes";
+
+import PostMeta from "./PostMeta.astro";
+import type { BlogPost } from "../posts";
+
+interface Props {
+  posts: readonly BlogPost[];
+  /** Heading level of each title. */
+  heading?: "h2" | "h3";
+}
+
+const { posts, heading: Heading = "h2" }: Props = Astro.props;
+
+const styles = {
+  list: grid({
+    gap: "8",
+    gridTemplateColumns: { base: "1fr", sm: "repeat(2, 1fr)", lg: "repeat(3, 1fr)" },
+    listStyle: "none",
+    p: "0",
+  }),
+  card: css({ display: "grid", gap: "3", alignContent: "start", position: "relative" }),
+  cover: css({ w: "full", h: "auto", aspectRatio: "3 / 2", objectFit: "cover", rounded: "xl" }),
+  link: css({
+    color: "inherit",
+    textDecoration: "none",
+    _hover: { textDecoration: "underline" },
+    // Makes the whole card open the post.
+    _before: { content: '""', position: "absolute", inset: "0" },
+  }),
+};
+---
+
+<ul class={styles.list}>
+  {
+    posts.map(({ href, language, post }) => (
+      <li class={styles.card} lang={language}>
+        <Image
+          class={styles.cover}
+          src={post.data.cover}
+          alt=""
+          width={640}
+          height={427}
+          widths={[320, 640, 960]}
+          sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+        />
+        <PostMeta post={post} language={language} />
+        <Heading class={text.title}>
+          <a class={styles.link} href={href}>
+            {post.data.title}
+          </a>
+        </Heading>
+        <p class={text.muted}>{post.data.summary}</p>
+      </li>
+    ))
+  }
+</ul>

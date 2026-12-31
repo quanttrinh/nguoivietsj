@@ -1,10 +1,10 @@
 ---
-import { useT } from "~/platform/i18n/catalogs";
+import { getT } from "~/platform/i18n/catalogs";
 
 import { css } from "styled-system/css";
 import { text } from "~/platform/ui/recipes";
 
-const t = useT(Astro.currentLocale);
+const t = getT(Astro.currentLocale);
 
 const styles = {
   notice: css({

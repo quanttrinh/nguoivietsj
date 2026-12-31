@@ -1,0 +1,65 @@
+# What volunteers can edit at https://app.pagescms.org. Fields match src/content.config.ts.
+media:
+  input: src/content/blog/images
+  output: ../images
+  extensions: [jpg, jpeg, png, webp]
+
+i18n:
+  default: vi
+  locales:
+    - { code: vi, label: Tiếng Việt }
+    - { code: en, label: English }
+    - { code: fr, label: Français }
+
+content:
+  - name: blog
+    label: Blog
+    type: collection
+    path: src/content/blog
+    filename: "/{primary}.md"
+    exclude: [.gitkeep]
+    i18n:
+      scheme: files
+      path: { type: folder, position: collection, default: explicit }
+    view:
+      fields: [title, date, draft]
+      primary: title
+      default: { sort: date, order: desc }
+    fields:
+      - { name: title, label: Title, type: string, required: true }
+      - name: summary
+        label: Summary
+        description: One or two sentences, shown in the list and in link previews.
+        type: text
+        required: true
+      - name: draft
+        label: Draft
+        description: Drafts aren't shown on the site.
+        type: boolean
+        default: true
+      - name: date
+        label: Date
+        description: The same in every language, and so are draft, author, category, cover picture and event.
+        type: date
+        required: true
+      - { name: author, label: Author, type: string, required: true }
+      - name: category
+        label: Category
+        type: select
+        required: true
+        options:
+          values:
+            - { value: news, label: News }
+            - { value: recap, label: Event recap }
+            - { value: culture, label: Culture }
+      - { name: cover, label: Cover picture, type: image, required: true }
+      - name: event
+        label: Event
+        description: The last part of the event's address, such as tet-2027. Optional.
+        type: string
+      - name: coverAlt
+        label: Picture description
+        description: What the cover picture shows, for people who can't see it.
+        type: string
+        required: true
+      - { name: body, label: Text, type: rich-text }

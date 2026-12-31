@@ -12,7 +12,7 @@ const localeOf = (locale: string | undefined): Locale =>
   locale !== undefined && isLocale(locale) ? locale : defaultLocale;
 
 /** Translator for Astro files. */
-export const useT = (locale: string | undefined): Translator<TranslationKey> =>
+export const getT = (locale: string | undefined): Translator<TranslationKey> =>
   createT(catalogs[localeOf(locale)]);
 
 export interface IslandI18n {

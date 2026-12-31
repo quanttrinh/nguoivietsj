@@ -1,11 +1,13 @@
 import { precompile } from "@ark/aot/unplugin";
 import cloudflare from "@astrojs/cloudflare";
+import { satteri } from "@astrojs/markdown-satteri";
 import preact from "@astrojs/preact";
 import { pandacss } from "@pandacss/vite";
 import type { AstroIntegration } from "astro";
 import { defineConfig, envField, fontProviders } from "astro/config";
 import type { Plugin } from "vite";
 
+import { environments } from "./infra/environments.json";
 import { quiSsr } from "./plugins/qui-ssr";
 import { security } from "./plugins/security";
 import { defaultLocale, localeCodes } from "./src/platform/i18n/locales";
@@ -39,6 +41,8 @@ const componentsPage: AstroIntegration = {
 };
 
 export default defineConfig({
+  // Links in previews and feeds need the full address.
+  site: `https://${environments.production.hostname}`,
   prefetch: { prefetchAll: true, defaultStrategy: "hover" },
   output: "static",
   adapter: cloudflare({ imageService: "compile" }),
@@ -61,6 +65,17 @@ export default defineConfig({
   },
   integrations: [security({ headersFileName: "_headers" }), preact(), quiSsr(), componentsPage],
   markdown: {
+    // Posts are plain Markdown, so raw HTML in them is left out.
+    processor: satteri({
+      mdastPlugins: [
+        {
+          name: "no-html",
+          html: (node, context) => {
+            context.removeNode(node);
+          },
+        },
+      ],
+    }),
     syntaxHighlight: false,
   },
   build: {

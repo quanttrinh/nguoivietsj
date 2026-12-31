@@ -2,7 +2,7 @@ import { h } from "preact";
 import { render } from "preact-render-to-string";
 import { describe, expect, test } from "vitest";
 
-import { publicI18n, staffI18n, useT as useAstroT } from "~/platform/i18n/catalogs";
+import { publicI18n, staffI18n, getT } from "~/platform/i18n/catalogs";
 import { useLocale, useStaffT, useT, withI18n } from "~/platform/i18n/preact";
 import { createT } from "~/platform/i18n/translate";
 
@@ -16,7 +16,7 @@ function StaffLabel() {
 
 describe("translations", () => {
   test("give components the page's language", () => {
-    const cancel = useAstroT("fr")("shared.cancel");
+    const cancel = getT("fr")("shared.cancel");
 
     expect(render(h(withI18n(Label), { i18n: publicI18n("fr") }))).toBe(
       `<span>fr: ${cancel}</span>`,
@@ -37,6 +37,6 @@ describe("translations", () => {
   });
 
   test("read a sentence in parts", () => {
-    expect(useAstroT("en").list("shared.pageOfParts")).toHaveLength(3);
+    expect(getT("en").list("shared.pageOfParts")).toHaveLength(3);
   });
 });

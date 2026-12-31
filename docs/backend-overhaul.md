@@ -262,7 +262,7 @@ Posts are Markdown files in this repo, built into static pages with Astro conten
 Volunteer ─► Pages CMS ─► commit to GitHub ─► checks and build ─► static pages
 ```
 
-- **Files:** one folder per post, with one file per language, such as `src/content/blog/tet-2027-recap/vi.md`.
+- **Files:** one folder per language, such as `src/content/blog/vi/tet-2027-recap.md`. Pages CMS can't use one folder per post.
 - **Shared by all languages:** date, author, category, cover image, related event and draft. The build fails if they differ between languages.
 - **For each language:** title, summary, cover image description and text.
 - **Categories:** News, Event recap and Culture.
@@ -274,12 +274,13 @@ Volunteer ─► Pages CMS ─► commit to GitHub ─► checks and build ─�
 
 Tasks:
 
-- [ ] Content collection with checked fields, and the pages above
-- [ ] `.pages.yml` limited to posts and their images, tested with the folder layout and all three languages
+- [x] Content collection with checked fields, and the pages above
+- [x] `.pages.yml` limited to posts and their images
+- [ ] Test it in Pages CMS with all three languages, once it can open the repo
 - [ ] Let Pages CMS save to `main` without opening code to volunteers. Check this against the branch rules first
 - [ ] Deploy to production when only post files change and checks pass. This also publishes code already merged to `main`, so `main` must always be ready to release
 - [ ] Tell the owner when a post fails to build, because volunteers won't see the error
-- [ ] Short guide for volunteers: writing, translating, drafts, image descriptions, and asking before posting photos of people
+- [x] [Short guide for volunteers](blog-guide.md): writing, translating, drafts, image descriptions, and asking before posting photos of people
 
 ## Decisions
 

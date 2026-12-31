@@ -29,6 +29,8 @@ interface Props {
   languageLabel: string;
   builtBy: string;
   noindex?: boolean;
+  canonical?: string | undefined;
+  share?: { type: string; image: string; alt: string } | undefined;
 }
 
 const {
@@ -42,7 +44,10 @@ const {
   languageLabel,
   builtBy,
   noindex = false,
+  canonical = Astro.url.pathname,
+  share = { type: "website", image: "/share.png", alt: brand },
 }: Props = Astro.props;
+const link = new URL(canonical, Astro.site).href;
 const { locale, availableLocales } = useLocale(Astro.url);
 const capitalize = (value: string): string =>
   value.charAt(0).toLocaleUpperCase(locale) + value.slice(1);
@@ -200,6 +205,18 @@ const styles = {
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {/* The Worker fills these in for each event. */}
+    <link rel="canonical" href={link} />
+    <meta property="og:type" content={share.type} />
+    <meta property="og:site_name" content={brand} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={link} />
+    <meta property="og:image" content={new URL(share.image, Astro.site).href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={share.alt} />
+    <meta name="twitter:card" content="summary_large_image" />
     <slot name="head" />
     {/* Inline, because Chrome reads this before the stylesheet arrives. */}
     <style is:inline>

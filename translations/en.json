@@ -1,4 +1,16 @@
 {
+  "blog": {
+    "all": "All posts",
+    "by": "By",
+    "culture": "Culture",
+    "empty": "Past events, photos and stories will appear here.",
+    "event": "See the event",
+    "intro": "News, event recaps and stories from our community.",
+    "news": "News",
+    "notTranslated": "This post isn't available in English yet.",
+    "recap": "Event recap",
+    "title": "Blog"
+  },
   "engineAdmin": {
     "action": "Action",
     "actionFailed": "Could not save the change.",
@@ -521,10 +533,6 @@
         "body": "Vietnamese families, students, newcomers, and neighbours in Saint John.",
         "title": "Who we are"
       }
-    },
-    "log": {
-      "title": "The log",
-      "wip": "The community archive is being prepared. Past events, photos, and stories will appear here."
     },
     "wipLabel": "WIP"
   },

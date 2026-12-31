@@ -23,6 +23,25 @@ export default defineConfig({
     "[hidden]": {
       display: "none !important",
     },
+    // Blog posts come from Markdown, so their elements can't have classes.
+    ".prose": {
+      textStyle: "lead",
+      color: "onSurface",
+      display: "grid",
+      gap: "4",
+      "& :is(h2, h3)": { textStyle: "heading", paddingBlockStart: "4" },
+      "& h3": { textStyle: "title" },
+      "& a": { color: "primary", textDecoration: "underline" },
+      "& :is(ul, ol)": { display: "grid", gap: "2", paddingInlineStart: "6" },
+      "& ul": { listStyleType: "disc" },
+      "& ol": { listStyleType: "decimal" },
+      "& blockquote": {
+        borderInlineStartWidth: "thick",
+        borderColor: "outlineVariant",
+        paddingInlineStart: "4",
+      },
+      "& img": { w: "full", h: "auto", rounded: "xl" },
+    },
     "@media (prefers-reduced-motion: reduce)": {
       html: {
         scrollBehavior: "auto",

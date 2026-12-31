@@ -1,0 +1,30 @@
+---
+import { getT } from "~/platform/i18n/catalogs";
+
+import { getPosts } from "~/features/blog/posts";
+import PostList from "~/features/blog/ui/PostList.astro";
+import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
+import { getLocalizedUrl, locales, useLocale } from "~/platform/i18n";
+import { layout, text } from "~/platform/ui/recipes";
+
+export function getStaticPaths(): { params: { locale: string } }[] {
+  return locales.map((locale) => ({ params: { locale } }));
+}
+
+const { locale } = useLocale(Astro.url);
+const t = getT(Astro.currentLocale);
+const posts = await getPosts(locale);
+const feed = getLocalizedUrl("/blog/rss.xml", locale);
+---
+
+<BaseLayout title={`${t("blog.title")} · ${t("site.brand")}`} description={t("blog.intro")}>
+  <link slot="head" rel="alternate" type="application/rss+xml" title={t("blog.title")} href={feed} />
+  <section class={layout.page}>
+    <div class={layout.stack}>
+      <h1 class={text.display}>{t("blog.title")}</h1>
+      <p class={text.intro}>{t("blog.intro")}</p>
+    </div>
+    {posts.length === 0 ? <p class={text.muted}>{t("blog.empty")}</p> : <PostList posts={posts} />}
+    <p><a class={text.link} href={feed}>RSS</a></p>
+  </section>
+</BaseLayout>

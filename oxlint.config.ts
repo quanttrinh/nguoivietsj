@@ -4,7 +4,8 @@ import { defineConfig, type OxlintOverride } from "oxlint";
 const layers = {
   "src/platform": ["~/app", "~/features/**", "~/jobs/**", "~/worker"],
   "src/features/auth": ["~/app", "~/features/events/**", "~/features/shell/**", "~/jobs/**"],
-  "src/features/shell": ["~/app", "~/features/events/**", "~/jobs/**"],
+  "src/features/blog": ["~/app", "~/features/auth/**", "~/features/events/**", "~/jobs/**"],
+  "src/features/shell": ["~/app", "~/features/blog/**", "~/features/events/**", "~/jobs/**"],
   "src/features/events": ["~/app", "~/jobs/**"],
 };
 
