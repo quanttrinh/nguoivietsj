@@ -413,7 +413,7 @@ qui controls and theme ─► src/platform/ui components ─► pages
 - [x] Shared components: page header, panel, section, form field, notice, action row, table, empty state and confirmation dialog. Use `qui-card`, `qui-field` and `qui-dialog` inside them where they fit
 - [x] Replace the copied styles. Panels, fields, notices and action rows are each defined several times, and the table styles are defined twice
 - [x] Panda recipes for variants such as notice tone and panel size. Page files keep only layout
-- [x] Set the theme in `app.css`, outside the CSS layers so it wins over qui's. The seed alone gives a muted brick, so the brand colours stay as overrides
+- [x] Set the theme in `panda.config.ts` under `html:root`, so it wins over qui's `:root`. `app.css` is only the entry point for qui's stylesheet and Panda's layers. The seed alone gives a muted brick, so the brand colours stay as overrides
 - [x] Headings in Literata through Astro's font support, because the old serif lacked some Vietnamese letters
 - [x] Remove the unused brand palettes. Only two of their colours are used
 - [x] 10 text sizes in place of more than 20
