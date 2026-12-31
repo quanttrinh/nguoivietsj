@@ -4,13 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Plan only, or plan and apply the saved plan"
+        description: "Make a plan, or apply one you have reviewed"
         type: choice
         required: true
         default: plan
         options:
           - plan
           - apply
+      plan_run:
+        description: "Apply only - ID of the plan run you reviewed (the number in its URL)"
+        type: string
+        required: false
+        default: ""
 
 concurrency:
   group: infra
@@ -18,6 +23,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   validate:
@@ -39,13 +45,20 @@ jobs:
           tofu init -backend=false -input=false
           tofu validate
 
-  plan_and_apply:
+  plan:
+    if: inputs.mode == 'plan'
     needs: validate
     environment: production
     runs-on: ubuntu-latest
     strategy:
       matrix:
         root: [cloudflare, mailtrap]
+    defaults:
+      run:
+        working-directory: infra/${{ matrix.root }}
+    env:
+      DOPPLER_TOKEN: ${{ secrets.DOPPLER_INFRA_READ_TOKEN }}
+      PLAN_KEY: plans/${{ github.run_id }}/${{ matrix.root }}.tfplan
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup-deps
@@ -53,51 +66,65 @@ jobs:
           install-dependencies: "false"
       - name: Write Terraform variables
         if: matrix.root == 'cloudflare'
-        working-directory: infra/${{ matrix.root }}
-        env:
-          DOPPLER_TOKEN: ${{ secrets.DOPPLER_INFRA_READ_TOKEN }}
         run: doppler secrets get TERRAFORM_TFVARS --config infra --plain > terraform.tfvars.json
       - name: Plan
-        working-directory: infra/${{ matrix.root }}
-        env:
-          DOPPLER_TOKEN: ${{ secrets.DOPPLER_INFRA_READ_TOKEN }}
         run: |
-          set +e
-          (
-            set -e
-            printf 'run=%s date=%s root=%s\n' "${{ github.run_id }}" "$(date -u +%FT%TZ)" "${{ matrix.root }}"
+          {
             doppler run --config infra -- tofu init -input=false -no-color
-            doppler run --config infra -- tofu plan -input=false -lock-timeout=5m -no-color \
-              -out=${{ matrix.root }}.tfplan
-          ) > plan.log 2>&1
-          status=$?
-          cd "$GITHUB_WORKSPACE"
-          if ! LOG_FILE="infra/${{ matrix.root }}/plan.log" LOG_KEY="${{ matrix.root }}-plan.log" \
+            doppler run --config infra -- tofu plan -input=false -lock-timeout=5m -no-color -out=saved.tfplan
+            # Plans can hold secrets, so they go to the private bucket and never to GitHub.
             doppler run --config infra -- bash -c \
-              'aws s3 cp "$LOG_FILE" "s3://opentofu/logs/$LOG_KEY" --endpoint-url "$AWS_ENDPOINT_URL_S3"' \
-            >/dev/null 2>&1; then
-            echo "::warning::Could not upload plan log to R2"
-          fi
-          exit "$status"
-      - name: Apply saved plan
-        if: github.ref == 'refs/heads/main' && inputs.mode == 'apply'
+              'aws s3 cp saved.tfplan "s3://opentofu/$PLAN_KEY" --endpoint-url "$AWS_ENDPOINT_URL_S3"'
+          } > plan.log 2>&1
+      - name: Upload plan log to R2
+        if: always()
+        uses: ./.github/actions/upload-log
+        with:
+          file: infra/${{ matrix.root }}/plan.log
+          name: ${{ matrix.root }}-plan
+
+  apply:
+    if: inputs.mode == 'apply' && github.ref == 'refs/heads/main'
+    needs: validate
+    environment: production
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        root: [cloudflare, mailtrap]
+    defaults:
+      run:
         working-directory: infra/${{ matrix.root }}
+    env:
+      DOPPLER_TOKEN: ${{ secrets.DOPPLER_INFRA_READ_TOKEN }}
+      PLAN_RUN: ${{ inputs.plan_run }}
+      PLAN_KEY: plans/${{ inputs.plan_run }}/${{ matrix.root }}.tfplan
+    steps:
+      - name: Check the plan came from this version of main
+        working-directory: .
         env:
-          DOPPLER_TOKEN: ${{ secrets.DOPPLER_INFRA_READ_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set +e
-          (
-            set -e
-            printf 'run=%s date=%s root=%s\n' "${{ github.run_id }}" "$(date -u +%FT%TZ)" "${{ matrix.root }}"
-            doppler run --config infra -- tofu apply -input=false -lock-timeout=5m -no-color \
-              ${{ matrix.root }}.tfplan
-          ) > apply.log 2>&1
-          status=$?
-          cd "$GITHUB_WORKSPACE"
-          if ! LOG_FILE="infra/${{ matrix.root }}/apply.log" LOG_KEY="${{ matrix.root }}-apply.log" \
-            doppler run --config infra -- bash -c \
-              'aws s3 cp "$LOG_FILE" "s3://opentofu/logs/$LOG_KEY" --endpoint-url "$AWS_ENDPOINT_URL_S3"' \
-            >/dev/null 2>&1; then
-            echo "::warning::Could not upload apply log to R2"
+          planned=$(gh run view "$PLAN_RUN" --repo "$GITHUB_REPOSITORY" --json headSha --jq .headSha)
+
+          if [ "$planned" != "$GITHUB_SHA" ]; then
+            echo "::error::Run $PLAN_RUN planned $planned, but main is at $GITHUB_SHA. Make a new plan."
+            exit 1
           fi
-          exit "$status"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup-deps
+        with:
+          install-dependencies: "false"
+      - name: Apply the reviewed plan
+        run: |
+          {
+            doppler run --config infra -- tofu init -input=false -no-color
+            doppler run --config infra -- bash -c \
+              'aws s3 cp "s3://opentofu/$PLAN_KEY" saved.tfplan --endpoint-url "$AWS_ENDPOINT_URL_S3"'
+            doppler run --config infra -- tofu apply -input=false -lock-timeout=5m -no-color saved.tfplan
+          } > apply.log 2>&1
+      - name: Upload apply log to R2
+        if: always()
+        uses: ./.github/actions/upload-log
+        with:
+          file: infra/${{ matrix.root }}/apply.log
+          name: ${{ matrix.root }}-apply

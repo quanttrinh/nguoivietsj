@@ -24,6 +24,7 @@ concurrency:
 permissions:
   contents: read
   pull-requests: read
+  actions: read
 
 jobs:
   deploy:
@@ -52,8 +53,17 @@ jobs:
           fi
 
           if [ -z "$PR_NUMBER" ]; then
-            echo "ref=main" >> "$GITHUB_OUTPUT"
-            echo "Deploying main to $TARGET."
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+            passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$sha" \
+              --event push --status success --json databaseId --jq length)
+
+            if [ "$TARGET" = "production" ] && [ "$passed" = "0" ]; then
+              echo "::error::CI has not passed for main ($sha)."
+              exit 1
+            fi
+
+            echo "ref=$sha" >> "$GITHUB_OUTPUT"
+            echo "Deploying main ($sha) to $TARGET."
             exit 0
           fi
 
@@ -100,102 +110,79 @@ jobs:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_INFRA_READ_TOKEN }}
         run: |
           {
-            doppler run --config infra -- tofu -chdir=infra/cloudflare output -json > /tmp/tofu-cloudflare-outputs.json
-            doppler run --config infra -- tofu -chdir=infra/mailtrap output -json > /tmp/tofu-mailtrap-outputs.json
+            doppler run --config infra -- tofu -chdir=infra/cloudflare output -json > /tmp/cloudflare.json
+            doppler run --config infra -- tofu -chdir=infra/mailtrap output -json > /tmp/mailtrap.json
+            database=$(jq -er --arg env "$DEPLOY_ENV" '.d1_database_ids.value[$env]' /tmp/cloudflare.json)
+            template=$(jq -er '.mailtrap_template.value' /tmp/mailtrap.json)
+            printf 'D1_DATABASE_ID=%s\nMAILTRAP_TEMPLATE=%s\n' "$database" "$template" >> "$GITHUB_ENV"
           } >> "$DEPLOY_LOG" 2>&1
-
-      - name: Render deploy config
-        run: |
-          python3 scripts/deploy.py render-config \
-            --config wrangler.json \
-            --outputs /tmp/tofu-cloudflare-outputs.json \
-            --outputs /tmp/tofu-mailtrap-outputs.json \
-            --env "$DEPLOY_ENV" \
-            --out wrangler.deploy.json >> "$DEPLOY_LOG" 2>&1
 
       - name: Publish Turnstile values to Doppler
         env:
-          DOPPLER_INFRA_READ_TOKEN: ${{ secrets.DOPPLER_INFRA_READ_TOKEN }}
-          DOPPLER_WRITE_TOKEN: ${{ secrets.DOPPLER_WRITE_TOKEN }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_WRITE_TOKEN }}
         run: |
           {
-            TURNSTILE_SITE_KEY=$(DOPPLER_TOKEN="$DOPPLER_INFRA_READ_TOKEN" doppler run --config infra -- tofu -chdir=infra/cloudflare output -raw turnstile_site_key)
-            TURNSTILE_SECRET=$(DOPPLER_TOKEN="$DOPPLER_INFRA_READ_TOKEN" doppler run --config infra -- tofu -chdir=infra/cloudflare output -raw turnstile_secret)
-            DOPPLER_PROJECT=$(awk '/project:/{print $3; exit}' doppler.yaml)
-            jq -n \
-              --arg site "$TURNSTILE_SITE_KEY" \
-              --arg secret "$TURNSTILE_SECRET" \
-              '{TURNSTILE_SITE_KEY: $site, TURNSTILE_SECRET: $secret}' \
-              > /tmp/turnstile-values.json
-            DOPPLER_TOKEN="$DOPPLER_WRITE_TOKEN" doppler secrets upload \
-              /tmp/turnstile-values.json \
-              --project "$DOPPLER_PROJECT" \
-              --config "$DOPPLER_CONFIG" \
-              --silent
+            jq -e '{TURNSTILE_SITE_KEY: .turnstile_site_key.value, TURNSTILE_SECRET: .turnstile_secret.value}' \
+              /tmp/cloudflare.json > /tmp/turnstile.json
+            doppler secrets upload /tmp/turnstile.json \
+              --project "$(awk '/project:/{print $3; exit}' doppler.yaml)" \
+              --config "$DOPPLER_CONFIG" --silent
           } >> "$DEPLOY_LOG" 2>&1
 
-      - name: Prepare Worker secrets from Doppler
+      - name: Build
         env:
-          DOPPLER_READ_TOKEN: ${{ secrets.DOPPLER_READ_TOKEN }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_READ_TOKEN }}
+        run: |
+          doppler run --config "$DOPPLER_CONFIG" -- aubr astro build --mode "$DEPLOY_ENV" \
+            >> "$DEPLOY_LOG" 2>&1
+
+      - name: Verify the build
+        run: aube exec cf deploy --prebuilt --dry-run --no-provision >> "$DEPLOY_LOG" 2>&1
+
+      - name: Read Worker secrets from Doppler
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_READ_TOKEN }}
         run: |
           set -o pipefail
           {
-            DOPPLER_TOKEN="$DOPPLER_READ_TOKEN" doppler secrets --json --config "$DOPPLER_CONFIG" \
-              | python3 scripts/deploy.py worker-secrets --env "$DEPLOY_ENV" --config wrangler.json \
+            doppler secrets get TURNSTILE_SECRET MAILTRAP_API_TOKEN AUTH_SECRET \
+              --json --config "$DOPPLER_CONFIG" \
+              | jq -e 'map_values(.computed) | if all(.[]; . != null and . != "") then . else error("a secret is empty") end' \
               > /tmp/worker-secrets.json
-          } >> "$DEPLOY_LOG" 2>&1
+          } 2>> "$DEPLOY_LOG"
+
+      - name: Record a restore point
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_INFRA_READ_TOKEN }}
+        run: |
+          doppler run --config infra -- aube exec cf d1 time-travel get-bookmark "$D1_DATABASE_ID" \
+            >> "$DEPLOY_LOG" 2>&1
 
       - name: Apply D1 migrations
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_INFRA_READ_TOKEN }}
         run: doppler run --config infra -- aubr db:migrate --target "$DEPLOY_ENV" >> "$DEPLOY_LOG" 2>&1
 
-      - name: Build Worker
-        env:
-          DOPPLER_READ_TOKEN: ${{ secrets.DOPPLER_READ_TOKEN }}
-          WRANGLER_CONFIG: wrangler.deploy.json
-        run: |
-          {
-            DOPPLER_TOKEN="$DOPPLER_READ_TOKEN" \
-              doppler run --config "$DOPPLER_CONFIG" -- aubr astro build
-          } >> "$DEPLOY_LOG" 2>&1
-
-      - name: Verify deploy config
+      - name: Deploy
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_INFRA_READ_TOKEN }}
         run: |
-          python3 scripts/deploy.py check \
-            --env "$DEPLOY_ENV" --config dist/server/wrangler.json >> "$DEPLOY_LOG" 2>&1
-          {
-            WRANGLER_OUTPUT_FILE_PATH=/tmp/wrangler-verify.ndjson \
-              DOPPLER_TOKEN="$DOPPLER_TOKEN" doppler run --config infra -- \
-              aube exec wrangler deploy \
-              --config dist/server/wrangler.json --env="" \
-              --dry-run --outdir /tmp/wrangler-verify > /tmp/wrangler-verify.log 2>&1
-            python3 scripts/deploy.py verify-bindings \
-              --expected-config dist/server/wrangler.json \
-              --dry-run-log /tmp/wrangler-verify.log \
-              --dry-run-events /tmp/wrangler-verify.ndjson
-          } >> "$DEPLOY_LOG" 2>&1
-
-      - name: Deploy Worker
-        env:
-          DOPPLER_TOKEN: ${{ secrets.DOPPLER_INFRA_READ_TOKEN }}
-        run: |
-          doppler run --config infra -- aube exec wrangler deploy \
-            --config dist/server/wrangler.json --env="" \
+          doppler run --config infra -- aube exec cf deploy --prebuilt --no-provision \
             --secrets-file /tmp/worker-secrets.json >> "$DEPLOY_LOG" 2>&1
+
+      # Staging is behind Cloudflare Access, and public/_redirects turns the API off until launch.
+      - name: Check health
+        if: inputs.environment == 'production' && hashFiles('public/_redirects') == ''
+        run: |
+          host=$(jq -er .environments.production.hostname infra/environments.json)
+          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors \
+            "https://$host/api/health"
 
       - name: Upload deploy log to R2
         if: always()
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_INFRA_READ_TOKEN }}
-        run: |
-          if [ -f "$DEPLOY_LOG" ]; then
-            if ! LOG_FILE="$DEPLOY_LOG" LOG_KEY="deploy-${{ inputs.environment }}.log" \
-              doppler run --config infra -- bash -c \
-                'aws s3 cp "$LOG_FILE" "s3://opentofu/logs/$LOG_KEY" --endpoint-url "$AWS_ENDPOINT_URL_S3"' \
-              >/dev/null 2>&1; then
-              echo "::warning::Could not upload deploy log to R2"
-            fi
-          fi
+        uses: ./.github/actions/upload-log
+        with:
+          file: ${{ env.DEPLOY_LOG }}
+          name: deploy-${{ inputs.environment }}

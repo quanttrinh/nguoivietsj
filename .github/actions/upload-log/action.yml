@@ -1,0 +1,24 @@
+name: Upload log
+description: Copy a log to the private R2 bucket. Needs DOPPLER_TOKEN for the infra config.
+
+inputs:
+  file:
+    description: Log file to upload. Nothing happens when it doesn't exist.
+    required: true
+  name:
+    description: Name of the log, without its extension.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        LOG_FILE: ${{ inputs.file }}
+        LOG_KEY: ${{ inputs.name }}-${{ github.run_id }}-${{ github.run_attempt }}.log
+      run: |
+        if [ -f "$LOG_FILE" ] && ! doppler run --config infra -- bash -c \
+          'aws s3 cp "$LOG_FILE" "s3://opentofu/logs/$LOG_KEY" --endpoint-url "$AWS_ENDPOINT_URL_S3"' \
+          >/dev/null 2>&1; then
+          echo "::warning::Could not upload $LOG_KEY to R2"
+        fi
