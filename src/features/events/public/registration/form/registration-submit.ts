@@ -32,7 +32,6 @@ export function issueMessage(code: AnswerIssue["code"], t: Translator): string {
     invalid_number: t("engineRegistration.errors.invalidNumber"),
     invalid_option: t("engineRegistration.errors.invalidOption"),
     invalid_value: t("engineRegistration.errors.invalidValue"),
-    duplicate_contact: t("engineRegistration.errors.duplicateContact"),
   };
 
   return messages[code];

@@ -7,7 +7,7 @@ import { eventPath } from "~/features/events/domain/event-paths";
 import { localized } from "~/features/events/domain/localized";
 import {
   RegistrationAnswersCard,
-  RegistrationContactsCard,
+  RegistrationContactCard,
   RegistrationMetadataCard,
   RegistrationOverviewCard,
   RegistrationTicketsCard,
@@ -248,7 +248,7 @@ export default function StatusView(): JSX.Element | null {
         />
       </div>
       <div class={layout.halves}>
-        <RegistrationContactsCard contacts={registration.contacts} />
+        <RegistrationContactCard contact={registration} />
         <RegistrationTicketsCard
           tickets={registration.tickets}
           defaultLocale={data.event.defaultLocale}

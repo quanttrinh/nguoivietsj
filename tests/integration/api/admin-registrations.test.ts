@@ -57,7 +57,7 @@ function manualBody(
 ): Record<string, unknown> {
   return {
     fullName,
-    contacts: [{ kind: "email", email, isPrimary: true }],
+    email,
     consent: true,
     ...overrides,
   };
@@ -173,75 +173,38 @@ describe("admin manual registration API", () => {
     expect(body.error).toMatchObject({ code: "event_invalid_payload", fields: [field] });
   });
 
-  test("rejects two mail contacts with an invalid-payload error", async ({ api }) => {
+  test("stores contact details in one format", async ({ api }) => {
     const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
     const response = await api.request(
       `/api/admin/events/${eventId}/registrations/manual`,
       postJson({
-        fullName: "Two Mail Contacts",
+        fullName: "Mixed Formats",
         consent: true,
-        contacts: [
-          {
-            kind: "mail",
-            addressLine1: "1 First Street",
-            city: "Toronto",
-            province: "ON",
-            postalCode: "M5V1A1",
-            isPrimary: true,
-          },
-          {
-            kind: "mail",
-            addressLine1: "2 Second Street",
-            city: "Toronto",
-            province: "ON",
-            postalCode: "M5V1A2",
-          },
-        ],
-      }),
-    );
-    const body = await failure(response);
-
-    expect(response.status).toBe(400);
-    expect(body.error.code).toBe("event_invalid_payload");
-    expect(body.error.fields).toContain("contacts");
-  });
-
-  test("rejects phone contacts that normalize to the same number", async ({ api }) => {
-    const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
-    const response = await api.request(
-      `/api/admin/events/${eventId}/registrations/manual`,
-      postJson({
-        fullName: "Duplicate Phones",
-        consent: true,
-        contacts: [
-          { kind: "phone", phone: "416-555-1234", isPrimary: true },
-          { kind: "phone", phone: "(416) 555-1234" },
-        ],
-      }),
-    );
-    const body = await failure(response);
-
-    expect(response.status).toBe(400);
-    expect(body.error.code).toBe("event_invalid_payload");
-    expect(body.error.fields).toContain("contacts");
-  });
-
-  test("accepts one phone number per registration", async ({ api }) => {
-    const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
-    const response = await api.request(
-      `/api/admin/events/${eventId}/registrations/manual`,
-      postJson({
-        fullName: "Two Phones",
-        consent: true,
-        contacts: [
-          { kind: "phone", phone: "416-555-1234", isPrimary: true },
-          { kind: "phone", phone: "416-555-5678" },
-        ],
+        email: "Mixed@Example.com",
+        phone: "(416) 555-1234",
+        address: {
+          line1: "1 First Street",
+          city: "Toronto",
+          province: "on",
+          postalCode: "m5v 1a1",
+        },
         tickets: [{ key: "child", quantity: 1 }],
       }),
     );
+    expect(response.status).toBe(201);
 
-    expect(response.status).toBe(400);
+    const row = await api.db
+      .prepare("SELECT email, phone, address FROM registrations WHERE full_name = 'Mixed Formats'")
+      .first<{ email: string; phone: string; address: string }>();
+    expect(row).toMatchObject({ email: "mixed@example.com", phone: "+14165551234" });
+    expect(JSON.parse(row?.address ?? "null")).toStrictEqual({
+      line1: "1 First Street",
+      line2: null,
+      city: "Toronto",
+      province: "ON",
+      postalCode: "M5V 1A1",
+      country: "CA",
+    });
   });
 
   test("does not let a manual registration's email block a public registration", async ({
@@ -254,7 +217,7 @@ describe("admin manual registration API", () => {
       `/api/admin/events/${eventId}/registrations/manual`,
       postJson({
         fullName: "Manual First",
-        contacts: [{ kind: "email", email, isPrimary: true }],
+        email,
         consent: true,
         tickets: [{ key: "general", quantity: 1 }],
       }),
@@ -266,7 +229,7 @@ describe("admin manual registration API", () => {
       headers: { "content-type": "application/json", "x-turnstile-token": "test-token" },
       body: JSON.stringify({
         fullName: "Public Second",
-        contacts: [{ kind: "email", email, isConfirmation: true }],
+        email,
         tickets: [{ key: "general", quantity: 1 }],
         consent: true,
         formVersion: 1,
@@ -398,7 +361,7 @@ describe("admin check-in API", () => {
       checkedInAt: null,
     });
     expect(found.data.arrivals[0]?.amountOwed).toBeGreaterThan(0);
-    expect(found.data.arrivals[0]).not.toHaveProperty("contacts");
+    expect(found.data.arrivals[0]).not.toHaveProperty("email");
   });
 
   test("reports an existing check-in without creating a duplicate", async ({ api }) => {

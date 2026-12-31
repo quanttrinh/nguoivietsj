@@ -69,7 +69,9 @@ export const jsonBody = fc.oneof(
   fc.jsonValue(),
   fc.record({
     fullName: nastyText,
-    contacts: jsonArray,
+    email: nastyText,
+    phone: nastyText,
+    address: fc.jsonValue(),
     tickets: jsonArray,
     consent: fc.boolean(),
     formVersion: fc.integer(),

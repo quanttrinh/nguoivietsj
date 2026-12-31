@@ -1,5 +1,5 @@
 import { LIMITS } from "~/features/events/domain/limits";
-import type { ContactInput, RegistrationInput } from "~/features/events/domain/types";
+import type { RegistrationInput } from "~/features/events/domain/types";
 
 import { type CustomQuestion, type Form, isCustom } from "./form";
 import { visibleQuestions } from "./visibility";
@@ -10,7 +10,6 @@ export const ANSWER_PROBLEMS = [
   "invalid_number",
   "invalid_option",
   "invalid_value",
-  "duplicate_contact",
 ] as const;
 
 /** `ref` is the name of the field on the page. */
@@ -76,47 +75,42 @@ function answerProblem(question: CustomQuestion, value: unknown): AnswerIssue["c
   }
 }
 
-function addressIssues(contact: ContactInput): AnswerIssue[] {
-  return contact.kind !== "mail" || POSTAL_CODE.test(contact.postalCode.trim().toUpperCase())
-    ? []
-    : [{ ref: addressRef("postalCode"), code: "invalid_postal_code" }];
-}
+type ContactInput = Pick<RegistrationInput, "address" | "email" | "phone">;
 
 export interface CheckedRegistration {
   issues: AnswerIssue[];
   /** Only the questions that were shown. */
   answers: Record<string, unknown>;
-  contacts: ContactInput[];
+  contact: ContactInput;
 }
 
 /** Check a registration against its form, and drop anything the person wasn't asked. */
 export function checkRegistration(form: Form, input: RegistrationInput): CheckedRegistration {
   const issues: AnswerIssue[] = [];
   const answers: Record<string, unknown> = {};
-  const contacts: ContactInput[] = [];
+  const contact: ContactInput = {};
 
-  function checkContact(kind: ContactInput["kind"], ref: string, isRequired: boolean) {
-    const [contact, ...others] = input.contacts.filter((item) => item.kind === kind);
-
-    if (contact !== undefined) {
-      contacts.push(contact);
-      issues.push(...addressIssues(contact));
-    } else if (isRequired) {
+  function checkGiven(value: unknown, ref: string, isRequired: boolean) {
+    if (value == null && isRequired) {
       issues.push({ ref, code: "required" });
-    }
-
-    if (others.length > 0) {
-      issues.push({ ref, code: "duplicate_contact" });
     }
   }
 
   for (const question of visibleQuestions(form, input)) {
     if (question.type === "email") {
-      checkContact("email", "email", true);
+      contact.email = input.email ?? null;
+      checkGiven(input.email, "email", true);
     } else if (question.type === "phone") {
-      checkContact("phone", "phone", question.required === true);
+      contact.phone = input.phone ?? null;
+      checkGiven(input.phone, "phone", question.required === true);
     } else if (question.type === "address") {
-      checkContact("mail", addressRef("addressLine1"), question.required === true);
+      const address = input.address ?? null;
+      contact.address = address;
+      checkGiven(address, addressRef("addressLine1"), question.required === true);
+
+      if (address !== null && !POSTAL_CODE.test(address.postalCode.trim().toUpperCase())) {
+        issues.push({ ref: addressRef("postalCode"), code: "invalid_postal_code" });
+      }
     } else if (isCustom(question)) {
       const given = input.answers[question.key];
       const value = typeof given === "string" ? given.trim() : given;
@@ -135,5 +129,5 @@ export function checkRegistration(form: Form, input: RegistrationInput): Checked
     }
   }
 
-  return { issues, answers, contacts };
+  return { issues, answers, contact };
 }

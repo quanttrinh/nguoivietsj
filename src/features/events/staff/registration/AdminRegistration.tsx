@@ -5,7 +5,7 @@ import { staffQueries } from "~/features/events/staff/shared/queries";
 import { eventUrl } from "~/features/events/staff/shared/routes";
 import {
   RegistrationAnswersCard,
-  RegistrationContactsCard,
+  RegistrationContactCard,
   RegistrationMetadataCard,
   RegistrationOverviewCard,
   RegistrationTicketsCard,
@@ -73,7 +73,7 @@ export default function AdminRegistration({
               />
               <RegistrationActions registration={registration} money={money} />
               <div class={layout.halves}>
-                <RegistrationContactsCard contacts={registration.contacts} />
+                <RegistrationContactCard contact={registration} />
                 <RegistrationTicketsCard
                   tickets={registration.tickets}
                   defaultLocale={defaultLocale}

@@ -1,3 +1,4 @@
+import { DEFAULT_COUNTRY } from "~/features/events/domain/defaults";
 import {
   addressRef,
   answerRef,
@@ -7,26 +8,14 @@ import { type CustomQuestion, isCustom, questionsOf } from "~/features/events/do
 import type { PublicForm } from "~/features/events/domain/forms/public-form";
 import { type FormAnswers, visibleQuestions } from "~/features/events/domain/forms/visibility";
 import { REGISTRATION_SOURCE } from "~/features/events/domain/registration";
+import type { AddressInput } from "~/features/events/domain/types";
 import { focusControl } from "~/platform/client/form-controls";
-
-export const DEFAULT_COUNTRY = "CA";
-
-type ContactPayload =
-  | { kind: "email"; email: string }
-  | { kind: "phone"; phone: string }
-  | {
-      kind: "mail";
-      addressLine1: string;
-      addressLine2: string | null;
-      city: string;
-      province: string;
-      postalCode: string;
-      country: string;
-    };
 
 export interface RegistrationPayload {
   fullName: string;
-  contacts: ContactPayload[];
+  email: string | null;
+  phone: string | null;
+  address: AddressInput | null;
   tickets: { key: string; quantity: number }[];
   consent: true;
   formVersion: number;
@@ -80,37 +69,20 @@ export const initialAnswers = ({ tickets }: PublicForm): FormAnswers => ({
   tickets: tickets.map(({ defaultQuantity, key }) => ({ key, quantity: defaultQuantity })),
 });
 
-function readContacts(data: FormData): ContactPayload[] {
-  const email = readText(data, "email");
-  const phone = readText(data, "phone");
-  const address = (part: string) => readText(data, addressRef(part));
-  const contacts: ContactPayload[] = [];
+function readAddress(data: FormData): AddressInput | null {
+  const part = (name: string) => readText(data, addressRef(name));
+  const parts = ["addressLine1", "addressLine2", "city", "province", "postalCode"];
 
-  if (email !== "") {
-    contacts.push({ kind: "email", email });
-  }
-
-  if (phone !== "") {
-    contacts.push({ kind: "phone", phone });
-  }
-
-  if (
-    ["addressLine1", "addressLine2", "city", "province", "postalCode"].some(
-      (part) => address(part) !== "",
-    )
-  ) {
-    contacts.push({
-      kind: "mail",
-      addressLine1: address("addressLine1"),
-      addressLine2: address("addressLine2") || null,
-      city: address("city"),
-      province: address("province"),
-      postalCode: address("postalCode").toUpperCase(),
-      country: address("country").toUpperCase() || DEFAULT_COUNTRY,
-    });
-  }
-
-  return contacts;
+  return parts.every((name) => part(name) === "")
+    ? null
+    : {
+        line1: part("addressLine1"),
+        line2: part("addressLine2") || null,
+        city: part("city"),
+        province: part("province"),
+        postalCode: part("postalCode").toUpperCase(),
+        country: part("country").toUpperCase() || DEFAULT_COUNTRY,
+      };
 }
 
 export function buildPayload(publicForm: PublicForm, data: FormData): RegistrationPayload {
@@ -123,7 +95,9 @@ export function buildPayload(publicForm: PublicForm, data: FormData): Registrati
 
   return {
     fullName: readText(data, "fullName"),
-    contacts: readContacts(data),
+    email: readText(data, "email") || null,
+    phone: readText(data, "phone") || null,
+    address: readAddress(data),
     tickets: [...current.tickets],
     consent: true,
     formVersion: publicForm.formVersion,

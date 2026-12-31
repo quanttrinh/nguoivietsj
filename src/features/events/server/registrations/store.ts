@@ -16,11 +16,9 @@ import {
 import type { BatchItem } from "drizzle-orm/batch";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
-import { CONTACT_KIND, type PaymentFilter } from "~/features/events/domain/constants";
+import type { PaymentFilter } from "~/features/events/domain/constants";
 import { refundDueMinor, registrationState } from "~/features/events/domain/registration-state";
 import type {
-  ContactKind,
-  RegistrationContactRecord,
   RegistrationRecord,
   RegistrationSummary,
   RegistrationTicketRecord,
@@ -37,69 +35,6 @@ import { newId } from "~/platform/utils/uuid";
 
 export type RegistrationRow = typeof registrations.$inferSelect;
 type TicketRow = typeof registrationTickets.$inferSelect;
-
-const NO_ADDRESS = {
-  addressLine1: null,
-  addressLine2: null,
-  city: null,
-  province: null,
-  postalCode: null,
-  country: null,
-} as const;
-
-/** Contact details in the list form the pages use, with the preferred one marked. */
-function toContacts(row: RegistrationRow): RegistrationContactRecord[] {
-  const { address, confirmBy, email, phone } = row;
-  const present: (ContactKind | null)[] = [
-    email === null ? null : CONTACT_KIND.email,
-    phone === null ? null : CONTACT_KIND.phone,
-    address === null ? null : CONTACT_KIND.mail,
-  ];
-  const primary = confirmBy ?? present.find((kind) => kind !== null);
-  const base = (kind: ContactKind) => ({
-    id: `${row.id}:${kind}`,
-    label: null,
-    isPrimary: kind === primary,
-    isConfirmation: kind === confirmBy,
-    value: {},
-  });
-  const contacts: RegistrationContactRecord[] = [];
-
-  if (email !== null) {
-    contacts.push({
-      ...base(CONTACT_KIND.email),
-      ...NO_ADDRESS,
-      kind: CONTACT_KIND.email,
-      emailAddress: email,
-      phoneNumber: null,
-    });
-  }
-
-  if (phone !== null) {
-    contacts.push({
-      ...base(CONTACT_KIND.phone),
-      ...NO_ADDRESS,
-      kind: CONTACT_KIND.phone,
-      emailAddress: null,
-      phoneNumber: phone,
-    });
-  }
-
-  if (address !== null) {
-    const { line1, line2, ...place } = address;
-    contacts.push({
-      ...base(CONTACT_KIND.mail),
-      ...place,
-      kind: CONTACT_KIND.mail,
-      emailAddress: null,
-      phoneNumber: null,
-      addressLine1: line1,
-      addressLine2: line2,
-    });
-  }
-
-  return contacts;
-}
 
 export const toTickets = (
   tickets: readonly TicketRow[],
@@ -126,7 +61,9 @@ function toSummary(row: RegistrationRow, tickets: readonly TicketRow[]): Registr
     amountPaid: row.paidMinor,
     refundDue: refundDueMinor(row),
     metadata: { locale: row.locale, source: row.source },
-    contacts: toContacts(row),
+    email: row.email,
+    phone: row.phone,
+    address: row.address,
     tickets: toTickets(tickets, row.currency),
   };
 }

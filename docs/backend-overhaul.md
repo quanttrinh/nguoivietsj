@@ -448,9 +448,10 @@ Public pages stay static with small interactive parts. The staff area becomes on
 ### 5. With the new backend
 
 - [x] Email-only sign-in, and no password field in the staff list
-- [ ] New API fields: event status, single contacts, payments and pay-by date
+- [x] New API fields: event status, payments, pay-by date, and one email, phone and address per registration in place of a list of contacts
 - [x] Public form on the new form format
-- [ ] Update Preact, Panda and TypeScript 7
+- [x] Preact 11.3 and Panda 2.8, the latest versions
+- [ ] TypeScript 7, once Astro and `@astrojs/check` accept it. Both still require version 6
 - [ ] Form builder with a JSON tab and live preview, after launch
   - [ ] Add, edit, copy, remove and move questions and sections, by mouse and keyboard
   - [ ] Settings for each question type, labels in each language, and show rules

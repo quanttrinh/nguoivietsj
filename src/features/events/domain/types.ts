@@ -10,15 +10,12 @@ import type {
 import type { EventNotes } from "~/features/events/server/schemas/notes";
 import type { TicketTypeInput } from "~/features/events/server/schemas/tickets";
 
-import type { CONTACT_KIND, EventStatus, FormVersionStatus, PaymentMethod } from "./constants";
+import type { EventStatus, FormVersionStatus, PaymentMethod } from "./constants";
 
-export type { ContactKind, EventStatus, FormVersionStatus, PaymentMethod } from "./constants";
+export type { EventStatus, FormVersionStatus, PaymentMethod } from "./constants";
 
 export type {
-  ContactInput,
-  EmailContact,
-  MailContact,
-  PhoneContact,
+  AddressInput,
   RegistrationInput,
   TicketSelection,
 } from "~/features/events/server/schemas/registration";
@@ -116,57 +113,21 @@ export interface FormVersionRecord {
   publishedAt: string | null;
 }
 
-export interface ContactInputBase {
-  label: string | null;
-  isPrimary: boolean;
-  isConfirmation: boolean;
-  value: Record<string, unknown>;
-}
-
-export interface RegistrationContactBase extends ContactInputBase {
-  id: string;
-}
-
-export interface RegistrationEmailContact extends RegistrationContactBase {
-  kind: typeof CONTACT_KIND.email;
-  emailAddress: string;
-  phoneNumber: null;
-  addressLine1: null;
-  addressLine2: null;
-  city: null;
-  province: null;
-  postalCode: null;
-  country: null;
-}
-
-export interface RegistrationPhoneContact extends RegistrationContactBase {
-  kind: typeof CONTACT_KIND.phone;
-  emailAddress: null;
-  phoneNumber: string;
-  addressLine1: null;
-  addressLine2: null;
-  city: null;
-  province: null;
-  postalCode: null;
-  country: null;
-}
-
-export interface RegistrationMailContact extends RegistrationContactBase {
-  kind: typeof CONTACT_KIND.mail;
-  emailAddress: null;
-  phoneNumber: null;
-  addressLine1: string;
-  addressLine2: string | null;
+export interface PostalAddress {
+  line1: string;
+  line2: string | null;
   city: string;
   province: string;
   postalCode: string;
   country: string;
 }
 
-export type RegistrationContactRecord =
-  | RegistrationEmailContact
-  | RegistrationPhoneContact
-  | RegistrationMailContact;
+/** How to reach someone. Null when they didn't give it. */
+export interface Contact {
+  email: string | null;
+  phone: string | null;
+  address: PostalAddress | null;
+}
 
 export interface RegistrationTicketRecord {
   key: string;
@@ -176,7 +137,7 @@ export interface RegistrationTicketRecord {
   label: LocalizedText;
 }
 
-export interface RegistrationRecord {
+export interface RegistrationRecord extends Contact {
   state: RegistrationState;
   paymentDueAt: string | null;
   amountDue: number;
@@ -190,7 +151,6 @@ export interface RegistrationRecord {
   fullName: string;
   createdAt: string;
   metadata: { locale: string; source: "public" | "staff" };
-  contacts: RegistrationContactRecord[];
   tickets: RegistrationTicketRecord[];
   answers: Record<string, unknown>;
 }

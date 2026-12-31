@@ -6,6 +6,7 @@ export const panel = cva({
   base: {
     display: "grid",
     gridTemplateColumns: "minmax(0, 1fr)",
+    alignContent: "start",
     gap: "4",
     w: "full",
     borderWidth: "thin",

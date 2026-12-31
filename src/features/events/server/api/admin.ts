@@ -5,7 +5,7 @@ import { type Context, Hono } from "hono";
 
 import { can } from "~/features/auth/permissions";
 import { requireAuth, requirePermission } from "~/features/auth/server/middleware";
-import { CONTACT_KIND, PAYMENT_FILTERS } from "~/features/events/domain/constants";
+import { PAYMENT_FILTERS } from "~/features/events/domain/constants";
 import { checkForm, type FormProblem, parseForm } from "~/features/events/domain/forms/check-form";
 import { publicForm } from "~/features/events/domain/forms/public-form";
 import { LIMITS } from "~/features/events/domain/limits";
@@ -919,7 +919,7 @@ export const adminEvents = new Hono<HonoEnv>()
       }
 
       return registrationCreatedResponse(ctx, {
-        hasEmail: body.contacts.some((contact) => contact.kind === CONTACT_KIND.email),
+        hasEmail: body.email != null,
         locale: registration.locale,
         registration,
       });

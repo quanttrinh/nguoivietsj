@@ -45,3 +45,5 @@ export const SUPPORTED_CURRENCY_CODES: ReadonlySet<string> = (() => {
     ]);
   }
 })();
+
+export const DEFAULT_COUNTRY = "CA";

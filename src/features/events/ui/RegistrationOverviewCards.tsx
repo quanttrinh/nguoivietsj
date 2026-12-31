@@ -1,6 +1,5 @@
 import type { ComponentChildren, JSX } from "preact";
 
-import { CONTACT_KIND } from "~/features/events/domain/constants";
 import { localized } from "~/features/events/domain/localized";
 import {
   answerText,
@@ -10,14 +9,14 @@ import {
 import type {
   AnswerFieldView,
   PaymentRecord,
-  RegistrationContactRecord,
+  Contact,
   RegistrationRecord,
   RegistrationTicketRecord,
 } from "~/features/events/domain/types";
 import { useLocale, useT } from "~/platform/i18n/preact";
 import { Detail, DetailList } from "~/platform/ui/DetailList";
 import { Panel } from "~/platform/ui/Panel";
-import { badge, layout, text } from "~/platform/ui/recipes";
+import { layout, text } from "~/platform/ui/recipes";
 
 import { usePaymentText } from "./use-payment-text";
 
@@ -103,92 +102,35 @@ export function RegistrationOverviewCard({
   );
 }
 
-export function RegistrationContactsCard({
-  contacts,
+export function RegistrationContactCard({
+  contact: { address, email, phone },
 }: {
-  contacts: RegistrationContactRecord[];
+  contact: Contact;
 }): JSX.Element {
   const t = useT();
-
-  function contactFields(contact: RegistrationContactRecord): [string, string][] {
-    const fields: [string, string][] = [];
-
-    if (contact.emailAddress !== null) {
-      fields.push([t("shared.email"), contact.emailAddress]);
-    }
-    if (contact.phoneNumber !== null) {
-      fields.push([t("engineAdmin.phone"), contact.phoneNumber]);
-    }
-    if ((contact.addressLine1 ?? "").length > 0) {
-      fields.push([t("engineAdmin.addressLine1"), contact.addressLine1 ?? ""]);
-    }
-    if (contact.addressLine2 !== null) {
-      fields.push([t("engineAdmin.addressLine2"), contact.addressLine2]);
-    }
-    if ((contact.city ?? "").length > 0) {
-      fields.push([t("shared.city"), contact.city ?? ""]);
-    }
-    if ((contact.province ?? "").length > 0) {
-      fields.push([t("engineAdmin.province"), contact.province ?? ""]);
-    }
-    if ((contact.postalCode ?? "").length > 0) {
-      fields.push([t("engineAdmin.postalCode"), contact.postalCode ?? ""]);
-    }
-    if ((contact.country ?? "").length > 0) {
-      fields.push([t("shared.country"), contact.country ?? ""]);
-    }
-    if (contact.label !== null) {
-      fields.push([t("engineAdmin.contactLabel"), contact.label]);
-    }
-
-    for (const [key, value] of Object.entries(contact.value)) {
-      fields.push([key, defaultValueText(value)]);
-    }
-
-    return fields;
-  }
-
-  function contactKindLabel(kind: string) {
-    if (kind === CONTACT_KIND.email) {
-      return t("shared.email");
-    }
-    if (kind === CONTACT_KIND.phone) {
-      return t("engineAdmin.phone");
-    }
-    return t("engineAdmin.mail");
-  }
+  const fields = [
+    [t("shared.email"), email],
+    [t("engineAdmin.phone"), phone],
+    [t("engineAdmin.addressLine1"), address?.line1],
+    [t("engineAdmin.addressLine2"), address?.line2],
+    [t("shared.city"), address?.city],
+    [t("engineAdmin.province"), address?.province],
+    [t("engineAdmin.postalCode"), address?.postalCode],
+    [t("shared.country"), address?.country],
+  ].filter(([, value]) => value != null);
 
   return (
-    <Panel title={t("engineAdmin.contacts")} count={contacts.length}>
-      {contacts.length === 0 ? (
+    <Panel title={t("engineAdmin.contacts")}>
+      {fields.length === 0 ? (
         <p class={text.muted}>{t("engineAdmin.noContacts")}</p>
       ) : (
-        <div class={layout.stack}>
-          {contacts.map((contact) => {
-            const kind = contactKindLabel(contact.kind);
-
-            return (
-              <div key={contact.id}>
-                <div class={layout.row}>
-                  <span class={badge({ tone: "accent" })}>{kind}</span>
-                  {contact.isPrimary ? (
-                    <span class={badge()}>{t("engineAdmin.primaryContact")}</span>
-                  ) : null}
-                  {contact.isConfirmation ? (
-                    <span class={badge()}>{t("engineAdmin.confirmationContact")}</span>
-                  ) : null}
-                </div>
-                <DetailList>
-                  {contactFields(contact).map(([term, value]) => (
-                    <Detail key={`${term}-${value}`} term={term}>
-                      {value}
-                    </Detail>
-                  ))}
-                </DetailList>
-              </div>
-            );
-          })}
-        </div>
+        <DetailList>
+          {fields.map(([term, value]) => (
+            <Detail key={term} term={term ?? ""}>
+              {value}
+            </Detail>
+          ))}
+        </DetailList>
       )}
     </Panel>
   );

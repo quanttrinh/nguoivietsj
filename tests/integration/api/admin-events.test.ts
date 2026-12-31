@@ -793,7 +793,7 @@ describe("admin registration detail", () => {
           id: string;
           fullName: string;
           answers: Record<string, unknown>;
-          contacts: unknown[];
+          email: string | null;
           tickets: unknown[];
         };
         answerFields?: { key: string; label: Record<string, string> }[];
@@ -808,7 +808,7 @@ describe("admin registration detail", () => {
     expect(body.data?.registration?.id).toBe(row.id);
     expect(body.data?.registration?.fullName).toEqual(expect.any(String));
     expect(Object.keys(body.data?.registration?.answers ?? {}).length).toBeGreaterThan(0);
-    expect(body.data?.registration?.contacts).toEqual(expect.any(Array));
+    expect(body.data?.registration?.email).toEqual(expect.any(String));
     expect(body.data?.registration?.tickets).toEqual(expect.any(Array));
     expect(body.data?.answerFields).toEqual(expect.any(Array));
     expect(body.data?.answerFields?.length).toBeGreaterThan(0);

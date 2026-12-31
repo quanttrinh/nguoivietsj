@@ -61,7 +61,7 @@ async function add(api: ApiHarness): Promise<string> {
     .first<{ key: string }>();
   const { body, status } = await send(api, "/manual", {
     fullName: "Paying Person",
-    contacts: [{ kind: "email", email: `payer-${people}@example.com`, isPrimary: true }],
+    email: `payer-${people}@example.com`,
     tickets: [{ key: ticket?.key, quantity: 1 }],
     consent: true,
   });

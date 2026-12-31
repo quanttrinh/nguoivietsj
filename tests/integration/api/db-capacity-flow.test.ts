@@ -41,7 +41,7 @@ async function countTickets(db: D1, id: string) {
 function registrationBody(email: string, key = "general"): Record<string, unknown> {
   return {
     fullName: "Capacity Flow Person",
-    contacts: [{ kind: "email", email, isConfirmation: true }],
+    email,
     tickets: [{ key, quantity: 1 }],
     consent: true,
     formVersion: 1,

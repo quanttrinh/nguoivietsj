@@ -10,7 +10,7 @@ const TURNSTILE_URL = "https://turnstile.test/siteverify";
 function registrationBody(email: string): Record<string, unknown> {
   return {
     fullName: "Throttling Test Person",
-    contacts: [{ kind: "email", email, isConfirmation: true }],
+    email,
     tickets: [{ key: "general", quantity: 1 }],
     consent: true,
     formVersion: 1,

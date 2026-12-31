@@ -1094,16 +1094,6 @@
     },
     {
       "table": "registrations",
-      "name": "confirm_by",
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "registrations",
       "name": "form_version",
       "type": "integer",
       "notNull": false,
@@ -2303,12 +2293,6 @@
       "table": "registrations",
       "name": "registrations_source",
       "value": "\"source\" IN ('public', 'staff')",
-      "entityType": "checks"
-    },
-    {
-      "table": "registrations",
-      "name": "registrations_confirm_by",
-      "value": "\"confirm_by\" IN ('email', 'phone', 'mail')",
       "entityType": "checks"
     },
     {

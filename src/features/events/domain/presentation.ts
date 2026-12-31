@@ -1,6 +1,5 @@
-import { CONTACT_KIND } from "~/features/events/domain/constants";
 import { localized } from "~/features/events/domain/localized";
-import type { AnswerFieldView, RegistrationContactRecord } from "~/features/events/domain/types";
+import type { AnswerFieldView } from "~/features/events/domain/types";
 
 /** Convert a schema default value to the text used by form controls. */
 export function defaultValueText(value: unknown): string {
@@ -36,18 +35,6 @@ export function answerText(
         : localized(option.label, locale, option.value, defaultLocale);
     })
     .join(", ");
-}
-
-export function contactDisplay(contact: RegistrationContactRecord): string {
-  if (contact.kind === CONTACT_KIND.email) {
-    return contact.emailAddress;
-  }
-
-  if (contact.kind === CONTACT_KIND.phone) {
-    return contact.phoneNumber;
-  }
-
-  return `${contact.city}, ${contact.province}`;
 }
 
 /** Compact "key × quantity" summary of a registration's tickets. */

@@ -4,7 +4,6 @@ import { drizzle } from "drizzle-orm/d1";
 import { type Context, Hono } from "hono";
 import { cache } from "hono/cache";
 
-import { CONTACT_KIND } from "~/features/events/domain/constants";
 import { publicForm } from "~/features/events/domain/forms/public-form";
 import { REGISTRATION_TURNSTILE_ACTION } from "~/features/events/domain/registration";
 import { findPublicEvent, listPublicEvents } from "~/features/events/server/events/store";
@@ -152,10 +151,9 @@ export const publicEvents = new Hono<HonoEnv>()
       const { slug } = ctx.req.valid("param");
       const body = ctx.req.valid("json");
 
-      const contact = body.contacts.find((item) => item.kind === CONTACT_KIND.email);
-      const email = contact?.email ?? null;
+      const { email } = body;
 
-      if (email !== null) {
+      if (email != null) {
         const emailLimited = await checkRateLimit(
           ctx.req.raw,
           ctx.env,

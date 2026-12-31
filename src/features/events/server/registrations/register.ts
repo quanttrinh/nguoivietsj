@@ -1,7 +1,7 @@
 import { type as ark } from "arktype";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
-import { CONTACT_KIND } from "~/features/events/domain/constants";
+import { DEFAULT_COUNTRY } from "~/features/events/domain/defaults";
 import { parseForm } from "~/features/events/domain/forms/check-form";
 import {
   type AnswerIssue,
@@ -9,7 +9,7 @@ import {
 } from "~/features/events/domain/forms/check-registration";
 import { LIMITS } from "~/features/events/domain/limits";
 import type {
-  ContactInput,
+  Contact,
   EventDetail,
   FormVersionRecord,
   RegistrationInput,
@@ -99,37 +99,27 @@ const invalidPayload = (field: string) =>
   new RegistrationFailureError(REGISTRATION_FAILURE.invalidPayload, { fields: [field] });
 
 type RegistrationValues = typeof registrations.$inferInsert;
-type ContactValues = Pick<RegistrationValues, "email" | "phone" | "address" | "confirmBy">;
-
-/** Turn the contact list from the form into one email, phone and address. */
-function prepareContacts(contacts: readonly ContactInput[]): ContactValues {
-  const kinds = new Set(contacts.map((contact) => contact.kind));
-  const [confirmation, ...others] = contacts.filter((contact) => contact.isConfirmation);
-
-  if (kinds.size < contacts.length || others.length > 0) {
-    throw invalidPayload("contacts");
-  }
-
-  const values: ContactValues = { confirmBy: confirmation?.kind ?? null };
-
-  for (const contact of contacts) {
-    if (contact.kind === CONTACT_KIND.email) {
-      values.email = normalizeEmail(contact.email.trim());
-    } else if (contact.kind === CONTACT_KIND.phone) {
-      values.phone = normalizePhone(contact.phone);
-    } else {
-      values.address = {
-        line1: contact.addressLine1.trim(),
-        line2: contact.addressLine2?.trim() ?? null,
-        city: contact.city.trim(),
-        province: normalizeUppercaseCode(contact.province),
-        postalCode: normalizeUppercaseCode(contact.postalCode),
-        country: normalizeUppercaseCode(contact.country),
-      };
-    }
-  }
-
-  return values;
+/** Store contact details the same way every time, so repeats can be found. */
+function prepareContact({
+  address,
+  email,
+  phone,
+}: Pick<ManualRegistrationInput, "address" | "email" | "phone">): Contact {
+  return {
+    email: email == null ? null : normalizeEmail(email.trim()),
+    phone: phone == null ? null : normalizePhone(phone),
+    address:
+      address == null
+        ? null
+        : {
+            line1: address.line1.trim(),
+            line2: address.line2?.trim() ?? null,
+            city: address.city.trim(),
+            province: normalizeUppercaseCode(address.province),
+            postalCode: normalizeUppercaseCode(address.postalCode),
+            country: normalizeUppercaseCode(address.country ?? DEFAULT_COUNTRY),
+          },
+  };
 }
 
 function prepareName(input: string): Pick<RegistrationValues, "fullName" | "nameNormalized"> {
@@ -371,7 +361,7 @@ export async function register(
     throw new RegistrationFailureError(REGISTRATION_FAILURE.invalidFormVersion);
   }
 
-  const { answers, contacts, issues } = checkRegistration(parsed.form, input);
+  const { answers, contact, issues } = checkRegistration(parsed.form, input);
 
   if (issues.length > 0) {
     throw new RegistrationFailureError(REGISTRATION_FAILURE.invalidPayload, {
@@ -385,7 +375,7 @@ export async function register(
     event,
     {
       ...name,
-      ...prepareContacts(contacts),
+      ...prepareContact(contact),
       source: "public",
       locale: registrationLocale(input.metadata, event.defaultLocale),
       formVersion: form.version,
@@ -407,7 +397,7 @@ export async function registerByStaff(
     event,
     {
       ...prepareName(input.fullName),
-      ...prepareContacts(input.contacts),
+      ...prepareContact(input),
       source: "staff",
       locale: registrationLocale(input.metadata, event.defaultLocale),
       formVersion: input.formVersion,

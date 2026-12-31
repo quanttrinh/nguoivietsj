@@ -19,7 +19,6 @@ describe("registration submission helpers", () => {
       invalid_postal_code: "engineRegistration.errors.postalCode",
       invalid_number: "engineRegistration.errors.invalidNumber",
       invalid_option: "engineRegistration.errors.invalidOption",
-      duplicate_contact: "engineRegistration.errors.duplicateContact",
       invalid_value: "engineRegistration.errors.invalidValue",
     };
 

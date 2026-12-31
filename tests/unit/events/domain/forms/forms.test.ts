@@ -19,19 +19,10 @@ const formWith = (...questions: Question[]): Form => ({
 const problems = (...questions: Question[]) =>
   checkForm(formWith(...questions), TICKETS).map((problem) => problem.message);
 
-const EMAIL = {
-  kind: "email",
-  email: "person@example.com",
-  label: null,
-  isPrimary: true,
-  isConfirmation: false,
-  value: {},
-} as const;
-
 function check(form: Form, answers: Record<string, unknown>, changes?: Partial<RegistrationInput>) {
   return checkRegistration(form, {
     fullName: "Person",
-    contacts: [EMAIL],
+    email: "person@example.com",
     tickets: [{ key: "general", quantity: 1 }],
     consent: true,
     formVersion: 1,
@@ -171,11 +162,9 @@ describe("answers", () => {
   });
 
   test("needs an email, and drops contact details the form doesn't ask for", () => {
-    const phone = { ...EMAIL, kind: "phone", phone: "506-555-0100" } as const;
-
-    expect(check(formWith(), {}, { contacts: [phone] })).toMatchObject({
+    expect(check(formWith(), {}, { email: null, phone: "506-555-0100" })).toMatchObject({
       issues: [{ ref: "email", code: "required" }],
-      contacts: [],
+      contact: { email: null },
     });
     expect(check(formWith({ type: "phone", required: true }), {}).issues).toEqual([
       { ref: "phone", code: "required" },

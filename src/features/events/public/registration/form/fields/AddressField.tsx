@@ -1,5 +1,6 @@
 import type { ComponentProps, JSX } from "preact";
 
+import { DEFAULT_COUNTRY } from "~/features/events/domain/defaults";
 import { addressRef } from "~/features/events/domain/forms/check-registration";
 import {
   MAX_ADDRESS_LINE_LENGTH,
@@ -9,7 +10,6 @@ import {
 import { useT } from "~/platform/i18n/preact";
 import { layout, text as textStyles } from "~/platform/ui/recipes";
 
-import { DEFAULT_COUNTRY } from "../registration-form-state";
 import { FieldFrame } from "./FieldPrimitives";
 import type { QuestionProps } from "./question-props";
 

@@ -1,13 +1,5 @@
 /** Shared event-engine domain constants. */
 
-export const CONTACT_KIND = {
-  email: "email",
-  phone: "phone",
-  mail: "mail",
-} as const;
-
-export type ContactKind = (typeof CONTACT_KIND)[keyof typeof CONTACT_KIND];
-
 export const EVENT_STATUS = {
   draft: "draft",
   published: "published",

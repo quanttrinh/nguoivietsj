@@ -54,7 +54,7 @@ function registrationBody(
 ): Record<string, unknown> {
   return {
     fullName: FULL_NAME,
-    contacts: [{ kind: "email", email, isConfirmation: true }],
+    email,
     tickets: [{ key: "general", quantity: 1 }],
     consent: true,
     formVersion: 1,
@@ -101,7 +101,7 @@ describe("registration creation persists D1 rows", () => {
 
     const stored = await requireRow<{ answers: string }>(
       api.db,
-      `SELECT event_id, form_version, full_name, name_normalized, email, confirm_by, answers,
+      `SELECT event_id, form_version, full_name, name_normalized, email, answers,
               amount_due_minor, currency
          FROM registrations WHERE id = ?`,
       registrationId,
@@ -112,7 +112,6 @@ describe("registration creation persists D1 rows", () => {
       full_name: FULL_NAME,
       name_normalized: FULL_NAME.toLowerCase(),
       email: EMAIL,
-      confirm_by: "email",
       amount_due_minor: 2000,
       currency: "CAD",
     });

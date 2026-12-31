@@ -38,7 +38,7 @@ function registrationBody(
 ): Record<string, unknown> {
   return {
     fullName: "Test Person",
-    contacts: [{ kind: "email", email, isConfirmation: true }],
+    email,
     tickets: [{ key: "general", quantity: 1 }],
     consent: true,
     formVersion: 1,
@@ -254,7 +254,7 @@ describe("public events API", () => {
     const response = await api.request(`/api/events/${encodeURIComponent(slug)}/registrations`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-turnstile-token": "test-token" },
-      body: JSON.stringify({ contacts: [] }),
+      body: JSON.stringify({}),
     });
 
     expect(response.status).toBe(400);
@@ -306,7 +306,7 @@ describe("public events API", () => {
   test("accepts a phone-only payload and reports form issues", async ({ api }) => {
     const response = await postRegistration(api, REGISTRATION_SLUG, {
       fullName: "Phone Only",
-      contacts: [{ kind: "phone", phone: "5065559999" }],
+      phone: "5065559999",
       tickets: [{ key: "general", quantity: 1 }],
       consent: true,
       formVersion: 1,

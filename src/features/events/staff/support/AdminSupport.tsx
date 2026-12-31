@@ -5,11 +5,7 @@ import { useState } from "preact/hooks";
 
 import { PAYMENT_FILTERS } from "~/features/events/domain/constants";
 import { MAX_REGISTRATION_SEARCH_QUERY_LENGTH } from "~/features/events/domain/limits";
-import {
-  contactDisplay,
-  indexByRegistrationId,
-  ticketSummary,
-} from "~/features/events/domain/presentation";
+import { indexByRegistrationId, ticketSummary } from "~/features/events/domain/presentation";
 import type { CheckinRecord, PaymentRecord } from "~/features/events/domain/types";
 import PaymentForm, { type PaymentResult } from "~/features/events/staff/payments/PaymentForm";
 import {
@@ -218,8 +214,17 @@ function RegistrationResults({
           },
           {
             label: t("engineAdmin.contact"),
-            render: ({ contacts }) =>
-              contacts.map((contact) => <div key={contact.id}>{contactDisplay(contact)}</div>),
+            render: ({ address, email, phone }) => (
+              <>
+                {email === null ? null : <div>{email}</div>}
+                {phone === null ? null : <div>{phone}</div>}
+                {address === null ? null : (
+                  <div>
+                    {address.city}, {address.province}
+                  </div>
+                )}
+              </>
+            ),
           },
           {
             label: t("engineAdmin.ticketsTotal"),

@@ -10,19 +10,11 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 import type { LocalizedText, PaymentMethod } from "~/features/events/domain/types";
+import type { PostalAddress } from "~/features/events/domain/types";
 import { createdAt, defineTable, instant, json, updatedAt } from "~/platform/server/db/columns";
 import { user } from "~/platform/server/db/user";
 
 import { events, formVersions, ticketTypes } from "./events";
-
-export interface PostalAddress {
-  line1: string;
-  line2: string | null;
-  city: string;
-  province: string;
-  postalCode: string;
-  country: string;
-}
 
 /** One row per registration, from signing up to checking in or cancelling. */
 export const registrations = defineTable(
@@ -42,7 +34,6 @@ export const registrations = defineTable(
     /** E.164, such as +15065550001. */
     phone: text(),
     address: json<PostalAddress>(),
-    confirmBy: text({ enum: ["email", "phone", "mail"] }),
     formVersion: integer(),
     answers: json<Record<string, unknown>>().notNull(),
     amountDueMinor: integer().notNull(),
@@ -86,7 +77,6 @@ export const registrations = defineTable(
         sql`${table.source} = 'public' AND ${table.phone} IS NOT NULL AND ${table.cancelledAt} IS NULL`,
       ),
     check("registrations_source", sql`${table.source} IN ('public', 'staff')`),
-    check("registrations_confirm_by", sql`${table.confirmBy} IN ('email', 'phone', 'mail')`),
     check("registrations_amount_due", sql`${table.amountDueMinor} >= 0`),
     check(
       "registrations_public_consent",

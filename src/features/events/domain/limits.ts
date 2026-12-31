@@ -25,13 +25,11 @@ export const LIMITS = {
     province: 100,
     country: 100,
     postalCode: 7,
-    contactLabel: 80,
     jsonKey: 64,
     currency: 3,
   },
   registration: {
     ticketsPerRegistration: 100,
-    contacts: 5,
     answerBytes: 8 * 1024,
     maxFormVersion: 1_000_000,
   },

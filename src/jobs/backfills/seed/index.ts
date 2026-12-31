@@ -262,7 +262,6 @@ function registrationRows(input: SeedRegistration, event: SeedEvent, index: numb
               postalCode: input.mail.postal,
               country: input.mail.country,
             },
-      confirmBy: "email",
       formVersion: 1,
       answers: input.answers,
       amountDueMinor: tickets.reduce(

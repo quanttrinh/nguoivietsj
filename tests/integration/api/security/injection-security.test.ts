@@ -111,7 +111,7 @@ function hasControlBytes(value: string) {
 function manualRegistrationBody(fullName: string, email: string): Record<string, unknown> {
   return {
     fullName,
-    contacts: [{ kind: "email", email, isPrimary: true }],
+    email,
     tickets: [{ key: "general", quantity: 1 }],
     consent: true,
     formVersion: 1,
