@@ -5,8 +5,9 @@ import { useState } from "preact/hooks";
 import { LIMITS } from "~/features/events/domain/limits";
 import type { Contact } from "~/features/events/domain/types";
 import { EMAIL_PATTERN, phoneMask } from "~/features/events/ui/contact-patterns";
-import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
+import { apiClient, readApiJson } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
+import { useAction } from "~/platform/client/use-action";
 import { useT } from "~/platform/i18n/preact";
 import { Dialog } from "~/platform/ui/Dialog";
 import { Notice } from "~/platform/ui/Notice";
@@ -28,8 +29,7 @@ export function ContactEditor({
 }): JSX.Element {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { notice, pending, run, setNotice } = useAction();
 
   async function save(form: HTMLFormElement) {
     const json = {
@@ -37,18 +37,14 @@ export function ContactEditor({
       ...(phone === null ? {} : { phone: readFormValue(form, "phone").trim() }),
     };
 
-    setPending(true);
-    setError(null);
-    try {
-      await readApiJson(await saveContact({ json }));
-      onChange();
-      setOpen(false);
-    } catch (error_) {
-      console.error(error_);
-      setError(apiErrorMessage(error_, t("engineRegistrationStatus.changeFailed")));
-    } finally {
-      setPending(false);
-    }
+    await run(
+      async () => {
+        await readApiJson(await saveContact({ json }));
+        onChange();
+        setOpen(false);
+      },
+      { failed: t("engineRegistrationStatus.changeFailed") },
+    );
   }
 
   return (
@@ -58,7 +54,7 @@ export function ContactEditor({
           type="button"
           variant="outlined"
           onClick={() => {
-            setError(null);
+            setNotice(null);
             setOpen(true);
           }}
         >
@@ -105,7 +101,7 @@ export function ContactEditor({
               />
             </qui-field>
           )}
-          {error === null ? null : <Notice tone="error">{error}</Notice>}
+          {notice === null ? null : <Notice tone={notice.tone}>{notice.message}</Notice>}
           <qui-button type="submit" variant="filled" disabled={pending}>
             {pending ? t("shared.saving") : t("engineRegistrationStatus.saveContact")}
           </qui-button>

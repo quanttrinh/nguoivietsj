@@ -4,17 +4,18 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { STATUS_CODE_LENGTH } from "~/features/events/domain/status";
 import { statusViewPath } from "~/features/events/domain/status-paths";
 import { EMAIL_PATTERN } from "~/features/events/ui/contact-patterns";
-import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
+import { apiClient, readApiJson } from "~/platform/client/api/client";
 import { focusControl, readFormValue } from "~/platform/client/form-controls";
+import { useAction } from "~/platform/client/use-action";
 import { useLocale, useT, withI18n } from "~/platform/i18n/preact";
-import { Notice, type Message } from "~/platform/ui/Notice";
+import { Notice } from "~/platform/ui/Notice";
 import { layout } from "~/platform/ui/recipes";
 
 function StatusRequest(): JSX.Element {
   const t = useT();
   const locale = useLocale();
   const codeInput = useRef<HTMLQuiOtpInputElement>(null);
-  const [notice, setNotice] = useState<Message | null>(null);
+  const { notice, pending, run } = useAction();
   const [registrationId, setRegistrationId] = useState("");
 
   useEffect(() => {
@@ -27,42 +28,34 @@ function StatusRequest(): JSX.Element {
     const id = readFormValue(form, "registrationId").trim();
     const email = readFormValue(form, "email").trim();
 
-    try {
-      await readApiJson(
-        await apiClient.api.events.status.request.$post({
-          json: { registrationId: id, email },
-        }),
-      );
-
-      setNotice({ message: t("engineRegistrationStatus.codeSent"), tone: "success" });
-      setRegistrationId(id);
-    } catch (error) {
-      console.error(error);
-      setNotice({
-        message: apiErrorMessage(error, t("engineRegistrationStatus.codeUnavailable")),
-        tone: "error",
-      });
-    }
+    await run(
+      async () => {
+        await readApiJson(
+          await apiClient.api.events.status.request.$post({
+            json: { registrationId: id, email },
+          }),
+        );
+        setRegistrationId(id);
+      },
+      {
+        done: t("engineRegistrationStatus.codeSent"),
+        failed: t("engineRegistrationStatus.codeUnavailable"),
+      },
+    );
   }
 
   async function verifyCode(form: HTMLFormElement): Promise<void> {
     const code = readFormValue(form, "code").trim();
 
-    try {
-      await readApiJson(
-        await apiClient.api.events.status.verify.$post({
-          json: { registrationId, code },
-        }),
-      );
-
-      globalThis.location.assign(statusViewPath(locale));
-    } catch (error) {
-      console.error(error);
-      setNotice({
-        message: apiErrorMessage(error, t("engineRegistrationStatus.codeInvalid")),
-        tone: "error",
-      });
-    }
+    await run(
+      async () => {
+        await readApiJson(
+          await apiClient.api.events.status.verify.$post({ json: { registrationId, code } }),
+        );
+        globalThis.location.assign(statusViewPath(locale));
+      },
+      { failed: t("engineRegistrationStatus.codeInvalid") },
+    );
   }
 
   return (
@@ -97,7 +90,7 @@ function StatusRequest(): JSX.Element {
             autocomplete="email"
           />
         </qui-field>
-        <qui-button type="submit" variant="filled">
+        <qui-button type="submit" variant="filled" disabled={pending}>
           {t("engineRegistrationStatus.requestCode")}
         </qui-button>
       </form>
@@ -119,7 +112,7 @@ function StatusRequest(): JSX.Element {
               code-length={STATUS_CODE_LENGTH}
             />
           </qui-field>
-          <qui-button type="submit" variant="filled">
+          <qui-button type="submit" variant="filled" disabled={pending}>
             {t("engineRegistrationStatus.verifyCode")}
           </qui-button>
         </form>

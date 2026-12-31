@@ -1,7 +1,12 @@
 import type { UserRole } from "~/features/auth/roles";
 import type { PaymentFilter } from "~/features/events/domain/constants";
 import { asPublicForm } from "~/features/events/ui/public-form";
-import { apiClient, readApiJson, requirePagination } from "~/platform/client/api/client";
+import {
+  apiClient,
+  readApiData,
+  readApiJson,
+  requirePagination,
+} from "~/platform/client/api/client";
 import { revalidateKeys } from "~/platform/client/query/client";
 import { queryStore } from "~/platform/client/query/registry";
 
@@ -45,133 +50,97 @@ const getUsers = apiClient.api.admin.users.$get;
 export const staffQueries = {
   events: (page: number) =>
     queryStore(`events:${page}`, async () => {
-      const payload = await readApiJson(await getEvents({ query: { page: String(page) } }));
-      const data = { ...payload.data, ...requirePagination(payload.meta) };
-
-      return data;
+      const { data, meta } = await readApiJson(await getEvents({ query: { page: String(page) } }));
+      return { ...data, ...requirePagination(meta) };
     }),
 
   eventTitle: (eventId: string) =>
-    queryStore(`event-title:${eventId}`, async () => {
-      const payload = await readApiJson(await getEventTitle({ param: { eventId } }));
-
-      return payload.data;
-    }),
+    queryStore(`event-title:${eventId}`, async () =>
+      readApiData(await getEventTitle({ param: { eventId } })),
+    ),
 
   event: (eventId: string) =>
-    queryStore(`event:${eventId}`, async () => {
-      const payload = await readApiJson(await getEvent({ param: { eventId } }));
-
-      return payload.data;
-    }),
+    queryStore(`event:${eventId}`, async () => readApiData(await getEvent({ param: { eventId } }))),
 
   overview: (eventId: string) =>
-    queryStore(`overview:${eventId}`, async () => {
-      const payload = await readApiJson(await getOverview({ param: { eventId } }));
-
-      return payload.data;
-    }),
+    queryStore(`overview:${eventId}`, async () =>
+      readApiData(await getOverview({ param: { eventId } })),
+    ),
 
   /** People matching the search, or the last ones checked in. */
   checkIns: (eventId: string, query: string) =>
-    queryStore(`check-ins:${eventId}:${query}`, async () => {
-      const { data } = await readApiJson(
+    queryStore(`check-ins:${eventId}:${query}`, async () =>
+      readApiData(
         await getCheckIns({ param: { eventId }, query: query === "" ? {} : { q: query } }),
-      );
-      return data;
-    }),
+      ),
+    ),
 
   preview: (eventId: string, locale: string, version: string | undefined) =>
     queryStore(`preview:${eventId}:${locale}:${version ?? "published"}`, async () => {
-      const { data } = await readApiJson(
+      const { form } = await readApiData(
         await getPreview({
           param: { eventId },
           query: { locale, ...(version === undefined ? {} : { version }) },
         }),
       );
-      return asPublicForm(data.form);
+      return asPublicForm(form);
     }),
 
   activity: (eventId: string) =>
-    queryStore(`activity:${eventId}`, async () => {
-      const payload = await readApiJson(await getActivity({ param: { eventId } }));
-
-      return payload.data;
-    }),
+    queryStore(`activity:${eventId}`, async () =>
+      readApiData(await getActivity({ param: { eventId } })),
+    ),
 
   messages: (eventId: string) =>
-    queryStore(`messages:${eventId}`, async () => {
-      const { data } = await readApiJson(await getMessages({ param: { eventId } }));
+    queryStore(`messages:${eventId}`, async () =>
+      readApiData(await getMessages({ param: { eventId } })),
+    ),
 
-      return data;
-    }),
-
-  // Unlike the other factories, `registration` and `support` keep the full
-  // envelope: their screens read `meta` (notably keyset cursors) as well as
-  // `data`. Consumers must use `payload.data` / `payload.meta` for these two.
   registration: (eventId: string, registrationId: string) =>
-    queryStore(`registration:${eventId}:${registrationId}`, async () => {
-      const payload = await readApiJson(
-        await getRegistration({
-          param: { eventId, registrationId },
-        }),
-      );
+    queryStore(`registration:${eventId}:${registrationId}`, async () =>
+      readApiData(await getRegistration({ param: { eventId, registrationId } })),
+    ),
 
-      return payload;
-    }),
-
-  support: (eventId: string, filters: AdminSupportFilters) =>
-    queryStore(`support:${eventId}:${JSON.stringify(filters)}`, async () => {
-      const payload = await readApiJson(
+  /** Keeps `meta`, which has the links to the other pages. */
+  support: (eventId: string, { query: q, ...filters }: AdminSupportFilters) =>
+    queryStore(`support:${eventId}:${JSON.stringify([q, filters])}`, async () =>
+      readApiJson(
         await getSupport({
           param: { eventId },
           query: {
-            q: filters.query,
+            q,
             ...(filters.payment === "" ? {} : { payment: filters.payment }),
             ...(filters.checkin === "" ? {} : { checkin: filters.checkin }),
             ...(filters.before === "" ? {} : { before: filters.before }),
             ...(filters.after === "" ? {} : { after: filters.after }),
           },
         }),
-      );
-
-      return payload;
-    }),
-
-  formVersions: (eventId: string) =>
-    queryStore(`form-versions:${eventId}`, async () => {
-      const payload = await readApiJson(await getFormVersions({ param: { eventId } }));
-
-      return payload.data;
-    }),
-
-  users: (filters: AdminUsersFilters) =>
-    queryStore(
-      `users:${filters.page}:${filters.field}:${filters.role}:${filters.query}`,
-      async () => {
-        const payload = await readApiJson(
-          await getUsers({
-            query: {
-              page: String(filters.page),
-              ...(filters.query.length === 0 ? {} : { q: filters.query, field: filters.field }),
-              ...(filters.role === "" ? {} : { role: filters.role }),
-            },
-          }),
-        );
-        return { ...payload.data, ...requirePagination(payload.meta) };
-      },
+      ),
     ),
 
-  registrationQr: (eventId: string, registrationId: string) =>
-    queryStore(`qr:${eventId}:${registrationId}`, async () => {
-      const payload = await readApiJson(
-        await getRegistrationQr({
-          param: { eventId, registrationId },
+  formVersions: (eventId: string) =>
+    queryStore(`form-versions:${eventId}`, async () =>
+      readApiData(await getFormVersions({ param: { eventId } })),
+    ),
+
+  users: ({ field, page, query: q, role }: AdminUsersFilters) =>
+    queryStore(`users:${page}:${field}:${role}:${q}`, async () => {
+      const { data, meta } = await readApiJson(
+        await getUsers({
+          query: {
+            page: String(page),
+            ...(q === "" ? {} : { q, field }),
+            ...(role === "" ? {} : { role }),
+          },
         }),
       );
-
-      return payload.data;
+      return { ...data, ...requirePagination(meta) };
     }),
+
+  registrationQr: (eventId: string, registrationId: string) =>
+    queryStore(`qr:${eventId}:${registrationId}`, async () =>
+      readApiData(await getRegistrationQr({ param: { eventId, registrationId } })),
+    ),
 };
 
 /** Load everything about an event again after a change to it. What is on screen stays until then. */

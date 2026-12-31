@@ -120,8 +120,10 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [ ] Delete the old staging and production databases once the new ones work. The owner approved this
 - [x] Remove the `wrangler` agent skill
 - [x] mise in place of aqua: one `mise.toml` with a lock file has every tool and task, for CI, the dev container and local work. It replaces the custom registry, checksum file, checksum workflow, setup action, container file and package scripts
-- [x] CI runs `check`, `test` and `build` side by side, and one `checks` job gives the result. Workflow files are checked by arbitre and zizmor
+- [x] CI runs `check`, `test` and `build` side by side from one job definition, and one `checks` job gives the result. Workflow files are checked by arbitre and zizmor
 - [x] The deploy workflow reads the Turnstile values straight from OpenTofu, so GitHub no longer needs a Doppler token that can write
+- [x] Cloudflare zone policy is in the code. Only the staging emails, DNS records and the Turnstile switch are variables
+- [x] The zone rate limit covers `/api/auth/sign-in` and `/api/auth/code`. The example settings still had the old sign-in addresses
 - [ ] Vite stays on 8.4.5 until [Astro fixes its dev server on 8.4.6](https://github.com/withastro/astro/issues/19189). Then remove the Vite rule in `renovate.json`
 - [ ] Try the new deploy and infrastructure workflows on staging. They were checked locally, not run on GitHub
 
@@ -354,6 +356,8 @@ Tasks:
 - **Codes and sessions in local D1:** 14 tests pass. With 50 guesses at once, only five are checked.
 - **Password hashing, not used now, on Cloudflare, in a free temporary account:** scrypt at the OWASP settings passed all 350 requests in a Durable Object, typically in 0.4 to 0.5 s. In a plain Worker, 112 of 160 passed. If the Durable Object route stops working, hash in the browser and store a keyed hash.
 
+- **After the second simplification:** 681 unit and integration tests, the browser test, all checks and the build pass. The total is lower because the tests of removed helpers are gone. In Chrome and phone-size WebKit, sign-in, registration, messages, payments, cancelling, ticket types and both form editors work.
+
 The API tests change with the schema. Each step should end with the full suite passing.
 
 ## Open items
@@ -361,6 +365,7 @@ The API tests change with the schema. Each step should end with the full suite p
 - [x] Update `pnpm-lock.yaml` for the private qui package. A frozen install with the project's `aube` version passes
 - [ ] Before deploying: rename `BETTER_AUTH_SECRET` to `AUTH_SECRET` in Doppler, and remove `AUTH_PASSWORD_CONFIG`
 - [ ] Before deploying: apply `infra/mailtrap` to publish the shared email template. No email is sent, including sign-in codes, until `MAILTRAP_TEMPLATE` is set
+- [ ] Before deploying: compare the OpenTofu plan with the zone. Rate limits, HSTS, Turnstile and bot settings in `TERRAFORM_TFVARS` are no longer read
 - [ ] Before deploying: apply `infra/cloudflare` to create the new databases. It stops managing the old databases, store and queues without deleting them. Delete them by hand once the new ones work
 - [x] Attendees don't see staff payment notes. The status page receives only the payment method and date
 - [x] Phone numbers: the form formats Canadian and US numbers and accepts others after `+`. The Worker checks them with `libphonenumber-js` and stores one format
@@ -448,6 +453,11 @@ Public pages stay static with small interactive parts. The staff area becomes on
 - [x] Creating and updating an event share the same rules. An event that ends before it starts is now refused, instead of failing with a server error
 - [x] One ticket check for the public form and staff, in place of two sets of options
 - [x] The messages screen updates by itself once emails are sent
+- [x] Four database commands in one small file, in place of the runner, backfills and schema comparison. Example data is typed code instead of JSON
+- [x] One `useAction()` for saving and showing errors, in place of a copy in ten screens. A payment that fails now says so inside its dialog
+- [x] Removed the wrappers around logging, caching, QR drawing, validation and response building. The libraries and browser already do these
+- [x] One rate-limit function with a short policy per route
+- [x] The stylesheet was checked and left alone: 14 of its 774 classes are unused in the build, for blog pages without posts yet
 
 ### 4. Improve the screens
 

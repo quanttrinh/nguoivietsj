@@ -7,7 +7,7 @@ import { PAYMENT_FILTERS } from "~/features/events/domain/constants";
 import { LIMITS } from "~/features/events/domain/limits";
 import { indexByRegistrationId, ticketSummary } from "~/features/events/domain/presentation";
 import type { CheckinRecord, PaymentRecord } from "~/features/events/domain/types";
-import PaymentForm, { type PaymentResult } from "~/features/events/staff/payments/PaymentForm";
+import PaymentForm from "~/features/events/staff/payments/PaymentForm";
 import {
   staffQueries,
   type AdminCheckinFilter,
@@ -24,7 +24,7 @@ import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import "~/platform/ui/define-form-controls";
 import { DataTable } from "~/platform/ui/DataTable";
 import { Dialog } from "~/platform/ui/Dialog";
-import { Notice } from "~/platform/ui/Notice";
+import { Notice, type Message } from "~/platform/ui/Notice";
 import { layout, text } from "~/platform/ui/recipes";
 import { dateTimeFormatter, moneyFormatter } from "~/platform/utils/format";
 
@@ -114,7 +114,7 @@ function RegistrationResults({
   const paymentText = usePaymentText();
 
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<PaymentResult | null>(null);
+  const [notice, setNotice] = useState<Message | null>(null);
   if (data.registrations.length === 0) {
     return <p class={text.muted}>{t("engineAdmin.noResults")}</p>;
   }
@@ -124,14 +124,6 @@ function RegistrationResults({
   const editingRegistration = data.registrations.find((item) => item.id === editingId) ?? null;
   const editingPayment =
     editingRegistration === null ? null : (paymentsById.get(editingRegistration.id) ?? null);
-
-  function onResult(result: PaymentResult) {
-    setNotice(result);
-
-    if (result.kind !== "failed") {
-      setEditingId(null);
-    }
-  }
 
   const registrationUrl = (id: string) => eventUrl(locale, eventId, `registrations/${id}`);
 
@@ -249,7 +241,10 @@ function RegistrationResults({
             eventId={eventId}
             registrationId={editingRegistration.id}
             payment={editingPayment}
-            onResult={onResult}
+            onDone={(result) => {
+              setNotice(result);
+              setEditingId(null);
+            }}
           />
         )}
       </Dialog>

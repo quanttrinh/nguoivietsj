@@ -86,34 +86,25 @@ export function RegistrationForm({
       return undefined;
     }
 
-    let frame: number | null = null;
+    const closing = new AbortController();
+    let frame = 0;
 
+    // Several events can come from one change, so read the form once per frame.
     const sync = (): void => {
-      if (frame !== null) {
-        return;
-      }
-
+      cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        frame = null;
         setAnswers(readAnswers(form, new FormData(formElement)));
         setErrors((current) => (Object.keys(current).length === 0 ? current : {}));
       });
     };
 
-    formElement.addEventListener("input", sync);
-    formElement.addEventListener("change", sync);
-    formElement.addEventListener("valuechange", sync);
-    formElement.addEventListener("checkedchange", sync);
+    for (const change of ["input", "change", "valuechange", "checkedchange"]) {
+      formElement.addEventListener(change, sync, { signal: closing.signal });
+    }
 
     return (): void => {
-      if (frame !== null) {
-        cancelAnimationFrame(frame);
-      }
-
-      formElement.removeEventListener("input", sync);
-      formElement.removeEventListener("change", sync);
-      formElement.removeEventListener("valuechange", sync);
-      formElement.removeEventListener("checkedchange", sync);
+      cancelAnimationFrame(frame);
+      closing.abort();
     };
   }, [form]);
 
@@ -244,7 +235,6 @@ export function RegistrationForm({
         class={styles.form}
         method="post"
         aria-labelledby="engine-registration-heading"
-        data-form-version={form.formVersion}
         novalidate
         onSubmit={(event) => {
           void onSubmit(event);

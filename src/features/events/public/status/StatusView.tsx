@@ -1,6 +1,6 @@
 import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect } from "preact/hooks";
 import { css } from "styled-system/css";
 
 import { eventPath } from "~/features/events/domain/event-paths";
@@ -13,9 +13,10 @@ import {
 } from "~/features/events/ui/RegistrationOverviewCards";
 import { useLive } from "~/features/events/ui/use-live";
 import { usePaymentText } from "~/features/events/ui/use-payment-text";
-import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
+import { apiClient, readApiJson } from "~/platform/client/api/client";
 import { queryStore } from "~/platform/client/query/registry";
 import { useQuery } from "~/platform/client/query/use-query";
+import { useAction } from "~/platform/client/use-action";
 import { useLocale, useT, withI18n } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
 import { Panel } from "~/platform/ui/Panel";
@@ -61,27 +62,21 @@ const refresh = () => {
 function PaymentPanel({ payload }: { payload: StatusPayload }) {
   const t = useT();
   const locale = useLocale();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { notice, pending, run } = useAction();
   const { cash, etransfer } = payload.event.payments;
   const { amountDue, amountPaid, paymentDueAt, state } = payload.registration;
   const reported = state === "payment_reported";
   const money = moneyFormatter(locale, payload.currency);
   const dateTime = dateTimeFormatter(locale, payload.event.timezone);
 
-  async function report() {
-    setPending(true);
-    setError(null);
-    try {
-      await readApiJson(await reportPayment());
-      refresh();
-    } catch (error_) {
-      console.error(error_);
-      setError(apiErrorMessage(error_, t("engineRegistrationStatus.paymentSentFailed")));
-    } finally {
-      setPending(false);
-    }
-  }
+  const report = () =>
+    run(
+      async () => {
+        await readApiJson(await reportPayment());
+        refresh();
+      },
+      { failed: t("engineRegistrationStatus.paymentSentFailed") },
+    );
 
   return (
     <>
@@ -127,7 +122,7 @@ function PaymentPanel({ payload }: { payload: StatusPayload }) {
       <output class={text.body}>
         {reported ? t("engineRegistrationStatus.paymentSentThanks") : null}
       </output>
-      {error === null ? null : <Notice tone="error">{error}</Notice>}
+      {notice === null ? null : <Notice tone={notice.tone}>{notice.message}</Notice>}
     </>
   );
 }
@@ -135,7 +130,7 @@ function PaymentPanel({ payload }: { payload: StatusPayload }) {
 /** Lets people give their tickets back before they pay. */
 function CancelButton() {
   const t = useT();
-  const [error, setError] = useState<string | null>(null);
+  const { notice, pending, run } = useAction();
   const [dialog, confirm] = useConfirm();
 
   async function cancel() {
@@ -144,17 +139,14 @@ function CancelButton() {
       message: t("engineRegistrationStatus.cancelConfirm"),
     });
 
-    if (!isSure) {
-      return;
-    }
-
-    setError(null);
-    try {
-      await readApiJson(await cancelRegistration());
-      refresh();
-    } catch (error_) {
-      console.error(error_);
-      setError(apiErrorMessage(error_, t("engineRegistrationStatus.changeFailed")));
+    if (isSure) {
+      await run(
+        async () => {
+          await readApiJson(await cancelRegistration());
+          refresh();
+        },
+        { failed: t("engineRegistrationStatus.changeFailed") },
+      );
     }
   }
 
@@ -164,6 +156,7 @@ function CancelButton() {
         <qui-button
           type="button"
           variant="outlined"
+          disabled={pending}
           onClick={() => {
             void cancel();
           }}
@@ -171,7 +164,7 @@ function CancelButton() {
           {t("engineRegistrationStatus.cancel")}
         </qui-button>
       </div>
-      {error === null ? null : <Notice tone="error">{error}</Notice>}
+      {notice === null ? null : <Notice tone={notice.tone}>{notice.message}</Notice>}
       {dialog}
     </>
   );

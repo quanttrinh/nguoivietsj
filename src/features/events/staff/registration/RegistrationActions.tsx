@@ -4,8 +4,9 @@ import { useState } from "preact/hooks";
 import { DEFAULT_PAYMENT_HOLD_DAYS, MAX_PAYMENT_HOLD_DAYS } from "~/features/events/domain/limits";
 import type { RegistrationRecord } from "~/features/events/domain/types";
 import { refreshEvent } from "~/features/events/staff/shared/queries";
-import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
+import { apiClient, readApiJson } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
+import { useAction } from "~/platform/client/use-action";
 import { useStaffT } from "~/platform/i18n/preact";
 import { Dialog } from "~/platform/ui/Dialog";
 import { Notice } from "~/platform/ui/Notice";
@@ -29,8 +30,7 @@ export default function RegistrationActions({
 }): JSX.Element {
   const t = useStaffT();
   const [action, setAction] = useState<Action | null>(null);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { notice, pending, run, setNotice } = useAction();
   const { amountDue, amountPaid, eventId, id, paymentDueAt, refundDue, state } = registration;
   const isCancelled = state === "cancelled";
   const canExtend = !isCancelled && paymentDueAt !== null && amountPaid < amountDue;
@@ -55,18 +55,11 @@ export default function RegistrationActions({
   };
 
   function open(next: Action) {
-    setError(null);
+    setNotice(null);
     setAction(next);
   }
 
-  async function run(event: Event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-
-    if (action === null || pending || !(form instanceof HTMLFormElement)) {
-      return;
-    }
-
+  async function submit(chosen: Action, form: HTMLFormElement) {
     const days = Number(readFormValue(form, "days"));
     const param = { eventId, registrationId: id };
     const send = {
@@ -76,18 +69,14 @@ export default function RegistrationActions({
       restore: async () => readApiJson(await api.restore.$post({ param })),
     };
 
-    setPending(true);
-    setError(null);
-    try {
-      await send[action]();
-      refreshEvent(eventId);
-      setAction(null);
-    } catch (error_) {
-      console.error(error_);
-      setError(apiErrorMessage(error_, t("engineAdmin.actionFailed")));
-    } finally {
-      setPending(false);
-    }
+    await run(
+      async () => {
+        await send[chosen]();
+        refreshEvent(eventId);
+        setAction(null);
+      },
+      { failed: t("engineAdmin.actionFailed") },
+    );
   }
 
   return (
@@ -117,7 +106,8 @@ export default function RegistrationActions({
           <form
             class={layout.stack}
             onSubmit={(event) => {
-              void run(event);
+              event.preventDefault();
+              void submit(action, event.currentTarget);
             }}
           >
             <p>{help[action]}</p>
@@ -135,7 +125,7 @@ export default function RegistrationActions({
                 />
               </qui-field>
             ) : null}
-            {error === null ? null : <Notice tone="error">{error}</Notice>}
+            {notice === null ? null : <Notice tone={notice.tone}>{notice.message}</Notice>}
             <qui-button type="submit" variant="filled" disabled={pending}>
               {pending ? t("shared.saving") : labels[action]}
             </qui-button>

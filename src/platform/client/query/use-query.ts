@@ -6,8 +6,6 @@ export interface QueryState<TData> {
   data: TData | null;
   error: unknown;
   loading: boolean;
-  /** Revalidate the current key while keeping cached data visible. */
-  refresh: () => void;
 }
 
 interface QueryStoreValue<TData> {
@@ -37,8 +35,5 @@ export function useQuery<TData>(store: FetcherStore<TData> | null): QueryState<T
     data: state.data ?? null,
     error: state.error ?? null,
     loading: store !== null && (state.loading || waiting),
-    refresh: (): void => {
-      store?.revalidate();
-    },
   };
 }

@@ -7,8 +7,9 @@ import { staffQueries, refreshEvent } from "~/features/events/staff/shared/queri
 import { eventsUrl, eventUrl } from "~/features/events/staff/shared/routes";
 import { apiClient, apiFieldsMessage, readApiJson } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
+import { useAction } from "~/platform/client/use-action";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
-import { Notice, type Message } from "~/platform/ui/Notice";
+import { Notice } from "~/platform/ui/Notice";
 import { Panel } from "~/platform/ui/Panel";
 import { layout } from "~/platform/ui/recipes";
 import "~/platform/ui/define-form-controls";
@@ -95,8 +96,7 @@ function EventFormBody({
   const locale = useLocale();
   const { route } = useLocation();
   const editing = mode === "edit" ? source : null;
-  const [notice, setNotice] = useState<Message | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { notice, pending: saving, run, setNotice } = useAction();
   const [tickets, setTickets] = useState(() =>
     (source?.ticketTypes.map((ticket) => ticketDraft(ticket)) ?? [emptyTicketDraft()]).map(
       (draft) => newTicket(draft),
@@ -127,31 +127,26 @@ function EventFormBody({
     });
   }
 
-  async function save(json: EventPayload): Promise<void> {
-    setSaving(true);
+  const save = (json: EventPayload) =>
+    run(
+      async () => {
+        const { data } = await readApiJson(
+          editing === null
+            ? await createEvent({ json })
+            : await updateEvent({ param: { eventId: editing.id }, json }),
+        );
+        refreshEvent(data.event.id);
 
-    try {
-      const response =
-        editing === null
-          ? await createEvent({ json })
-          : await updateEvent({ param: { eventId: editing.id }, json });
-
-      const { data } = await readApiJson(response);
-      refreshEvent(data.event.id);
-
-      if (editing === null) {
-        route(eventUrl(locale, data.event.id));
-        return;
-      }
-
-      setNotice({ message: t("engineAdmin.saved"), tone: "success" });
-    } catch (error) {
-      console.error(error);
-      setNotice({ message: apiFieldsMessage(error, t("engineAdmin.saveFailed")), tone: "error" });
-    } finally {
-      setSaving(false);
-    }
-  }
+        if (editing === null) {
+          route(eventUrl(locale, data.event.id));
+        }
+      },
+      {
+        ...(editing === null ? {} : { done: t("engineAdmin.saved") }),
+        failed: t("engineAdmin.saveFailed"),
+        describe: apiFieldsMessage,
+      },
+    );
 
   return (
     <form

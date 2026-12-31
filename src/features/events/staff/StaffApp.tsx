@@ -1,12 +1,11 @@
 import type { JSX } from "preact";
 import { lazy, LocationProvider, Route, Router } from "preact-iso";
-import { useState } from "preact/hooks";
 import { hstack } from "styled-system/patterns";
 
 import { useSession } from "~/features/auth/client/session";
 import { signOut } from "~/features/auth/client/sign-in";
-import { apiErrorMessage } from "~/platform/client/api/client";
 import { revalidateKeys } from "~/platform/client/query/client";
+import { useAction } from "~/platform/client/use-action";
 import { useLocale, useStaffT, withI18n } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
 import { PageHeader } from "~/platform/ui/PageHeader";
@@ -50,21 +49,16 @@ function focusHeading() {
 function StaffActions() {
   const t = useStaffT();
   const locale = useLocale();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { notice, pending, run } = useAction();
 
-  async function leave() {
-    setPending(true);
-    setError(null);
-
-    try {
-      await signOut();
-      globalThis.location.assign(`/${locale}/login`);
-    } catch (error_) {
-      setError(apiErrorMessage(error_, t("engineAdmin.actionFailed")));
-      setPending(false);
-    }
-  }
+  const leave = () =>
+    run(
+      async () => {
+        await signOut();
+        globalThis.location.assign(`/${locale}/login`);
+      },
+      { failed: t("engineAdmin.actionFailed") },
+    );
 
   return (
     <>
@@ -82,7 +76,7 @@ function StaffActions() {
           {t("engineAdmin.logout")}
         </qui-button>
       </div>
-      {error === null ? null : <Notice tone="error">{error}</Notice>}
+      {notice === null ? null : <Notice tone={notice.tone}>{notice.message}</Notice>}
     </>
   );
 }

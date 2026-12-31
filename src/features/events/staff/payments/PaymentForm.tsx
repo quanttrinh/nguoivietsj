@@ -4,20 +4,16 @@ import { useState } from "preact/hooks";
 import { LIMITS } from "~/features/events/domain/limits";
 import type { PaymentRecord } from "~/features/events/domain/types";
 import { refreshEvent } from "~/features/events/staff/shared/queries";
-import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
+import { apiClient, readApiJson } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
+import { useAction } from "~/platform/client/use-action";
 import { useStaffT } from "~/platform/i18n/preact";
+import { Notice, type Message } from "~/platform/ui/Notice";
 import { layout } from "~/platform/ui/recipes";
 import { useConfirm } from "~/platform/ui/use-confirm";
 import "~/platform/ui/define-form-controls";
 
-type PaymentResultKind = "saved" | "removed" | "email_failed" | "failed";
-
-export interface PaymentResult {
-  kind: PaymentResultKind;
-  message: string;
-  tone: "success" | "error";
-}
+const METHODS = ["cash", "etransfer", "other"] as const;
 
 const updatePayment =
   apiClient.api.admin.events[":eventId"].registrations[":registrationId"].payment.$post;
@@ -28,89 +24,62 @@ export default function PaymentForm({
   eventId,
   registrationId,
   payment,
-  onResult,
+  onDone,
 }: {
   eventId: string;
   registrationId: string;
   payment: PaymentRecord | null;
-  onResult?: (result: PaymentResult) => void;
+  /** Called once it is saved, with what to tell the person. */
+  onDone: (result: Message) => void;
 }): JSX.Element {
   const t = useStaffT();
-  const [method, setMethod] = useState<"cash" | "etransfer" | "other">(payment?.method ?? "cash");
-  const [pending, setPending] = useState(false);
+  const [method, setMethod] = useState<(typeof METHODS)[number]>(payment?.method ?? "cash");
+  const { notice, pending, run, setNotice } = useAction();
   const [confirmDialog, confirm] = useConfirm();
 
-  function report(kind: PaymentResultKind, message: string, tone: PaymentResult["tone"]) {
-    onResult?.({ kind, message, tone });
-  }
-
-  async function save(event: Event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-
-    if (!(form instanceof HTMLFormElement) || pending) {
-      report("failed", t("engineAdmin.paymentFailed"), "error");
-      return;
-    }
-
-    const nextMethod = readFormValue(form, "method").trim();
+  async function save(form: HTMLFormElement) {
     const note = readFormValue(form, "note").trim();
 
-    if (nextMethod !== "cash" && nextMethod !== "etransfer" && nextMethod !== "other") {
-      report("failed", t("engineAdmin.paymentFailed"), "error");
-      return;
-    }
-    if (nextMethod === "other" && note.length === 0) {
-      report("failed", t("engineAdmin.paymentNoteRequired"), "error");
+    if (method === "other" && note === "") {
+      setNotice({ message: t("engineAdmin.paymentNoteRequired"), tone: "error" });
       return;
     }
 
-    setPending(true);
-    try {
-      const body = await readApiJson(
-        await updatePayment({
-          param: { eventId, registrationId },
-          json: { method: nextMethod, note: note || null },
-        }),
-      );
+    await run(
+      async () => {
+        const { data } = await readApiJson(
+          await updatePayment({
+            param: { eventId, registrationId },
+            json: { method, note: note || null },
+          }),
+        );
 
-      refreshEvent(eventId);
-
-      if (body.data.created && !body.data.emailQueued) {
-        report("email_failed", t("engineAdmin.paymentEmailFailed"), "error");
-      } else {
-        report("saved", t("engineAdmin.paymentSaved"), "success");
-      }
-    } catch (error) {
-      console.error(error);
-      report("failed", apiErrorMessage(error, t("engineAdmin.paymentFailed")), "error");
-    } finally {
-      setPending(false);
-    }
+        refreshEvent(eventId);
+        onDone(
+          data.created && !data.emailQueued
+            ? { message: t("engineAdmin.paymentEmailFailed"), tone: "error" }
+            : { message: t("engineAdmin.paymentSaved"), tone: "success" },
+        );
+      },
+      { failed: t("engineAdmin.paymentFailed") },
+    );
   }
 
   async function remove() {
-    if (
-      pending ||
-      !(await confirm({
-        title: t("engineAdmin.removePayment"),
-        message: t("engineAdmin.removePaymentConfirm"),
-      }))
-    ) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: t("engineAdmin.removePayment"),
+      message: t("engineAdmin.removePaymentConfirm"),
+    });
 
-    setPending(true);
-    try {
-      await readApiJson(await removePaymentRecord({ param: { eventId, registrationId } }));
-
-      refreshEvent(eventId);
-      report("removed", t("engineAdmin.paymentRemoved"), "success");
-    } catch (error) {
-      console.error(error);
-      report("failed", apiErrorMessage(error, t("engineAdmin.paymentFailed")), "error");
-    } finally {
-      setPending(false);
+    if (confirmed) {
+      await run(
+        async () => {
+          await readApiJson(await removePaymentRecord({ param: { eventId, registrationId } }));
+          refreshEvent(eventId);
+          onDone({ message: t("engineAdmin.paymentRemoved"), tone: "success" });
+        },
+        { failed: t("engineAdmin.paymentFailed") },
+      );
     }
   }
 
@@ -126,19 +95,16 @@ export default function PaymentForm({
       <form
         class={layout.stack}
         onSubmit={(event) => {
-          void save(event);
+          event.preventDefault();
+          void save(event.currentTarget);
         }}
       >
         <qui-field>
           <qui-field-label>{t("shared.paymentMethod")}</qui-field-label>
           <qui-select
-            name="method"
-            defaultValue={[method]}
+            value={[method]}
             onvaluechange={(event) => {
-              const next = event.detail.value[0];
-              setMethod(
-                next === "cash" || next === "etransfer" || next === "other" ? next : "cash",
-              );
+              setMethod(METHODS.find((value) => value === event.detail.value[0]) ?? "cash");
             }}
           >
             <qui-option value="cash">{t("shared.cash")}</qui-option>
@@ -158,6 +124,7 @@ export default function PaymentForm({
             <qui-field-helper-text>{t("engineAdmin.otherPaymentNoteHelp")}</qui-field-helper-text>
           ) : null}
         </qui-field>
+        {notice === null ? null : <Notice tone={notice.tone}>{notice.message}</Notice>}
         <div class={layout.row}>
           <qui-button type="submit" variant="outlined" disabled={pending}>
             {submitLabel}

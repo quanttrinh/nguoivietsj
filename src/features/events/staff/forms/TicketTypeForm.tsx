@@ -7,8 +7,9 @@ import { refreshEvent, staffQueries } from "~/features/events/staff/shared/queri
 import { eventUrl } from "~/features/events/staff/shared/routes";
 import { apiClient, apiFieldsMessage, readApiJson } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
+import { useAction } from "~/platform/client/use-action";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
-import { Notice, type Message } from "~/platform/ui/Notice";
+import { Notice } from "~/platform/ui/Notice";
 import { Panel } from "~/platform/ui/Panel";
 import { layout } from "~/platform/ui/recipes";
 import { useConfirm } from "~/platform/ui/use-confirm";
@@ -40,8 +41,7 @@ function TicketTypeFormBody({
   const locale = useLocale();
   const { route } = useLocation();
   const [confirmDialog, confirm] = useConfirm();
-  const [notice, setNotice] = useState<Message | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { notice, pending: saving, run, setNotice } = useAction();
   const [current, setDraft] = useState<TicketTypeDraft>(() =>
     ticket === null ? emptyTicketDraft() : ticketDraft(ticket),
   );
@@ -50,20 +50,15 @@ function TicketTypeFormBody({
   const detailUrl = eventUrl(locale, eventId);
 
   /** Save, then go back to the event. */
-  async function save(send: () => Promise<unknown>, failed: string) {
-    setSaving(true);
-
-    try {
-      await send();
-      refreshEvent(eventId);
-      route(detailUrl);
-    } catch (error) {
-      console.error(error);
-      setNotice({ message: apiFieldsMessage(error, failed), tone: "error" });
-    } finally {
-      setSaving(false);
-    }
-  }
+  const save = (send: () => Promise<unknown>, failed: string) =>
+    run(
+      async () => {
+        await send();
+        refreshEvent(eventId);
+        route(detailUrl);
+      },
+      { failed, describe: apiFieldsMessage },
+    );
 
   function submit(form: HTMLFormElement) {
     if (saving) {

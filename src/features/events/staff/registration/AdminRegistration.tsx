@@ -53,7 +53,7 @@ export default function AdminRegistration({
       }
     >
       <Loaded query={query}>
-        {({ data: { answerFields, checkin, currency, emails, event, payment, registration } }) => {
+        {({ answerFields, checkin, currency, emails, event, payment, registration }) => {
           const { defaultLocale, timezone, title } = event;
           const money = moneyFormatter(locale, currency);
           const dateTime = dateTimeFormatter(locale, timezone);

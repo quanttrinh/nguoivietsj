@@ -19,6 +19,8 @@ This file records rules learned the hard way on this repo. Read it before changi
 - All new code must pass `mise run check`, `mise run test` and `mise run build`.
 - One `tsconfig.json` covers everything, tests included, and `astro check` is the type check.
 - knip fails on unused files, exports and packages. Delete them instead of ignoring them.
+- Use `console` directly for logs. There is no logger.
+- Zone policy is code in `infra/cloudflare`. Add a variable only for a value that belongs to the account.
 - Workflow steps that print secrets or resource details write to a log in R2, because the repository is public.
 
 ## 0.1 Agent skills and MCP
@@ -192,7 +194,7 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
 ### Hono (`src/**/server/api/**`, middleware)
 
 - **[P0] DON'T** call `c.req.json()`/`.text()` without schema validation. Put the validator in the
-  route chain (`sValidator(target, arktypeSchema)` from `@hono/standard-validator`) and read
+  route chain (`sValidator(target, arktypeSchema, onInvalid)` from `@hono/standard-validator`) and read
   `c.req.valid('json' | 'query' | 'param' | 'header' | 'cookie')`. Validators in global `app.use`
   lose per-route type inference.
 - **[P0] DON'T** re-validate already-validated data deeper in the stack; validate once at the HTTP
@@ -209,6 +211,8 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
   Use `c.set`/`c.var` (typed via `createMiddleware<{ Variables: ... }>`) for cross-cutting values.
 - **[P1] DO** use `loadEvent` from `server/api/admin/shared.ts` on staff routes that need the event,
   after the validators. It answers 404, and `ctx.get("event")` is never null.
+- **[P1] DO** answer with the helpers in `~/platform/server/api/responses`, and limit routes with `rateLimit(policy)`.
+  New public routes that cost something also go in `rate_limited_paths` in `infra/cloudflare/main.tf`.
 - **[P1] DO** put rules between event fields in `validateEvent`, so creating and updating share them.
 - **[P1] DO** split large `app.ts` files into route modules composed with `app.route('/x', xRoutes)`
   and export `type AppType = typeof routes` for RPC.
@@ -249,6 +253,8 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
   data (`useT()`). DON'T build giant components — keep JSX depth ≤8.
 - **[P1] DON'T** use HOCs as a general abstraction — prefer hooks. Exception: `withI18n` is the
   accepted thin build-time bridge at island roots (§1).
+- **[P1] DO** send changes with `useAction()`, which tracks the pending state, logs failures and keeps the message to show.
+  Load data with `queryStore` and `readApiData`. Don't write `try`/`catch` around requests in screens.
 - **[P1] DON'T** import ArkType schemas from code that attendees download. Schemas live in
   `form-schema.ts` and `server/schemas`; `form.ts` only has types.
 - **[P1] DO** import `define-date-controls` only on screens with date or time pickers.

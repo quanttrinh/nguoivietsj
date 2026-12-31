@@ -1,50 +1,36 @@
-import type { CommonSettings, FetcherStore } from "@nanostores/query";
+import type { FetcherStore } from "@nanostores/query";
 
 import { createFetcherStore, invalidateKeys } from "./client";
 
-/**
- * Cap the registry so long admin sessions with many events do not grow the
- * in-memory cache without bound. Only inactive stores are evicted; an evicted
- * active query would immediately refetch and make a visible page flash.
- */
 const MAX_QUERY_STORES = 100;
 
 const stores = new Map<string, FetcherStore<unknown>>();
 
-function evictInactiveStore() {
-  for (const [key, store] of stores) {
-    if (store.lc === 0) {
-      invalidateKeys(key);
-      stores.delete(key);
-      return;
-    }
+/** Forget the oldest answer that no screen shows, so long sessions don't use more and more memory. */
+function forgetOldest() {
+  const oldest = stores.entries().find(([, store]) => store.lc === 0);
+
+  if (oldest !== undefined) {
+    invalidateKeys(oldest[0]);
+    stores.delete(oldest[0]);
   }
 }
 
-/**
- * Return the singleton fetcher store for a request key.
- *
- * The key must contain every request input (ids, locale, filters, page) so a
- * different input never reuses another request's cache entry.
- */
-export function queryStore<TData>(
-  key: string,
-  fetcher: () => Promise<TData>,
-  settings: CommonSettings<TData> = {},
-): FetcherStore<TData> {
-  const cached = stores.get(key);
+/** The one store for a request. Its key must hold everything the request depends on. */
+export function queryStore<TData>(key: string, fetcher: () => Promise<TData>): FetcherStore<TData> {
+  const saved = stores.get(key);
 
-  if (cached !== undefined) {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Stores are keyed by their request signature.
-    return cached as FetcherStore<TData>;
+  if (saved !== undefined) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the key decides the type.
+    return saved as FetcherStore<TData>;
   }
 
   if (stores.size >= MAX_QUERY_STORES) {
-    evictInactiveStore();
+    forgetOldest();
   }
 
-  const store = createFetcherStore<TData>(key, { ...settings, fetcher });
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- stores are keyed by their request signature.
+  const store = createFetcherStore<TData>(key, { fetcher });
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the key decides the type.
   stores.set(key, store as FetcherStore<unknown>);
 
   return store;

@@ -8,13 +8,14 @@ import {
   staffQueries,
   type AdminUsersFilters,
 } from "~/features/events/staff/shared/queries";
-import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
+import { apiClient, readApiJson } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
 import { useQuery } from "~/platform/client/query/use-query";
+import { useAction } from "~/platform/client/use-action";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { DataTable } from "~/platform/ui/DataTable";
 import { Dialog } from "~/platform/ui/Dialog";
-import { Notice, type Message } from "~/platform/ui/Notice";
+import { Notice } from "~/platform/ui/Notice";
 import { Pager } from "~/platform/ui/Pager";
 import { layout, text } from "~/platform/ui/recipes";
 import { useConfirm } from "~/platform/ui/use-confirm";
@@ -41,9 +42,8 @@ export default function AdminUsers(): JSX.Element {
   const [cleared, setCleared] = useState(0);
   const query = useQuery(staffQueries.users(filters));
   const [editing, setEditing] = useState<AdminUser | "new" | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { notice, pending: busy, run, setNotice } = useAction();
   const [confirmDialog, confirm] = useConfirm();
-  const [notice, setNotice] = useState<Message | null>(null);
 
   function search(event: Event): void {
     event.preventDefault();
@@ -59,26 +59,12 @@ export default function AdminUsers(): JSX.Element {
     }
   }
 
-  /** Send a change, then say how it went. */
-  async function run(
-    send: () => Promise<unknown>,
-    messages: { done: string; failed: string },
-  ): Promise<void> {
-    setBusy(true);
-    setNotice(null);
-
-    try {
+  const change = (send: () => Promise<unknown>, messages: { done: string; failed: string }) =>
+    run(async () => {
       await send();
-      setNotice({ message: messages.done, tone: "success" });
       setEditing(null);
       refreshUsers();
-    } catch (error) {
-      console.error(error);
-      setNotice({ message: apiErrorMessage(error, messages.failed), tone: "error" });
-    } finally {
-      setBusy(false);
-    }
-  }
+    }, messages);
 
   async function saveUser(json: UserDraft): Promise<void> {
     const failed = t("engineAdmin.userSaveFailed");
@@ -86,13 +72,13 @@ export default function AdminUsers(): JSX.Element {
     if (json.name === "" || json.email === "") {
       setNotice({ message: t("engineAdmin.userRequired"), tone: "error" });
     } else if (editing === null || editing === "new") {
-      await run(async () => readApiJson(await usersApi.$post({ json })), {
+      await change(async () => readApiJson(await usersApi.$post({ json })), {
         done: t("engineAdmin.userCreated"),
         failed,
       });
     } else {
       const param = { userId: editing.id };
-      await run(async () => readApiJson(await userApi.$patch({ param, json })), {
+      await change(async () => readApiJson(await userApi.$patch({ param, json })), {
         done: t("engineAdmin.userUpdated"),
         failed,
       });
@@ -103,7 +89,7 @@ export default function AdminUsers(): JSX.Element {
     const title = `${t("engineAdmin.userDelete")}: ${name}`;
 
     if (await confirm({ title, message: t("engineAdmin.deleteUserConfirm") })) {
-      await run(async () => readApiJson(await userApi.$delete({ param: { userId } })), {
+      await change(async () => readApiJson(await userApi.$delete({ param: { userId } })), {
         done: t("engineAdmin.userDeleted"),
         failed: t("engineAdmin.userDeleteFailed"),
       });
@@ -114,10 +100,13 @@ export default function AdminUsers(): JSX.Element {
     const title = `${t("engineAdmin.userSignOut")}: ${name}`;
 
     if (await confirm({ title, message: t("engineAdmin.userSignOutConfirm") })) {
-      await run(async () => readApiJson(await userApi["sign-out"].$post({ param: { userId } })), {
-        done: t("engineAdmin.userSignedOut"),
-        failed: t("engineAdmin.userSignOutFailed"),
-      });
+      await change(
+        async () => readApiJson(await userApi["sign-out"].$post({ param: { userId } })),
+        {
+          done: t("engineAdmin.userSignedOut"),
+          failed: t("engineAdmin.userSignOutFailed"),
+        },
+      );
     }
   }
 

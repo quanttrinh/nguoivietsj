@@ -4,11 +4,12 @@ import { useState } from "preact/hooks";
 
 import { LIMITS } from "~/features/events/domain/limits";
 import { refreshEvent, staffQueries } from "~/features/events/staff/shared/queries";
-import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
+import { apiClient, readApiJson } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
 import { useQuery } from "~/platform/client/query/use-query";
+import { useAction } from "~/platform/client/use-action";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
-import { Notice, type Message } from "~/platform/ui/Notice";
+import { Notice } from "~/platform/ui/Notice";
 import { Panel } from "~/platform/ui/Panel";
 import { layout, text } from "~/platform/ui/recipes";
 import { useConfirm } from "~/platform/ui/use-confirm";
@@ -33,8 +34,7 @@ function MessageForm({
   const t = useStaffT();
   const [dialog, confirm] = useConfirm();
   const [audience, setAudience] = useState<Audience>("all");
-  const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState<Message | null>(null);
+  const { notice, pending, run } = useAction();
   const labels: Record<Audience, string> = {
     all: t("engineAdmin.messageAll"),
     paid: t("engineAdmin.messagePaid"),
@@ -54,22 +54,15 @@ function MessageForm({
       message: `${t("engineAdmin.messageConfirm")} ${labels[audience]} (${total}).`,
     });
 
-    if (!isSure) {
-      return;
-    }
-
-    setPending(true);
-    setNotice(null);
-    try {
-      await readApiJson(await api.$post({ param: { eventId }, json }));
-      form.reset();
-      refreshEvent(eventId);
-      setNotice({ message: t("engineAdmin.messageQueued"), tone: "success" });
-    } catch (error) {
-      console.error(error);
-      setNotice({ message: apiErrorMessage(error, t("engineAdmin.actionFailed")), tone: "error" });
-    } finally {
-      setPending(false);
+    if (isSure) {
+      await run(
+        async () => {
+          await readApiJson(await api.$post({ param: { eventId }, json }));
+          form.reset();
+          refreshEvent(eventId);
+        },
+        { done: t("engineAdmin.messageQueued"), failed: t("engineAdmin.actionFailed") },
+      );
     }
   }
 

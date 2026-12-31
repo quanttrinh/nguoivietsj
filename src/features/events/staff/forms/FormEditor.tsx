@@ -5,14 +5,16 @@ import { css } from "styled-system/css";
 
 import { FORM_VERSION_STATUS } from "~/features/events/domain/constants";
 import { checkForm, type FormProblem, parseForm } from "~/features/events/domain/forms/check-form";
+import type { Form } from "~/features/events/domain/forms/form";
 import { publicForm } from "~/features/events/domain/forms/public-form";
 import { EXAMPLE_FORM, STARTER_FORM } from "~/features/events/domain/forms/starter";
 import { LIMITS } from "~/features/events/domain/limits";
 import { RegistrationForm } from "~/features/events/public/registration/form/RegistrationForm";
 import { staffQueries, refreshEvent } from "~/features/events/staff/shared/queries";
 import { eventUrl } from "~/features/events/staff/shared/routes";
-import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
+import { apiClient, readApiJson } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
+import { useAction } from "~/platform/client/use-action";
 import { locales } from "~/platform/i18n";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
@@ -43,11 +45,7 @@ const styles = {
   }),
 };
 
-interface EditorNotice {
-  message: string;
-  tone: "success" | "error";
-  problems?: FormProblem[];
-}
+type Status = "draft" | "published";
 
 const toJson = (value: unknown) => JSON.stringify(value, null, 2);
 
@@ -82,8 +80,9 @@ function FormEditorBody({
   // The builder and the JSON tab edit the same text, so they can't disagree.
   const [json, setJson] = useState(() => toJson(source?.schema ?? STARTER_FORM));
   const read = useMemo(() => readJson(json), [json]);
-  const [notice, setNotice] = useState<EditorNotice | null>(null);
-  const [saving, setSaving] = useState<"draft" | "published" | null>(null);
+  const { notice, pending, run, setNotice } = useAction();
+  const [target, setTarget] = useState<Status>("draft");
+  const [refused, setRefused] = useState<FormProblem[]>([]);
   const editsDraft = source?.status === FORM_VERSION_STATUS.draft;
   const nextVersion = editsDraft
     ? source.version
@@ -103,62 +102,42 @@ function FormEditorBody({
     form === null ? null : publicForm(event, { version: nextVersion, schema: form }, language);
   const detailUrl = eventUrl(locale, eventId);
 
-  const submit = (status: "draft" | "published"): void => {
-    if (saving !== null) {
-      return;
-    }
+  const save = (schema: Form, status: Status) =>
+    run(
+      async () => {
+        const { data } = await readApiJson(
+          editsDraft
+            ? await updateFormDraft({
+                param: { eventId, version: String(nextVersion) },
+                json: { schema, status },
+              })
+            : await createFormVersion({
+                param: { eventId },
+                json: { version: nextVersion, schema, status },
+              }),
+        );
+        const params = new URLSearchParams({ version: String(data.formVersion.version) });
+
+        refreshEvent(eventId);
+        route(eventUrl(locale, eventId, "preview", params));
+      },
+      { failed: t("engineAdmin.saveFailed") },
+    );
+
+  function submit(status: Status) {
+    setRefused([]);
 
     if (read === null) {
       setNotice({ message: t("engineAdmin.formatFailed"), tone: "error" });
-      return;
+    } else if (form === null || (status === "published" && problems.length > 0)) {
+      // A draft can be incomplete, but it has to be a form.
+      setNotice({ message: t("engineAdmin.formValidationFailed"), tone: "error" });
+      setRefused(problems);
+    } else {
+      setTarget(status);
+      void save(form, status);
     }
-
-    // A draft can be incomplete, but it has to be a form.
-    if (form === null || (status === "published" && problems.length > 0)) {
-      setNotice({ message: t("engineAdmin.formValidationFailed"), tone: "error", problems });
-      return;
-    }
-
-    setNotice(null);
-    setSaving(status);
-
-    void (async (): Promise<void> => {
-      try {
-        const param = { eventId };
-        const response = editsDraft
-          ? await updateFormDraft({
-              param: { ...param, version: String(nextVersion) },
-              json: { schema: form, status },
-            })
-          : await createFormVersion({
-              param,
-              json: { version: nextVersion, schema: form, status },
-            });
-
-        const { data } = await readApiJson(response);
-        const version = data.formVersion.version;
-        setNotice({
-          message:
-            status === FORM_VERSION_STATUS.published
-              ? t("engineAdmin.formSavedPublished")
-              : t("engineAdmin.formSavedDraft"),
-          tone: "success",
-        });
-        refreshEvent(eventId);
-        route(
-          eventUrl(locale, eventId, "preview", new URLSearchParams({ version: String(version) })),
-        );
-      } catch (error_) {
-        console.error(error_);
-        setNotice({
-          message: apiErrorMessage(error_, t("engineAdmin.saveFailed")),
-          tone: "error",
-        });
-      } finally {
-        setSaving(null);
-      }
-    })();
-  };
+  }
 
   const unreadable =
     form === null ? <Notice tone="error">{t("engineAdmin.jsonUnreadable")}</Notice> : null;
@@ -168,9 +147,9 @@ function FormEditorBody({
       {notice === null ? null : (
         <Notice tone={notice.tone} focusOn={notice}>
           <strong>{notice.message}</strong>
-          {notice.problems === undefined ? null : (
+          {refused.length === 0 ? null : (
             <ul class={styles.issues}>
-              {notice.problems.map((problem) => (
+              {refused.map((problem) => (
                 <li key={`${problem.path}-${problem.message}`}>
                   {problem.path}: {problem.message}
                 </li>
@@ -216,22 +195,22 @@ function FormEditorBody({
           <qui-button
             type="button"
             variant="outlined"
-            disabled={saving !== null}
+            disabled={pending}
             onClick={() => {
               submit(FORM_VERSION_STATUS.draft);
             }}
           >
-            {saving === "draft" ? t("shared.saving") : t("engineAdmin.saveDraft")}
+            {pending && target === "draft" ? t("shared.saving") : t("engineAdmin.saveDraft")}
           </qui-button>
           <qui-button
             type="button"
             variant="filled"
-            disabled={saving !== null}
+            disabled={pending}
             onClick={() => {
               submit(FORM_VERSION_STATUS.published);
             }}
           >
-            {saving === "published" ? t("shared.saving") : t("engineAdmin.publishForm")}
+            {pending && target === "published" ? t("shared.saving") : t("engineAdmin.publishForm")}
           </qui-button>
           <qui-button href={detailUrl} variant="outlined">
             {t("shared.cancel")}
