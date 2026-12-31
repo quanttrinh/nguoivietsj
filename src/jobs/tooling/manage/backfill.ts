@@ -26,7 +26,7 @@ export interface Backfill {
 }
 
 export interface LoadedBackfill extends Backfill {
-  /** Folder name under `src/platform/jobs/backfills/`. */
+  /** Folder name under `src/jobs/backfills/`. */
   name: string;
 }
 
@@ -35,7 +35,7 @@ export function defineBackfill(backfill: Backfill): Backfill {
   return backfill;
 }
 
-export const BACKFILLS_DIR = path.join(ROOT, "src", "platform", "jobs", "backfills");
+export const BACKFILLS_DIR = path.join(ROOT, "src", "jobs", "backfills");
 
 function isBackfill(value: unknown): value is Backfill {
   return (
@@ -58,7 +58,7 @@ export function backfillName(input: string): string {
   return path.posix.basename(withoutEntry);
 }
 
-/** Discover every `src/platform/jobs/backfills/<name>/index.ts` module. */
+/** Discover every `src/jobs/backfills/<name>/index.ts` module. */
 export async function loadBackfills(): Promise<Map<string, LoadedBackfill>> {
   const modulePaths = await Array.fromAsync(glob(path.join(BACKFILLS_DIR, "*/index.ts")));
   const loaded = await Promise.all(

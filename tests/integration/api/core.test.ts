@@ -306,7 +306,7 @@ describe("production app configuration", () => {
     vi.stubEnv("DEV", false);
 
     try {
-      const module = await import("~/platform/app");
+      const module = await import("~/app");
 
       expect(module.api).toBeDefined();
     } finally {

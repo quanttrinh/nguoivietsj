@@ -21,6 +21,7 @@
     "src/*.ts",
     "src/features/**/*.ts",
     "src/generated/**/*.ts",
+    "src/jobs/**/*.ts",
     "src/platform/**/*.ts"
   ],
   "exclude": ["dist", "src/**/ui/**", "src/platform/client/**", "src/features/auth/client/**"]

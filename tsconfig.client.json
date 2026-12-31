@@ -23,5 +23,5 @@
     "i18n.config.ts",
     "plugins/**/*.ts"
   ],
-  "exclude": ["dist", "src/platform/jobs/backfills/**"]
+  "exclude": ["dist", "src/jobs/backfills/**"]
 }

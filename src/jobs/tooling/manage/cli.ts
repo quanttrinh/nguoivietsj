@@ -35,7 +35,7 @@ Arguments after "--" are passed to the backfill:
 
 Each backfill is a root-level folder:
 
-  src/platform/jobs/backfills/<name>/index.ts
+  src/jobs/backfills/<name>/index.ts
 
 It must default export defineBackfill({ description, run, usage? }).`);
 }

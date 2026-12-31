@@ -2,7 +2,7 @@
 import type { ExecutionContext } from "@cloudflare/workers-types";
 import { describe, expect } from "vitest";
 
-import { api as apiApp } from "~/platform/app";
+import { api as apiApp } from "~/app";
 
 import { test, type ApiHarness } from "../harness";
 

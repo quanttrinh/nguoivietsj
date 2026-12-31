@@ -11,13 +11,12 @@ import { adminEvents } from "~/features/events/server/api/admin";
 import { publicEvents } from "~/features/events/server/api/public";
 import { eventStatus } from "~/features/events/server/api/status";
 import { CSP_HEADER_DIRECTIVES } from "~/platform/constants/csp";
+import { handleApiError } from "~/platform/server/api/error-handler";
+import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
+import { notFound as apiNotFound } from "~/platform/server/api/helpers/responses/common-responses";
+import { health } from "~/platform/server/health";
 import { serverLogger } from "~/platform/server/logger";
-
-import { handleApiError } from "./server/api/error-handler";
-import { apiError } from "./server/api/helpers/responses/api-error-factory";
-import { notFound as apiNotFound } from "./server/api/helpers/responses/common-responses";
-import { health } from "./server/health";
-import { apiBodyLimit } from "./server/middleware/body-limit";
+import { apiBodyLimit } from "~/platform/server/middleware/body-limit";
 
 const isDev = import.meta.env.DEV;
 

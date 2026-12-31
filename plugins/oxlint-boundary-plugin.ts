@@ -13,6 +13,8 @@ interface RuleOptions {
   importExempt?: string[];
   /** Repo-relative path prefixes client code may import from server scope. */
   allowedServerTypes?: string[];
+  /** Which other features each feature may import. Anything not listed is refused. */
+  featureImports?: Record<string, string[]>;
 }
 
 interface NodeLike {
@@ -29,7 +31,7 @@ interface RuleContext {
   sourceCode: { getText: () => string };
   report: (descriptor: {
     node: NodeLike;
-    messageId: "forbidden" | "missing";
+    messageId: "direction" | "forbidden" | "missing";
     data: Record<string, string>;
   }) => void;
 }
@@ -49,6 +51,7 @@ interface Settings {
   exempt: ReadonlySet<string>;
   importExempt: ReadonlySet<string>;
   allowedServerTypes: readonly string[];
+  featureImports: ReadonlyMap<string, readonly string[]>;
 }
 
 const frontmatterCache = new Map<string, string | null>();
@@ -68,6 +71,7 @@ function settingsOf(context: RuleContext): Settings {
     exempt: new Set(options.exempt),
     importExempt: new Set(options.importExempt),
     allowedServerTypes: options.allowedServerTypes ?? [],
+    featureImports: new Map(Object.entries(options.featureImports ?? {})),
   };
 }
 
@@ -199,7 +203,29 @@ function violation(settings: Settings, from: Scope, target: string): Scope | nul
   return to === "shared" ? null : to;
 }
 
+const LAYERLESS = new Set(["platform", "generated", "types", "assets", "app.css"]);
+
+/** Whether an import goes up or sideways: app → features → platform. */
+function isWrongDirection(settings: Settings, file: string, target: string): boolean {
+  const [, fromLayer, fromFeature = ""] = file.split("/");
+  const [, toLayer = "", toFeature = ""] = target.replace(/\?.*$/u, "").split("/");
+
+  // These belong to no layer, so anything may import them.
+  if (LAYERLESS.has(toLayer)) {
+    return false;
+  }
+
+  if (fromLayer === "features") {
+    const allowed = [fromFeature, ...(settings.featureImports.get(fromFeature) ?? [])];
+
+    return toLayer !== "features" || !allowed.includes(toFeature);
+  }
+
+  return fromLayer === "platform";
+}
+
 const messages = {
+  direction: "{{file}} can't import {{specifier}}: imports go app → features → platform",
   missing: "{{file}} is missing a valid // @boundary marker",
   forbidden: "{{file}} ({{marker}}) imports {{specifier}} ({{to}})",
 } as const;
@@ -218,6 +244,10 @@ const boundaryRule: Rule = {
           exempt: { type: "array", items: { type: "string" } },
           importExempt: { type: "array", items: { type: "string" } },
           allowedServerTypes: { type: "array", items: { type: "string" } },
+          featureImports: {
+            type: "object",
+            additionalProperties: { type: "array", items: { type: "string" } },
+          },
         },
         additionalProperties: false,
       },
@@ -263,11 +293,6 @@ const boundaryRule: Rule = {
     }
 
     const checkImport = (node: NodeLike): void => {
-      // Type-only edges erase at compile time and create no runtime dependency.
-      if (node.importKind === "type" || node.exportKind === "type") {
-        return;
-      }
-
       const specifier = specifierOf(node);
 
       if (specifier === null) {
@@ -277,6 +302,15 @@ const boundaryRule: Rule = {
       const target = resolveImport(settings.root, file, specifier);
 
       if (target?.startsWith("src/") !== true) {
+        return;
+      }
+
+      if (isWrongDirection(settings, file, target)) {
+        context.report({ node, messageId: "direction", data: { file, specifier } });
+      }
+
+      // Type-only edges erase at compile time and create no runtime dependency.
+      if (node.importKind === "type" || node.exportKind === "type") {
         return;
       }
 

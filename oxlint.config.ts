@@ -198,6 +198,7 @@ export default defineConfig({
             exempt: ["src/types/worker-configuration.d.ts"],
             importExempt: ["src/types/api.d.ts"],
             allowedServerTypes: ["src/types/api"],
+            featureImports: { events: ["auth", "shell"], shell: ["auth"] },
           },
         ],
       },
@@ -205,10 +206,10 @@ export default defineConfig({
     {
       files: [
         "*.config.ts",
-        "src/platform/jobs/backfills/**/*.ts",
+        "src/jobs/backfills/**/*.ts",
         "plugins/**/*.ts",
         "scripts/**/*.ts",
-        "src/platform/jobs/tooling/**/*.ts",
+        "src/jobs/tooling/**/*.ts",
         "manage.ts",
         "tests/**/*.ts",
       ],
@@ -263,7 +264,7 @@ export default defineConfig({
     {
       files: [
         "src/**/server/**/*.ts",
-        "src/platform/app.ts",
+        "src/app.ts",
         "src/platform/server/api/helpers/**/*.ts",
         "src/features/*/server/api/**/*.ts",
         "src/platform/i18n/**/*.ts",

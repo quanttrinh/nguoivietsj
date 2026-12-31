@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
-import { TABLES } from "~/platform/jobs/backfills/check/schema-tables";
+import { TABLES } from "~/jobs/backfills/check/schema-tables";
 
 import {
   COLUMNS_SQL,

@@ -43,7 +43,7 @@ export default defineConfig({
       // the project root (Vitest 5 matching), so each file must be covered.
       include: [
         "src/features/auth/server/**/*.ts",
-        "src/platform/app.ts",
+        "src/app.ts",
         "src/platform/server/api/helpers/**/*.ts",
         "src/features/*/server/api/**/*.ts",
         "src/platform/i18n/**/*.ts",
@@ -57,7 +57,7 @@ export default defineConfig({
         // The seed fixture is read at runtime, so the import graph misses it.
         // Any integration test may depend on the seeded events, not just the
         // database suite, so widen the trigger target to the whole directory.
-        pattern: /src\/platform\/jobs\/backfills\/seed\/seed-events\.json$/u,
+        pattern: /src\/jobs\/backfills\/seed\/seed-events\.json$/u,
         testsToRun: () => globSync("tests/integration/**/*.test.ts"),
       },
     ],

@@ -3,9 +3,9 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { onTestFinished, test as baseTest, vi } from "vitest";
 
+import { api } from "~/app";
 import { staffSessions } from "~/features/auth/server/db/access";
 import { STAFF_SESSION_POLICY } from "~/features/auth/server/session";
-import { api } from "~/platform/app";
 import { createSession } from "~/platform/server/access/sessions";
 import { user } from "~/platform/server/db/user";
 import { isRecord } from "~/platform/utils/records";

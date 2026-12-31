@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { checkForm } from "~/features/events/domain/forms/check-form";
 import { formSchema } from "~/features/events/domain/forms/form";
-import { seedForms } from "~/platform/jobs/backfills/seed";
+import { seedForms } from "~/jobs/backfills/seed";
 
 import { expectSchema } from "../../helpers/assertions";
 

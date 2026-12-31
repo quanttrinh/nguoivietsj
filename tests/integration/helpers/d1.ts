@@ -1,7 +1,7 @@
 import { Miniflare } from "miniflare";
 import { onTestFinished } from "vitest";
 
-import { seedEventSql, seedUsersSql } from "~/platform/jobs/backfills/seed";
+import { seedEventSql, seedUsersSql } from "~/jobs/backfills/seed";
 
 export type D1 = Awaited<ReturnType<Miniflare["getD1Database"]>>;
 

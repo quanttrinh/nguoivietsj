@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { answerFieldsFromSchema } from "~/features/events/server/services/registration-answer-fields";
-import { seedForms } from "~/platform/jobs/backfills/seed";
+import { seedForms } from "~/jobs/backfills/seed";
 
 const schema = seedForms()[0]?.schema;
 

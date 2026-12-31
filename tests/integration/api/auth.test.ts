@@ -58,7 +58,7 @@ describe("staff sign-in", () => {
 
   test("uses a host-only secure cookie over HTTPS", async ({ api }) => {
     const code = await emailedCode(api, ADMIN);
-    const { api: app } = await import("~/platform/app");
+    const { api: app } = await import("~/app");
     const response = await app.request(
       "https://nguoivietsj.ca/api/auth/sign-in",
       {

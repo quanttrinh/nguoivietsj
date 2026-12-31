@@ -10,7 +10,7 @@
   },
   "type": "module",
   "imports": {
-    "#tooling/*": "./src/platform/jobs/tooling/*.ts"
+    "#tooling/*": "./src/jobs/tooling/*.ts"
   },
   "scripts": {
     "dev": "doppler run -- astro dev",

@@ -1,12 +1,12 @@
 // @boundary server
 import { drizzle } from "drizzle-orm/d1";
 
+import { api } from "~/app";
 import { runAuthMaintenance } from "~/features/auth/server/maintenance";
 import { sendEventEmails } from "~/features/events/server/emails/messages";
 import { runEventMaintenance } from "~/features/events/server/maintenance";
 import { cancelOverdue, remindUnpaid } from "~/features/events/server/registrations/holds";
 import { runMaintenance, type MaintenanceTask } from "~/maintenance";
-import { api } from "~/platform/app";
 
 /** Must match the daily schedule in wrangler.json. Any other schedule handles unpaid registrations and emails. */
 const DAILY_CRON = "0 3 * * *";

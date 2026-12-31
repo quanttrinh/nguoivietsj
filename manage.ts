@@ -7,6 +7,6 @@
 
 import { exit } from "node:process";
 
-import { main } from "./src/platform/jobs/tooling/manage/cli.ts";
+import { main } from "./src/jobs/tooling/manage/cli.ts";
 
 exit(await main(process.argv.slice(2)));

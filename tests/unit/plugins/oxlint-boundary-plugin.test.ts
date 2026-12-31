@@ -12,6 +12,7 @@ const options = {
   exempt: ["src/types/worker-configuration.d.ts"],
   importExempt: ["src/types/api.d.ts"],
   allowedServerTypes: ["src/types/api"],
+  featureImports: { events: ["auth"] },
 };
 
 interface ReportDescriptor {
@@ -55,8 +56,27 @@ function messagesFor(relative: string, code: string): string[] {
   });
 }
 
-const SERVER = "platform/app";
-const CLIENT = "features/events/admin/ui/catalog/AdminCatalog";
+const SERVER = "platform/server/logger";
+const CLIENT = "platform/client/logger";
+
+describe("import direction", () => {
+  test.for([
+    ["src/app.ts", "~/features/events/domain/types", true],
+    ["src/features/events/placeholder.ts", "~/features/events/domain/types", true],
+    ["src/features/events/placeholder.ts", "~/features/auth/roles", true],
+    ["src/features/auth/placeholder.ts", "~/features/events/domain/types", false],
+    ["src/features/auth/placeholder.ts", "../events/domain/types", false],
+    ["src/features/auth/placeholder.ts", "~/app", false],
+    ["src/platform/placeholder.ts", "~/features/auth/roles", false],
+    ["src/features/shell/placeholder.ts", "~/assets/logo.png", true],
+    ["src/features/shell/placeholder.ts", "~/app.css?url", true],
+    ["src/platform/placeholder.ts", "~/generated/i18n/locales", true],
+  ] as const)("%s importing %s: %s", ([file, specifier, allowed]) => {
+    const found = messagesFor(file, `// @boundary server\nimport { a } from "${specifier}";\n`);
+
+    expect(found.some((message) => message.includes("imports go app"))).toBe(!allowed);
+  });
+});
 
 describe("boundary/scopes", () => {
   describe("valid", () => {
@@ -92,9 +112,9 @@ describe("boundary/scopes", () => {
     });
 
     test("import-exempt file keeps its marker but skips imports", () => {
-      expect(
-        messagesFor("src/types/api.d.ts", '// @boundary shared\nimport "~/platform/app";\n'),
-      ).toEqual([]);
+      expect(messagesFor("src/types/api.d.ts", '// @boundary shared\nimport "~/app";\n')).toEqual(
+        [],
+      );
     });
   });
 

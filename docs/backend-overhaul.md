@@ -51,7 +51,7 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
   - [x] Remove Better Auth, its adapter, schema generator and config
   - [ ] Turn on two-step verification for staff email accounts
 - [x] Events, slugs and ticket types
-  - [ ] Still to do: cache public event pages for about 30 seconds instead of up to 5 minutes
+  - [x] Cache public event pages for about 30 seconds instead of up to 5 minutes
 - [x] Forms, as described in [Form engine](#form-engine)
   - [x] One format and one set of checks for the JSON editor, public form and server. The builder comes after launch
   - [x] Show rules, limited to earlier questions and tickets
@@ -79,9 +79,9 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
   - [ ] One link per event in each language, such as `/vi/events/tet-2027`, with old slugs redirecting
   - [ ] Title, date and image in the HTML for link previews. Choose how to render it on the free plan
 - [x] Event totals: save registrations, tickets, attendance and money, without personal data, before old registrations are deleted
-- [ ] Export registrations to CSV and a printable check-in list, for admins only and recorded in the audit log
+- [x] Export registrations to CSV and a printable check-in list, for admins only and recorded in the audit log
 - [x] Remove the old tables, repositories, unused code and dead error branches
-- [ ] Lint rule for one-way imports
+- [x] Lint rule for one-way imports
 
 ### 3. Emails
 
@@ -132,7 +132,7 @@ Browser ─► Static Astro pages
 
 ```text
 src/
-  server/        app, onError, worker, and scheduled job wiring
+  app.ts, worker.ts, maintenance.ts, jobs/, pages/   put the features together
   platform/      database, email, HTTP and rate-limit tools
   features/
     auth/
@@ -142,7 +142,7 @@ src/
         db/  events/  forms/  registrations/  payments/  check-ins/  status/
 ```
 
-- Imports go one way: `server` → `features` → `platform`. Features never import each other.
+- Imports go one way: app → `features` → `platform`. A feature may use another only when `oxlint.config.ts` lists it: events uses auth and shell, and shell uses auth.
 - Routes stay thin and call functions such as `confirmPayment` and `checkIn`.
 - The database records which emails are owed, so a failed send is retried from there.
 - Changes are saved to D1 first, then the Durable Object sends "changed" with no personal data. Pages reload through the normal API, which checks access again. If live updates fail, pages still work and refresh when reopened.

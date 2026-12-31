@@ -208,8 +208,8 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
 - **[P1] DON'T** write speculative abstractions, generic factories for one call site, or deeply
   nested re-export barrels. Import from the defining module; extract only on real repetition
   (rule of three).
-- **[P1] DON'T** let features import each other directly; keep dependencies flowing inward
-  (types → platform → features). The `boundary/scopes` lint rule enforces this.
+- **[P1] DON'T** let features import each other unless `featureImports` in `oxlint.config.ts` lists
+  it; imports go app → features → platform. The `boundary/scopes` lint rule enforces this.
 - **[P1] DON'T** write comments that restate code or types. Use `/** JSDoc */` for exported APIs
   and `//` for non-obvious _why_.
 - **[P2] DO** use `const` by default, `===`/`!==` (repo permits `== null`), `new Error(...)`, named
