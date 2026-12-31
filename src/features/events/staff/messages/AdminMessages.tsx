@@ -6,7 +6,6 @@ import { LIMITS } from "~/features/events/domain/limits";
 import { refreshEvent, staffQueries } from "~/features/events/staff/shared/queries";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
-import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { Notice, type Message } from "~/platform/ui/Notice";
@@ -67,7 +66,7 @@ function MessageForm({
       refreshEvent(eventId);
       setNotice({ message: t("engineAdmin.messageQueued"), tone: "success" });
     } catch (error) {
-      clientLogger.error(error);
+      console.error(error);
       setNotice({ message: apiErrorMessage(error, t("engineAdmin.actionFailed")), tone: "error" });
     } finally {
       setPending(false);

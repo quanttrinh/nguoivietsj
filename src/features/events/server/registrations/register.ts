@@ -29,7 +29,6 @@ import type { ManualRegistrationInput } from "~/features/events/server/schemas/r
 import { STATUS_LINK_POLICY } from "~/features/events/server/status/access";
 import { isLocale } from "~/platform/i18n";
 import { newSession } from "~/platform/server/access/sessions";
-import { serverLogger } from "~/platform/server/logger";
 import { normalizeEmail } from "~/platform/utils/email";
 import { TEXT_ENCODER } from "~/platform/utils/text-coding";
 
@@ -277,7 +276,7 @@ async function save(
     const rule = brokenRule(error);
 
     if (rule === null || rule === "unique") {
-      serverLogger.error(error, "Registration could not be saved");
+      console.error("Registration could not be saved", error);
     }
 
     throw new RegistrationFailureError(

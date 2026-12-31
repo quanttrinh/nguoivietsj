@@ -1,42 +1,17 @@
 import { Hono } from "hono";
 import { describe, expect, test as unitTest, vi } from "vitest";
 
-import { messageFor } from "~/platform/server/api/helpers/responses/api-error-factory";
 import {
-  checkRateLimit,
-  clientIdKey,
-  clientKey,
-  emailKey,
+  isRateLimited,
   rateLimit,
-  type RateLimitSettings,
+  type RateLimitPolicy,
 } from "~/platform/server/middleware/rate-limit";
 import { requireTurnstile } from "~/platform/server/middleware/turnstile";
 
 import { test } from "./harness";
 
-interface LimiterBinding {
-  limit: () => Promise<{ success: boolean }>;
-}
-
 function testEnv(overrides: Partial<Record<keyof Env, unknown>> = {}): Env {
   return overrides as Env;
-}
-
-function testRequest(path = "/", init?: RequestInit): Request {
-  return new Request(`http://localhost${path}`, init);
-}
-
-function limiter(result: { success: boolean }): LimiterBinding {
-  return { limit: () => Promise.resolve(result) };
-}
-
-function settings(overrides: Partial<RateLimitSettings> = {}): RateLimitSettings {
-  return {
-    limiter: () => limiter({ success: true }),
-    scope: "test",
-    key: () => "test:key",
-    ...overrides,
-  };
 }
 
 function alwaysFails(): never {
@@ -63,187 +38,59 @@ async function withFetch<TResult>(
   }
 }
 
-describe("rate limit keys", () => {
-  unitTest("uses the Cloudflare client address", () => {
-    expect(
-      clientKey("scope", testRequest("/", { headers: { "cf-connecting-ip": " 1.2.3.4 " } })),
-    ).toBe("scope:1.2.3.4");
-  });
-
-  unitTest("falls back to x-forwarded-for in development", () => {
-    expect(
-      clientKey(
-        "scope",
-        testRequest("/", { headers: { "x-forwarded-for": " 9.9.9.9 , 8.8.8.8" } }),
-      ),
-    ).toBe("scope:9.9.9.9");
-  });
-
-  unitTest("uses a shared bucket when no address is available", () => {
-    expect(clientKey("scope", testRequest())).toBe("scope:unknown");
-    expect(clientKey("scope", testRequest("/", { headers: { "cf-connecting-ip": "   " } }))).toBe(
-      "scope:unknown",
-    );
-  });
-
-  unitTest("ignores forwarded headers outside development", () => {
-    vi.stubEnv("DEV", false);
-
-    try {
-      expect(
-        clientKey("scope", testRequest("/", { headers: { "x-forwarded-for": "9.9.9.9" } })),
-      ).toBe("scope:unknown");
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  unitTest("normalizes email keys", () => {
-    expect(emailKey("scope", "  User@Example.COM ")).toBe("scope:user@example.com");
-    expect(emailKey("scope", "   ")).toBeNull();
-  });
-
-  unitTest("scopes record keys by client and truncates long ids", () => {
-    expect(clientIdKey("scope", testRequest(), null)).toBe("scope:unknown:unknown");
-    expect(clientIdKey("scope", testRequest(), "a".repeat(80))).toBe(
-      `scope:${"a".repeat(64)}:unknown`,
-    );
-  });
-});
-
-describe("checkRateLimit", () => {
-  const env = testEnv();
-
-  unitTest("allows a request when the key is null or empty", async () => {
-    await expect(
-      checkRateLimit(testRequest(), env, settings({ key: () => null })),
-    ).resolves.toEqual({ allowed: true });
-    await expect(checkRateLimit(testRequest(), env, settings({ key: () => "" }))).resolves.toEqual({
-      allowed: true,
+describe("isRateLimited", () => {
+  unitTest("counts each scope and id separately, up to the limit", async () => {
+    const keys: string[] = [];
+    const counting = (success: boolean): RateLimitPolicy => ({
+      scope: "test",
+      limiter: () => ({
+        limit: ({ key }) => {
+          keys.push(key);
+          return Promise.resolve({ success });
+        },
+      }),
     });
+
+    await expect(isRateLimited(testEnv(), counting(true), "a")).resolves.toBe(false);
+    await expect(isRateLimited(testEnv(), counting(false), "b")).resolves.toBe(true);
+    expect(keys).toEqual(["test:a", "test:b"]);
   });
 
-  unitTest("allows a request when the limiter binding is missing", async () => {
-    await expect(
-      checkRateLimit(testRequest(), env, settings({ limiter: () => undefined })),
-    ).resolves.toEqual({ allowed: true });
-  });
+  unitTest.for([
+    { name: "is missing", limiter: () => undefined },
+    { name: "fails", limiter: () => ({ limit: alwaysFails }) },
+  ])("follows failClosed when the limiter $name", async ({ limiter }) => {
+    const policy = { limiter, scope: "test" };
+    vi.spyOn(console, "error").mockReturnValue();
 
-  unitTest("denies a request when a missing binding is configured to deny", async () => {
-    await expect(
-      checkRateLimit(
-        testRequest(),
-        env,
-        settings({
-          limiter: () => undefined,
-          label: "Test limiter",
-          retryAfterSeconds: 12,
-          onUnavailable: "deny",
-        }),
-      ),
-    ).resolves.toEqual({ allowed: false, reason: "unavailable", retryAfterSeconds: 12 });
-  });
-
-  unitTest("allows and denies based on the limiter outcome", async () => {
-    await expect(checkRateLimit(testRequest(), env, settings())).resolves.toEqual({
-      allowed: true,
-    });
-    await expect(
-      checkRateLimit(
-        testRequest(),
-        env,
-        settings({
-          limiter: () => limiter({ success: false }),
-          retryAfterSeconds: 7,
-        }),
-      ),
-    ).resolves.toEqual({ allowed: false, reason: "limited", retryAfterSeconds: 7 });
-  });
-
-  unitTest("allows a request when the limiter throws by default", async () => {
-    await expect(
-      checkRateLimit(
-        testRequest(),
-        env,
-        settings({
-          limiter: () => ({ limit: alwaysFails }),
-        }),
-      ),
-    ).resolves.toEqual({ allowed: true });
-  });
-
-  unitTest("denies a request when a throwing limiter is configured to deny", async () => {
-    await expect(
-      checkRateLimit(
-        testRequest(),
-        env,
-        settings({
-          limiter: () => ({ limit: alwaysFails }),
-          label: "Failing limiter",
-          onUnavailable: "deny",
-        }),
-      ),
-    ).resolves.toEqual({ allowed: false, reason: "unavailable", retryAfterSeconds: 60 });
+    await expect(isRateLimited(testEnv(), policy, "a")).resolves.toBe(false);
+    await expect(isRateLimited(testEnv(), { ...policy, failClosed: true }, "a")).resolves.toBe(
+      true,
+    );
   });
 });
 
 describe("rateLimit middleware", () => {
-  unitTest("calls the downstream handler when every check allows", async () => {
-    const app = new Hono().get("/", rateLimit(settings(), settings({ scope: "second" })), (ctx) =>
-      ctx.json({ ok: true }),
-    );
-
-    const response = await app.request("/", {}, testEnv());
-
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ ok: true });
-  });
-
-  unitTest("stops at the first blocked check", async () => {
-    let secondChecks = 0;
+  unitTest.for([
+    { success: true, status: 200, retryAfter: null },
+    { success: false, status: 429, retryAfter: "60" },
+  ])("answers $status by client address", async ({ retryAfter, status, success }) => {
+    const limit = vi.fn(() => Promise.resolve({ success }));
     const app = new Hono().get(
       "/",
-      rateLimit(
-        settings({ limiter: () => limiter({ success: false }), retryAfterSeconds: 5 }),
-        settings({
-          scope: "second",
-          key: () => {
-            secondChecks += 1;
-            return "second:key";
-          },
-        }),
-      ),
-      (ctx) => ctx.json({ ok: true }),
+      rateLimit({ limiter: () => ({ limit }), scope: "test" }),
+      (ctx) => ctx.text("ok"),
     );
 
-    const response = await app.request("/", {}, testEnv());
-
-    expect(response.status).toBe(429);
-    expect(response.headers.get("retry-after")).toBe("5");
-    expect(secondChecks).toBe(0);
-  });
-
-  unitTest("blocks on a later check", async () => {
-    const app = new Hono().get(
+    const response = await app.request(
       "/",
-      rateLimit(
-        settings(),
-        settings({ limiter: () => limiter({ success: false }), scope: "second" }),
-      ),
-      (ctx) => ctx.json({ ok: true }),
+      { headers: { "cf-connecting-ip": " 1.2.3.4 " } },
+      testEnv(),
     );
 
-    const response = await app.request("/", {}, testEnv());
-
-    expect(response.status).toBe(429);
-  });
-
-  unitTest("passes through with no settings", async () => {
-    const app = new Hono().get("/", rateLimit(), (ctx) => ctx.text("ok"));
-
-    const response = await app.request("/", {}, testEnv());
-
-    await expect(response.text()).resolves.toBe("ok");
+    expect(response.status).toBe(status);
+    expect(response.headers.get("retry-after")).toBe(retryAfter);
+    expect(limit).toHaveBeenCalledWith({ key: "test:1.2.3.4" });
   });
 });
 
@@ -469,43 +316,6 @@ describe("turnstile middleware", () => {
     } finally {
       vi.unstubAllEnvs();
     }
-  });
-});
-
-describe("API message catalog", () => {
-  unitTest("localizes known, unknown, and unsupported locale codes", () => {
-    expect(messageFor("not_found", "fr")).toBe("Introuvable.");
-    expect(messageFor("unknown_code", "fr")).toBe("Une erreur est survenue.");
-    expect(messageFor("not_found", "de")).toBe("Not found.");
-  });
-
-  unitTest("falls back through every message catalog level", async () => {
-    const cases = [
-      [{}, { not_found: "Fallback code" }, "not_found", "Fallback code"],
-      [{ generic_error: "French generic" }, {}, "missing", "French generic"],
-      [{}, { generic_error: "English generic" }, "missing", "English generic"],
-      [{ generic_error: "French generic" }, { missing: "English code" }, "missing", "English code"],
-      [{}, {}, "missing", "missing"],
-    ] as const;
-
-    for (const [fr, en, code, expected] of cases) {
-      vi.resetModules();
-      // One flat server catalog: localized code -> English code ->
-      // localized generic -> English generic -> the code itself.
-      vi.doMock("~/platform/server/api/messages", () => ({
-        dictionaries: { en: { ...en }, fr: { ...fr }, vi: {} },
-      }));
-
-      try {
-        const module = await import("~/platform/server/api/helpers/responses/api-error-factory");
-
-        expect(module.messageFor(code, "fr")).toBe(expected);
-      } finally {
-        vi.doUnmock("~/platform/server/api/messages");
-      }
-    }
-
-    vi.resetModules();
   });
 });
 

@@ -14,10 +14,8 @@ import {
   formVersionCreateSchema,
 } from "~/features/events/server/schemas/form";
 import { isLocale } from "~/platform/i18n";
-import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
-import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
-import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
-import { serverLogger } from "~/platform/server/logger";
+import { onInvalid } from "~/platform/server/api/on-invalid";
+import { apiError, apiSuccess } from "~/platform/server/api/responses";
 
 import { eventParamSchema, eventParam, loadEvent, integerStringSchema } from "./shared";
 
@@ -83,7 +81,7 @@ export const adminForms = new Hono<HonoEnv>()
     "/:eventId/form-versions",
     requirePermission("eventForm:write"),
     eventParam,
-    sValidator("json", formVersionCreateSchema, defaultValidationHandler),
+    sValidator("json", formVersionCreateSchema, onInvalid),
     loadEvent,
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
@@ -108,7 +106,7 @@ export const adminForms = new Hono<HonoEnv>()
           return apiError(ctx, "event_form_version_exists", 409);
         }
 
-        serverLogger.error(error, "Failed to create form version");
+        console.error("Failed to create form version", error);
         return apiError(ctx, "event_form_version_create_failed", 500);
       }
     },
@@ -116,8 +114,8 @@ export const adminForms = new Hono<HonoEnv>()
   .put(
     "/:eventId/form-versions/:version",
     requirePermission("eventForm:write"),
-    sValidator("param", formVersionParamSchema, defaultValidationHandler),
-    sValidator("json", formDraftUpdateSchema, defaultValidationHandler),
+    sValidator("param", formVersionParamSchema, onInvalid),
+    sValidator("json", formDraftUpdateSchema, onInvalid),
     loadEvent,
     async (ctx) => {
       const { eventId, version } = ctx.req.valid("param");
@@ -141,7 +139,7 @@ export const adminForms = new Hono<HonoEnv>()
     "/:eventId/preview",
     requirePermission("event:read"),
     eventParam,
-    sValidator("query", previewQuerySchema, defaultValidationHandler),
+    sValidator("query", previewQuerySchema, onInvalid),
     loadEvent,
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");

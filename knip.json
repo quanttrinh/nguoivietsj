@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["scripts/*.ts", "src/dev/*.astro", "src/jobs/backfills/*/index.ts"],
+  "entry": ["scripts/*.ts", "src/dev/*.astro"],
   "project": [
     "src/**/*.{ts,tsx,astro}",
     "plugins/**/*.ts",

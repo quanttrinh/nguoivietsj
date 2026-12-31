@@ -6,7 +6,6 @@ import type { PaymentRecord } from "~/features/events/domain/types";
 import { refreshEvent } from "~/features/events/staff/shared/queries";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
-import { clientLogger } from "~/platform/client/logger";
 import { useStaffT } from "~/platform/i18n/preact";
 import { layout } from "~/platform/ui/recipes";
 import { useConfirm } from "~/platform/ui/use-confirm";
@@ -83,7 +82,7 @@ export default function PaymentForm({
         report("saved", t("engineAdmin.paymentSaved"), "success");
       }
     } catch (error) {
-      clientLogger.error(error);
+      console.error(error);
       report("failed", apiErrorMessage(error, t("engineAdmin.paymentFailed")), "error");
     } finally {
       setPending(false);
@@ -108,7 +107,7 @@ export default function PaymentForm({
       refreshEvent(eventId);
       report("removed", t("engineAdmin.paymentRemoved"), "success");
     } catch (error) {
-      clientLogger.error(error);
+      console.error(error);
       report("failed", apiErrorMessage(error, t("engineAdmin.paymentFailed")), "error");
     } finally {
       setPending(false);

@@ -44,7 +44,7 @@ Coding-agent skills and MCP servers are pinned with [APM](https://microsoft.gith
 | `mise run build`                          | Build, and check that it can be deployed |
 | `mise run fmt`                            | Format every file                        |
 | `mise run db migrate`, `mise run db seed` | Local database                           |
-| `mise run db list`                        | Every database command                   |
+| `mise run db`                             | Every database command                   |
 
 The Mailtrap email template is managed by the [Mailtrap OpenTofu root](./infra/mailtrap/README.md)
 from `infra/mailtrap/templates/`; do not edit it in the Mailtrap UI.
@@ -54,7 +54,7 @@ from `infra/mailtrap/templates/`; do not edit it in the Mailtrap UI.
 - [Getting started](./docs/getting-started.md) — setup, environment variables, local URLs
 - [Cloudflare infrastructure](./infra/cloudflare/README.md) — Cloudflare resources managed by OpenTofu
 - [Mailtrap infrastructure](./infra/mailtrap/README.md) — email template managed by OpenTofu
-- [Backfills](./docs/backfills.md) — manage CLI
+- [Database commands](./docs/database-commands.md) — migrations, example data and staff accounts
 - [Restoring the database](./docs/database-restore.md) — undoing a bad migration
 - [Creating an event](./docs/event-creation.md) — event creation payload and validation rules
 - [Writing for the blog](./docs/blog-guide.md) — guide for volunteers

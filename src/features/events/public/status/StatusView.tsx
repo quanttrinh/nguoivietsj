@@ -14,7 +14,6 @@ import {
 import { useLive } from "~/features/events/ui/use-live";
 import { usePaymentText } from "~/features/events/ui/use-payment-text";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
-import { clientLogger } from "~/platform/client/logger";
 import { queryStore } from "~/platform/client/query/registry";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useT, withI18n } from "~/platform/i18n/preact";
@@ -77,7 +76,7 @@ function PaymentPanel({ payload }: { payload: StatusPayload }) {
       await readApiJson(await reportPayment());
       refresh();
     } catch (error_) {
-      clientLogger.error(error_);
+      console.error(error_);
       setError(apiErrorMessage(error_, t("engineRegistrationStatus.paymentSentFailed")));
     } finally {
       setPending(false);
@@ -154,7 +153,7 @@ function CancelButton() {
       await readApiJson(await cancelRegistration());
       refresh();
     } catch (error_) {
-      clientLogger.error(error_);
+      console.error(error_);
       setError(apiErrorMessage(error_, t("engineRegistrationStatus.changeFailed")));
     }
   }

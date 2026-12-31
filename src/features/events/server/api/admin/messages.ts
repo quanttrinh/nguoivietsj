@@ -15,8 +15,8 @@ import { sendEventEmails } from "~/features/events/server/emails/messages";
 import { ANNOUNCEMENTS_PER_DAY } from "~/features/events/server/emails/outbox";
 import { findEvent } from "~/features/events/server/events/store";
 import { notifyChange } from "~/features/events/server/live/notify";
-import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
-import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
+import { onInvalid } from "~/platform/server/api/on-invalid";
+import { apiSuccess } from "~/platform/server/api/responses";
 
 import { eventNotFound, eventParam, loadEvent } from "./shared";
 
@@ -49,7 +49,7 @@ export const adminMessages = new Hono<HonoEnv>()
     "/:eventId/messages",
     requirePermission("eventMessage:send"),
     eventParam,
-    sValidator("json", messageSchema, defaultValidationHandler),
+    sValidator("json", messageSchema, onInvalid),
     loadEvent,
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");

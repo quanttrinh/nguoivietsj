@@ -1,7 +1,7 @@
 import { Miniflare } from "miniflare";
 import { onTestFinished } from "vitest";
 
-import { seedEventSql, seedUsersSql } from "~/jobs/backfills/seed";
+import { seedEventSql, seedUsersSql } from "~/jobs/seed";
 
 export type D1 = Awaited<ReturnType<Miniflare["getD1Database"]>>;
 
@@ -80,7 +80,7 @@ export async function startDatabase(): Promise<{ db: D1; dispose: () => Promise<
   return { db, dispose: () => mf.dispose() };
 }
 
-/** Start a database with the same data as `manage.ts seed`. */
+/** Start a database with the same data as `mise run db seed`. */
 export async function startSeededDatabase(): ReturnType<typeof startDatabase> {
   const database = await startDatabase();
   await runScript(database.db, seedUsersSql());

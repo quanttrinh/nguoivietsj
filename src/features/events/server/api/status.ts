@@ -30,21 +30,16 @@ import {
 } from "~/features/events/server/status/access";
 import { requireStatus, STATUS_SESSION_COOKIE } from "~/features/events/server/status/middleware";
 import { resolveRequestLocale } from "~/platform/i18n/resolve";
-import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
-import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
-import { notFound, rateLimited } from "~/platform/server/api/helpers/responses/common-responses";
-import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
+import { onInvalid } from "~/platform/server/api/on-invalid";
+import { apiError, apiSuccess, notFound, rateLimited } from "~/platform/server/api/responses";
 import { sendEmail } from "~/platform/server/email";
 import { codeEmail } from "~/platform/server/email/code-email";
-import { serverLogger } from "~/platform/server/logger";
 import { apiBodyLimit } from "~/platform/server/middleware/body-limit";
 import {
-  checkRateLimit,
-  clientIdKey,
-  clientKey,
-  emailKey,
+  clientAddress,
+  isRateLimited,
   rateLimit,
-  type RateLimitSettings,
+  type RateLimitPolicy,
 } from "~/platform/server/middleware/rate-limit";
 import { normalizeEmail } from "~/platform/utils/email";
 
@@ -67,32 +62,14 @@ function statusSessionCookieOptions(
   } as const;
 }
 
-const statusOtpIpRateLimit = {
+const CLIENT_LIMIT: RateLimitPolicy = {
   limiter: (env) => env.EVENT_ENGINE_STATUS_RATE_LIMITER,
   scope: "status-otp",
-  key: (request) => clientKey("status-otp", request),
-  label: "Status OTP rate limiter",
-} satisfies RateLimitSettings;
+};
+const EMAIL_LIMIT: RateLimitPolicy = { ...CLIENT_LIMIT, scope: "status-otp-email" };
+const VERIFY_LIMIT: RateLimitPolicy = { ...CLIENT_LIMIT, scope: "status-verify" };
 
 const MAX_STATUS_BODY_BYTES = 2 * 1024;
-
-function statusOtpEmailRateLimit(email: string): RateLimitSettings {
-  return {
-    limiter: (env) => env.EVENT_ENGINE_STATUS_RATE_LIMITER,
-    scope: "status-otp-email",
-    key: () => emailKey("status-otp-email", email),
-    label: "Status OTP email rate limiter",
-  };
-}
-
-function statusVerifyRateLimit(registrationId: string): RateLimitSettings {
-  return {
-    limiter: (env) => env.EVENT_ENGINE_STATUS_RATE_LIMITER,
-    scope: "status-verify",
-    key: (request) => clientIdKey("status-verify", request, registrationId),
-    label: "Status OTP verify rate limiter",
-  };
-}
 
 function codeSent(ctx: Context) {
   return apiSuccess(ctx, { notice: "event_code_sent" });
@@ -111,9 +88,7 @@ async function deliverStatusCode(
   const email = normalizeEmail(input.email);
 
   try {
-    const limit = await checkRateLimit(request, env, statusOtpEmailRateLimit(email));
-
-    if (!limit.allowed) {
+    if (await isRateLimited(env, EMAIL_LIMIT, email)) {
       return;
     }
 
@@ -132,16 +107,16 @@ async function deliverStatusCode(
       content: codeEmail(resolveRequestLocale(request), code),
     });
   } catch (error: unknown) {
-    serverLogger.error(error, "Status code could not be sent");
+    console.error("Status code could not be sent", error);
   }
 }
 
 export const eventStatus = new Hono<HonoEnv>()
   .post(
     "/request",
-    rateLimit(statusOtpIpRateLimit),
+    rateLimit(CLIENT_LIMIT),
     apiBodyLimit(MAX_STATUS_BODY_BYTES),
-    sValidator("json", statusRequestBodySchema, defaultValidationHandler),
+    sValidator("json", statusRequestBodySchema, onInvalid),
     (ctx) => {
       // Runs after the response, so its timing doesn't show whether the registration exists.
       ctx.executionCtx.waitUntil(deliverStatusCode(ctx.env, ctx.req.raw, ctx.req.valid("json")));
@@ -152,18 +127,18 @@ export const eventStatus = new Hono<HonoEnv>()
   .post(
     "/verify",
     apiBodyLimit(MAX_STATUS_BODY_BYTES),
-    sValidator("json", statusVerifyBodySchema, defaultValidationHandler),
+    sValidator("json", statusVerifyBodySchema, onInvalid),
     async (ctx) => {
       const { registrationId, code } = ctx.req.valid("json");
 
-      const verifyLimited = await checkRateLimit(
-        ctx.req.raw,
-        ctx.env,
-        statusVerifyRateLimit(registrationId),
-      );
-
-      if (!verifyLimited.allowed) {
-        return rateLimited(ctx, verifyLimited.retryAfterSeconds);
+      if (
+        await isRateLimited(
+          ctx.env,
+          VERIFY_LIMIT,
+          `${registrationId}:${clientAddress(ctx.req.raw)}`,
+        )
+      ) {
+        return rateLimited(ctx);
       }
 
       const { result, session } = await openStatusWithCode(ctx.env, drizzle(ctx.env.DB), {
@@ -231,7 +206,7 @@ export const eventStatus = new Hono<HonoEnv>()
     "/contact",
     requireStatus,
     apiBodyLimit(MAX_STATUS_BODY_BYTES),
-    sValidator("json", statusContactSchema, defaultValidationHandler),
+    sValidator("json", statusContactSchema, onInvalid),
     async (ctx) => {
       const { registrationId, token } = ctx.get("status");
       const db = drizzle(ctx.env.DB);

@@ -3,7 +3,7 @@ import { defineMiddleware } from "hono/handler";
 
 import { can, type Permission } from "~/features/auth/permissions";
 import { currentStaff, type Staff } from "~/features/auth/server/session";
-import { forbidden, unauthorized } from "~/platform/server/api/helpers/responses/common-responses";
+import { apiError, forbidden } from "~/platform/server/api/responses";
 
 type AuthEnv = HonoEnv & { Variables: { user: Staff } };
 
@@ -11,7 +11,7 @@ export const requireAuth = defineMiddleware<AuthEnv>(async (ctx, next) => {
   const current = await currentStaff(ctx);
 
   if (current === null) {
-    return unauthorized(ctx);
+    return apiError(ctx, "unauthorized", 401);
   }
 
   ctx.set("user", current.staff);

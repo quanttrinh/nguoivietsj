@@ -11,8 +11,7 @@ import { LIMITS } from "~/features/events/domain/limits";
 import { RegistrationForm } from "~/features/events/public/registration/form/RegistrationForm";
 import { staffQueries, refreshEvent } from "~/features/events/staff/shared/queries";
 import { eventUrl } from "~/features/events/staff/shared/routes";
-import { apiClient, apiErrorMessage, apiResponseMessage } from "~/platform/client/api/client";
-import { clientLogger } from "~/platform/client/logger";
+import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
 import { locales } from "~/platform/i18n";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
@@ -135,17 +134,9 @@ function FormEditorBody({
               param,
               json: { version: nextVersion, schema: form, status },
             });
-        if (!response.ok) {
-          const body = await response.json();
-          setNotice({
-            message: apiResponseMessage(body, t("engineAdmin.saveFailed")),
-            tone: "error",
-          });
-          return;
-        }
 
-        const body = await response.json();
-        const version = body.data.formVersion.version;
+        const { data } = await readApiJson(response);
+        const version = data.formVersion.version;
         setNotice({
           message:
             status === FORM_VERSION_STATUS.published
@@ -158,7 +149,7 @@ function FormEditorBody({
           eventUrl(locale, eventId, "preview", new URLSearchParams({ version: String(version) })),
         );
       } catch (error_) {
-        clientLogger.error(error_);
+        console.error(error_);
         setNotice({
           message: apiErrorMessage(error_, t("engineAdmin.saveFailed")),
           tone: "error",

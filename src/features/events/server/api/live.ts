@@ -6,8 +6,8 @@ import { defineMiddleware } from "hono/handler";
 import { requireAuth, requirePermission } from "~/features/auth/server/middleware";
 import { channelUrl } from "~/features/events/server/live/channel-url";
 import { requireStatus } from "~/features/events/server/status/middleware";
-import { forbidden } from "~/platform/server/api/helpers/responses/common-responses";
-import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
+import { onInvalid } from "~/platform/server/api/on-invalid";
+import { forbidden } from "~/platform/server/api/responses";
 
 /** Browsers let any site open a WebSocket, so only accept our own pages. */
 const requireSameOrigin = defineMiddleware<HonoEnv>(async (ctx, next) =>
@@ -32,6 +32,6 @@ export const live = new Hono<HonoEnv>()
     "/api/admin/events/:eventId/live",
     requireAuth,
     requirePermission("eventCheckin:read"),
-    sValidator("param", type({ eventId: "string.uuid.v7" }), defaultValidationHandler),
+    sValidator("param", type({ eventId: "string.uuid.v7" }), onInvalid),
     (ctx) => connect(ctx, ctx.req.valid("param").eventId),
   );

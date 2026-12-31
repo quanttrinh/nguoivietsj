@@ -1,5 +1,3 @@
-import { serverLogger } from "~/platform/server/logger";
-
 /** One independent maintenance job that can be scheduled by the Worker. */
 export interface MaintenanceTask {
   /** Stable name used in logs and metrics. */
@@ -37,7 +35,7 @@ export function runMaintenance(
         await task.run(now);
         return { name: task.name, ok: true, durationMs: performance.now() - startedAt };
       } catch (error: unknown) {
-        serverLogger.error(
+        console.error(
           { maintenance: task.name, error: errorName(error) },
           "Maintenance task failed",
         );

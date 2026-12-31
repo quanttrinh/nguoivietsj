@@ -7,7 +7,6 @@ import type { Contact } from "~/features/events/domain/types";
 import { EMAIL_PATTERN, phoneMask } from "~/features/events/ui/contact-patterns";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
-import { clientLogger } from "~/platform/client/logger";
 import { useT } from "~/platform/i18n/preact";
 import { Dialog } from "~/platform/ui/Dialog";
 import { Notice } from "~/platform/ui/Notice";
@@ -45,7 +44,7 @@ export function ContactEditor({
       onChange();
       setOpen(false);
     } catch (error_) {
-      clientLogger.error(error_);
+      console.error(error_);
       setError(apiErrorMessage(error_, t("engineRegistrationStatus.changeFailed")));
     } finally {
       setPending(false);

@@ -1,134 +1,44 @@
 import type { MiddlewareHandler } from "hono";
 import { defineMiddleware } from "hono/handler";
 
-import { rateLimited } from "~/platform/server/api/helpers/responses/common-responses";
-import { serverLogger } from "~/platform/server/logger";
-import { normalizeEmail } from "~/platform/utils/email";
+import { rateLimited } from "~/platform/server/api/responses";
 
-const DEFAULT_RETRY_AFTER_SECONDS = 60;
-
-export interface RateLimitSettings {
-  /** Resolve the Cloudflare binding for the route. */
+export interface RateLimitPolicy {
   limiter: (env: Env) => RateLimit | undefined;
-  /** Namespaces keys so one policy cannot consume another policy's budget. */
+  /** Starts every key, so policies that share a limiter count separately. */
   scope: string;
-  /** Return null to skip the check for this request. */
-  key: (request: Request) => string | null | Promise<string | null>;
-  label?: string;
-  retryAfterSeconds?: number;
-  /**
-   * Behavior when the binding is missing or throws.
-   * Registration and OTP recovery default to "allow" so a limiter outage does
-   * not take the endpoint offline; Turnstile/cooldowns still provide cover.
-   */
-  onUnavailable?: "allow" | "deny";
+  /** Refuse requests when the limiter is missing or fails. Otherwise they go through. */
+  failClosed?: boolean;
 }
 
-export type RateLimitCheck =
-  | { allowed: true }
-  | {
-      allowed: false;
-      reason: "limited" | "unavailable";
-      retryAfterSeconds: number;
-    };
+/** Cloudflare always sets the address. Only local development can be without it. */
+export const clientAddress = (request: Request): string =>
+  request.headers.get("cf-connecting-ip")?.trim() ?? "unknown";
 
-function clientAddress(request: Request) {
-  const cfIp = request.headers.get("cf-connecting-ip")?.trim();
-
-  if (cfIp !== undefined && cfIp.length > 0) {
-    return cfIp;
-  }
-
-  // Behind Cloudflare `cf-connecting-ip` is always present. Accept the
-  // forwarded header only in local development so a spoofed value cannot pick
-  // its own rate-limit bucket in production.
-  if (import.meta.env.DEV) {
-    const forwarded = request.headers.get("x-forwarded-for")?.split(",", 1)[0]?.trim();
-
-    if (forwarded !== undefined && forwarded.length > 0) {
-      return forwarded;
-    }
-  }
-
-  return "unknown";
-}
-
-/** Build an IP-scoped key for the current request. */
-export function clientKey(scope: string, request: Request): string {
-  return `${scope}:${clientAddress(request)}`;
-}
-
-/** Build a normalized-email key, or null when there is no usable email. */
-export function emailKey(scope: string, email: string): string | null {
-  const normalized = normalizeEmail(email);
-
-  return normalized.length === 0 ? null : `${scope}:${normalized}`;
-}
-
-/** Build an IP-and-identifier key for checks scoped to one record. */
-export function clientIdKey(scope: string, request: Request, id: string | null): string {
-  return `${scope}:${(id ?? "unknown").slice(0, 64)}:${clientAddress(request)}`;
-}
-
-/**
- * Run one rate-limit check with route-provided settings.
- *
- * Returns a structured result so callers can either render a custom response
- * or use `rateLimit()` middleware for the standard 429 response.
- */
-export async function checkRateLimit(
-  request: Request,
+/** Count one request against a policy, and tell whether it is over the limit. */
+export async function isRateLimited(
   env: Env,
-  settings: RateLimitSettings,
-): Promise<RateLimitCheck> {
-  const retryAfterSeconds = settings.retryAfterSeconds ?? DEFAULT_RETRY_AFTER_SECONDS;
-  const key = await settings.key(request);
-
-  if (key === null || key.length === 0) {
-    return { allowed: true };
-  }
-
-  const limiter = settings.limiter(env);
-
-  if (limiter === undefined) {
-    serverLogger.error(
-      `${settings.label ?? settings.scope} rate limiter binding is not configured`,
-    );
-    return settings.onUnavailable === "deny"
-      ? { allowed: false, reason: "unavailable", retryAfterSeconds }
-      : { allowed: true };
-  }
-
+  { failClosed = false, limiter, scope }: RateLimitPolicy,
+  id: string,
+): Promise<boolean> {
   try {
-    const outcome = await limiter.limit({ key });
-    return outcome.success
-      ? { allowed: true }
-      : { allowed: false, reason: "limited", retryAfterSeconds };
-  } catch (error) {
-    serverLogger.error(error, `${settings.label ?? settings.scope} rate limiter failed`);
-    return settings.onUnavailable === "deny"
-      ? { allowed: false, reason: "unavailable", retryAfterSeconds }
-      : { allowed: true };
-  }
-}
+    const binding = limiter(env);
 
-/**
- * Hono middleware for the standard 429 response.
- *
- * Pass more than one setting to check independent keys, such as an IP key and
- * an identifier key. Each key gets its own counter.
- */
-export function rateLimit(...settings: readonly RateLimitSettings[]): MiddlewareHandler<HonoEnv> {
-  return defineMiddleware<HonoEnv>(async (ctx, next) => {
-    for (const setting of settings) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- a blocked first key must short-circuit the rest.
-      const result = await checkRateLimit(ctx.req.raw, ctx.env, setting);
-
-      if (!result.allowed) {
-        return rateLimited(ctx, result.retryAfterSeconds);
-      }
+    if (binding === undefined) {
+      throw new Error("The rate limiter is not configured.");
     }
 
-    return next();
-  });
+    const { success } = await binding.limit({ key: `${scope}:${id}` });
+
+    return !success;
+  } catch (error) {
+    console.error(`Rate limiter ${scope} failed`, error);
+    return failClosed;
+  }
 }
+
+/** Limit how often one address can call a route. */
+export const rateLimit = (policy: RateLimitPolicy): MiddlewareHandler<HonoEnv> =>
+  defineMiddleware<HonoEnv>(async (ctx, next) =>
+    (await isRateLimited(ctx.env, policy, clientAddress(ctx.req.raw))) ? rateLimited(ctx) : next(),
+  );

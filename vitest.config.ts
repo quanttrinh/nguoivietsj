@@ -1,5 +1,3 @@
-import { globSync } from "node:fs";
-
 import { precompile } from "@ark/aot/unplugin";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
@@ -35,15 +33,6 @@ export default defineConfig({
       ],
       reporter: ["text"],
     },
-    watchTriggerPatterns: [
-      {
-        // The seed fixture is read at runtime, so the import graph misses it.
-        // Any integration test may depend on the seeded events, not just the
-        // database suite, so widen the trigger target to the whole directory.
-        pattern: /src\/jobs\/backfills\/seed\/seed-events\.json$/u,
-        testsToRun: () => globSync("tests/integration/**/*.test.ts"),
-      },
-    ],
     projects: [
       {
         ...shared,

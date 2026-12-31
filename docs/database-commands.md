@@ -1,38 +1,21 @@
-# Backfills
-
-Operational commands live in `src/jobs/backfills/<name>/index.ts` and run through `manage.ts`:
-
-```ts
-import { openDatabase } from "#tooling/d1/d1";
-import { defineBackfill } from "#tooling/manage/backfill";
-
-export default defineBackfill({
-  description: "What this does.",
-  run: async (context, args) => {
-    const database = await openDatabase(context);
-    await database.execute("PRAGMA optimize");
-  },
-});
-```
-
-`openDatabase` gives you `query`, `execute` and `migrate` for the chosen target. D1 takes plain SQL here, so build statements with Drizzle and serialize them with the helpers in `src/jobs/tooling/d1/sql.ts`.
-
-## Usage
+# Database commands
 
 ```sh
-mise run db list
-mise run db help create-user
-mise run db optimize --target staging --dry-run
+mise run db                                  # every command
+mise run db migrate                          # apply new migrations to the local database
+mise run db seed                             # recreate the example data, local only
+mise run db optimize --target staging
 ```
 
 - `--target` is `local` (the default), `staging` or `production`.
 - `--dry-run` shows what would run without changing anything.
-- Arguments after `--` go to the backfill.
 
-Remote targets need Cloudflare credentials from the `infra` Doppler config:
+Remote databases need Cloudflare credentials from the `infra` Doppler config:
 
 ```sh
-doppler run --config infra -- mise run db create-user --target staging -- user@example.com --role admin
+doppler run --config infra -- mise run db create-user user@example.com --role admin --target staging
 ```
 
-`create-user` creates a staff or admin account, or changes its role. That person then signs in with an emailed code.
+`create-user` adds a staff or admin account, or changes its role. That person then signs in with an emailed code.
+
+To add a command, write a function that takes the database and list it in `src/jobs/cli.ts`. Build SQL with Drizzle's `builder`, and pass it to `toSqlStatement`.

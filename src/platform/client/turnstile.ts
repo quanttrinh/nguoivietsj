@@ -2,8 +2,6 @@ import { TURNSTILE_SCRIPT_URL, TURNSTILE_SITE_KEY } from "astro:env/client";
 import type { RefObject } from "preact";
 import { useCallback, useEffect, useRef } from "preact/hooks";
 
-import { clientLogger } from "~/platform/client/logger";
-
 interface TurnstileApi {
   render: (container: HTMLElement, options: Record<string, unknown>) => string;
   reset: (widgetId: string) => void;
@@ -65,7 +63,7 @@ export function useTurnstile(
           widgetRef.current = { api, id };
         }
       } catch (error) {
-        clientLogger.error(error);
+        console.error(error);
       }
     }
 

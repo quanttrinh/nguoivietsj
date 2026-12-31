@@ -2,9 +2,9 @@ import { describe, expect, test } from "vitest";
 
 import { checkForm } from "~/features/events/domain/forms/check-form";
 import { formSchema } from "~/features/events/domain/forms/form-schema";
-import { seedForms } from "~/jobs/backfills/seed";
+import { seedForms } from "~/jobs/seed";
 
-import { expectSchema } from "../../helpers/assertions";
+import { expectSchema } from "./helpers/assertions";
 
 describe("seed fixtures", () => {
   for (const { slug, schema } of seedForms()) {

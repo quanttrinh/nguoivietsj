@@ -43,41 +43,25 @@ interface ErrorJsonResponse {
   json: () => Promise<unknown>;
 }
 
-/** An API failure that retains the server's localized message. */
+/** An API failure, with the body the server sent when it was JSON. */
 export class ApiRequestError extends Error {
+  override readonly name = "ApiRequestError";
   readonly status: number;
-  readonly serverMessage: string | null;
+  readonly body: unknown;
 
-  constructor(status: number, serverMessage: string | null) {
+  constructor(status: number, body: unknown) {
     super(String(status));
-    this.name = "ApiRequestError";
     this.status = status;
-    this.serverMessage = serverMessage;
+    this.body = body;
   }
 }
 
-/** Read a successful typed RPC response, preserving the HTTP status on failure. */
+/** Read a successful typed RPC response, or throw an `ApiRequestError`. */
 export async function readApiJson<TData>(
   response: SuccessJsonResponse<TData> | ErrorJsonResponse,
 ): Promise<TData> {
   if (!response.ok) {
-    let serverMessage: string | null = null;
-
-    try {
-      const body: unknown = await response.json();
-
-      if (isRecord(body)) {
-        if (isRecord(body.error) && typeof body.error.message === "string") {
-          serverMessage = body.error.message;
-        } else if (typeof body.message === "string") {
-          serverMessage = body.message;
-        }
-      }
-    } catch {
-      // Keep the status-only fallback when the error body is not JSON.
-    }
-
-    throw new ApiRequestError(response.status, serverMessage);
+    throw new ApiRequestError(response.status, await response.json().catch(() => null));
   }
 
   return response.json();
@@ -94,30 +78,23 @@ export function requirePagination(meta: ApiMeta): ApiPagination {
   return pagination;
 }
 
-/** Prefer a server response's localized message, otherwise use a generic fallback. */
-export function apiResponseMessage(body: unknown, fallback: string): string {
-  if (isRecord(body)) {
-    if (
-      isRecord(body.error) &&
-      typeof body.error.message === "string" &&
-      body.error.message.length > 0
-    ) {
-      return body.error.message;
-    }
+function errorDetails(error: unknown): Record<string, unknown> {
+  const body = error instanceof ApiRequestError ? error.body : null;
 
-    if (typeof body.message === "string" && body.message.length > 0) {
-      return body.message;
-    }
-  }
-
-  return fallback;
+  return isRecord(body) && isRecord(body.error) ? body.error : {};
 }
 
-/** Prefer the server's localized message and fall back to a generic local error. */
+/** The server's localized message, or the fallback when it sent none. */
 export function apiErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof ApiRequestError && error.serverMessage !== null) {
-    return error.serverMessage;
-  }
+  const { message } = errorDetails(error);
 
-  return fallback;
+  return typeof message === "string" && message !== "" ? message : fallback;
+}
+
+/** Like `apiErrorMessage`, with the names of the fields the server rejected. */
+export function apiFieldsMessage(error: unknown, fallback: string): string {
+  const { fields } = errorDetails(error);
+  const message = apiErrorMessage(error, fallback);
+
+  return Array.isArray(fields) && fields.length > 0 ? `${message} (${fields.join(", ")})` : message;
 }

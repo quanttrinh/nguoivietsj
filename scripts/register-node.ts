@@ -1,46 +1,22 @@
-import { existsSync } from "node:fs";
 import { registerHooks } from "node:module";
-import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const SRC = new URL("../src/", import.meta.url).href;
 
-function resolveFile(base: string): string | undefined {
-  const withExtension = base.endsWith(".ts") ? base : `${base}.ts`;
-
-  if (existsSync(withExtension)) {
-    return withExtension;
-  }
-
-  const index = path.join(base, "index.ts");
-
-  return existsSync(index) ? index : undefined;
-}
-
-/** Give Node the same `~/` alias and extension resolution the bundler uses. */
+/** Let Node import the app's code, which uses `~/` and leaves out file extensions. */
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("~/")) {
-      const target = resolveFile(path.resolve(ROOT, "src", specifier.slice(2)));
+    const target = specifier.replace(/^~\//u, SRC);
 
-      return target === undefined
-        ? nextResolve(specifier, context)
-        : nextResolve(pathToFileURL(target).href, context);
-    }
-
-    if (specifier.startsWith(".") && !path.extname(specifier) && context.parentURL !== undefined) {
-      const parent = new URL(context.parentURL);
-
-      if (parent.protocol === "file:") {
-        const parentPath = fileURLToPath(parent);
-        const target = resolveFile(path.resolve(path.dirname(parentPath), specifier));
-
-        if (target !== undefined) {
-          return nextResolve(pathToFileURL(target).href, context);
+    for (const ending of [".ts", "/index.ts"]) {
+      if (/^(?:\.|file:)/u.test(target)) {
+        try {
+          return nextResolve(target + ending, context);
+        } catch {
+          // Not this one, so try the next.
         }
       }
     }
 
-    return nextResolve(specifier, context);
+    return nextResolve(target, context);
   },
 });

@@ -5,8 +5,7 @@ import { useState } from "preact/hooks";
 import type { EventDetail } from "~/features/events/domain/types";
 import { staffQueries, refreshEvent } from "~/features/events/staff/shared/queries";
 import { eventsUrl, eventUrl } from "~/features/events/staff/shared/routes";
-import { apiClient, apiResponseMessage } from "~/platform/client/api/client";
-import { clientLogger } from "~/platform/client/logger";
+import { apiClient, apiFieldsMessage, readApiJson } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { Notice, type Message } from "~/platform/ui/Notice";
@@ -85,17 +84,6 @@ function TicketsPanel({
   );
 }
 
-/** The server's message, with the names of the fields it rejected. */
-function failureMessage(body: unknown, fallback: string): string {
-  const message = apiResponseMessage(body, fallback);
-  const error =
-    typeof body === "object" && body !== null && "error" in body ? body.error : undefined;
-  const fields =
-    typeof error === "object" && error !== null && "fields" in error ? error.fields : undefined;
-
-  return Array.isArray(fields) && fields.length > 0 ? `${message} (${fields.join(", ")})` : message;
-}
-
 function EventFormBody({
   mode,
   source,
@@ -148,15 +136,7 @@ function EventFormBody({
           ? await createEvent({ json })
           : await updateEvent({ param: { eventId: editing.id }, json });
 
-      if (!response.ok) {
-        setNotice({
-          message: failureMessage(await response.json(), t("engineAdmin.saveFailed")),
-          tone: "error",
-        });
-        return;
-      }
-
-      const { data } = await response.json();
+      const { data } = await readApiJson(response);
       refreshEvent(data.event.id);
 
       if (editing === null) {
@@ -166,8 +146,8 @@ function EventFormBody({
 
       setNotice({ message: t("engineAdmin.saved"), tone: "success" });
     } catch (error) {
-      clientLogger.error(error);
-      setNotice({ message: t("engineAdmin.saveFailed"), tone: "error" });
+      console.error(error);
+      setNotice({ message: apiFieldsMessage(error, t("engineAdmin.saveFailed")), tone: "error" });
     } finally {
       setSaving(false);
     }

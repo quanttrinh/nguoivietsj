@@ -63,7 +63,7 @@ export default defineConfig({
       }),
     },
   },
-  integrations: [security({ headersFileName: "_headers" }), preact(), quiSsr(), componentsPage],
+  integrations: [security(), preact(), quiSsr(), componentsPage],
   markdown: {
     // Posts are plain Markdown, so raw HTML in them is left out.
     processor: satteri({

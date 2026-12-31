@@ -6,7 +6,6 @@ import type { RegistrationRecord } from "~/features/events/domain/types";
 import { refreshEvent } from "~/features/events/staff/shared/queries";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
-import { clientLogger } from "~/platform/client/logger";
 import { useStaffT } from "~/platform/i18n/preact";
 import { Dialog } from "~/platform/ui/Dialog";
 import { Notice } from "~/platform/ui/Notice";
@@ -84,7 +83,7 @@ export default function RegistrationActions({
       refreshEvent(eventId);
       setAction(null);
     } catch (error_) {
-      clientLogger.error(error_);
+      console.error(error_);
       setError(apiErrorMessage(error_, t("engineAdmin.actionFailed")));
     } finally {
       setPending(false);

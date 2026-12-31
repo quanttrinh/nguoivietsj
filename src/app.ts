@@ -9,22 +9,12 @@ import { authRoutes } from "~/features/auth/server/api/auth";
 import { adminEvents } from "~/features/events/server/api/admin/index";
 import { publicEvents } from "~/features/events/server/api/public";
 import { eventStatus } from "~/features/events/server/api/status";
-import { CSP_HEADER_DIRECTIVES } from "~/platform/constants/csp";
 import { handleApiError } from "~/platform/server/api/error-handler";
-import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
-import { notFound as apiNotFound } from "~/platform/server/api/helpers/responses/common-responses";
+import { apiError, notFound } from "~/platform/server/api/responses";
 import { health } from "~/platform/server/health";
-import { serverLogger } from "~/platform/server/logger";
 import { apiBodyLimit } from "~/platform/server/middleware/body-limit";
 
 const isDev = import.meta.env.DEV;
-
-const API_CSP_DIRECTIVES = {
-  ...CSP_HEADER_DIRECTIVES,
-  defaultSrc: ["'none'"],
-  scriptSrc: ["'none'"],
-  styleSrc: ["'none'"],
-};
 
 export const api = new Hono<HonoEnv>();
 
@@ -32,9 +22,13 @@ api.onError(handleApiError);
 
 api.use(
   secureHeaders({
-    contentSecurityPolicy: isDev
-      ? { ...API_CSP_DIRECTIVES, frameAncestors: ["*"] }
-      : API_CSP_DIRECTIVES,
+    // Answers are data, so they need nothing. Hono's development tools show them in a frame.
+    contentSecurityPolicy: {
+      defaultSrc: ["'none'"],
+      baseUri: ["'none'"],
+      formAction: ["'none'"],
+      frameAncestors: [isDev ? "*" : "'none'"],
+    },
     xContentTypeOptions: "nosniff",
     xFrameOptions: isDev ? false : "DENY",
     referrerPolicy: "no-referrer",
@@ -49,25 +43,14 @@ api.use(apiBodyLimit());
 api.use(
   csrf({
     secFetchSite: ["same-origin", "none"],
-    origin: (origin, ctx) => {
-      if (ctx.req.header("sec-fetch-site") === "cross-site") {
-        return false;
-      }
-
-      const requestUrl = URL.parse(ctx.req.url);
-
-      if (requestUrl === null) {
-        return false;
-      }
-
-      return origin === requestUrl.origin;
-    },
+    origin: (origin, ctx) =>
+      ctx.req.header("sec-fetch-site") !== "cross-site" && origin === new URL(ctx.req.url).origin,
   }),
 );
 if (isDev) {
   api.use(
     logger((str) => {
-      serverLogger.debug(str);
+      console.debug(str);
     }),
   );
 }
@@ -92,5 +75,5 @@ export type AppType = typeof routes;
 
 api.route("/", routes);
 
-api.all("/api", (ctx) => apiNotFound(ctx));
-api.all("/api/*", (ctx) => apiNotFound(ctx));
+api.all("/api", (ctx) => notFound(ctx));
+api.all("/api/*", (ctx) => notFound(ctx));

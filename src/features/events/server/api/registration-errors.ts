@@ -4,7 +4,7 @@ import type {
   RegistrationFailureError,
   RegistrationFailureCode,
 } from "~/features/events/server/registrations/register";
-import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
+import { apiError } from "~/platform/server/api/responses";
 
 const STATUS_BY_CODE: Record<RegistrationFailureCode, 400 | 409 | 500> = {
   event_registration_closed: 409,

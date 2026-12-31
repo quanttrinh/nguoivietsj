@@ -15,10 +15,8 @@ import {
   type StaffAccount,
 } from "~/features/auth/server/staff";
 import type { ApiPaginatedMeta } from "~/platform/contracts/response";
-import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
-import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
-import { notFound } from "~/platform/server/api/helpers/responses/common-responses";
-import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
+import { onInvalid } from "~/platform/server/api/on-invalid";
+import { apiError, apiSuccess, notFound } from "~/platform/server/api/responses";
 import { emailSchema, MAX_EMAIL_ADDRESS_LENGTH, normalizeEmail } from "~/platform/utils/email";
 
 const roleSchema = type.valueOf(USER_ROLE);
@@ -52,7 +50,7 @@ function userDto(account: StaffAccount) {
 
 export const adminUsers = new Hono<HonoEnv>()
   .use("*", requireAuth, requirePermission("user:manage"))
-  .get("/", sValidator("query", usersQuerySchema, defaultValidationHandler), async (ctx) => {
+  .get("/", sValidator("query", usersQuerySchema, onInvalid), async (ctx) => {
     const { page = 1, q: query = "", field = "email", role } = ctx.req.valid("query");
     const { accounts, total } = await listStaff(ctx.env.DB, {
       page,
@@ -76,7 +74,7 @@ export const adminUsers = new Hono<HonoEnv>()
       },
     );
   })
-  .post("/", sValidator("json", createUserSchema, defaultValidationHandler), async (ctx) => {
+  .post("/", sValidator("json", createUserSchema, onInvalid), async (ctx) => {
     const { name, email, role } = ctx.req.valid("json");
     const account = await createStaff(ctx.env.DB, { name, email: normalizeEmail(email), role });
 
@@ -86,8 +84,8 @@ export const adminUsers = new Hono<HonoEnv>()
   })
   .patch(
     "/:userId",
-    sValidator("param", userIdSchema, defaultValidationHandler),
-    sValidator("json", updateUserSchema, defaultValidationHandler),
+    sValidator("param", userIdSchema, onInvalid),
+    sValidator("json", updateUserSchema, onInvalid),
     async (ctx) => {
       const { userId } = ctx.req.valid("param");
       const { name, email, role } = ctx.req.valid("json");
@@ -118,16 +116,12 @@ export const adminUsers = new Hono<HonoEnv>()
         : apiSuccess(ctx, { updated: true });
     },
   )
-  .post(
-    "/:userId/sign-out",
-    sValidator("param", userIdSchema, defaultValidationHandler),
-    async (ctx) => {
-      await signOutStaff(ctx.env.DB, ctx.req.valid("param").userId);
+  .post("/:userId/sign-out", sValidator("param", userIdSchema, onInvalid), async (ctx) => {
+    await signOutStaff(ctx.env.DB, ctx.req.valid("param").userId);
 
-      return apiSuccess(ctx, { signedOut: true });
-    },
-  )
-  .delete("/:userId", sValidator("param", userIdSchema, defaultValidationHandler), async (ctx) => {
+    return apiSuccess(ctx, { signedOut: true });
+  })
+  .delete("/:userId", sValidator("param", userIdSchema, onInvalid), async (ctx) => {
     const { userId } = ctx.req.valid("param");
 
     if (userId === ctx.get("user").id) {

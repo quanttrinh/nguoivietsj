@@ -6,7 +6,6 @@ import { eventPath } from "~/features/events/domain/event-paths";
 import { localized } from "~/features/events/domain/localized";
 import type { PublicEventSummary } from "~/features/events/domain/types";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
-import { clientLogger } from "~/platform/client/logger";
 import { useLocale, useT, withI18n } from "~/platform/i18n/preact";
 import { badge, layout, panel, text } from "~/platform/ui/recipes";
 import { dateTimeFormatter } from "~/platform/utils/format";
@@ -67,7 +66,7 @@ function EventList(): JSX.Element | null {
         const payload = await readApiJson(await getEvents());
         setState({ kind: "ready", events: payload.data.events });
       } catch (error: unknown) {
-        clientLogger.error(error);
+        console.error(error);
         setState({ kind: "error", message: apiErrorMessage(error, t("engineEvents.unavailable")) });
       }
     })();

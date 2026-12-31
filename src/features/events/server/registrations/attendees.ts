@@ -63,8 +63,8 @@ export async function listAttendees(
   const answerFields = new Map<string, AnswerFieldView>();
 
   // Later versions win, so a renamed question uses its newest label.
-  for (const { schema, version } of forms) {
-    for (const field of answerFieldsFromSchema(schema, `${eventId}:${version}`)) {
+  for (const { schema } of forms) {
+    for (const field of answerFieldsFromSchema(schema)) {
       answerFields.set(field.key, field);
     }
   }

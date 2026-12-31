@@ -16,7 +16,6 @@ import {
   apiErrorMessage,
   readApiJson,
 } from "~/platform/client/api/client";
-import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
@@ -120,7 +119,7 @@ export default function AdminCheckin({ eventId }: { eventId: string }): JSX.Elem
       }
     }
 
-    clientLogger.error(error);
+    console.error(error);
     setOutcome({ kind: "refused", message: apiErrorMessage(error, fallback) });
   }
 
@@ -141,7 +140,7 @@ export default function AdminCheckin({ eventId }: { eventId: string }): JSX.Elem
       try {
         await explain(error, registrationId, fallback);
       } catch (error_) {
-        clientLogger.error(error_);
+        console.error(error_);
         setOutcome({ kind: "refused", message: apiErrorMessage(error_, fallback) });
       }
     } finally {

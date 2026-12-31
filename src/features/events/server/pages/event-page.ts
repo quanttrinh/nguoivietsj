@@ -4,7 +4,6 @@ import { eventPath, eventSlugFromPath } from "~/features/events/domain/event-pat
 import { localized } from "~/features/events/domain/localized";
 import { findEventPreview, type EventPreview } from "~/features/events/server/events/store";
 import { isLocale, type Locale } from "~/platform/i18n";
-import { serverLogger } from "~/platform/server/logger";
 import { dateTimeFormatter } from "~/platform/utils/format";
 
 interface EventPageOptions {
@@ -114,7 +113,7 @@ export async function eventPage(options: EventPageOptions): Promise<Response | n
     status = event === null ? 404 : 200;
   } catch (error) {
     // The page still loads and shows its own error if the database stays unavailable.
-    serverLogger.error(error, "Could not load the event for its page");
+    console.error("Could not load the event for its page", error);
   }
 
   if (event !== null && event.slug !== slug) {

@@ -7,16 +7,16 @@ import { defineMiddleware } from "hono/handler";
 import { can } from "~/features/auth/permissions";
 import type { EventDetail, StaffEvent } from "~/features/events/domain/types";
 import { findEvent } from "~/features/events/server/events/store";
-import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
-import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
+import { onInvalid } from "~/platform/server/api/on-invalid";
+import { apiError } from "~/platform/server/api/responses";
 
 /** Checks the IDs in the address. */
 export const eventParamSchema = type({ eventId: "string.uuid.v7" });
-export const eventParam = sValidator("param", eventParamSchema, defaultValidationHandler);
+export const eventParam = sValidator("param", eventParamSchema, onInvalid);
 export const registrationParam = sValidator(
   "param",
   type({ eventId: "string.uuid.v7", registrationId: "string.uuid.v7" }),
-  defaultValidationHandler,
+  onInvalid,
 );
 
 /** Gives the route its event, or answers that there isn't one. Goes after the checks. */

@@ -1,23 +1,11 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
 
 import { eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
-import { drizzle } from "drizzle-orm/sqlite-proxy";
 
-import { openDatabase } from "#tooling/d1/d1";
-import { toSqlStatement } from "#tooling/d1/sql";
-import { defineBackfill } from "#tooling/manage/backfill";
 import { USER_ROLE } from "~/features/auth/roles";
-import { AUDIT_ACTION, type EventStatus } from "~/features/events/domain/constants";
+import { AUDIT_ACTION } from "~/features/events/domain/constants";
 import type { Form, Question } from "~/features/events/domain/forms/form";
-import type {
-  EventLocation,
-  EventNotes,
-  EventPayments,
-  LocalizedText,
-  PaymentMethod,
-} from "~/features/events/domain/types";
 import { events, eventSlugs, formVersions, ticketTypes } from "~/features/events/server/db/events";
 import {
   auditLog,
@@ -30,80 +18,8 @@ import { statusSessions } from "~/features/events/server/db/status";
 import { normalizeFullName, parsePhone } from "~/features/events/server/normalize";
 import { user } from "~/platform/server/db/user";
 
-interface SeedTicket {
-  key: string;
-  priceMinor: number;
-  label: LocalizedText;
-  capacity: number;
-  maxPerRegistration: number;
-  defaultQuantity: number;
-}
-
-interface SeedEvent {
-  key: string;
-  id: [number, number];
-  slug: string;
-  defaultLocale: string;
-  status: EventStatus;
-  registrationOpen: boolean;
-  startsAt: string;
-  endsAt: string;
-  timezone: string;
-  title: LocalizedText;
-  summary: LocalizedText;
-  location: EventLocation;
-  payments: EventPayments;
-  notes: EventNotes;
-  aliases: string[];
-  limits: {
-    currency: string;
-    maxTicketsPerRegistration: number;
-    maxTotalTickets: number;
-  };
-  tickets: SeedTicket[];
-  formDetails: boolean;
-  questions: Question[];
-}
-
-/** JSON values accepted by the custom-answer column. */
-type SeedAnswerValue = string | number | boolean | null | Record<string, unknown>;
-
-interface SeedRegistration {
-  name: string;
-  event: string;
-  email: string;
-  phone: string | null;
-  mail: {
-    line1: string;
-    city: string;
-    province: string;
-    postal: string;
-    country: string;
-  } | null;
-  tickets: [string, number][];
-  answers: Record<string, SeedAnswerValue>;
-  payment: { method: PaymentMethod; amount: number; note: string } | null;
-  checkin: string | null;
-  created: string;
-  token: string;
-}
-
-interface SeedFixture {
-  createdAt: string;
-  events: SeedEvent[];
-  registrations: SeedRegistration[];
-}
-
-const db = drizzle({
-  get: () => Promise.resolve(undefined),
-  all: () => Promise.resolve([]),
-  run: () => Promise.resolve(undefined),
-});
-
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Untyped tooling boundary; the fixture shape is covered by the seed schema tests.
-const fixture = JSON.parse(
-  await readFile(new URL("seed-events.json", import.meta.url), "utf8"),
-) as SeedFixture;
+import { builder as db, type D1Target, toSqlStatement } from "../database";
+import { fixture, type SeedEvent, type SeedRegistration } from "./fixture";
 
 function seededId(prefix: number, number: number) {
   return `01a19000-${prefix.toString(16).padStart(4, "0")}-7000-8000-${number
@@ -160,11 +76,11 @@ function insertStatement(table: SQLiteTable, rows: Record<string, unknown>[]) {
   if (rows.length === 0) {
     return null;
   }
-  return toSqlStatement(db.insert(table).values(rows).getSQL());
+  return toSqlStatement(db.insert(table).values(rows));
 }
 
 function deleteStatement(table: SQLiteTable, where: SQL) {
-  return toSqlStatement(db.delete(table).where(where).getSQL());
+  return toSqlStatement(db.delete(table).where(where));
 }
 
 const at = (value: string) => new Date(value);
@@ -323,7 +239,7 @@ function checkInStatement(input: SeedRegistration, index: number): string | null
     .set({ checkedInAt: at(input.checkin) })
     .where(isRegistration);
 
-  return toSqlStatement(update.getSQL());
+  return toSqlStatement(update);
 }
 
 function buildRows(): { cleanup: string[]; inserts: string[]; tokens: [string, string][] } {
@@ -429,37 +345,25 @@ export function seedUsersSql(): string {
         .onConflictDoUpdate({
           target: user.email,
           set: { role: sql`excluded.role` },
-        })
-        .getSQL(),
+        }),
     ),
   ].join("\n");
 }
 
-export default defineBackfill({
-  description: "Recreate local development fixtures.",
-  usage: "mise run db seed --target local",
-  run: async (context, args) => {
-    if (args.length > 0) {
-      throw new Error("seed does not accept arguments.");
-    }
+/** Recreate the example data. */
+export async function seed(database: D1Target): Promise<void> {
+  if (database.target !== "local") {
+    throw new Error("Seed data is local-only.");
+  }
 
-    const d1 = await openDatabase(context);
+  const { sql: seedSql, tokens } = seedEventSql();
+  await database.execute(seedUsersSql());
+  await database.execute(seedSql);
 
-    if (d1.target !== "local") {
-      throw new Error("Seed data is local-only.");
-    }
-
-    const { sql: seedSql, tokens } = seedEventSql();
-    context.log("Seeding local staff accounts.");
-    await d1.execute(seedUsersSql());
-    context.log("Seeding local events and registrations.");
-    await d1.execute(seedSql);
-    context.log("Seed complete. Test status links:");
-    for (const [name, token] of tokens) {
-      context.log(
-        `  ${name.padEnd(22)} http://localhost:4321/api/events/status/link?token=${encodeURIComponent(token)}&locale=en`,
-      );
-    }
-    context.log("Local users: admin@example.com / staff@example.com (email OTP sign-in)");
-  },
-});
+  console.log("Sign in as admin@example.com or staff@example.com. Test status links:");
+  for (const [name, token] of tokens) {
+    console.log(
+      `  ${name.padEnd(22)} http://localhost:4321/api/events/status/link?token=${encodeURIComponent(token)}&locale=en`,
+    );
+  }
+}

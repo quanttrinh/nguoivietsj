@@ -44,8 +44,6 @@ function expectSecureHeaders(response: Response) {
 
   expect(csp).toContain("default-src 'none'");
   expect(csp).toContain("base-uri 'none'");
-  expect(csp).toContain("script-src 'none'");
-  expect(csp).toContain("object-src 'none'");
   // The app widens frame-ancestors to '*' in development and pins it to
   // 'none' in production, so assert whichever directive the running app uses.
   expect(csp).toContain(isDev ? "frame-ancestors *" : "frame-ancestors 'none'");

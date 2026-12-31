@@ -1,11 +1,9 @@
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
-import { FORM_VERSION_STATUS } from "~/features/events/domain/constants";
 import type {
   AnswerFieldView,
   CheckinRecord,
   EventDetail,
-  FormVersionRecord,
   PaymentRecord,
   RegistrationRecord,
   StaffEvent,
@@ -40,13 +38,6 @@ export interface RegistrationView {
   paid: boolean;
 }
 
-/** A draft can still change, so only the other versions have a stable cache key. */
-const answerFields = ({ eventId, schema, status, version }: FormVersionRecord) =>
-  answerFieldsFromSchema(
-    schema,
-    status === FORM_VERSION_STATUS.draft ? undefined : `${eventId}:${version}`,
-  );
-
 export async function loadRegistrationView(
   db: DrizzleD1Database,
   eventId: string,
@@ -75,7 +66,7 @@ export async function loadRegistrationView(
     registration,
     payment,
     checkin: checkin === null ? null : { checkedInAt: checkin.checkedInAt },
-    answerFields: form === null ? [] : answerFields(form),
+    answerFields: form === null ? [] : answerFieldsFromSchema(form.schema),
     amountDue: row.amountDueMinor,
     currency: row.currency,
     paid: isPaid(row),

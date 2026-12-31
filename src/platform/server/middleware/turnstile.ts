@@ -2,10 +2,7 @@ import { type } from "arktype";
 import type { Context, MiddlewareHandler } from "hono";
 import { defineMiddleware } from "hono/handler";
 
-import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
-import { internalServerError } from "~/platform/server/api/helpers/responses/common-responses";
-import { serverLogger } from "~/platform/server/logger";
-import { coalesceString } from "~/platform/utils/string";
+import { apiError, internalServerError } from "~/platform/server/api/responses";
 
 const turnstileTokenSchema = type("0 < string <= 2048");
 
@@ -19,28 +16,15 @@ const siteverifyResponseSchema = type({
 });
 type SiteverifyResponse = typeof siteverifyResponseSchema.infer;
 
-interface SiteverifyRequest {
-  secret: string;
-  response: string;
-  remoteip?: string;
-  idempotency_key?: string;
-}
-
-function resolveSecret(ctx: Context<HonoEnv>) {
-  const configured = coalesceString(ctx.env.TURNSTILE_SECRET);
-  return configured.length > 0 ? configured : null;
-}
-
-async function verifyTurnstile(
-  ctx: Context<HonoEnv>,
-  request: SiteverifyRequest,
-): Promise<SiteverifyResponse> {
-  const response = await fetch(coalesceString(ctx.env.TURNSTILE_SITEVERIFY_URL), {
+async function verifyTurnstile(ctx: Context<HonoEnv>, token: string): Promise<SiteverifyResponse> {
+  const remoteip = ctx.req.header("CF-Connecting-IP");
+  const response = await fetch(ctx.env.TURNSTILE_SITEVERIFY_URL, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(request),
+    body: new URLSearchParams({
+      secret: ctx.env.TURNSTILE_SECRET,
+      response: token,
+      ...(remoteip === undefined ? {} : { remoteip }),
+    }),
     signal: AbortSignal.timeout(5000),
   });
 
@@ -48,9 +32,7 @@ async function verifyTurnstile(
     throw new Error(`Turnstile siteverify request failed with status ${response.status}`);
   }
 
-  const json: unknown = await response.json();
-
-  return siteverifyResponseSchema.assert(json);
+  return siteverifyResponseSchema.assert(await response.json());
 }
 
 function challengeRequired(ctx: Context<HonoEnv>): Response {
@@ -65,24 +47,17 @@ export function requireTurnstile(expectedAction?: string): MiddlewareHandler<Hon
       return challengeRequired(ctx);
     }
 
-    const secret = resolveSecret(ctx);
-
-    if (secret == null) {
-      serverLogger.error("Turnstile secret is not configured");
+    if (ctx.env.TURNSTILE_SECRET === "") {
+      console.error("Turnstile secret is not configured");
       return internalServerError(ctx);
     }
 
     let result: Awaited<ReturnType<typeof verifyTurnstile>>;
 
     try {
-      const remoteip = ctx.req.header("CF-Connecting-IP");
-      result = await verifyTurnstile(ctx, {
-        secret,
-        response: token,
-        ...(remoteip === undefined ? {} : { remoteip }),
-      });
+      result = await verifyTurnstile(ctx, token);
     } catch (error) {
-      serverLogger.error(error);
+      console.error(error);
       return apiError(ctx, "turnstile_verification_failed", 500);
     }
 

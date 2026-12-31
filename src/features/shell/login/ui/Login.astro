@@ -64,8 +64,7 @@ const t = getT(Astro.currentLocale);
   import { sendSignInCode, signInWithCode } from "~/features/auth/client/sign-in";
   import { apiErrorMessage } from "~/platform/client/api/client";
   import { focusControl, readFormValue } from "~/platform/client/form-controls";
-  import { clientLogger } from "~/platform/client/logger";
-  import { safeRedirect } from "~/platform/client/navigation";
+    import { safeRedirect } from "~/platform/client/navigation";
 
   let pendingEmail = "";
   let codeSubmitting = false;
@@ -139,7 +138,7 @@ const t = getT(Astro.currentLocale);
       pendingEmail = email;
       showCodeForm(form);
     } catch (error) {
-      clientLogger.error(error);
+      console.error(error);
       showNotice(apiErrorMessage(error, formMessage(form, "unavailableMessage")));
     } finally {
       if (button != null) {
@@ -186,7 +185,7 @@ const t = getT(Astro.currentLocale);
 
       if (form instanceof HTMLFormElement) {
         submit(form).catch((error: unknown) => {
-          clientLogger.error(error);
+          console.error(error);
           showNotice(apiErrorMessage(error, formMessage(form, "unavailableMessage")));
         });
       }

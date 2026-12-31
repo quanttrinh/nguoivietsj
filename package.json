@@ -9,9 +9,6 @@
     "url": "https://github.com/quanttrinh/nguoivietsj.git"
   },
   "type": "module",
-  "imports": {
-    "#tooling/*": "./src/jobs/tooling/*.ts"
-  },
   "scripts": {
     "postinstall": "panda codegen && cf workers types"
   },

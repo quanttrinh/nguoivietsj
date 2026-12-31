@@ -22,7 +22,6 @@ import {
   type EmailContent,
   type EmailMessage,
 } from "~/platform/server/email";
-import { serverLogger } from "~/platform/server/logger";
 import { dateTimeFormatter, formatMoney } from "~/platform/utils/format";
 
 import { sendPendingEmails, type PendingEmail, type SendPendingOptions } from "./outbox";
@@ -282,9 +281,9 @@ export async function sendEventEmails(
     );
 
     if (result.retrying > 0 || result.failed > 0) {
-      serverLogger.warn("Some event emails were not sent", result);
+      console.warn("Some event emails were not sent", result);
     }
   } catch (error) {
-    serverLogger.error(error, "Event emails could not be sent");
+    console.error("Event emails could not be sent", error);
   }
 }

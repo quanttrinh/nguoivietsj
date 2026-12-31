@@ -16,18 +16,16 @@ import { eventSlugSchema } from "~/features/events/server/schemas/event";
 import { registrationSchema } from "~/features/events/server/schemas/registration";
 import { registrationCreatedResponse } from "~/features/events/server/services/registration-response";
 import { isLocale } from "~/platform/i18n";
-import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
-import { notFound, rateLimited } from "~/platform/server/api/helpers/responses/common-responses";
-import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
+import { onInvalid } from "~/platform/server/api/on-invalid";
+import { apiSuccess, notFound, rateLimited } from "~/platform/server/api/responses";
 import { apiBodyLimit } from "~/platform/server/middleware/body-limit";
 import {
-  checkRateLimit,
-  clientKey,
-  emailKey,
+  isRateLimited,
   rateLimit,
-  type RateLimitSettings,
+  type RateLimitPolicy,
 } from "~/platform/server/middleware/rate-limit";
 import { requireTurnstile } from "~/platform/server/middleware/turnstile";
+import { normalizeEmail } from "~/platform/utils/email";
 
 import { registrationFailureResponse } from "./registration-errors";
 
@@ -46,21 +44,11 @@ const registrationParamSchema = type({
   slug: eventSlugSchema,
 });
 
-const registrationIpRateLimit = {
+const CLIENT_LIMIT: RateLimitPolicy = {
   limiter: (env) => env.EVENT_ENGINE_REGISTRATION_RATE_LIMITER,
   scope: "registration",
-  key: (request) => clientKey("registration", request),
-  label: "Registration rate limiter",
-} satisfies RateLimitSettings;
-
-function registrationEmailRateLimit(email: string): RateLimitSettings {
-  return {
-    limiter: (env) => env.EVENT_ENGINE_REGISTRATION_RATE_LIMITER,
-    scope: "registration-email",
-    key: () => emailKey("registration-email", email),
-    label: "Registration email rate limiter",
-  };
-}
+};
+const EMAIL_LIMIT: RateLimitPolicy = { ...CLIENT_LIMIT, scope: "registration-email" };
 
 /** Short, so edits and remaining tickets show quickly, but a busy page still rarely reaches D1. */
 const EVENT_CACHE_CONTROL = "public, max-age=10, s-maxage=30";
@@ -112,8 +100,8 @@ export const publicEvents = new Hono<HonoEnv>()
   .get(
     "/:slug",
     // Validate first so unknown query keys get a 400 instead of a cached 200.
-    sValidator("param", eventsParamSchema, defaultValidationHandler),
-    sValidator("query", eventsQuerySchema, defaultValidationHandler),
+    sValidator("param", eventsParamSchema, onInvalid),
+    sValidator("query", eventsQuerySchema, onInvalid),
     cache({
       cacheName: "event-detail-v3",
       keyGenerator: (ctx) =>
@@ -143,27 +131,19 @@ export const publicEvents = new Hono<HonoEnv>()
   )
   .post(
     "/:slug/registrations",
-    rateLimit(registrationIpRateLimit),
+    rateLimit(CLIENT_LIMIT),
     requireTurnstile(REGISTRATION_TURNSTILE_ACTION),
     apiBodyLimit(MAX_PUBLIC_REGISTRATION_BODY_BYTES),
-    sValidator("param", registrationParamSchema, defaultValidationHandler),
-    sValidator("json", registrationSchema, defaultValidationHandler),
+    sValidator("param", registrationParamSchema, onInvalid),
+    sValidator("json", registrationSchema, onInvalid),
     async (ctx) => {
       const { slug } = ctx.req.valid("param");
       const body = ctx.req.valid("json");
 
       const { email } = body;
 
-      if (email != null) {
-        const emailLimited = await checkRateLimit(
-          ctx.req.raw,
-          ctx.env,
-          registrationEmailRateLimit(email),
-        );
-
-        if (!emailLimited.allowed) {
-          return rateLimited(ctx, emailLimited.retryAfterSeconds);
-        }
+      if (email != null && (await isRateLimited(ctx.env, EMAIL_LIMIT, normalizeEmail(email)))) {
+        return rateLimited(ctx);
       }
 
       const db = drizzle(ctx.env.DB);

@@ -1,6 +1,6 @@
 import { sValidator } from "@hono/standard-validator";
 import { type } from "arktype";
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 
 import { checkSignInCode, sendSignInCode } from "~/features/auth/server/codes";
 import {
@@ -11,73 +11,47 @@ import {
 } from "~/features/auth/server/session";
 import type { Locale } from "~/platform/i18n/locales";
 import { resolveRequestLocale } from "~/platform/i18n/resolve";
-import { NO_STORE } from "~/platform/server/api/headers";
-import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
-import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
-import { rateLimited } from "~/platform/server/api/helpers/responses/common-responses";
-import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
-import { serverLogger } from "~/platform/server/logger";
+import { onInvalid } from "~/platform/server/api/on-invalid";
+import { NO_STORE, apiError, apiSuccess, rateLimited } from "~/platform/server/api/responses";
 import {
-  checkRateLimit,
-  clientKey,
-  emailKey,
+  isRateLimited,
   rateLimit,
-  type RateLimitCheck,
-  type RateLimitSettings,
+  type RateLimitPolicy,
 } from "~/platform/server/middleware/rate-limit";
 import { emailSchema, normalizeEmail } from "~/platform/utils/email";
 
 const codeRequestSchema = type({ email: emailSchema });
 const signInSchema = type({ email: emailSchema, code: "string.digits & string == 6" });
 
-type AuthLimit = Pick<RateLimitSettings, "limiter" | "scope">;
-
-const SEND_LIMIT: AuthLimit = {
+const SEND_LIMIT: RateLimitPolicy = {
   limiter: (env) => env.AUTH_SEND_OTP_RATE_LIMITER,
   scope: "auth:send-otp",
+  failClosed: true,
 };
-const VERIFY_LIMIT: AuthLimit = {
+const VERIFY_LIMIT: RateLimitPolicy = {
   limiter: (env) => env.AUTH_VERIFY_OTP_RATE_LIMITER,
   scope: "auth:verify-otp",
+  failClosed: true,
 };
-
-const limitByClient = (limit: AuthLimit) =>
-  rateLimit({
-    ...limit,
-    key: (request) => clientKey(limit.scope, request),
-    onUnavailable: "deny",
-  });
-
-const checkEmailLimit = (
-  ctx: Context<HonoEnv>,
-  limit: AuthLimit,
-  email: string,
-): Promise<RateLimitCheck> =>
-  checkRateLimit(ctx.req.raw, ctx.env, {
-    ...limit,
-    key: () => emailKey(`${limit.scope}:email`, email),
-    onUnavailable: "deny",
-  });
 
 async function sendInBackground(env: Env, email: string, locale: Locale): Promise<void> {
   try {
     await sendSignInCode(env, email, locale);
   } catch (error) {
-    serverLogger.error(error, "Sign-in code could not be sent");
+    console.error("Sign-in code could not be sent", error);
   }
 }
 
 export const authRoutes = new Hono<HonoEnv>()
   .post(
     "/code",
-    limitByClient(SEND_LIMIT),
-    sValidator("json", codeRequestSchema, defaultValidationHandler),
+    rateLimit(SEND_LIMIT),
+    sValidator("json", codeRequestSchema, onInvalid),
     async (ctx) => {
       const email = normalizeEmail(ctx.req.valid("json").email);
-      const limit = await checkEmailLimit(ctx, SEND_LIMIT, email);
 
-      if (!limit.allowed) {
-        return rateLimited(ctx, limit.retryAfterSeconds);
+      if (await isRateLimited(ctx.env, SEND_LIMIT, `email:${email}`)) {
+        return rateLimited(ctx);
       }
 
       // Runs after the response, so its timing doesn't show whether the account exists.
@@ -90,15 +64,14 @@ export const authRoutes = new Hono<HonoEnv>()
   )
   .post(
     "/sign-in",
-    limitByClient(VERIFY_LIMIT),
-    sValidator("json", signInSchema, defaultValidationHandler),
+    rateLimit(VERIFY_LIMIT),
+    sValidator("json", signInSchema, onInvalid),
     async (ctx) => {
       const input = ctx.req.valid("json");
       const email = normalizeEmail(input.email);
-      const limit = await checkEmailLimit(ctx, VERIFY_LIMIT, email);
 
-      if (!limit.allowed) {
-        return rateLimited(ctx, limit.retryAfterSeconds);
+      if (await isRateLimited(ctx.env, VERIFY_LIMIT, `email:${email}`)) {
+        return rateLimited(ctx);
       }
 
       const staffId = await checkSignInCode(ctx.env, email, input.code);

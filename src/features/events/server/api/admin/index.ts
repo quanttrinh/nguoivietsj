@@ -17,10 +17,8 @@ import {
 import { notifyStaffChanges } from "~/features/events/server/live/notify";
 import { eventCreateSchema, eventUpdateSchema } from "~/features/events/server/schemas/event";
 import { validateEvent, validateTicketTypes } from "~/features/events/server/validation";
-import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
-import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
-import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
-import { serverLogger } from "~/platform/server/logger";
+import { onInvalid } from "~/platform/server/api/on-invalid";
+import { apiError, apiSuccess } from "~/platform/server/api/responses";
 
 import { adminForms } from "./forms";
 import { adminMessages } from "./messages";
@@ -53,7 +51,7 @@ export const adminEvents = new Hono<HonoEnv>()
   .get(
     "/",
     requirePermission("event:list"),
-    sValidator("query", eventsQuerySchema, defaultValidationHandler),
+    sValidator("query", eventsQuerySchema, onInvalid),
     async (ctx) => {
       const page = ctx.req.valid("query").page ?? 1;
       const pageSize = LIMITS.list.events;
@@ -81,7 +79,7 @@ export const adminEvents = new Hono<HonoEnv>()
   .post(
     "/",
     requirePermission("event:create"),
-    sValidator("json", eventCreateSchema, defaultValidationHandler),
+    sValidator("json", eventCreateSchema, onInvalid),
     async (ctx) => {
       const input = ctx.req.valid("json");
       const fields = [...validateEvent(input, input), ...validateTicketTypes(input.ticketTypes)];
@@ -99,7 +97,7 @@ export const adminEvents = new Hono<HonoEnv>()
           return apiError(ctx, "event_exists", 409);
         }
 
-        serverLogger.error(error, "Failed to create event");
+        console.error("Failed to create event", error);
         return apiError(ctx, "event_create_failed", 500);
       }
     },
@@ -111,7 +109,7 @@ export const adminEvents = new Hono<HonoEnv>()
     "/:eventId",
     requirePermission("event:update"),
     eventParam,
-    sValidator("json", eventUpdateSchema, defaultValidationHandler),
+    sValidator("json", eventUpdateSchema, onInvalid),
     loadEvent,
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
@@ -132,7 +130,7 @@ export const adminEvents = new Hono<HonoEnv>()
           return apiError(ctx, "event_exists", 409);
         }
 
-        serverLogger.error(error, "Failed to update event");
+        console.error("Failed to update event", error);
         return apiError(ctx, "event_update_failed", 500);
       }
     },

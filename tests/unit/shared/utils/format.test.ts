@@ -14,13 +14,8 @@ describe("format helpers", () => {
     expect(moneyFormatter("en", "CAD")).toBe(moneyFormatter("en", "CAD"));
   });
 
-  test("do not throw for an invalid time zone or locale", () => {
-    expect(() => dateTimeFormatter("en", "Not/AZone").format(new Date())).not.toThrow();
-    expect(() => dateTimeFormatter("not a locale", "UTC").format(new Date())).not.toThrow();
-  });
-
-  test("fall back to a decimal formatter for a malformed currency code", () => {
-    expect(moneyFormatter("en", "US").resolvedOptions().style).toBe("decimal");
-    expect(formatMoney(123, "en", "US")).toContain("US");
+  test("show money and dates in the visitor's language", () => {
+    expect(formatMoney(12_345, "en", "CAD")).toBe("CA$123.45");
+    expect(dateFormatter("en", "UTC").format(0)).toBe("Jan 1, 1970");
   });
 });

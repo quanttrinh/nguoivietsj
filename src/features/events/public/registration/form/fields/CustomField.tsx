@@ -2,7 +2,6 @@ import type { JSX } from "preact";
 
 import { answerRef, textLimit } from "~/features/events/domain/forms/check-registration";
 import type { CustomQuestion } from "~/features/events/domain/forms/form";
-import { stripNulishProps } from "~/platform/client/strip-props";
 import { layout } from "~/platform/ui/recipes";
 
 import { choiceName } from "../registration-form-state";
@@ -43,7 +42,8 @@ function Control({ question, text }: Omit<CustomProps, "errors">): JSX.Element {
           name={name}
           required={required}
           integer={question.decimals !== true}
-          {...stripNulishProps({ min: question.min, max: question.max })}
+          {...(question.min == null ? {} : { min: question.min })}
+          {...(question.max == null ? {} : { max: question.max })}
         />
       );
     }

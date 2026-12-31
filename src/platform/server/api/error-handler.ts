@@ -2,11 +2,8 @@ import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 
 import type { ApiCode } from "~/platform/server/api/messages";
-import { serverLogger } from "~/platform/server/logger";
 
-import { apiError } from "./helpers/responses/api-error-factory";
-import type { ErrorStatus } from "./helpers/responses/api-response";
-import { badRequest, internalServerError } from "./helpers/responses/common-responses";
+import { apiError, type ErrorStatus, internalServerError } from "./responses";
 
 /** Statuses Hono's own middleware can throw. */
 const HTTP_ERRORS = [
@@ -21,10 +18,12 @@ export const handleApiError: ErrorHandler<HonoEnv> = (error, ctx) => {
   if (error instanceof HTTPException && error.status < 500) {
     const known = HTTP_ERRORS.find(({ status }) => status === error.status);
 
-    return known === undefined ? badRequest(ctx) : apiError(ctx, known.code, known.status);
+    return known === undefined
+      ? apiError(ctx, "bad_request", 400)
+      : apiError(ctx, known.code, known.status);
   }
 
-  serverLogger.error({ error, method: ctx.req.method, route: ctx.req.path }, "Unhandled API error");
+  console.error("Unhandled API error", ctx.req.method, ctx.req.path, error);
 
   return internalServerError(ctx);
 };

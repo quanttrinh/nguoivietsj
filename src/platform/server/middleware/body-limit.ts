@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 
-import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
+import { apiError } from "~/platform/server/api/responses";
 
 const MAX_API_BODY_BYTES = 1024 * 1024;
 

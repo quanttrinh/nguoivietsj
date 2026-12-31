@@ -16,10 +16,8 @@ import {
   ticketTypeUpdateSchema,
 } from "~/features/events/server/schemas/tickets";
 import { validateTicketTypes } from "~/features/events/server/validation";
-import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
-import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
-import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
-import { serverLogger } from "~/platform/server/logger";
+import { onInvalid } from "~/platform/server/api/on-invalid";
+import { apiError, apiSuccess } from "~/platform/server/api/responses";
 
 import { eventParam, eventNotFound, invalidPayload } from "./shared";
 
@@ -33,7 +31,7 @@ export const adminTickets = new Hono<HonoEnv>()
     "/:eventId/ticket-types",
     requirePermission("eventTicket:write"),
     eventParam,
-    sValidator("json", ticketTypeSchema, defaultValidationHandler),
+    sValidator("json", ticketTypeSchema, onInvalid),
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
       const ticketType = ctx.req.valid("json");
@@ -63,7 +61,7 @@ export const adminTickets = new Hono<HonoEnv>()
           { status: 201 },
         );
       } catch (error) {
-        serverLogger.error(error, "Failed to create ticket type");
+        console.error("Failed to create ticket type", error);
         return apiError(ctx, "event_ticket_type_create_failed", 500);
       }
     },
@@ -71,8 +69,8 @@ export const adminTickets = new Hono<HonoEnv>()
   .patch(
     "/:eventId/ticket-types/:key",
     requirePermission("eventTicket:write"),
-    sValidator("param", eventAndTicketKeyParamSchema, defaultValidationHandler),
-    sValidator("json", ticketTypeUpdateSchema, defaultValidationHandler),
+    sValidator("param", eventAndTicketKeyParamSchema, onInvalid),
+    sValidator("json", ticketTypeUpdateSchema, onInvalid),
     async (ctx) => {
       const { eventId, key } = ctx.req.valid("param");
       const body = ctx.req.valid("json");
@@ -106,7 +104,7 @@ export const adminTickets = new Hono<HonoEnv>()
           ticketType: await updateTicketType(db, { eventId, key }, body, ctx.get("user").id),
         });
       } catch (error) {
-        serverLogger.error(error, "Failed to update ticket type");
+        console.error("Failed to update ticket type", error);
         return apiError(ctx, "event_ticket_type_update_failed", 500);
       }
     },

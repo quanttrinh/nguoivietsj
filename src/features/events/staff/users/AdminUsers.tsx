@@ -10,7 +10,6 @@ import {
 } from "~/features/events/staff/shared/queries";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
-import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { DataTable } from "~/platform/ui/DataTable";
@@ -74,7 +73,7 @@ export default function AdminUsers(): JSX.Element {
       setEditing(null);
       refreshUsers();
     } catch (error) {
-      clientLogger.error(error);
+      console.error(error);
       setNotice({ message: apiErrorMessage(error, messages.failed), tone: "error" });
     } finally {
       setBusy(false);

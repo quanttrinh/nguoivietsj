@@ -1,7 +1,6 @@
 import { defineMiddleware } from "hono/handler";
 
 import type { StatusVariables } from "~/features/events/server/status/middleware";
-import { serverLogger } from "~/platform/server/logger";
 
 import { channelUrl } from "./channel-url";
 
@@ -16,7 +15,7 @@ export async function notifyChange(
       method: "POST",
     });
   } catch (error) {
-    serverLogger.error(error, "Open pages could not be updated");
+    console.error("Open pages could not be updated", error);
   }
 }
 

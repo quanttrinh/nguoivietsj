@@ -2,8 +2,12 @@ import {
   ANSWER_PROBLEMS,
   type AnswerIssue,
 } from "~/features/events/domain/forms/check-registration";
-import { apiClient, apiResponseMessage } from "~/platform/client/api/client";
-import { clientLogger } from "~/platform/client/logger";
+import {
+  apiClient,
+  apiErrorMessage,
+  ApiRequestError,
+  readApiJson,
+} from "~/platform/client/api/client";
 import type { ApiIssue } from "~/platform/contracts/response";
 import type { Translator } from "~/platform/i18n/translate";
 import { isRecord } from "~/platform/utils/records";
@@ -94,20 +98,18 @@ export function mapIssues(
   return { errors, first, message: issueMessage(first.code, t), issues: localized };
 }
 
-async function failureResult(
-  response: { ok: false; json: () => Promise<unknown> },
-  t: Translator,
-): Promise<RegistrationSubmissionResult> {
-  const data: unknown = await response.json();
-  const mapped = mapIssues(issuesFromError(data), t);
+function failureResult(error: unknown, t: Translator): RegistrationSubmissionResult {
+  const mapped =
+    error instanceof ApiRequestError ? mapIssues(issuesFromError(error.body), t) : null;
 
   if (mapped !== null) {
     return { status: "issues", ...mapped };
   }
 
+  console.error(error);
   return {
     status: "error",
-    message: apiResponseMessage(data, t("engineRegistration.errors.submit")),
+    message: apiErrorMessage(error, t("engineRegistration.errors.submit")),
   };
 }
 
@@ -142,14 +144,9 @@ export async function postRegistration(
       ...(turnstileToken.length > 0 ? { header: { "x-turnstile-token": turnstileToken } } : {}),
     });
 
-    if (!response.ok) {
-      return await failureResult(response, t);
-    }
-
-    return successResult(await response.json());
+    return successResult(await readApiJson(response));
   } catch (error) {
-    clientLogger.error(error);
-    return { status: "error", message: t("engineRegistration.errors.submit") };
+    return failureResult(error, t);
   }
 }
 
@@ -165,13 +162,8 @@ export async function postStaffRegistration(
       json: body,
     });
 
-    if (!response.ok) {
-      return await failureResult(response, t);
-    }
-
-    return successResult(await response.json());
+    return successResult(await readApiJson(response));
   } catch (error) {
-    clientLogger.error(error);
-    return { status: "error", message: t("engineRegistration.errors.submit") };
+    return failureResult(error, t);
   }
 }

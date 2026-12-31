@@ -6,16 +6,18 @@ import { useStaffT } from "~/platform/i18n/preact";
 import { layout, panel, text } from "~/platform/ui/recipes";
 import "~/platform/ui/define-form-controls";
 
-export interface TicketTypeDraft {
+type NumberField =
+  | "priceMinor"
+  | "minPerRegistration"
+  | "maxPerRegistration"
+  | "defaultQuantity"
+  | "capacity"
+  | "sortOrder";
+
+export interface TicketTypeDraft extends Record<NumberField, string> {
   key: string;
   label: Record<string, string>;
   description: Record<string, string>;
-  priceMinor: string;
-  minPerRegistration: string;
-  maxPerRegistration: string;
-  defaultQuantity: string;
-  capacity: string;
-  sortOrder: string;
   active: boolean;
 }
 
@@ -41,28 +43,19 @@ export function ticketDraft(record: TicketTypeRecord): TicketTypeDraft {
     description: { ...record.description },
     priceMinor: String(record.priceMinor),
     minPerRegistration: String(record.minPerRegistration),
-    maxPerRegistration: record.maxPerRegistration === null ? "" : String(record.maxPerRegistration),
+    maxPerRegistration: String(record.maxPerRegistration ?? ""),
     defaultQuantity: String(record.defaultQuantity),
-    capacity: record.capacity === null ? "" : String(record.capacity),
+    capacity: String(record.capacity ?? ""),
     sortOrder: String(record.sortOrder),
     active: record.active,
   };
 }
 
-function optionalInteger(value: string) {
-  const trimmed = value.trim();
+/** Null when empty, and undefined when it isn't a whole number from zero. */
+function integer(value: string) {
+  const digits = value.trim();
 
-  if (trimmed.length === 0) {
-    return null;
-  }
-
-  const parsed = Number(trimmed);
-  return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
-}
-
-function requiredInteger(value: string) {
-  const parsed = Number(value.trim());
-  return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
+  return digits === "" ? null : /^\d+$/u.test(digits) ? Number(digits) : undefined;
 }
 
 function localized(value: Record<string, string>): Record<string, string> {
@@ -70,30 +63,31 @@ function localized(value: Record<string, string>): Record<string, string> {
 }
 
 export function ticketInput(draft: TicketTypeDraft, includeKey: boolean): TicketTypeInput | null {
-  const priceMinor = requiredInteger(draft.priceMinor);
-  const minPerRegistration = requiredInteger(draft.minPerRegistration);
-  const defaultQuantity = requiredInteger(draft.defaultQuantity);
-  const sortOrder = requiredInteger(draft.sortOrder);
-  const maxPerRegistration = optionalInteger(draft.maxPerRegistration);
-  const capacity = optionalInteger(draft.capacity);
+  const key = draft.key.trim();
+  const priceMinor = integer(draft.priceMinor);
+  const minPerRegistration = integer(draft.minPerRegistration);
+  const maxPerRegistration = integer(draft.maxPerRegistration);
+  const defaultQuantity = integer(draft.defaultQuantity);
+  const capacity = integer(draft.capacity);
+  const sortOrder = integer(draft.sortOrder);
   const label = localized(draft.label);
   const description = localized(draft.description);
 
   if (
-    (includeKey && draft.key.trim().length === 0) ||
+    (includeKey && key === "") ||
     Object.keys(label).length === 0 ||
-    priceMinor === null ||
-    minPerRegistration === null ||
-    defaultQuantity === null ||
-    sortOrder === null ||
-    (draft.maxPerRegistration.trim().length > 0 && maxPerRegistration === null) ||
-    (draft.capacity.trim().length > 0 && capacity === null)
+    priceMinor == null ||
+    minPerRegistration == null ||
+    maxPerRegistration === undefined ||
+    defaultQuantity == null ||
+    capacity === undefined ||
+    sortOrder == null
   ) {
     return null;
   }
 
   return {
-    key: draft.key.trim(),
+    key,
     label,
     description: Object.keys(description).length > 0 ? description : null,
     priceMinor,
@@ -123,12 +117,43 @@ export function TicketTypeFields({
   const update = (patch: Partial<TicketTypeDraft>): void => {
     onChange({ ...draft, ...patch });
   };
-  const updateLabel = (language: string, value: string): void => {
-    update({ label: { ...draft.label, [language]: value } });
-  };
-  const updateDescription = (language: string, value: string): void => {
-    update({ description: { ...draft.description, [language]: value } });
-  };
+
+  const number = (
+    field: NumberField,
+    label: string,
+    options: { help?: string; optional?: boolean } = {},
+  ) => (
+    <qui-field required={options.optional !== true}>
+      <qui-field-label>{label}</qui-field-label>
+      <qui-number-input
+        value={draft[field]}
+        integer
+        step={1}
+        min={0}
+        onvaluechange={(event) => {
+          update({ [field]: event.detail.value });
+        }}
+      />
+      {options.help === undefined ? null : (
+        <qui-field-helper-text>{options.help}</qui-field-helper-text>
+      )}
+    </qui-field>
+  );
+  const translated = (field: "label" | "description", label: string) =>
+    locales.map((language) => (
+      <qui-field key={language} required={field === "label" && language === defaultLocale}>
+        <qui-field-label>
+          {label} · {language}
+        </qui-field-label>
+        <qui-input
+          value={draft[field][language] ?? ""}
+          onvaluechange={(event) => {
+            update({ [field]: { ...draft[field], [language]: event.detail.value } });
+          }}
+        />
+      </qui-field>
+    ));
+  const noLimit = { help: t("engineAdmin.noLimit"), optional: true };
 
   return (
     <div class={panel({ size: "sm" })} data-ticket>
@@ -155,120 +180,19 @@ export function TicketTypeFields({
           <qui-field-helper-text>a-z, 0-9, _</qui-field-helper-text>
         </qui-field>
 
-        <qui-field required>
-          <qui-field-label>{t("engineAdmin.priceMinor")}</qui-field-label>
-          <qui-number-input
-            value={draft.priceMinor}
-            integer
-            min={0}
-            step={1}
-
-            onvaluechange={(event) => {
-              update({ priceMinor: event.detail.value });
-            }}
-          />
-          <qui-field-helper-text>{t("engineAdmin.priceMinorHelp")}</qui-field-helper-text>
-        </qui-field>
-
-        {locales.map((language) => (
-          <qui-field required={language === defaultLocale} key={language}>
-            <qui-field-label>
-              {t("engineAdmin.ticketLabel")} · {language}
-            </qui-field-label>
-            <qui-input
-              value={draft.label[language] ?? ""}
-
-              onvaluechange={(event) => {
-                updateLabel(language, event.detail.value);
-              }}
-            />
-          </qui-field>
-        ))}
-
-        {locales.map((language) => (
-          <qui-field key={language}>
-            <qui-field-label>
-              {t("engineAdmin.ticketDescription")} · {language}
-            </qui-field-label>
-            <qui-input
-              value={draft.description[language] ?? ""}
-              onvaluechange={(event) => {
-                updateDescription(language, event.detail.value);
-              }}
-            />
-          </qui-field>
-        ))}
+        {number("priceMinor", t("engineAdmin.priceMinor"), {
+          help: t("engineAdmin.priceMinorHelp"),
+        })}
+        {translated("label", t("engineAdmin.ticketLabel"))}
+        {translated("description", t("engineAdmin.ticketDescription"))}
       </div>
 
       <div class={layout.halves}>
-        <qui-field required>
-          <qui-field-label>{t("engineAdmin.minPerRegistration")}</qui-field-label>
-          <qui-number-input
-            value={draft.minPerRegistration}
-            integer
-            min={0}
-            step={1}
-
-            onvaluechange={(event) => {
-              update({ minPerRegistration: event.detail.value });
-            }}
-          />
-        </qui-field>
-
-        <qui-field>
-          <qui-field-label>{t("engineAdmin.maxPerRegistration")}</qui-field-label>
-          <qui-number-input
-            value={draft.maxPerRegistration}
-            integer
-            min={0}
-            step={1}
-            onvaluechange={(event) => {
-              update({ maxPerRegistration: event.detail.value });
-            }}
-          />
-          <qui-field-helper-text>{t("engineAdmin.noLimit")}</qui-field-helper-text>
-        </qui-field>
-
-        <qui-field required>
-          <qui-field-label>{t("engineAdmin.defaultQuantity")}</qui-field-label>
-          <qui-number-input
-            value={draft.defaultQuantity}
-            integer
-            min={0}
-            step={1}
-
-            onvaluechange={(event) => {
-              update({ defaultQuantity: event.detail.value });
-            }}
-          />
-        </qui-field>
-
-        <qui-field>
-          <qui-field-label>{t("engineAdmin.capacity")}</qui-field-label>
-          <qui-number-input
-            value={draft.capacity}
-            integer
-            min={0}
-            step={1}
-            onvaluechange={(event) => {
-              update({ capacity: event.detail.value });
-            }}
-          />
-          <qui-field-helper-text>{t("engineAdmin.noLimit")}</qui-field-helper-text>
-        </qui-field>
-
-        <qui-field required>
-          <qui-field-label>{t("engineAdmin.sortOrder")}</qui-field-label>
-          <qui-number-input
-            value={draft.sortOrder}
-            integer
-            step={1}
-
-            onvaluechange={(event) => {
-              update({ sortOrder: event.detail.value });
-            }}
-          />
-        </qui-field>
+        {number("minPerRegistration", t("engineAdmin.minPerRegistration"))}
+        {number("maxPerRegistration", t("engineAdmin.maxPerRegistration"), noLimit)}
+        {number("defaultQuantity", t("engineAdmin.defaultQuantity"))}
+        {number("capacity", t("engineAdmin.capacity"), noLimit)}
+        {number("sortOrder", t("engineAdmin.sortOrder"))}
 
         <qui-checkbox
           checked={draft.active}

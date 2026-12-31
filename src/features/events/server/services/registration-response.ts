@@ -4,9 +4,7 @@ import type { Context } from "hono";
 import { statusPageUrl } from "~/features/events/domain/status-paths";
 import type { RegistrationResult } from "~/features/events/domain/types";
 import { sendEventEmails } from "~/features/events/server/emails/messages";
-import { LOCALE_VARY } from "~/platform/server/api/headers";
-import { messageFor } from "~/platform/server/api/helpers/responses/api-error-factory";
-import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
+import { LOCALE_VARY, messageFor, apiSuccess } from "~/platform/server/api/responses";
 import { isEmailConfigured } from "~/platform/server/email";
 
 /** Shared 201 response for every registration-creation route. */

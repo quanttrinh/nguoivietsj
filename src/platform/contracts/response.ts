@@ -9,9 +9,9 @@ export interface ApiIssue {
 
 interface ApiError {
   code: string;
-  message?: string;
-  fields?: string[];
-  issues?: ApiIssue[];
+  message: string;
+  fields?: string[] | undefined;
+  issues?: ApiIssue[] | undefined;
 }
 
 export interface ApiPagination {
@@ -47,12 +47,6 @@ export type ApiResponse<TData> =
       status: "success";
       data: TData;
       error: null;
-      meta: ApiMeta;
-    }
-  | {
-      status: "partial";
-      data: TData;
-      error: ApiError;
       meta: ApiMeta;
     }
   | {

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 
-import { NO_STORE } from "~/platform/server/api/headers";
+import { NO_STORE } from "~/platform/server/api/responses";
 
 async function isReachable(db: D1Database): Promise<boolean> {
   try {

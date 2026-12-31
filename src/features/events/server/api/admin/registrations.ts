@@ -52,11 +52,10 @@ import {
 import { createCheckinQrSvg } from "~/features/events/server/services/checkin-qr";
 import { keysetQueryFields, registrationCursor } from "~/features/events/server/services/keyset";
 import { registrationCreatedResponse } from "~/features/events/server/services/registration-response";
-import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
-import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
-import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
+import { onInvalid } from "~/platform/server/api/on-invalid";
+import { apiError, apiSuccess } from "~/platform/server/api/responses";
 import { isEmailConfigured } from "~/platform/server/email";
-import { clientKey, rateLimit } from "~/platform/server/middleware/rate-limit";
+import { rateLimit } from "~/platform/server/middleware/rate-limit";
 
 import { registrationFailureResponse } from "../registration-errors";
 import {
@@ -94,9 +93,7 @@ function toArrival({ row, summary }: RegistrationPage["rows"][number]) {
 const paymentToggleRateLimit = rateLimit({
   limiter: (env) => env.ADMIN_PAYMENT_RATE_LIMITER,
   scope: "admin:payment",
-  label: "admin payment toggle",
-  key: (request) => clientKey("admin:payment", request),
-  onUnavailable: "deny",
+  failClosed: true,
 });
 
 export const adminRegistrations = new Hono<HonoEnv>()
@@ -104,7 +101,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
     "/:eventId/support",
     requirePermission("eventSupport:read"),
     eventParam,
-    sValidator("query", supportQuerySchema, defaultValidationHandler),
+    sValidator("query", supportQuerySchema, onInvalid),
     loadEvent,
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
@@ -171,7 +168,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
     "/:eventId/check-ins",
     requirePermission("eventCheckin:read"),
     eventParam,
-    sValidator("query", checkInQuerySchema, defaultValidationHandler),
+    sValidator("query", checkInQuerySchema, onInvalid),
     loadEvent,
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
@@ -266,7 +263,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
     requirePermission("eventPayment:write"),
     paymentToggleRateLimit,
     registrationParam,
-    sValidator("json", paymentSchema, defaultValidationHandler),
+    sValidator("json", paymentSchema, onInvalid),
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
       const body = ctx.req.valid("json");
@@ -405,7 +402,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
     "/:eventId/registrations/:registrationId/extend",
     requirePermission("eventPayment:write"),
     registrationParam,
-    sValidator("json", paymentExtensionSchema, defaultValidationHandler),
+    sValidator("json", paymentExtensionSchema, onInvalid),
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
       const { days } = ctx.req.valid("json");
@@ -420,7 +417,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
     "/:eventId/registrations/manual",
     requirePermission("eventRegistration:manual"),
     eventParam,
-    sValidator("json", manualRegistrationSchema, defaultValidationHandler),
+    sValidator("json", manualRegistrationSchema, onInvalid),
     loadEvent,
     async (ctx) => {
       const body = ctx.req.valid("json");
@@ -451,7 +448,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
     "/:eventId/attendees",
     requirePermission("eventRegistration:export"),
     eventParam,
-    sValidator("json", attendeeListSchema, defaultValidationHandler),
+    sValidator("json", attendeeListSchema, onInvalid),
     loadEvent,
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");

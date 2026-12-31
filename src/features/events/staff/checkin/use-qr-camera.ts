@@ -1,8 +1,6 @@
 import type { RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import { clientLogger } from "~/platform/client/logger";
-
 /** A code must be out of view this long before it counts again. */
 const SAME_CODE_MS = 3000;
 
@@ -63,7 +61,7 @@ export function useQrCamera(onCode: (code: string) => void): QrCamera {
         } catch (error) {
           if (!logged) {
             logged = true;
-            clientLogger.error(error);
+            console.error(error);
           }
         } finally {
           reading = false;
@@ -86,7 +84,7 @@ export function useQrCamera(onCode: (code: string) => void): QrCamera {
         setFailed(false);
         await open(videoRef.current);
       } catch (error) {
-        clientLogger.error(error);
+        console.error(error);
         setFailed(true);
       }
     }

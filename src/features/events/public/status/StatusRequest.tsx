@@ -6,7 +6,6 @@ import { statusViewPath } from "~/features/events/domain/status-paths";
 import { EMAIL_PATTERN } from "~/features/events/ui/contact-patterns";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { focusControl, readFormValue } from "~/platform/client/form-controls";
-import { clientLogger } from "~/platform/client/logger";
 import { useLocale, useT, withI18n } from "~/platform/i18n/preact";
 import { Notice, type Message } from "~/platform/ui/Notice";
 import { layout } from "~/platform/ui/recipes";
@@ -38,7 +37,7 @@ function StatusRequest(): JSX.Element {
       setNotice({ message: t("engineRegistrationStatus.codeSent"), tone: "success" });
       setRegistrationId(id);
     } catch (error) {
-      clientLogger.error(error);
+      console.error(error);
       setNotice({
         message: apiErrorMessage(error, t("engineRegistrationStatus.codeUnavailable")),
         tone: "error",
@@ -58,7 +57,7 @@ function StatusRequest(): JSX.Element {
 
       globalThis.location.assign(statusViewPath(locale));
     } catch (error) {
-      clientLogger.error(error);
+      console.error(error);
       setNotice({
         message: apiErrorMessage(error, t("engineRegistrationStatus.codeInvalid")),
         tone: "error",

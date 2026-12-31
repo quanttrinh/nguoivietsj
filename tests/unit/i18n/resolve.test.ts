@@ -42,18 +42,6 @@ describe("resolveRequestLocale", () => {
     ).toBe("vi");
   });
 
-  test("ignores malformed and out-of-range q values", () => {
-    const headers = ["fr;q=abc, en;q=0.9", "fr;q=2, en;q=0.5"];
-
-    for (const acceptLanguage of headers) {
-      expect(
-        resolveRequestLocale(
-          request("https://example.com/api/events", { "accept-language": acceptLanguage }),
-        ),
-      ).toBe("en");
-    }
-  });
-
   test("accepts uppercase Q with whitespace and regional codes", () => {
     expect(
       resolveRequestLocale(

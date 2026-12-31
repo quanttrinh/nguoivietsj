@@ -3,7 +3,7 @@ import { getCookie } from "hono/cookie";
 import { defineMiddleware } from "hono/handler";
 
 import { findStatusAccess } from "~/features/events/server/status/access";
-import { notFound } from "~/platform/server/api/helpers/responses/common-responses";
+import { notFound } from "~/platform/server/api/responses";
 
 export const STATUS_SESSION_COOKIE = "status_session";
 

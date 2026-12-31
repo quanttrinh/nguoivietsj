@@ -76,7 +76,7 @@ function expectSafeJsonResponse(response: Response) {
   expect(response.headers.get("content-type")).toContain("application/json");
   expect(response.headers.get("content-type")).not.toContain("text/html");
   expect(response.headers.get("x-content-type-options")).toBe("nosniff");
-  expect(response.headers.get("content-security-policy")).toContain("script-src 'none'");
+  expect(response.headers.get("content-security-policy")).toContain("default-src 'none'");
 }
 
 async function countSnapshot(api: ApiHarness): Promise<CountSnapshot> {

@@ -1,12 +1,11 @@
 import type { JSX } from "preact";
 import { useLocation } from "preact-iso";
-import { useRef, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 
 import type { EventDetail } from "~/features/events/domain/types";
 import { refreshEvent, staffQueries } from "~/features/events/staff/shared/queries";
 import { eventUrl } from "~/features/events/staff/shared/routes";
-import { apiClient, apiResponseMessage, readApiJson } from "~/platform/client/api/client";
-import { clientLogger } from "~/platform/client/logger";
+import { apiClient, apiFieldsMessage, readApiJson } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { Notice, type Message } from "~/platform/ui/Notice";
@@ -41,7 +40,6 @@ function TicketTypeFormBody({
   const locale = useLocale();
   const { route } = useLocation();
   const [confirmDialog, confirm] = useConfirm();
-  const formRef = useRef<HTMLFormElement | null>(null);
   const [notice, setNotice] = useState<Message | null>(null);
   const [saving, setSaving] = useState(false);
   const [current, setDraft] = useState<TicketTypeDraft>(() =>
@@ -50,11 +48,25 @@ function TicketTypeFormBody({
   const mode = ticket === null ? "create" : "edit";
   const key = ticket?.key ?? "";
   const detailUrl = eventUrl(locale, eventId);
-  const submit = (event: Event): void => {
-    event.preventDefault();
-    const form = formRef.current;
 
-    if (form === null || saving) {
+  /** Save, then go back to the event. */
+  async function save(send: () => Promise<unknown>, failed: string) {
+    setSaving(true);
+
+    try {
+      await send();
+      refreshEvent(eventId);
+      route(detailUrl);
+    } catch (error) {
+      console.error(error);
+      setNotice({ message: apiFieldsMessage(error, failed), tone: "error" });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function submit(form: HTMLFormElement) {
+    if (saving) {
       return;
     }
 
@@ -64,84 +76,38 @@ function TicketTypeFormBody({
       return;
     }
 
-    const values = ticketInput(current, mode === "create");
+    const json = ticketInput(current, mode === "create");
 
-    if (values === null) {
+    if (json === null) {
       setNotice({ message: t("engineAdmin.invalidPayload"), tone: "error" });
       return;
     }
 
-    setSaving(true);
-
-    void (async (): Promise<void> => {
-      try {
-        const response =
+    void save(
+      async () =>
+        readApiJson(
           mode === "create"
-            ? await createTicketType({
-                param: { eventId },
-                json: values,
-              })
-            : await updateTicketType({
-                param: { eventId, key },
-                json: values,
-              });
-        if (!response.ok) {
-          const body = await response.json();
-          const errorBody = "error" in body && typeof body.error === "object" ? body.error : null;
-          const fields =
-            errorBody !== null && "fields" in errorBody && Array.isArray(errorBody.fields)
-              ? errorBody.fields.filter(
-                  (field: unknown): field is string => typeof field === "string",
-                )
-              : [];
-          const fieldSuffix = fields.length > 0 ? ` (${fields.join(", ")})` : "";
-          setNotice({
-            message: `${apiResponseMessage(body, t("engineAdmin.ticketSaveFailed"))}${fieldSuffix}`,
-            tone: "error",
-          });
-          return;
-        }
+            ? await createTicketType({ param: { eventId }, json })
+            : await updateTicketType({ param: { eventId, key }, json }),
+        ),
+      t("engineAdmin.ticketSaveFailed"),
+    );
+  }
 
-        refreshEvent(eventId);
-        route(detailUrl);
-      } catch (error_) {
-        clientLogger.error(error_);
-        setNotice({ message: t("engineAdmin.ticketSaveFailed"), tone: "error" });
-      } finally {
-        setSaving(false);
-      }
-    })();
-  };
+  async function archive() {
+    const confirmed = await confirm({
+      title: t("engineAdmin.archiveTicketType"),
+      message: t("engineAdmin.archiveTicketConfirm"),
+    });
 
-  const archive = async (): Promise<void> => {
-    if (
-      !(await confirm({
-        title: t("engineAdmin.archiveTicketType"),
-        message: t("engineAdmin.archiveTicketConfirm"),
-      }))
-    ) {
-      return;
-    }
-
-    setSaving(true);
-
-    try {
-      await readApiJson(
-        await updateTicketType({
-          param: { eventId, key },
-          json: { active: false },
-        }),
+    if (confirmed) {
+      await save(
+        async () =>
+          readApiJson(await updateTicketType({ param: { eventId, key }, json: { active: false } })),
+        t("engineAdmin.saveFailed"),
       );
-
-      refreshEvent(eventId);
-      route(detailUrl);
-    } catch (error_) {
-      clientLogger.error(error_);
-      setNotice({ message: t("engineAdmin.saveFailed"), tone: "error" });
-    } finally {
-      setSaving(false);
     }
-  };
+  }
 
   const submitLabel = (): string => {
     if (saving) {
@@ -155,10 +121,12 @@ function TicketTypeFormBody({
     <>
       <form
         id="engine-ticket-type-form"
-        ref={formRef}
         class={layout.stack}
         novalidate
-        onSubmit={submit}
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit(event.currentTarget);
+        }}
       >
         {notice === null ? null : (
           <Notice tone={notice.tone} focusOn={notice}>
