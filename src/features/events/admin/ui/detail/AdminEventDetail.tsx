@@ -10,8 +10,10 @@ import { localized } from "~/features/events/domain/localized";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useT } from "~/platform/i18n/preact";
+import { Notice } from "~/platform/ui/Notice";
+import { layout } from "~/platform/ui/recipes";
+import { useConfirm } from "~/platform/ui/use-confirm";
 
-import { styles } from "./admin-detail-styles";
 import { EventDetailHeader } from "./EventDetailHeader";
 import { TicketTypesPanel } from "./TicketTypesPanel";
 
@@ -20,6 +22,7 @@ export default function AdminEventDetail(): JSX.Element | null {
   const locale = useLocale();
   const [eventId, setEventId] = useState<string | null | undefined>();
   const [notice, setNotice] = useState<string | null>(null);
+  const [confirmDialog, confirm] = useConfirm();
 
   useEffect(() => {
     document.querySelector("#engine-admin-detail-placeholder")?.remove();
@@ -51,10 +54,16 @@ export default function AdminEventDetail(): JSX.Element | null {
   }, [current, locale, t]);
 
   async function archiveEvent(): Promise<void> {
-    // oxlint-disable-next-line eslint/no-alert -- Admin-only destructive confirmation is sufficient.
-    if (current === null || !globalThis.confirm(t("engineAdmin.archiveEventConfirm"))) {
+    if (
+      current === null ||
+      !(await confirm({
+        title: t("engineAdmin.archiveEvent"),
+        message: t("engineAdmin.archiveEventConfirm"),
+      }))
+    ) {
       return;
     }
+
     setNotice(null);
     try {
       await readApiJson(
@@ -77,7 +86,7 @@ export default function AdminEventDetail(): JSX.Element | null {
   }
 
   return (
-    <section class={styles.section}>
+    <section class={layout.page}>
       {error === null && current !== null ? (
         <>
           <EventDetailHeader
@@ -90,7 +99,8 @@ export default function AdminEventDetail(): JSX.Element | null {
           {canReadTickets ? <TicketTypesPanel current={current} /> : null}
         </>
       ) : null}
-      {error && <p class={styles.error}>{error}</p>}
+      {error === null ? null : <Notice tone="error">{error}</Notice>}
+      {confirmDialog}
     </section>
   );
 }

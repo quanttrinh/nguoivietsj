@@ -3,11 +3,9 @@ import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
-import { css, cx } from "styled-system/css";
-import { vstack, wrap } from "styled-system/patterns";
+import { css } from "styled-system/css";
 import { eventPath } from "~/features/events/domain/event-paths";
 import { localized } from "~/features/events/domain/localized";
-import { registrationViewStyles } from "~/features/events/registration/ui/shared/registration-overview-styles";
 import {
   RegistrationAnswersCard,
   RegistrationContactsCard,
@@ -20,8 +18,10 @@ import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/c
 import { useApiQuery } from "~/platform/client/api/use-api-query";
 import { clientLogger } from "~/platform/client/logger";
 import { useLocale, useT } from "~/platform/i18n/preact";
-import { guardPageStyles } from "~/platform/ui/guard-page-styles";
+import { Notice } from "~/platform/ui/Notice";
+import { Panel } from "~/platform/ui/Panel";
 import { QrImage } from "~/platform/ui/QrImage";
+import { badge, layout, text } from "~/platform/ui/recipes";
 import { dateTimeFormatter, moneyFormatter } from "~/platform/utils/format";
 
 const getStatus = apiClient.api.events.status.$get;
@@ -29,29 +29,6 @@ const reportPayment = apiClient.api.events.status["payment-sent"].$post;
 type StatusPayload = InferResponseType<typeof getStatus, 200>["data"];
 
 const styles = {
-  section: vstack({ alignItems: "stretch", gap: "6", paddingBlockStart: { base: "2", md: "3" } }),
-  top: vstack({ alignItems: "stretch", gap: "3" }),
-  title: css({ textStyle: { base: "headline-md", md: "headline-lg" } }),
-  intro: css({ fontSize: "md", color: "onSurfaceVariant" }),
-  badge: css({
-    textStyle: "body-md-strong",
-    display: "inline-flex",
-    w: "fit-content",
-    rounded: "full",
-    bgColor: "tertiaryContainer",
-    color: "onTertiaryContainer",
-    px: "3",
-    py: "1",
-    "&[data-cancelled]": { bgColor: "surfaceContainerHigh", color: "onSurfaceVariant" },
-  }),
-  grid: registrationViewStyles.grid,
-  panel: registrationViewStyles.card,
-  cardTitle: registrationViewStyles.cardTitle,
-  value: registrationViewStyles.value,
-  link: registrationViewStyles.link,
-  panelStack: vstack({ alignItems: "stretch", gap: "4" }),
-  actions: wrap({ gap: "3" }),
-  note: registrationViewStyles.note,
   qr: css({
     w: "64",
     maxW: "full",
@@ -94,32 +71,32 @@ function PaymentPanel({ payload, onReported }: { payload: StatusPayload; onRepor
 
   return (
     <>
-      <p class={styles.intro}>{t("engineRegistrationStatus.qrPending")}</p>
-      <p class={styles.value}>
+      <p class={text.body}>{t("engineRegistrationStatus.qrPending")}</p>
+      <p class={text.body}>
         {t("engineRegistrationStatus.leftToPay")}{" "}
         <strong>{money.format((amountDue - amountPaid) / 100)}</strong>
       </p>
       {paymentDueAt === null || reported ? null : (
-        <p class={styles.value}>
+        <p class={text.body}>
           {t("engineRegistrationStatus.payByHelp")}{" "}
           <strong>{dateTime.format(new Date(paymentDueAt))}</strong>
         </p>
       )}
       {etransfer.enabled && etransfer.email !== null ? (
-        <p class={styles.value}>
+        <p class={text.body}>
           {t("engineRegistrationStatus.etransferInstruction")}{" "}
-          <a class={styles.link} href={`mailto:${etransfer.email}`}>
+          <a class={text.link} href={`mailto:${etransfer.email}`}>
             {etransfer.email}
           </a>
         </p>
       ) : null}
       {cash.enabled && cash.address !== null ? (
-        <p class={styles.value}>
+        <p class={text.body}>
           {t("shared.payInPersonAt")} {cash.address}
         </p>
       ) : null}
       {!etransfer.enabled && !cash.enabled ? (
-        <p class={styles.value}>{t("engineRegistrationStatus.noPaymentInstructions")}</p>
+        <p class={text.body}>{t("engineRegistrationStatus.noPaymentInstructions")}</p>
       ) : null}
       {state === "awaiting_payment" ? (
         <qui-button
@@ -133,14 +110,10 @@ function PaymentPanel({ payload, onReported }: { payload: StatusPayload; onRepor
           {t("engineRegistrationStatus.paymentSent")}
         </qui-button>
       ) : null}
-      <p class={styles.value} role="status">
+      <p class={text.body} role="status">
         {reported ? t("engineRegistrationStatus.paymentSentThanks") : null}
       </p>
-      {error === null ? null : (
-        <p class={registrationViewStyles.error} role="alert">
-          {error}
-        </p>
-      )}
+      {error === null ? null : <Notice tone="error">{error}</Notice>}
     </>
   );
 }
@@ -170,31 +143,26 @@ function NextStepPanel({
   }
 
   return (
-    <div class={cx(styles.panel, styles.panelStack)}>
-      <div class={registrationViewStyles.cardHeader}>
-        <h2 class={styles.cardTitle}>{heading()}</h2>
-      </div>
-      {isCancelled ? (
-        <p class={styles.intro}>{t("engineRegistrationStatus.cancelledHelp")}</p>
-      ) : null}
+    <Panel title={heading()}>
+      {isCancelled ? <p class={text.body}>{t("engineRegistrationStatus.cancelledHelp")}</p> : null}
       {qrSvg === null ? null : (
         <>
           <QrImage class={styles.qr} svg={qrSvg} />
-          <p class={styles.intro}>{t("engineRegistrationStatus.qrHelp")}</p>
+          <p class={text.body}>{t("engineRegistrationStatus.qrHelp")}</p>
         </>
       )}
       {isCancelled || qrSvg !== null ? null : (
         <PaymentPanel payload={payload} onReported={onReported} />
       )}
-      <div class={styles.actions}>
-        <a class={styles.link} href={eventUrl}>
+      <div class={layout.row}>
+        <a class={text.link} href={eventUrl}>
           {t("shared.backToEvent")}
         </a>
-        <a class={styles.link} href={`/${locale}/events/status`}>
+        <a class={text.link} href={`/${locale}/events/status`}>
           {t("engineRegistrationStatus.findAnother")}
         </a>
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -226,14 +194,12 @@ export default function StatusView(): JSX.Element | null {
 
   if (data === null && error !== null) {
     return (
-      <section class={guardPageStyles.section}>
-        <div class={guardPageStyles.panel} role="alert">
-          <h1 class={guardPageStyles.title}>{t("engineRegistrationStatus.linkInvalidTitle")}</h1>
-          <p class={guardPageStyles.message}>{t("engineRegistrationStatus.linkInvalid")}</p>
-          <qui-button href={`/${locale}/events/status`} variant="filled">
-            {t("engineRegistrationStatus.findAnother")}
-          </qui-button>
-        </div>
+      <section class={layout.guard} role="alert">
+        <h1 class={text.display}>{t("engineRegistrationStatus.linkInvalidTitle")}</h1>
+        <p class={text.intro}>{t("engineRegistrationStatus.linkInvalid")}</p>
+        <qui-button href={`/${locale}/events/status`} variant="filled">
+          {t("engineRegistrationStatus.findAnother")}
+        </qui-button>
       </section>
     );
   }
@@ -252,15 +218,15 @@ export default function StatusView(): JSX.Element | null {
     : data.registration;
 
   return (
-    <section class={styles.section}>
-      <div class={styles.top}>
-        <h1 class={styles.title}>{t("shared.yourRegistration")}</h1>
-        <p class={styles.intro}>{t("engineRegistrationStatus.intro")}</p>
-        <span class={styles.badge} data-cancelled={registration.state === "cancelled" || undefined}>
+    <section class={layout.page}>
+      <div class={layout.stack}>
+        <h1 class={text.display}>{t("shared.yourRegistration")}</h1>
+        <p class={text.intro}>{t("engineRegistrationStatus.intro")}</p>
+        <span class={badge({ tone: registration.state === "cancelled" ? "neutral" : "success" })}>
           {paymentText(registration)}
         </span>
       </div>
-      <div class={styles.grid}>
+      <div class={layout.halves}>
         <RegistrationOverviewCard
           title={t("shared.yourRegistration")}
           eventTitle={title}
@@ -282,7 +248,7 @@ export default function StatusView(): JSX.Element | null {
           }}
         />
       </div>
-      <div class={styles.grid}>
+      <div class={layout.halves}>
         <RegistrationContactsCard contacts={registration.contacts} />
         <RegistrationTicketsCard
           tickets={registration.tickets}

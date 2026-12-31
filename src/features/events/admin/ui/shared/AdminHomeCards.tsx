@@ -2,10 +2,9 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
-import { css } from "styled-system/css";
-import { grid, vstack, wrap } from "styled-system/patterns";
 import { getSharedSession } from "~/features/auth/client/session";
 import { can } from "~/features/auth/permissions";
+import { layout, panel, text } from "~/platform/ui/recipes";
 import { isRecord } from "~/platform/utils/records";
 
 interface AdminHomeCard {
@@ -15,33 +14,6 @@ interface AdminHomeCard {
   action: string;
   permission: "users" | "events";
 }
-
-const styles = {
-  cards: grid({ gap: "4", gridTemplateColumns: { base: "1fr", md: "1fr 1fr" } }),
-  card: vstack({
-    alignItems: "stretch",
-    gap: "3",
-    rounded: "xl",
-    borderWidth: "thin",
-    borderStyle: "solid",
-    borderColor: "outlineVariant",
-    bgColor: "surfaceContainerLowest",
-    p: "5",
-    textDecoration: "none",
-    color: "inherit",
-    _hover: { borderColor: "primary", bgColor: "surfaceContainerLow" },
-    _focusVisible: {
-      ringWidth: "thick",
-      outlineStyle: "solid",
-      ringColor: "primary",
-      ringOffset: "1",
-    },
-  }),
-  cardTitle: css({ textStyle: "title-md", color: "onSurface" }),
-  cardHelp: css({ fontSize: "sm", color: "onSurfaceVariant" }),
-  cardAction: wrap({ align: "center", gap: "2", color: "primary", textStyle: "body-md-strong" }),
-  empty: css({ fontSize: "sm", color: "onSurfaceVariant" }),
-};
 
 function readRole(user: unknown) {
   if (!isRecord(user) || typeof user.role !== "string") {
@@ -93,16 +65,16 @@ export default function AdminHomeCards({
   );
 
   if (cards.length === 0) {
-    return <p class={styles.empty}>{empty}</p>;
+    return <p class={text.muted}>{empty}</p>;
   }
 
   return (
-    <div class={styles.cards}>
+    <div class={layout.halves}>
       {cards.map((card) => (
-        <a key={card.href} class={styles.card} href={card.href}>
-          <span class={styles.cardTitle}>{card.title}</span>
-          <span class={styles.cardHelp}>{card.help}</span>
-          <span class={styles.cardAction}>{card.action} →</span>
+        <a key={card.href} class={panel({ link: true })} href={card.href}>
+          <span class={text.title}>{card.title}</span>
+          <span class={text.muted}>{card.help}</span>
+          <span class={text.strong}>{card.action} →</span>
         </a>
       ))}
     </div>

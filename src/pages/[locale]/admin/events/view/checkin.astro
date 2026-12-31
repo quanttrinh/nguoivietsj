@@ -7,9 +7,8 @@ import AdminCheckinScanner from "~/features/events/admin/ui/checkin/AdminCheckin
 import AdminEventTitleLoader from "~/features/events/admin/ui/shared/AdminEventTitleLoader.astro";
 import AdminLayout from "~/features/events/admin/ui/shared/AdminLayout.astro";
 import AdminPageHeader from "~/features/events/admin/ui/shared/AdminPageHeader.astro";
-import { adminPageStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import { locales, useLocale } from "~/platform/i18n";
-import Panel from "~/platform/ui/Panel.astro";
+import { layout, panel } from "~/platform/ui/recipes";
 
 export function getStaticPaths(): { params: { locale: string } }[] {
   return locales.map((locale) => ({ params: { locale } }));
@@ -17,14 +16,10 @@ export function getStaticPaths(): { params: { locale: string } }[] {
 
 const { locale } = useLocale(Astro.url);
 const t = useT(Astro.currentLocale);
-
-const styles = {
-  section: adminPageStyles.section,
-};
 ---
 
 <AdminLayout title={t("engineCheckin.title")} description={t("engineCheckin.intro")} noindex>
-  <section class={styles.section} id="engine-admin-checkin">
+  <section class={layout.page} id="engine-admin-checkin">
     <AdminEventTitleLoader />
     <AdminPageHeader
       locale={locale}
@@ -34,8 +29,8 @@ const styles = {
       intro={t("engineCheckin.intro")}
     />
 
-    <Panel padding="lg">
+    <div class={panel({ size: "lg" })}>
       <AdminCheckinScanner client:load />
-    </Panel>
+    </div>
   </section>
 </AdminLayout>

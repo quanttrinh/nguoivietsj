@@ -6,6 +6,7 @@ const MAX_CACHED_FORMATTERS = 100;
 
 const dateFormatters = boundedCache<string, Intl.DateTimeFormat>(MAX_CACHED_FORMATTERS);
 const dateTimeFormatters = boundedCache<string, Intl.DateTimeFormat>(MAX_CACHED_FORMATTERS);
+const eventTimeFormatters = boundedCache<string, Intl.DateTimeFormat>(MAX_CACHED_FORMATTERS);
 const moneyFormatters = boundedCache<string, Intl.NumberFormat>(MAX_CACHED_FORMATTERS);
 
 function cacheKey(locale: string, suffix: string) {
@@ -72,6 +73,20 @@ export function dateTimeFormatter(locale: string, timeZone?: string): Intl.DateT
     createDateTimeFormatter(locale, timeZone, {
       dateStyle: "medium",
       timeStyle: "short",
+    }),
+  );
+}
+
+/** Weekday, date and time, for showing when an event starts and ends. */
+export function eventTimeFormatter(locale: string, timeZone: string): Intl.DateTimeFormat {
+  return eventTimeFormatters.getOrSet(cacheKey(locale, timeZone), () =>
+    createDateTimeFormatter(locale, timeZone, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
     }),
   );
 }

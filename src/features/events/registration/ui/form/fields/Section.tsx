@@ -1,13 +1,12 @@
 // @boundary client
 import type { JSX } from "preact";
 
-import { vstack } from "styled-system/patterns";
 import type { Form, Question } from "~/features/events/domain/forms/form";
 import type { PublicForm } from "~/features/events/domain/forms/public-form";
 import { localized } from "~/features/events/domain/localized";
 import type { LocalizedText } from "~/features/events/domain/types";
+import { layout, text as textStyles } from "~/platform/ui/recipes";
 
-import { styles } from "../../shared/registration-styles";
 import type { FieldErrors } from "./question-props";
 import { QuestionField } from "./QuestionField";
 
@@ -37,21 +36,19 @@ export function Section({
   }
 
   return (
-    <section class={styles.formSection}>
-      <div class={vstack({ alignItems: "stretch", gap: "1" })}>
-        {title === undefined ? null : <h3 class={styles.sectionTitle}>{title}</h3>}
-        {description === undefined ? null : <p class={styles.sectionDescription}>{description}</p>}
-      </div>
-      <div class={styles.fields}>
+    <section class={layout.stack}>
+      {title === undefined && description === undefined ? null : (
+        <div>
+          {title === undefined ? null : <h3 class={textStyles.title}>{title}</h3>}
+          {description === undefined ? null : <p class={textStyles.muted}>{description}</p>}
+        </div>
+      )}
+      <div class={layout.fields}>
         {section.questions.map((question, index) =>
           visible.has(question) ? (
             <div
               key={"key" in question ? question.key : `${question.type}-${index}`}
-              class={
-                "width" in question && question.width === "half"
-                  ? styles.field
-                  : `${styles.field} ${styles.full}`
-              }
+              class={"width" in question && question.width === "half" ? undefined : layout.full}
             >
               <QuestionField question={question} errors={errors} text={text} tickets={tickets} />
             </div>

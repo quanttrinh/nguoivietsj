@@ -3,12 +3,10 @@
 
 import { useT } from "virtual:i18n-picker";
 
-import { css } from "styled-system/css";
-import { vstack } from "styled-system/patterns";
 import StatusRequest from "~/features/events/status/ui/StatusRequest";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
 import { locales, useLocale } from "~/platform/i18n";
-import Panel from "~/platform/ui/Panel.astro";
+import { layout, panel, text } from "~/platform/ui/recipes";
 
 export function getStaticPaths(): { params: { locale: string } }[] {
   return locales.map((locale) => ({ params: { locale } }));
@@ -16,26 +14,6 @@ export function getStaticPaths(): { params: { locale: string } }[] {
 
 const { locale } = useLocale(Astro.url);
 const t = useT(Astro.currentLocale);
-
-const styles = {
-  section: vstack({ alignItems: "stretch", gap: "6", paddingBlockStart: { base: "2", md: "3" } }),
-  title: css({
-    margin: "0",
-    fontFamily: "display",
-    fontSize: { base: "4xl", md: "5xl" },
-    lineHeight: "none",
-    letterSpacing: "tight",
-    fontWeight: "bold",
-  }),
-  intro: css({ margin: "0", maxWidth: "2xl", fontSize: "md", color: "onSurfaceVariant" }),
-  link: css({
-    fontSize: "sm",
-    fontWeight: "semibold",
-    color: "primary",
-    textDecoration: "underline",
-    textUnderlineOffset: "0.5",
-  }),
-};
 ---
 
 <BaseLayout
@@ -43,15 +21,15 @@ const styles = {
   description={t("engineRegistrationStatus.metaDescription")}
   noindex
 >
-  <section id="engine-status-request" class={styles.section}>
-    <h1 class={styles.title}>{t("engineRegistrationStatus.accessTitle")}</h1>
-    <p class={styles.intro}>{t("engineRegistrationStatus.accessIntro")}</p>
-    <a class={styles.link} href={`/${locale}/events`}>
+  <section id="engine-status-request" class={layout.page}>
+    <h1 class={text.display}>{t("engineRegistrationStatus.accessTitle")}</h1>
+    <p class={text.intro}>{t("engineRegistrationStatus.accessIntro")}</p>
+    <a class={text.link} href={`/${locale}/events`}>
       {t("shared.backToEvents")}
     </a>
 
-    <Panel padding="lg" maxWidth="2xl">
+    <div class={panel({ size: "lg", width: "narrow" })}>
       <StatusRequest client:load />
-    </Panel>
+    </div>
   </section>
 </BaseLayout>

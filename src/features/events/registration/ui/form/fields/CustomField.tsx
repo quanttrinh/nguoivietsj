@@ -4,8 +4,8 @@ import type { JSX } from "preact";
 import { answerRef, textLimit } from "~/features/events/domain/forms/check-registration";
 import type { CustomQuestion } from "~/features/events/domain/forms/form";
 import { stripNulishProps } from "~/platform/client/strip-props";
+import { layout } from "~/platform/ui/recipes";
 
-import { styles } from "../../shared/registration-styles";
 import { choiceName } from "../registration-form-state";
 import { FieldFrame } from "./FieldPrimitives";
 import type { QuestionProps } from "./question-props";
@@ -72,7 +72,7 @@ function Control({ question, text }: Omit<CustomProps, "errors">): JSX.Element {
     }
     case "checkboxes": {
       return (
-        <div class={styles.choices}>
+        <div class={layout.tight}>
           {question.options.map((option) => (
             <qui-checkbox key={option.value} name={choiceName(question.key, option.value)}>
               {text(option.label) ?? option.value}

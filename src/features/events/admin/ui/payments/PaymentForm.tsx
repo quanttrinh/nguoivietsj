@@ -2,7 +2,6 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 
-import { vstack, wrap } from "styled-system/patterns";
 import { adminRefresh } from "~/features/events/admin/ui/shared/queries";
 import { MAX_PAYMENT_NOTE_LENGTH } from "~/features/events/domain/limits";
 import type { PaymentRecord } from "~/features/events/domain/types";
@@ -10,6 +9,8 @@ import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/c
 import { readFormValue } from "~/platform/client/form-controls";
 import { clientLogger } from "~/platform/client/logger";
 import { useT } from "~/platform/i18n/preact";
+import { layout } from "~/platform/ui/recipes";
+import { useConfirm } from "~/platform/ui/use-confirm";
 import "~/platform/ui/define-form-controls";
 
 export type PaymentResultKind = "saved" | "removed" | "email_failed" | "failed";
@@ -19,12 +20,6 @@ export interface PaymentResult {
   message: string;
   tone: "success" | "error";
 }
-
-const styles = {
-  form: vstack({ alignItems: "stretch", gap: "2", minW: "48", maxW: "64" }),
-  field: vstack({ alignItems: "stretch", gap: "1.5" }),
-  actions: wrap({ alignItems: "center", gap: "3" }),
-};
 
 const updatePayment =
   apiClient.api.admin.events[":eventId"].registrations[":registrationId"].payment.$post;
@@ -45,6 +40,7 @@ export default function PaymentForm({
   const t = useT();
   const [method, setMethod] = useState<"cash" | "etransfer" | "other">(payment?.method ?? "cash");
   const [pending, setPending] = useState(false);
+  const [confirmDialog, confirm] = useConfirm();
 
   function report(kind: PaymentResultKind, message: string, tone: PaymentResult["tone"]) {
     onResult?.({ kind, message, tone });
@@ -96,8 +92,13 @@ export default function PaymentForm({
   }
 
   async function remove() {
-    // oxlint-disable-next-line eslint/no-alert -- Removing a payment needs confirmation.
-    if (pending || !globalThis.confirm(t("engineAdmin.removePaymentConfirm"))) {
+    if (
+      pending ||
+      !(await confirm({
+        title: t("engineAdmin.removePayment"),
+        message: t("engineAdmin.removePaymentConfirm"),
+      }))
+    ) {
       return;
     }
 
@@ -123,56 +124,61 @@ export default function PaymentForm({
   })();
 
   return (
-    <form
-      class={styles.form}
-      onSubmit={(event) => {
-        void save(event);
-      }}
-    >
-      <qui-field class={styles.field}>
-        <qui-field-label>{t("engineAdmin.paymentMethod")}</qui-field-label>
-        <qui-select
-          name="method"
-          defaultValue={[method]}
-          onvaluechange={(event) => {
-            const next = event.detail.value[0];
-            setMethod(next === "cash" || next === "etransfer" || next === "other" ? next : "cash");
-          }}
-        >
-          <qui-option value="cash">{t("shared.cash")}</qui-option>
-          <qui-option value="etransfer">{t("shared.eTransfer")}</qui-option>
-          <qui-option value="other">{t("shared.other")}</qui-option>
-        </qui-select>
-      </qui-field>
-      <qui-field class={styles.field}>
-        <qui-field-label>{t("engineAdmin.paymentNote")}</qui-field-label>
-        <qui-input
-          name="note"
-          maxLength={MAX_PAYMENT_NOTE_LENGTH}
-          required={method === "other"}
-          defaultValue={payment?.note ?? ""}
-        />
-        {method === "other" ? (
-          <qui-field-helper-text>{t("engineAdmin.otherPaymentNoteHelp")}</qui-field-helper-text>
-        ) : null}
-      </qui-field>
-      <div class={styles.actions}>
-        <qui-button type="submit" variant="outlined" disabled={pending}>
-          {submitLabel}
-        </qui-button>
-        {payment === null ? null : (
-          <qui-button
-            type="button"
-            variant="text"
-            disabled={pending}
-            onClick={() => {
-              void remove();
+    <>
+      <form
+        class={layout.stack}
+        onSubmit={(event) => {
+          void save(event);
+        }}
+      >
+        <qui-field>
+          <qui-field-label>{t("engineAdmin.paymentMethod")}</qui-field-label>
+          <qui-select
+            name="method"
+            defaultValue={[method]}
+            onvaluechange={(event) => {
+              const next = event.detail.value[0];
+              setMethod(
+                next === "cash" || next === "etransfer" || next === "other" ? next : "cash",
+              );
             }}
           >
-            {t("engineAdmin.removePayment")}
+            <qui-option value="cash">{t("shared.cash")}</qui-option>
+            <qui-option value="etransfer">{t("shared.eTransfer")}</qui-option>
+            <qui-option value="other">{t("shared.other")}</qui-option>
+          </qui-select>
+        </qui-field>
+        <qui-field>
+          <qui-field-label>{t("engineAdmin.paymentNote")}</qui-field-label>
+          <qui-input
+            name="note"
+            maxLength={MAX_PAYMENT_NOTE_LENGTH}
+            required={method === "other"}
+            defaultValue={payment?.note ?? ""}
+          />
+          {method === "other" ? (
+            <qui-field-helper-text>{t("engineAdmin.otherPaymentNoteHelp")}</qui-field-helper-text>
+          ) : null}
+        </qui-field>
+        <div class={layout.row}>
+          <qui-button type="submit" variant="outlined" disabled={pending}>
+            {submitLabel}
           </qui-button>
-        )}
-      </div>
-    </form>
+          {payment === null ? null : (
+            <qui-button
+              type="button"
+              variant="text"
+              disabled={pending}
+              onClick={() => {
+                void remove();
+              }}
+            >
+              {t("engineAdmin.removePayment")}
+            </qui-button>
+          )}
+        </div>
+      </form>
+      {confirmDialog}
+    </>
   );
 }

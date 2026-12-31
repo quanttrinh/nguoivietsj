@@ -3,12 +3,14 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
 import { adminQueries } from "~/features/events/admin/ui/shared/queries";
-import { tableStyles } from "~/features/events/admin/ui/shared/styles/table";
 import { AUDIT_ACTION } from "~/features/events/domain/constants";
 import { localized } from "~/features/events/domain/localized";
 import { apiErrorMessage } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useT } from "~/platform/i18n/preact";
+import { DataTable } from "~/platform/ui/DataTable";
+import { Notice } from "~/platform/ui/Notice";
+import { text } from "~/platform/ui/recipes";
 import { dateTimeFormatter } from "~/platform/utils/format";
 
 export default function AdminActivity(): JSX.Element {
@@ -57,105 +59,56 @@ export default function AdminActivity(): JSX.Element {
   }, [data, locale, t]);
 
   if (eventId === undefined || loading) {
-    return <p class={tableStyles.note}>{t("engineAdmin.loading")}</p>;
+    return <p class={text.caption}>{t("engineAdmin.loading")}</p>;
   }
 
   if (eventId === null) {
-    return <p class={tableStyles.error}>{t("engineAdmin.eventNotFound")}</p>;
+    return <Notice tone="error">{t("engineAdmin.eventNotFound")}</Notice>;
   }
 
   if (error !== null && data === null) {
-    return <p class={tableStyles.error}>{apiErrorMessage(error, t("engineAdmin.loadFailed"))}</p>;
+    return <Notice tone="error">{apiErrorMessage(error, t("engineAdmin.loadFailed"))}</Notice>;
   }
 
   if (data?.event === undefined) {
-    return <p class={tableStyles.error}>{t("engineAdmin.eventNotFound")}</p>;
+    return <Notice tone="error">{t("engineAdmin.eventNotFound")}</Notice>;
   }
 
   const activity = data.activity;
 
   if (activity.length === 0) {
-    return <p class={tableStyles.empty}>{t("engineAdmin.noActivity")}</p>;
+    return <p class={text.muted}>{t("engineAdmin.noActivity")}</p>;
   }
 
   const dateFormatter = dateTimeFormatter(locale, data.event.timezone);
 
   return (
-    <>
-      <table class={tableStyles.responsiveTable}>
-        <thead>
-          <tr>
-            <th class={tableStyles.th}>{t("engineAdmin.time")}</th>
-            <th class={tableStyles.th}>{t("engineAdmin.action")}</th>
-            <th class={tableStyles.th}>{t("engineAdmin.actor")}</th>
-            <th class={tableStyles.th}>{t("engineAdmin.target")}</th>
-            <th class={tableStyles.th}>{t("engineAdmin.metadata")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {activity.map((item) => (
-            <tr
-              key={`${item.createdAt}-${item.action}-${item.actorUserId}-${item.targetId ?? "none"}`}
-            >
-              <td class={tableStyles.td}>{dateFormatter.format(new Date(item.createdAt))}</td>
-              <td class={tableStyles.td}>{actionLabel(item.action)}</td>
-              <td class={tableStyles.td}>
-                <code class={tableStyles.code}>{item.actorUserId ?? "—"}</code>
-              </td>
-              <td class={tableStyles.td}>
-                {item.targetId === null ? (
-                  "—"
-                ) : (
-                  <code class={tableStyles.code}>{item.targetId}</code>
-                )}
-              </td>
-              <td class={tableStyles.td}>
-                {item.metadata === null ? (
-                  "—"
-                ) : (
-                  <code class={tableStyles.code}>{JSON.stringify(item.metadata)}</code>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <div class={tableStyles.mobileCards}>
-        {activity.map((item) => (
-          <div
-            class={tableStyles.mobileCard}
-            key={`${item.createdAt}-${item.action}-${item.actorUserId}-${item.targetId ?? "none"}`}
-          >
-            <div class={tableStyles.mobileCardHeading}>
-              <strong class={tableStyles.mobileCardValue}>{actionLabel(item.action)}</strong>
-              <span class={tableStyles.note}>{dateFormatter.format(new Date(item.createdAt))}</span>
-            </div>
-            <div class={tableStyles.mobileCardGrid}>
-              <div>
-                <span class={tableStyles.mobileCardLabel}>{t("engineAdmin.actor")}</span>
-                <code class={tableStyles.code}>{item.actorUserId ?? "—"}</code>
-              </div>
-              <div>
-                <span class={tableStyles.mobileCardLabel}>{t("engineAdmin.target")}</span>
-                {item.targetId === null ? (
-                  <span class={tableStyles.mobileCardValue}>—</span>
-                ) : (
-                  <code class={tableStyles.code}>{item.targetId}</code>
-                )}
-              </div>
-              <div>
-                <span class={tableStyles.mobileCardLabel}>{t("engineAdmin.metadata")}</span>
-                {item.metadata === null ? (
-                  <span class={tableStyles.mobileCardValue}>—</span>
-                ) : (
-                  <code class={tableStyles.code}>{JSON.stringify(item.metadata)}</code>
-                )}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </>
+    <DataTable
+      columns={[
+        { label: t("engineAdmin.action"), render: ({ action }) => actionLabel(action) },
+        {
+          label: t("engineAdmin.time"),
+          render: ({ createdAt }) => dateFormatter.format(new Date(createdAt)),
+        },
+        {
+          label: t("engineAdmin.actor"),
+          render: ({ actorUserId }) => <code class={text.code}>{actorUserId ?? "—"}</code>,
+        },
+        {
+          label: t("engineAdmin.target"),
+          render: ({ targetId }) => <code class={text.code}>{targetId ?? "—"}</code>,
+        },
+        {
+          label: t("engineAdmin.metadata"),
+          render: ({ metadata }) => (
+            <code class={text.code}>{metadata === null ? "—" : JSON.stringify(metadata)}</code>
+          ),
+        },
+      ]}
+      rows={activity}
+      rowKey={({ action, actorUserId, createdAt, targetId }) =>
+        `${createdAt}-${action}-${actorUserId}-${targetId ?? "none"}`
+      }
+    />
   );
 }

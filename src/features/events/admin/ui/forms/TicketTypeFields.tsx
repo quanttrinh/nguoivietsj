@@ -1,10 +1,10 @@
 // @boundary client
 import type { JSX } from "preact";
 
-import { adminStyles as styles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import type { TicketTypeInput, TicketTypeRecord } from "~/features/events/domain/types";
 import { locales, defaultLocale } from "~/platform/i18n";
 import { useT } from "~/platform/i18n/preact";
+import { layout, panel, text } from "~/platform/ui/recipes";
 import "~/platform/ui/define-form-controls";
 
 export interface TicketTypeDraft {
@@ -132,9 +132,9 @@ export function TicketTypeFields({
   };
 
   return (
-    <div class={styles.ticketCard} data-ticket>
-      <div class={styles.ticketHeader}>
-        <h3 class={styles.ticketTitle}>{t("engineAdmin.ticketTypes")}</h3>
+    <div class={panel({ size: "sm" })} data-ticket>
+      <div class={layout.between}>
+        <h3 class={text.subtitle}>{t("engineAdmin.ticketTypes")}</h3>
         {removable === true ? (
           <qui-button variant="text" size="sm" onClick={onRemove}>
             {t("shared.remove")}
@@ -142,8 +142,8 @@ export function TicketTypeFields({
         ) : null}
       </div>
 
-      <div class={styles.fieldGrid}>
-        <qui-field class={styles.field}>
+      <div class={layout.halves}>
+        <qui-field>
           <qui-field-label>{t("engineAdmin.ticketKey")}</qui-field-label>
           <qui-input
             value={draft.key}
@@ -157,7 +157,7 @@ export function TicketTypeFields({
           <qui-field-helper-text>a-z, 0-9, _</qui-field-helper-text>
         </qui-field>
 
-        <qui-field class={styles.field}>
+        <qui-field>
           <qui-field-label>{t("engineAdmin.priceMinor")}</qui-field-label>
           <qui-number-input
             value={draft.priceMinor}
@@ -173,7 +173,7 @@ export function TicketTypeFields({
         </qui-field>
 
         {locales.map((language) => (
-          <qui-field key={language} class={styles.field}>
+          <qui-field key={language}>
             <qui-field-label>
               {t("engineAdmin.ticketLabel")} · {language}
             </qui-field-label>
@@ -188,7 +188,7 @@ export function TicketTypeFields({
         ))}
 
         {locales.map((language) => (
-          <qui-field key={language} class={styles.field}>
+          <qui-field key={language}>
             <qui-field-label>
               {t("engineAdmin.ticketDescription")} · {language}
             </qui-field-label>
@@ -202,8 +202,8 @@ export function TicketTypeFields({
         ))}
       </div>
 
-      <div class={styles.fieldGrid}>
-        <qui-field class={styles.field}>
+      <div class={layout.halves}>
+        <qui-field>
           <qui-field-label>{t("engineAdmin.minPerRegistration")}</qui-field-label>
           <qui-number-input
             value={draft.minPerRegistration}
@@ -217,7 +217,7 @@ export function TicketTypeFields({
           />
         </qui-field>
 
-        <qui-field class={styles.field}>
+        <qui-field>
           <qui-field-label>{t("engineAdmin.maxPerRegistration")}</qui-field-label>
           <qui-number-input
             value={draft.maxPerRegistration}
@@ -231,7 +231,7 @@ export function TicketTypeFields({
           <qui-field-helper-text>{t("engineAdmin.noLimit")}</qui-field-helper-text>
         </qui-field>
 
-        <qui-field class={styles.field}>
+        <qui-field>
           <qui-field-label>{t("engineAdmin.defaultQuantity")}</qui-field-label>
           <qui-number-input
             value={draft.defaultQuantity}
@@ -245,7 +245,7 @@ export function TicketTypeFields({
           />
         </qui-field>
 
-        <qui-field class={styles.field}>
+        <qui-field>
           <qui-field-label>{t("engineAdmin.capacity")}</qui-field-label>
           <qui-number-input
             value={draft.capacity}
@@ -259,7 +259,7 @@ export function TicketTypeFields({
           <qui-field-helper-text>{t("engineAdmin.noLimit")}</qui-field-helper-text>
         </qui-field>
 
-        <qui-field class={styles.field}>
+        <qui-field>
           <qui-field-label>{t("engineAdmin.sortOrder")}</qui-field-label>
           <qui-number-input
             value={draft.sortOrder}

@@ -3,47 +3,30 @@
 
 import { useT } from "virtual:i18n-picker";
 
-import { css } from "styled-system/css";
-import { vstack } from "styled-system/patterns";
 import EventList from "~/features/events/list/ui/EventList";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
 import { locales } from "~/platform/i18n";
-import Panel from "~/platform/ui/Panel.astro";
+import { layout, panel, text } from "~/platform/ui/recipes";
 
 export function getStaticPaths(): { params: { locale: string } }[] {
   return locales.map((locale) => ({ params: { locale } }));
 }
 
 const t = useT(Astro.currentLocale);
-
-const styles = {
-  section: vstack({ alignItems: "stretch", gap: "7", paddingBlockStart: { base: "2", md: "3" } }),
-  heading: vstack({ alignItems: "stretch", gap: "2" }),
-  title: css({
-    margin: "0",
-    fontFamily: "display",
-    fontSize: { base: "4xl", md: "5xl" },
-    lineHeight: "none",
-    letterSpacing: "tight",
-    fontWeight: "bold",
-  }),
-  intro: css({ margin: "0", maxWidth: "2xl", fontSize: "md", color: "onSurfaceVariant" }),
-  empty: css({ margin: "0", fontSize: "sm", color: "onSurfaceVariant" }),
-};
 ---
 
 <BaseLayout title={t("engineEvents.meta.title")} description={t("engineEvents.meta.description")}>
-  <section class={styles.section}>
-    <div class={styles.heading}>
-      <h1 class={styles.title}>{t("shared.events")}</h1>
-      <p class={styles.intro}>{t("engineEvents.intro")}</p>
+  <section class={layout.page}>
+    <div class={layout.stack}>
+      <h1 class={text.display}>{t("shared.events")}</h1>
+      <p class={text.intro}>{t("engineEvents.intro")}</p>
     </div>
 
     <EventList client:load />
     <noscript>
-      <Panel padding="lg">
-        <p class={styles.empty}>{t("engineEvents.noscript")}</p>
-      </Panel>
+      <div class={panel({ size: "lg" })}>
+        <p class={text.muted}>{t("engineEvents.noscript")}</p>
+      </div>
     </noscript>
   </section>
 </BaseLayout>

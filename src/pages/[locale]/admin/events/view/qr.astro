@@ -7,7 +7,7 @@ import { center } from "styled-system/patterns";
 import AdminQr from "~/features/events/admin/ui/qr/AdminQr";
 import AdminLayout from "~/features/events/admin/ui/shared/AdminLayout.astro";
 import { locales } from "~/platform/i18n";
-import Panel from "~/platform/ui/Panel.astro";
+import { panel } from "~/platform/ui/recipes";
 
 export function getStaticPaths(): { params: { locale: string } }[] {
   return locales.map((locale) => ({ params: { locale } }));
@@ -22,8 +22,8 @@ const styles = {
 
 <AdminLayout title={t("engineCheckin.qrTitle")} description={t("engineCheckin.qrHelp")} noindex>
   <section class={styles.section}>
-    <Panel padding="lg">
+    <div class={panel({ size: "lg" })}>
       <AdminQr client:load />
-    </Panel>
+    </div>
   </section>
 </AdminLayout>

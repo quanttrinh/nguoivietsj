@@ -34,12 +34,12 @@ const styles = {
   list: wrap({ listStyle: "none", gap: "2", align: "center" }),
   item: css({ display: "inline-flex", alignItems: "center", gap: "2" }),
   link: css({
-    textStyle: "body-sm-strong",
+    textStyle: "bodyStrong",
     color: "primary",
     textDecoration: "underline",
     textUnderlineOffset: "0.5",
   }),
-  current: css({ textStyle: "body-sm-strong", color: "onSurfaceVariant" }),
+  current: css({ textStyle: "bodyStrong", color: "onSurfaceVariant" }),
   separator: css({ color: "onSurfaceVariant", "&::before": { content: '"/"' } }),
 };
 

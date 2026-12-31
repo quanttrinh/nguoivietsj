@@ -3,6 +3,7 @@
 import { useT } from "virtual:i18n-picker";
 
 import { css } from "styled-system/css";
+import { text } from "~/platform/ui/recipes";
 
 const t = useT(Astro.currentLocale);
 
@@ -20,31 +21,9 @@ const styles = {
     overflowY: "auto",
     "&::part(root)": {
       padding: "5",
-      gap: "0",
+      gap: "3",
       borderColor: "outline",
     },
-  }),
-  title: css({
-    margin: "0",
-    fontFamily: "display",
-    fontSize: "lg",
-    fontWeight: "bold",
-    letterSpacing: "tight",
-    color: "onSurface",
-  }),
-  message: css({
-    margin: "0",
-    marginBlockStart: "3",
-    fontSize: "sm",
-    lineHeight: "relaxed",
-    color: "onSurfaceVariant",
-  }),
-  instructions: css({
-    margin: "0",
-    marginBlockStart: "3",
-    fontSize: "xs",
-    lineHeight: "relaxed",
-    color: "onSurfaceVariant",
   }),
   actions: css({
     display: "flex",
@@ -52,7 +31,6 @@ const styles = {
     gap: "2",
     flexWrap: "wrap",
     width: "full",
-    marginBlockStart: "3",
   }),
 };
 ---
@@ -65,13 +43,13 @@ const styles = {
   role="status"
   variant="outlined"
 >
-  <h2 slot="title" class={styles.title}>
+  <h2 slot="title" class={text.title}>
     {t("inAppBrowser.title")}
   </h2>
-  <p slot="description" class={styles.message}>
+  <p slot="description" class={text.muted}>
     {t("inAppBrowser.message")}
   </p>
-  <p class={styles.instructions}>{t("inAppBrowser.instructions")}</p>
+  <p class={text.caption}>{t("inAppBrowser.instructions")}</p>
   <div slot="actions" class={styles.actions}>
     <qui-button variant="filled" size="md" data-copy>
       {t("inAppBrowser.copy")}

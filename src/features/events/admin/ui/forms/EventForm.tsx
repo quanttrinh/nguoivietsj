@@ -8,7 +8,6 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { rememberEventTitle } from "~/features/events/admin/ui/shared/event-titles";
 import { adminQueries, adminRefresh } from "~/features/events/admin/ui/shared/queries";
 import { adminCatalogUrl, adminEventUrl } from "~/features/events/admin/ui/shared/routes";
-import { adminStyles as styles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import { EVENT_STATUS } from "~/features/events/domain/constants";
 import { toIsoDateTime, toLocalDateTime } from "~/features/events/domain/datetime";
 import { DEFAULT_CURRENCY, DEFAULT_TIMEZONE } from "~/features/events/domain/defaults";
@@ -37,6 +36,9 @@ import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
 import { defaultLocale, locales } from "~/platform/i18n";
 import { useLocale, useT } from "~/platform/i18n/preact";
+import { Notice, type Message } from "~/platform/ui/Notice";
+import { Panel } from "~/platform/ui/Panel";
+import { layout, text } from "~/platform/ui/recipes";
 import "~/platform/ui/define-form-controls";
 
 import { NoteBlockFields } from "./NoteBlockFields";
@@ -54,11 +56,6 @@ const EVENT_STATUSES = Object.values(EVENT_STATUS);
 const createEvent = apiClient.api.admin.events.$post;
 const updateEvent = apiClient.api.admin.events[":eventId"].$patch;
 type EventCreateJson = InferRequestType<typeof createEvent>["json"];
-
-interface Notice {
-  message: string;
-  tone: "success" | "error";
-}
 
 interface TicketDraftState {
   id: number;
@@ -106,10 +103,10 @@ function localizedValues(
   const values: Record<string, string> = {};
 
   for (const language of LANGUAGES) {
-    const text = value(`${prefix}-${language}`).trim();
+    const translation = value(`${prefix}-${language}`).trim();
 
-    if (text.length > 0) {
-      values[language] = text;
+    if (translation.length > 0) {
+      values[language] = translation;
     }
   }
 
@@ -124,10 +121,10 @@ function cleanNotes(notes: EventNotes): EventNotes {
 
     for (const block of blocks) {
       if (block.type === "paragraph") {
-        const text = block.text.trim();
+        const paragraph = block.text.trim();
 
-        if (text.length > 0) {
-          cleaned.push({ type: "paragraph", text });
+        if (paragraph.length > 0) {
+          cleaned.push({ type: "paragraph", text: paragraph });
         }
       } else if (block.type === "bullets") {
         const items = block.items.map((item) => item.trim()).filter((item) => item.length > 0);
@@ -180,8 +177,7 @@ function EventFormBody({
   const defaultEventLocale = source?.defaultLocale ?? defaultLocale;
   const notes = source?.notes ?? {};
   const formRef = useRef<HTMLFormElement | null>(null);
-  const noticeRef = useRef<HTMLDivElement | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setNotice] = useState<Message | null>(null);
   const [saving, setSaving] = useState(false);
   const [ticketStates, setTicketStates] = useState<TicketDraftState[]>(() => {
     if (mode === "edit") {
@@ -203,12 +199,6 @@ function EventFormBody({
 
     return initial;
   });
-
-  useEffect(() => {
-    if (notice !== null) {
-      noticeRef.current?.focus();
-    }
-  }, [notice]);
 
   const value = (name: string) =>
     formRef.current === null ? "" : readFormValue(formRef.current, name).trim();
@@ -423,32 +413,23 @@ function EventFormBody({
     source === null ? adminCatalogUrl(locale) : adminEventUrl(locale, { eventId: source.id });
 
   return (
-    <form id="engine-event-form" ref={formRef} class={styles.form} novalidate onSubmit={submit}>
-      <div
-        id="engine-event-notice"
-        ref={noticeRef}
-        class={styles.notice}
-        role={notice?.tone === "error" ? "alert" : "status"}
-        tabIndex={-1}
-        data-tone={notice?.tone === "error" ? "error" : undefined}
-        hidden={notice === null}
-      >
-        {notice?.message}
-      </div>
+    <form id="engine-event-form" ref={formRef} class={layout.stack} novalidate onSubmit={submit}>
+      {notice === null ? null : (
+        <Notice tone={notice.tone} focusOn={notice}>
+          {notice.message}
+        </Notice>
+      )}
 
-      <div class={styles.panel}>
-        <h2 class={styles.sectionTitle}>{t("engineAdmin.eventIdentity")}</h2>
-        <p class={styles.sectionDescription}>{intro}</p>
-
-        <div class={`${styles.fieldGrid} ${styles.sectionBody}`}>
+      <Panel title={t("engineAdmin.eventIdentity")} description={intro}>
+        <div class={layout.halves}>
           {mode === "edit" ? (
-            <div class={styles.fieldWide}>
-              <p class={styles.readOnly}>
+            <div class={layout.full}>
+              <p class={text.muted}>
                 {t("engineAdmin.slug")}: <strong>{source?.slug}</strong>
               </p>
             </div>
           ) : (
-            <qui-field class={styles.field}>
+            <qui-field>
               <qui-field-label>{t("engineAdmin.slug")}</qui-field-label>
               <qui-input
                 name="slug"
@@ -461,7 +442,7 @@ function EventFormBody({
             </qui-field>
           )}
 
-          <qui-field class={styles.field}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.status")}</qui-field-label>
             <qui-select
               name="status"
@@ -474,7 +455,7 @@ function EventFormBody({
             />
           </qui-field>
 
-          <qui-field class={styles.field}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.defaultLocale")}</qui-field-label>
             <qui-select
               name="defaultLocale"
@@ -488,7 +469,7 @@ function EventFormBody({
             <qui-field-helper-text>{t("engineAdmin.defaultLocaleHelp")}</qui-field-helper-text>
           </qui-field>
 
-          <qui-field class={styles.field}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.aliases")}</qui-field-label>
             <qui-textarea
               name="aliases"
@@ -499,7 +480,7 @@ function EventFormBody({
             <qui-field-helper-text>{t("engineAdmin.aliasesHelp")}</qui-field-helper-text>
           </qui-field>
 
-          <qui-field class={styles.field}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.timezone")}</qui-field-label>
             <qui-input
               name="timezone"
@@ -508,7 +489,7 @@ function EventFormBody({
             />
           </qui-field>
 
-          <div class={styles.fieldWide}>
+          <div class={layout.full}>
             <qui-checkbox
               name="registrationOpen"
               defaultChecked={clone ? false : (source?.registrationOpen ?? false)}
@@ -517,13 +498,12 @@ function EventFormBody({
             </qui-checkbox>
           </div>
         </div>
-      </div>
+      </Panel>
 
-      <div class={styles.panel}>
-        <h2 class={styles.sectionTitle}>{t("engineAdmin.localizedContent")}</h2>
-        <div class={styles.fieldGrid}>
+      <Panel title={t("engineAdmin.localizedContent")}>
+        <div class={layout.halves}>
           {LANGUAGES.map((language) => (
-            <qui-field key={`title-${language}`} class={styles.field}>
+            <qui-field key={`title-${language}`}>
               <qui-field-label>
                 {t("engineAdmin.eventTitle")} · {language.toUpperCase()}
               </qui-field-label>
@@ -536,7 +516,7 @@ function EventFormBody({
             </qui-field>
           ))}
           {LANGUAGES.map((language) => (
-            <qui-field key={`summary-${language}`} class={styles.field}>
+            <qui-field key={`summary-${language}`}>
               <qui-field-label>
                 {t("engineAdmin.summary")} · {language.toUpperCase()}
               </qui-field-label>
@@ -553,7 +533,7 @@ function EventFormBody({
               )}
             </qui-field>
           ))}
-          <qui-field class={styles.field}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.startsAt")}</qui-field-label>
             <qui-input
               name="startsAt"
@@ -561,7 +541,7 @@ function EventFormBody({
               placeholder="YYYY-MM-DDTHH:mm"
             />
           </qui-field>
-          <qui-field class={styles.field}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.endsAt")}</qui-field-label>
             <qui-input
               name="endsAt"
@@ -570,17 +550,15 @@ function EventFormBody({
             />
           </qui-field>
         </div>
-      </div>
+      </Panel>
 
-      <div class={styles.panel}>
-        <h2 class={styles.sectionTitle}>{t("shared.location")}</h2>
-        <p class={styles.sectionDescription}>{t("engineAdmin.optionalUrl")}</p>
-        <div class={styles.fieldGrid}>
-          <qui-field class={styles.field}>
+      <Panel title={t("shared.location")} description={t("engineAdmin.optionalUrl")}>
+        <div class={layout.halves}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.locationName")}</qui-field-label>
             <qui-input name="locationName" defaultValue={source?.location.name ?? ""} />
           </qui-field>
-          <qui-field class={styles.field}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.locationMapUrl")}</qui-field-label>
             <qui-input
               name="locationMapUrl"
@@ -589,7 +567,7 @@ function EventFormBody({
             />
             <qui-field-helper-text>{t("engineAdmin.optionalUrl")}</qui-field-helper-text>
           </qui-field>
-          <qui-field class={`${styles.field} ${styles.fieldWide}`}>
+          <qui-field class={layout.full}>
             <qui-field-label>{t("engineAdmin.locationAddress")}</qui-field-label>
             <qui-textarea
               name="locationAddress"
@@ -598,7 +576,7 @@ function EventFormBody({
               defaultValue={source?.location.address ?? ""}
             />
           </qui-field>
-          <qui-field class={`${styles.field} ${styles.fieldWide}`}>
+          <qui-field class={layout.full}>
             <qui-field-label>{t("engineAdmin.locationMapEmbedUrl")}</qui-field-label>
             <qui-input
               name="locationMapEmbedUrl"
@@ -608,12 +586,11 @@ function EventFormBody({
             <qui-field-helper-text>{t("engineAdmin.optionalUrl")}</qui-field-helper-text>
           </qui-field>
         </div>
-      </div>
+      </Panel>
 
-      <div class={styles.panel}>
-        <h2 class={styles.sectionTitle}>{t("engineAdmin.eventLimits")}</h2>
-        <div class={styles.fieldGrid}>
-          <qui-field class={styles.field}>
+      <Panel title={t("engineAdmin.eventLimits")}>
+        <div class={layout.halves}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.currency")}</qui-field-label>
             <qui-input
               name="currency"
@@ -623,7 +600,7 @@ function EventFormBody({
               required
             />
           </qui-field>
-          <qui-field class={styles.field}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.maxTicketsPerRegistration")}</qui-field-label>
             <qui-number-input
               name="maxTicketsPerRegistration"
@@ -638,7 +615,7 @@ function EventFormBody({
             />
             <qui-field-helper-text>{t("engineAdmin.noLimit")}</qui-field-helper-text>
           </qui-field>
-          <qui-field class={styles.field}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.maxTotalTickets")}</qui-field-label>
             <qui-number-input
               name="maxTotalTickets"
@@ -652,12 +629,11 @@ function EventFormBody({
             <qui-field-helper-text>{t("engineAdmin.noLimit")}</qui-field-helper-text>
           </qui-field>
         </div>
-      </div>
+      </Panel>
 
-      <div class={styles.panel}>
-        <h2 class={styles.sectionTitle}>{t("engineAdmin.paymentMethods")}</h2>
-        <div class={styles.fieldGrid}>
-          <qui-field class={styles.field}>
+      <Panel title={t("engineAdmin.paymentMethods")}>
+        <div class={layout.halves}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.paymentHoldDays")}</qui-field-label>
             <qui-number-input
               name="paymentHoldDays"
@@ -671,7 +647,7 @@ function EventFormBody({
             />
             <qui-field-helper-text>{t("engineAdmin.paymentHoldDaysHelp")}</qui-field-helper-text>
           </qui-field>
-          <div class={styles.fieldWide}>
+          <div class={layout.full}>
             <qui-checkbox
               name="etransferEnabled"
               defaultChecked={source?.payments.etransfer.enabled ?? false}
@@ -679,7 +655,7 @@ function EventFormBody({
               {t("shared.eTransfer")}
             </qui-checkbox>
           </div>
-          <qui-field class={styles.field}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.etransferEmail")}</qui-field-label>
             <qui-input
               name="etransferEmail"
@@ -690,7 +666,7 @@ function EventFormBody({
               defaultValue={source?.payments.etransfer.email ?? ""}
             />
           </qui-field>
-          <div class={styles.fieldWide}>
+          <div class={layout.full}>
             <qui-checkbox
               name="cashEnabled"
               defaultChecked={source?.payments.cash.enabled ?? false}
@@ -698,7 +674,7 @@ function EventFormBody({
               {t("shared.cash")}
             </qui-checkbox>
           </div>
-          <qui-field class={`${styles.field} ${styles.fieldWide}`}>
+          <qui-field class={layout.full}>
             <qui-field-label>{t("engineAdmin.cashAddress")}</qui-field-label>
             <qui-textarea
               name="cashAddress"
@@ -707,7 +683,7 @@ function EventFormBody({
               defaultValue={source?.payments.cash.address ?? ""}
             />
           </qui-field>
-          <qui-field class={styles.field}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.cashMapUrl")}</qui-field-label>
             <qui-input
               name="cashMapUrl"
@@ -716,7 +692,7 @@ function EventFormBody({
             />
             <qui-field-helper-text>{t("engineAdmin.optionalUrl")}</qui-field-helper-text>
           </qui-field>
-          <qui-field class={styles.field}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.cashMapEmbedUrl")}</qui-field-label>
             <qui-input
               name="cashMapEmbedUrl"
@@ -726,11 +702,9 @@ function EventFormBody({
             <qui-field-helper-text>{t("engineAdmin.optionalUrl")}</qui-field-helper-text>
           </qui-field>
         </div>
-      </div>
+      </Panel>
 
-      <div class={styles.panel}>
-        <h2 class={styles.sectionTitle}>{t("engineAdmin.notesSection")}</h2>
-        <p class={styles.sectionDescription}>{t("engineAdmin.notesHelp")}</p>
+      <Panel title={t("engineAdmin.notesSection")} description={t("engineAdmin.notesHelp")}>
         <qui-accordion multiple>
           {LANGUAGES.map((language) => (
             <qui-accordion-item key={language} value={language}>
@@ -738,7 +712,7 @@ function EventFormBody({
                 {t("engineAdmin.notesSection")} · {language.toUpperCase()}
               </qui-accordion-trigger>
               <qui-accordion-content>
-                <div class={styles.noteEditor}>
+                <div class={layout.stack}>
                   {(noteState[language] ?? []).map((block, index) => (
                     <NoteBlockFields
                       key={`${language}-${index}-${block.type}`}
@@ -757,7 +731,7 @@ function EventFormBody({
                       }}
                     />
                   ))}
-                  <div class={styles.actions}>
+                  <div class={layout.row}>
                     <qui-button
                       variant="outlined"
                       size="sm"
@@ -791,12 +765,11 @@ function EventFormBody({
             </qui-accordion-item>
           ))}
         </qui-accordion>
-      </div>
+      </Panel>
 
       {mode !== "edit" ? (
-        <div class={styles.panel}>
-          <h2 class={styles.sectionTitle}>{t("engineAdmin.initialTicketTypes")}</h2>
-          <div class={styles.form}>
+        <Panel title={t("engineAdmin.initialTicketTypes")}>
+          <div class={layout.stack}>
             {ticketStates.map((ticket, index) => (
               <TicketTypeFields
                 key={ticket.id}
@@ -813,7 +786,7 @@ function EventFormBody({
               />
             ))}
           </div>
-          <div class={styles.actions}>
+          <div class={layout.row}>
             <qui-button
               variant="outlined"
               size="sm"
@@ -824,10 +797,10 @@ function EventFormBody({
               {t("engineAdmin.addTicketType")}
             </qui-button>
           </div>
-        </div>
+        </Panel>
       ) : null}
 
-      <div class={styles.actions}>
+      <div class={layout.row}>
         <qui-button type="submit" variant="filled" disabled={saving}>
           {saving ? t("shared.saving") : submitLabel}
         </qui-button>
@@ -864,11 +837,7 @@ export function EventForm({ mode }: { mode: "create" | "edit" | "clone" }): JSX.
   }
 
   if (error !== null || event === null) {
-    return (
-      <p class={styles.notice} data-tone="error" role="alert">
-        {t("engineAdmin.loadFailed")}
-      </p>
-    );
+    return <Notice tone="error">{t("engineAdmin.loadFailed")}</Notice>;
   }
 
   return <EventFormBody mode={mode} event={event} />;

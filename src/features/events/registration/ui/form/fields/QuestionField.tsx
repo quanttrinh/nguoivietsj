@@ -10,9 +10,9 @@ import {
 } from "~/features/events/registration/ui/shared/contact-patterns";
 import { useT } from "~/platform/i18n/preact";
 import "~/platform/ui/define-form-controls";
+import { text as textStyles } from "~/platform/ui/recipes";
 import { MAX_EMAIL_ADDRESS_LENGTH } from "~/platform/utils/email";
 
-import { styles } from "../../shared/registration-styles";
 import { AddressField } from "./AddressField";
 import { CustomField } from "./CustomField";
 import { FieldFrame } from "./FieldPrimitives";
@@ -111,7 +111,7 @@ export function QuestionField({
       );
     }
     case "info": {
-      return <p class={styles.text}>{text(question.text)}</p>;
+      return <p class={textStyles.body}>{text(question.text)}</p>;
     }
     case "text":
     case "textarea":

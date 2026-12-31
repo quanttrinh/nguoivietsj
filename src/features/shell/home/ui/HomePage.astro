@@ -7,6 +7,7 @@ import { css } from "styled-system/css";
 import { grid, vstack } from "styled-system/patterns";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
 import { getLocalizedUrl, useLocale } from "~/platform/i18n";
+import { badge, text } from "~/platform/ui/recipes";
 
 const { locale } = useLocale(Astro.url);
 const t = useT(Astro.currentLocale);
@@ -22,25 +23,6 @@ const styles = {
     paddingBlockEnd: { base: "8", md: "10" },
   }),
   copy: vstack({ alignItems: "flex-start", gap: "5" }),
-  title: css({
-    margin: "0",
-    maxWidth: "2xl",
-    fontFamily: "display",
-    fontSize: { base: "5xl", md: "6xl", xl: "7xl" },
-    lineHeight: "none",
-    letterSpacing: "tight",
-    fontWeight: "bold",
-    color: "onSurface",
-    textWrap: "balance",
-  }),
-  intro: css({
-    margin: "0",
-    maxWidth: "xl",
-    fontSize: { base: "lg", md: "xl" },
-    lineHeight: "relaxed",
-    color: "onSurfaceVariant",
-    textWrap: "pretty",
-  }),
   chart: css({
     display: "block",
     padding: { base: "5", md: "6" },
@@ -56,14 +38,6 @@ const styles = {
       backgroundColor: "transparent",
     },
   }),
-  chartTitle: css({
-    margin: "0",
-    fontFamily: "display",
-    fontSize: "3xl",
-    lineHeight: "tight",
-    letterSpacing: "tight",
-    color: "onSurface",
-  }),
   chartWip: css({
     display: "flex",
     flexDirection: { base: "column", sm: "row" },
@@ -71,16 +45,8 @@ const styles = {
     gap: "3",
     margin: "0",
     marginBlockStart: "4",
-    fontSize: "sm",
-    lineHeight: "relaxed",
+    textStyle: "body",
     color: "onSurfaceVariant",
-  }),
-  wipLabel: css({
-    fontSize: "xs",
-    fontWeight: "bold",
-    letterSpacing: "widest",
-    textTransform: "uppercase",
-    color: "primary",
   }),
   tide: css({ marginBlockStart: "5" }),
   tideSvg: css({ display: "block", width: "full", height: "auto" }),
@@ -91,9 +57,7 @@ const styles = {
     gap: "0",
     marginBlockStart: "2",
     color: "onSurfaceVariant",
-    fontSize: "xs",
-    letterSpacing: "wide",
-    textTransform: "uppercase",
+    textStyle: "caption",
   }),
   tideMonth: css({
     "&:nth-child(even)": { color: "outline" },
@@ -105,14 +69,6 @@ const styles = {
     borderColor: "outlineVariant",
   }),
   notesTitle: css({ marginBlockEnd: "6" }),
-  sectionTitle: css({
-    margin: "0",
-    fontFamily: "display",
-    fontSize: { base: "3xl", md: "4xl" },
-    lineHeight: "none",
-    letterSpacing: "tight",
-    color: "onSurface",
-  }),
   notesGrid: grid({
     gridTemplateColumns: { base: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
     gap: { base: "0", md: "0" },
@@ -131,23 +87,7 @@ const styles = {
       borderLeftWidth: "0",
     },
   }),
-  noteTitle: css({
-    margin: "0",
-    fontFamily: "display",
-    fontSize: "xl",
-    fontWeight: "bold",
-    letterSpacing: "tight",
-    color: "onSurface",
-  }),
-  noteBody: css({
-    maxWidth: "30ch",
-    marginBlockStart: "3",
-    marginBlockEnd: "0",
-    fontSize: "sm",
-    lineHeight: "relaxed",
-    color: "onSurfaceVariant",
-    textWrap: "pretty",
-  }),
+  noteBody: css({ maxWidth: "30ch", marginBlockStart: "2", textWrap: "pretty" }),
   log: css({
     marginBlockStart: "10",
     paddingBlockStart: "8",
@@ -166,31 +106,25 @@ const styles = {
     borderColor: "outlineVariant",
     borderRadius: "xl",
   }),
-  logWipBody: css({
-    margin: "0",
-    fontSize: "sm",
-    lineHeight: "relaxed",
-    color: "onSurfaceVariant",
-  }),
 };
 ---
 
 <BaseLayout title={t("home.meta.title")} description={t("home.meta.description")}>
   <section class={styles.hero}>
     <div class={styles.copy}>
-      <h1 class={styles.title}>{t("home.heading")}</h1>
-      <p class={styles.intro}>{t("home.intro")}</p>
+      <h1 class={text.display}>{t("home.heading")}</h1>
+      <p class={text.intro}>{t("home.intro")}</p>
       <qui-button href={eventsHref} variant="filled" size="lg">
         {t("home.next.cta")}
       </qui-button>
     </div>
 
     <qui-card variant="outlined" class={styles.chart}>
-      <h2 slot="title" class={styles.chartTitle}>
+      <h2 slot="title" class={text.heading}>
         {t("home.next.title")}
       </h2>
       <p slot="description" class={styles.chartWip}>
-        <span class={styles.wipLabel}>{t("home.wipLabel")}</span>
+        <span class={badge({ tone: "accent" })}>{t("home.wipLabel")}</span>
         {t("home.next.wip")}
       </p>
       <div class={styles.tide} aria-hidden="true">
@@ -220,24 +154,24 @@ const styles = {
   </section>
 
   <section class={styles.notes}>
-    <h2 class:list={[styles.sectionTitle, styles.notesTitle]}>{t("home.notes.title")}</h2>
+    <h2 class:list={[text.heading, styles.notesTitle]}>{t("home.notes.title")}</h2>
     <div class={styles.notesGrid}>
       <article class={styles.note}>
-        <h3 class={styles.noteTitle}>{t("home.notes.who.title")}</h3>
-        <p class={styles.noteBody}>{t("home.notes.who.body")}</p>
+        <h3 class={text.title}>{t("home.notes.who.title")}</h3>
+        <p class:list={[text.muted, styles.noteBody]}>{t("home.notes.who.body")}</p>
       </article>
       <article class={styles.note}>
-        <h3 class={styles.noteTitle}>{t("home.notes.what.title")}</h3>
-        <p class={styles.noteBody}>{t("home.notes.what.body")}</p>
+        <h3 class={text.title}>{t("home.notes.what.title")}</h3>
+        <p class:list={[text.muted, styles.noteBody]}>{t("home.notes.what.body")}</p>
       </article>
     </div>
   </section>
 
   <section class={styles.log}>
-    <h2 class={styles.sectionTitle}>{t("home.log.title")}</h2>
+    <h2 class={text.heading}>{t("home.log.title")}</h2>
     <div class={styles.logWip}>
-      <span class={styles.wipLabel}>{t("home.wipLabel")}</span>
-      <p class={styles.logWipBody}>{t("home.log.wip")}</p>
+      <span class={badge({ tone: "accent" })}>{t("home.wipLabel")}</span>
+      <p class={text.muted}>{t("home.log.wip")}</p>
     </div>
   </section>
 </BaseLayout>

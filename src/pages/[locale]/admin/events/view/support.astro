@@ -5,10 +5,9 @@ import { useT } from "virtual:i18n-picker";
 
 import AdminLayout from "~/features/events/admin/ui/shared/AdminLayout.astro";
 import AdminPageHeader from "~/features/events/admin/ui/shared/AdminPageHeader.astro";
-import { adminPageStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import AdminSupport from "~/features/events/admin/ui/support/AdminSupport";
 import { locales, useLocale } from "~/platform/i18n";
-import Panel from "~/platform/ui/Panel.astro";
+import { layout, panel } from "~/platform/ui/recipes";
 
 export function getStaticPaths(): { params: { locale: string } }[] {
   return locales.map((locale) => ({ params: { locale } }));
@@ -16,11 +15,6 @@ export function getStaticPaths(): { params: { locale: string } }[] {
 
 const { locale } = useLocale(Astro.url);
 const t = useT(Astro.currentLocale);
-
-const styles = {
-  section: adminPageStyles.section,
-  actions: adminPageStyles.actions,
-};
 ---
 
 <AdminLayout
@@ -28,7 +22,7 @@ const styles = {
   description={t("engineAdmin.supportIntro")}
   noindex
 >
-  <section class={styles.section} id="engine-admin-support">
+  <section class={layout.page} id="engine-admin-support">
     <AdminPageHeader
       locale={locale}
       title=""
@@ -36,7 +30,7 @@ const styles = {
       preserveTitle
       intro={t("engineAdmin.supportIntro")}
     >
-      <div class={styles.actions}>
+      <div class={layout.row}>
         <qui-button data-event-link="register" href="#" variant="filled">
           {t("engineAdmin.createRegistration")}
         </qui-button>
@@ -49,8 +43,8 @@ const styles = {
       </div>
     </AdminPageHeader>
 
-    <Panel padding="lg">
+    <div class={panel({ size: "lg" })}>
       <AdminSupport client:load />
-    </Panel>
+    </div>
   </section>
 </AdminLayout>

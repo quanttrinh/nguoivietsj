@@ -8,8 +8,8 @@ import {
   MAX_POSTAL_CODE_LENGTH,
 } from "~/features/events/domain/limits";
 import { useT } from "~/platform/i18n/preact";
+import { layout, text as textStyles } from "~/platform/ui/recipes";
 
-import { styles } from "../../shared/registration-styles";
 import { DEFAULT_COUNTRY } from "../registration-form-state";
 import { FieldFrame } from "./FieldPrimitives";
 import type { QuestionProps } from "./question-props";
@@ -87,12 +87,12 @@ export function AddressField({ question, errors, text }: QuestionProps<"address"
   ];
 
   return (
-    <fieldset class={styles.group}>
-      <legend class={styles.legend}>
+    <fieldset class={layout.group}>
+      <legend class={textStyles.strong}>
         {text(question.label) ?? t("engineRegistration.fields.mail.label")}
       </legend>
-      {help === undefined ? null : <p class={styles.sectionDescription}>{help}</p>}
-      <div class={styles.fields}>
+      {help === undefined ? null : <p class={textStyles.muted}>{help}</p>}
+      <div class={layout.fields}>
         {parts.map(({ control, label, part }) => {
           const name = addressRef(part);
           const isPartRequired = isRequired && part !== "addressLine2";

@@ -4,13 +4,15 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
 import { css } from "styled-system/css";
-import { vstack, wrap } from "styled-system/patterns";
+import { vstack } from "styled-system/patterns";
 import { adminQueries } from "~/features/events/admin/ui/shared/queries";
 import { adminEventUrl } from "~/features/events/admin/ui/shared/routes";
 import { apiClient, apiErrorMessage } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useT } from "~/platform/i18n/preact";
+import { Notice } from "~/platform/ui/Notice";
 import { QrImage } from "~/platform/ui/QrImage";
+import { layout, text } from "~/platform/ui/recipes";
 
 import EventTitle from "../shared/EventTitle";
 
@@ -23,26 +25,11 @@ const styles = {
   card: vstack({
     alignItems: "center",
     gap: "5",
+    textAlign: "center",
     maxW: "xl",
     w: "full",
   }),
-  title: css({
-    textStyle: { base: "headline-sm", md: "headline-md" },
-    textAlign: "center",
-  }),
   body: vstack({ alignItems: "center", gap: "4", w: "full" }),
-  notice: css({
-    rounded: "lg",
-    borderWidth: "thin",
-    borderStyle: "solid",
-    borderColor: "error",
-    bgColor: "errorContainer",
-    color: "onErrorContainer",
-    px: "4",
-    py: "3.5",
-    fontSize: "sm",
-    textAlign: "center",
-  }),
   qr: css({
     w: "72",
     maxW: "full",
@@ -53,16 +40,6 @@ const styles = {
     display: "block",
     h: "auto",
   }),
-  name: css({
-    textStyle: "name-lg",
-    textAlign: "center",
-  }),
-  help: css({
-    fontSize: "sm",
-    color: "onSurfaceVariant",
-    textAlign: "center",
-  }),
-  actions: wrap({ align: "center", justify: "center", gap: "3" }),
 };
 
 interface ContentInput {
@@ -77,19 +54,19 @@ function QrContent({ params, data, error, loading }: ContentInput): JSX.Element 
   const locale = useLocale();
 
   if (params === undefined || loading) {
-    return <p class={styles.notice}>{t("engineAdmin.loading")}</p>;
+    return <p class={text.muted}>{t("engineAdmin.loading")}</p>;
   }
 
   if (params === null) {
-    return <p class={styles.notice}>{t("engineCheckin.registrationNotFound")}</p>;
+    return <Notice tone="error">{t("engineCheckin.registrationNotFound")}</Notice>;
   }
 
   if (error !== null && data === null) {
-    return <p class={styles.notice}>{apiErrorMessage(error, t("engineAdmin.loadFailed"))}</p>;
+    return <Notice tone="error">{apiErrorMessage(error, t("engineAdmin.loadFailed"))}</Notice>;
   }
 
   if (data === null) {
-    return <p class={styles.notice}>{t("engineAdmin.loading")}</p>;
+    return <p class={text.muted}>{t("engineAdmin.loading")}</p>;
   }
 
   return (
@@ -97,15 +74,15 @@ function QrContent({ params, data, error, loading }: ContentInput): JSX.Element 
       <div class={styles.body}>
         {data.qrAvailable && data.qrSvg !== null ? (
           <>
-            <p class={styles.help}>{t("engineCheckin.qrHelp")}</p>
+            <p class={text.muted}>{t("engineCheckin.qrHelp")}</p>
             <QrImage class={styles.qr} svg={data.qrSvg} />
-            <p class={styles.name}>{data.registration.fullName}</p>
+            <p class={text.title}>{data.registration.fullName}</p>
           </>
         ) : (
-          <p class={styles.notice}>{t("engineCheckin.paymentPendingQr")}</p>
+          <Notice tone="warning">{t("engineCheckin.paymentPendingQr")}</Notice>
         )}
       </div>
-      <div class={styles.actions}>
+      <div class={layout.row}>
         <qui-button
           variant="filled"
           onClick={() => {
@@ -157,7 +134,7 @@ export default function AdminQr(): JSX.Element {
   return (
     <div class={styles.shell}>
       <div class={styles.card}>
-        <EventTitle locale={locale} class={styles.title} />
+        <EventTitle locale={locale} class={text.heading} />
         <QrContent params={params} data={data} error={error} loading={loading} />
       </div>
     </div>

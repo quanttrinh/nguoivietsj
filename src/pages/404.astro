@@ -5,7 +5,7 @@ import { useT } from "virtual:i18n-picker";
 
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
 import { useLocale, getLocalizedUrl } from "~/platform/i18n";
-import { guardPageStyles as styles } from "~/platform/ui/guard-page-styles";
+import { layout, text } from "~/platform/ui/recipes";
 
 Astro.response.status = 404;
 
@@ -17,13 +17,11 @@ const t = useT(Astro.currentLocale);
   title={`${t("site.notFound.title")} · ${t("site.brand")}`}
   description={t("site.notFound.message")}
 >
-  <section class={styles.section}>
-    <div class={styles.panel}>
-      <h1 class={styles.title}>{t("site.notFound.title")}</h1>
-      <p class={styles.message}>{t("site.notFound.message")}</p>
-      <qui-button href={getLocalizedUrl("/", locale)} variant="filled">
-        {t("site.backToHome")}
-      </qui-button>
-    </div>
+  <section class={layout.guard}>
+    <h1 class={text.display}>{t("site.notFound.title")}</h1>
+    <p class={text.intro}>{t("site.notFound.message")}</p>
+    <qui-button href={getLocalizedUrl("/", locale)} variant="filled">
+      {t("site.backToHome")}
+    </qui-button>
   </section>
 </BaseLayout>

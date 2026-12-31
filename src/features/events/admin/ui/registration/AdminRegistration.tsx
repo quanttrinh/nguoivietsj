@@ -2,11 +2,9 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
-import { css } from "styled-system/css";
 import { adminQueries } from "~/features/events/admin/ui/shared/queries";
 import { adminEventUrl } from "~/features/events/admin/ui/shared/routes";
 import { localized } from "~/features/events/domain/localized";
-import { registrationViewStyles as styles } from "~/features/events/registration/ui/shared/registration-overview-styles";
 import {
   RegistrationAnswersCard,
   RegistrationContactsCard,
@@ -17,6 +15,8 @@ import {
 import { apiErrorMessage } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useT } from "~/platform/i18n/preact";
+import { Notice } from "~/platform/ui/Notice";
+import { layout, text } from "~/platform/ui/recipes";
 import { dateTimeFormatter, moneyFormatter } from "~/platform/utils/format";
 
 import EventTitle from "../shared/EventTitle";
@@ -54,16 +54,16 @@ export default function AdminRegistration(): JSX.Element {
   }, [payload, locale, t]);
 
   if (params === undefined || loading) {
-    return <p class={styles.note}>{t("engineAdmin.loading")}</p>;
+    return <p class={text.muted}>{t("engineAdmin.loading")}</p>;
   }
   if (params === null) {
-    return <p class={styles.error}>{t("engineAdmin.registrationNotFound")}</p>;
+    return <Notice tone="error">{t("engineAdmin.registrationNotFound")}</Notice>;
   }
   if (error !== null && payload === null) {
-    return <p class={styles.error}>{apiErrorMessage(error, t("engineAdmin.loadFailed"))}</p>;
+    return <Notice tone="error">{apiErrorMessage(error, t("engineAdmin.loadFailed"))}</Notice>;
   }
   if (payload === null) {
-    return <p class={styles.note}>{t("engineAdmin.loading")}</p>;
+    return <p class={text.muted}>{t("engineAdmin.loading")}</p>;
   }
 
   const { registration, payment, checkin, answerFields } = payload;
@@ -72,12 +72,8 @@ export default function AdminRegistration(): JSX.Element {
   const dateTime = dateTimeFormatter(locale, payload.event.timezone);
 
   return (
-    <div class={styles.section}>
-      <EventTitle
-        locale={locale}
-        id="engine-registration-title"
-        class={css({ textStyle: { base: "headline-sm", md: "headline-md" } })}
-      />
+    <div class={layout.page}>
+      <EventTitle locale={locale} id="engine-registration-title" class={text.display} />
       <RegistrationOverviewCard
         title={t("shared.registrationDetails")}
         eventTitle={eventTitle}
@@ -93,7 +89,7 @@ export default function AdminRegistration(): JSX.Element {
         actions={
           <>
             <a
-              class={styles.link}
+              class={text.link}
               href={adminEventUrl(locale, {
                 view: "qr",
                 eventId: payload.event.id,
@@ -103,7 +99,7 @@ export default function AdminRegistration(): JSX.Element {
               {t("shared.qRCode")}
             </a>
             <a
-              class={styles.link}
+              class={text.link}
               href={adminEventUrl(locale, {
                 view: "support",
                 eventId: payload.event.id,
@@ -115,7 +111,7 @@ export default function AdminRegistration(): JSX.Element {
         }
       />
       <RegistrationActions registration={registration} money={money} />
-      <div class={styles.grid}>
+      <div class={layout.halves}>
         <RegistrationContactsCard contacts={registration.contacts} />
         <RegistrationTicketsCard
           tickets={registration.tickets}

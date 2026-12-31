@@ -4,7 +4,6 @@ import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
-import { grid, hstack, wrap } from "styled-system/patterns";
 import PaymentForm, { type PaymentResult } from "~/features/events/admin/ui/payments/PaymentForm";
 import {
   adminQueries,
@@ -13,8 +12,6 @@ import {
   type AdminSupportFilters,
 } from "~/features/events/admin/ui/shared/queries";
 import { adminEventUrl } from "~/features/events/admin/ui/shared/routes";
-import { adminStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
-import { tableStyles } from "~/features/events/admin/ui/shared/styles/table";
 import { PAYMENT_FILTERS } from "~/features/events/domain/constants";
 import { MAX_REGISTRATION_SEARCH_QUERY_LENGTH } from "~/features/events/domain/limits";
 import { localized } from "~/features/events/domain/localized";
@@ -28,16 +25,16 @@ import { usePaymentText } from "~/features/events/registration/ui/shared/use-pay
 import { apiClient, apiErrorMessage } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useT } from "~/platform/i18n/preact";
-import { CloseIcon } from "~/platform/ui/CloseIcon";
-import { noticeStyles } from "~/platform/ui/notice-styles";
-import { dateTimeFormatter, moneyFormatter } from "~/platform/utils/format";
 import "~/platform/ui/define-form-controls";
-
-import RegistrationCards from "./RegistrationCards";
+import { DataTable } from "~/platform/ui/DataTable";
+import { Dialog } from "~/platform/ui/Dialog";
+import { Notice } from "~/platform/ui/Notice";
+import { layout, text } from "~/platform/ui/recipes";
+import { dateTimeFormatter, moneyFormatter } from "~/platform/utils/format";
 
 const getSupport = apiClient.api.admin.events[":eventId"].support.$get;
 type SupportResponse = InferResponseType<typeof getSupport, 200>;
-export type SupportData = SupportResponse["data"];
+type SupportData = SupportResponse["data"];
 type SupportKeyset = NonNullable<SupportResponse["meta"]["keyset"]>;
 
 function paymentFilter(value: string | null): AdminPaymentFilter {
@@ -47,23 +44,6 @@ function paymentFilter(value: string | null): AdminPaymentFilter {
 function checkinFilter(value: string | null): AdminCheckinFilter {
   return value === "checked_in" || value === "not_checked_in" ? value : "";
 }
-
-const styles = {
-  filters: grid({
-    gap: "3",
-    gridTemplateColumns: { base: "1fr", md: "minmax(0, 2fr) 1fr 1fr auto" },
-    alignItems: "end",
-  }),
-  pager: hstack({
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: "3",
-    paddingBlockStart: "4",
-  }),
-  actions: wrap({ alignItems: "center", gap: "3" }),
-  noticeShell: hstack({ paddingBlockEnd: "4" }),
-  dialogHeader: hstack({ justifyContent: "space-between", alignItems: "center", gap: "4" }),
-};
 
 function parseFilters(): AdminSupportFilters {
   const params = new URLSearchParams(globalThis.location.search);
@@ -99,7 +79,7 @@ function filterParams(filters: AdminSupportFilters): URLSearchParams {
   return params;
 }
 
-function Pager({ data, keyset }: { data: SupportData; keyset: SupportKeyset }) {
+function SupportPager({ data, keyset }: { data: SupportData; keyset: SupportKeyset }) {
   const t = useT();
   const locale = useLocale();
   const base = filterParams({
@@ -125,7 +105,7 @@ function Pager({ data, keyset }: { data: SupportData; keyset: SupportKeyset }) {
           params: previousParams,
         })}
       >
-        {t("engineAdmin.previousPage")}
+        {t("shared.previousPage")}
       </qui-button>
     );
   }
@@ -143,17 +123,15 @@ function Pager({ data, keyset }: { data: SupportData; keyset: SupportKeyset }) {
           params: nextParams,
         })}
       >
-        {t("engineAdmin.nextPage")}
+        {t("shared.nextPage")}
       </qui-button>
     );
   }
 
   return (
-    <div class={styles.pager}>
-      <div class={styles.actions}>
-        {previous}
-        {next}
-      </div>
+    <div class={layout.row}>
+      {previous}
+      {next}
     </div>
   );
 }
@@ -179,7 +157,7 @@ function RegistrationResults({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<PaymentResult | null>(null);
   if (data.registrations.length === 0) {
-    return <p class={tableStyles.empty}>{t("engineAdmin.noResults")}</p>;
+    return <p class={text.muted}>{t("engineAdmin.noResults")}</p>;
   }
 
   const paymentsById = indexByRegistrationId<PaymentRecord>(data.payments);
@@ -196,138 +174,108 @@ function RegistrationResults({
     }
   }
 
+  const registrationUrl = (view: "registration" | "qr", id: string) =>
+    adminEventUrl(locale, { view, eventId, params: new URLSearchParams({ registration: id }) });
+
+  function paymentCell(registration: SupportData["registrations"][number]) {
+    const hasPayment = paymentsById.has(registration.id);
+
+    return (
+      <>
+        {paymentText(registration)}
+        {registration.refundDue === 0 ? null : (
+          <p class={text.caption}>
+            {t("shared.refundDue")}: {money.format(registration.refundDue / 100)}
+          </p>
+        )}
+        {registration.amountDue === 0 && !hasPayment ? null : (
+          <p>
+            <button
+              type="button"
+              class={text.link}
+              onClick={() => {
+                setEditingId(registration.id);
+              }}
+            >
+              {hasPayment ? t("engineAdmin.updatePayment") : t("engineAdmin.confirmPayment")}
+            </button>
+          </p>
+        )}
+      </>
+    );
+  }
+
   return (
     <>
-      <div hidden={notice === null} class={styles.noticeShell}>
-        <div
-          class={noticeStyles.notice}
-          role={notice?.tone === "error" ? "alert" : "status"}
-          data-tone={notice?.tone === "error" ? "error" : undefined}
-        >
-          {notice?.message}
-        </div>
-      </div>
+      {notice === null ? null : <Notice tone={notice.tone}>{notice.message}</Notice>}
 
-      <table class={tableStyles.responsiveTable}>
-        <thead>
-          <tr>
-            <th class={tableStyles.th}>{t("shared.name")}</th>
-            <th class={tableStyles.th}>{t("engineAdmin.contact")}</th>
-            <th class={tableStyles.th}>{t("engineAdmin.ticketsTotal")}</th>
-            <th class={tableStyles.th}>{t("shared.amountDue")}</th>
-            <th class={tableStyles.th}>{t("shared.payment")}</th>
-            <th class={tableStyles.th}>{t("engineAdmin.checkinFilter")}</th>
-            <th class={tableStyles.th}>{t("shared.created")}</th>
-            <th class={tableStyles.th}>{t("shared.qRCode")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.registrations.map((registration) => {
-            const due = registration.amountDue;
-            const payment = paymentsById.get(registration.id) ?? null;
-            const checkin = checkinsById.get(registration.id) ?? null;
-            const qr = adminEventUrl(locale, {
-              view: "qr",
-              eventId,
-              params: new URLSearchParams({ registration: registration.id }),
-            });
+      <DataTable
+        columns={[
+          {
+            label: t("shared.name"),
+            render: ({ fullName, id }) => (
+              <>
+                <a class={text.link} href={registrationUrl("registration", id)}>
+                  {fullName}
+                </a>
+                <p class={text.caption}>
+                  <code class={text.code}>{id}</code>
+                </p>
+              </>
+            ),
+          },
+          {
+            label: t("engineAdmin.contact"),
+            render: ({ contacts }) =>
+              contacts.map((contact) => <div key={contact.id}>{contactDisplay(contact)}</div>),
+          },
+          {
+            label: t("engineAdmin.ticketsTotal"),
+            render: ({ tickets }) => ticketSummary(tickets),
+          },
+          {
+            label: t("shared.amountDue"),
+            render: ({ amountDue }) => money.format(amountDue / 100),
+          },
+          { label: t("shared.payment"), render: paymentCell },
+          {
+            label: t("engineAdmin.checkinFilter"),
+            render: ({ id }) => {
+              const checkin = checkinsById.get(id);
 
-            return (
-              <tr key={registration.id}>
-                <td class={tableStyles.td}>
-                  <a
-                    class={tableStyles.link}
-                    aria-label={registration.fullName}
-                    href={adminEventUrl(locale, {
-                      view: "registration",
-                      eventId,
-                      params: new URLSearchParams({ registration: registration.id }),
-                    })}
-                  >
-                    <strong>{registration.fullName}</strong>
-                  </a>
-                  <p class={tableStyles.note}>
-                    <code class={tableStyles.code}>{registration.id}</code>
-                  </p>
-                </td>
-                <td class={tableStyles.td}>
-                  {registration.contacts.map((contact) => (
-                    <div key={contact.id}>{contactDisplay(contact)}</div>
-                  ))}
-                </td>
-                <td class={tableStyles.td}>{ticketSummary(registration.tickets)}</td>
-                <td class={tableStyles.td}>{money.format(due / 100)}</td>
-                <td class={tableStyles.td}>
-                  {paymentText(registration)}
-                  {registration.refundDue === 0 ? null : (
-                    <p class={tableStyles.note}>
-                      {t("shared.refundDue")}: {money.format(registration.refundDue / 100)}
-                    </p>
-                  )}
-                  {due === 0 && payment === null ? null : (
-                    <p class={tableStyles.note}>
-                      <button
-                        type="button"
-                        class={tableStyles.link}
-                        onClick={() => {
-                          setEditingId(registration.id);
-                        }}
-                      >
-                        {payment === null
-                          ? t("engineAdmin.confirmPayment")
-                          : t("engineAdmin.updatePayment")}
-                      </button>
-                    </p>
-                  )}
-                </td>
-                <td class={tableStyles.td}>
-                  {checkin === null
-                    ? t("engineAdmin.notAvailable")
-                    : dateTime.format(new Date(checkin.checkedInAt))}
-                </td>
-                <td class={tableStyles.td}>{dateTime.format(new Date(registration.createdAt))}</td>
-                <td class={tableStyles.td}>
-                  <a class={tableStyles.link} href={qr}>
-                    {t("shared.qRCode")}
-                  </a>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-
-      <RegistrationCards
-        data={data}
-        money={money}
-        dateTime={dateTime}
-        eventId={eventId}
-        onEdit={(id) => {
-          setEditingId(id);
-        }}
+              return checkin === undefined
+                ? t("engineAdmin.notAvailable")
+                : dateTime.format(new Date(checkin.checkedInAt));
+            },
+          },
+          {
+            label: t("shared.created"),
+            render: ({ createdAt }) => dateTime.format(new Date(createdAt)),
+          },
+          {
+            label: t("shared.qRCode"),
+            render: ({ id }) => (
+              <a class={text.link} href={registrationUrl("qr", id)}>
+                {t("shared.qRCode")}
+              </a>
+            ),
+          },
+        ]}
+        rows={data.registrations}
+        rowKey={({ id }) => id}
       />
 
-      <Pager data={data} keyset={keyset} />
+      <SupportPager data={data} keyset={keyset} />
 
-      <qui-dialog
+      <Dialog
         open={editingRegistration !== null}
-        closedby="closerequest"
-        onopenchange={(event) => {
-          if (!event.detail.open) {
-            setEditingId(null);
-          }
+        title={
+          editingPayment === null ? t("engineAdmin.confirmPayment") : t("engineAdmin.updatePayment")
+        }
+        onClose={() => {
+          setEditingId(null);
         }}
       >
-        <div class={styles.dialogHeader}>
-          <qui-dialog-title>
-            {editingPayment === null
-              ? t("engineAdmin.confirmPayment")
-              : t("engineAdmin.updatePayment")}
-          </qui-dialog-title>
-          <qui-dialog-close>
-            <CloseIcon label={t("engineAdmin.userClose")} />
-          </qui-dialog-close>
-        </div>
         {editingRegistration === null ? null : (
           <PaymentForm
             key={editingRegistration.id}
@@ -337,7 +285,7 @@ function RegistrationResults({
             onResult={onResult}
           />
         )}
-      </qui-dialog>
+      </Dialog>
     </>
   );
 }
@@ -394,11 +342,11 @@ export default function AdminSupport(): JSX.Element {
   }, [payload, locale, t]);
 
   if (eventId === null) {
-    return <p class={tableStyles.error}>{t("engineAdmin.eventNotFound")}</p>;
+    return <Notice tone="error">{t("engineAdmin.eventNotFound")}</Notice>;
   }
 
   if (eventId === undefined || filters === null || loading) {
-    return <p class={tableStyles.note}>…</p>;
+    return <p class={text.caption}>…</p>;
   }
 
   function search(event?: Event): void {
@@ -432,10 +380,10 @@ export default function AdminSupport(): JSX.Element {
       : null;
 
   return (
-    <>
-      <form class={styles.filters} method="get" onSubmit={search}>
+    <div class={layout.stack}>
+      <form class={layout.filters} method="get" onSubmit={search}>
         <input type="hidden" name="event" value={eventId} />
-        <qui-field class={adminStyles.field}>
+        <qui-field>
           <qui-field-label>{t("engineAdmin.search")}</qui-field-label>
           <qui-input
             id="engine-support-query"
@@ -448,7 +396,7 @@ export default function AdminSupport(): JSX.Element {
             }}
           />
         </qui-field>
-        <qui-field class={adminStyles.field}>
+        <qui-field>
           <qui-field-label>{t("shared.payment")}</qui-field-label>
           <qui-select
             id="engine-support-payment"
@@ -468,7 +416,7 @@ export default function AdminSupport(): JSX.Element {
             <qui-option value="cancelled">{t("shared.registrationCancelled")}</qui-option>
           </qui-select>
         </qui-field>
-        <qui-field class={adminStyles.field}>
+        <qui-field>
           <qui-field-label>{t("engineAdmin.checkinFilter")}</qui-field-label>
           <qui-select
             id="engine-support-checkin"
@@ -483,7 +431,7 @@ export default function AdminSupport(): JSX.Element {
             <qui-option value="not_checked_in">{t("shared.notCheckedIn")}</qui-option>
           </qui-select>
         </qui-field>
-        <div class={styles.actions}>
+        <div class={layout.row}>
           <qui-button type="button" variant="filled" onClick={search}>
             {t("engineAdmin.searchAction")}
           </qui-button>
@@ -493,13 +441,13 @@ export default function AdminSupport(): JSX.Element {
         </div>
       </form>
 
-      <p class={tableStyles.note}>
+      <p class={text.caption}>
         {t("engineAdmin.results")}: {payload?.registrations.length ?? 0}
         {keyset?.hasNext === true ? "+" : ""}
       </p>
 
       {error !== null && payload === null ? (
-        <p class={tableStyles.error}>{apiErrorMessage(error, t("engineAdmin.loadFailed"))}</p>
+        <Notice tone="error">{apiErrorMessage(error, t("engineAdmin.loadFailed"))}</Notice>
       ) : null}
 
       {view === null ? null : (
@@ -511,6 +459,6 @@ export default function AdminSupport(): JSX.Element {
           eventId={eventId}
         />
       )}
-    </>
+    </div>
   );
 }

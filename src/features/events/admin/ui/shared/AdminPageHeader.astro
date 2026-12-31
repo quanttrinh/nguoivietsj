@@ -1,7 +1,7 @@
 ---
 // @boundary client
-import { adminPageStyles as styles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import type { Locale as DeclaredLocales } from "~/platform/i18n";
+import { layout, text } from "~/platform/ui/recipes";
 
 import EventTitle from "./EventTitle";
 
@@ -16,21 +16,21 @@ interface Props {
 const { title, locale, titleId, preserveTitle = false, intro = null }: Props = Astro.props;
 ---
 
-<header class={styles.top}>
+<header class={layout.stack}>
   {preserveTitle ? (
     <EventTitle
       client:load
       transition:persist="admin-event-title"
-      class={styles.title}
+      class={text.display}
       id={titleId}
       locale={locale}
       fallback={title}
     />
   ) : (
-    <h1 id={titleId} class={styles.title}>
+    <h1 id={titleId} class={text.display}>
       {title}
     </h1>
   )}
-  {intro !== null && intro.length > 0 ? <p class={styles.intro}>{intro}</p> : null}
+  {intro !== null && intro.length > 0 ? <p class={text.intro}>{intro}</p> : null}
   <slot />
 </header>

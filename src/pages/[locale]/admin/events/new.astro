@@ -6,8 +6,8 @@ import { useT } from "virtual:i18n-picker";
 import EventFormIsland from "~/features/events/admin/ui/forms/EventForm.tsx";
 import AdminLayout from "~/features/events/admin/ui/shared/AdminLayout.astro";
 import AdminPageHeader from "~/features/events/admin/ui/shared/AdminPageHeader.astro";
-import { adminPageStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import { locales, useLocale } from "~/platform/i18n";
+import { layout } from "~/platform/ui/recipes";
 
 export function getStaticPaths(): { params: { locale: string } }[] {
   return locales.map((locale) => ({ params: { locale } }));
@@ -18,7 +18,7 @@ const t = useT(Astro.currentLocale);
 ---
 
 <AdminLayout title={t("shared.newEvent")} description={t("engineAdmin.createEventIntro")} noindex>
-  <section class={adminPageStyles.section}>
+  <section class={layout.page}>
     <AdminPageHeader locale={locale} title={t("shared.newEvent")} />
 
     <EventFormIsland client:only="preact" mode="create" />

@@ -4,9 +4,9 @@ import { navigate } from "astro:transitions/client";
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
+import { css } from "styled-system/css";
 import { adminQueries, adminRefresh } from "~/features/events/admin/ui/shared/queries";
 import { adminCatalogUrl, adminEventUrl } from "~/features/events/admin/ui/shared/routes";
-import { adminStyles as styles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import { FORM_VERSION_STATUS } from "~/features/events/domain/constants";
 import { EXAMPLE_FORM, STARTER_FORM } from "~/features/events/domain/forms/starter";
 import { MAX_FORM_SCHEMA_BYTES } from "~/features/events/domain/limits";
@@ -15,6 +15,9 @@ import { apiClient, apiErrorMessage, apiResponseMessage } from "~/platform/clien
 import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useT } from "~/platform/i18n/preact";
+import { Notice } from "~/platform/ui/Notice";
+import { Panel } from "~/platform/ui/Panel";
+import { badge, layout, text } from "~/platform/ui/recipes";
 import { isRecord } from "~/platform/utils/records";
 import "~/platform/ui/define-form-controls";
 
@@ -31,7 +34,21 @@ interface FormIssue {
   message: string;
 }
 
-interface Notice {
+const styles = {
+  issues: css({ ps: "5", listStyleType: "disc" }),
+  example: css({
+    textStyle: "code",
+    overflowX: "auto",
+    rounded: "lg",
+    borderWidth: "thin",
+    borderStyle: "solid",
+    borderColor: "outlineVariant",
+    bgColor: "surfaceContainerHigh",
+    p: "4",
+  }),
+};
+
+interface EditorNotice {
   message: string;
   tone: "success" | "error";
   issues?: FormIssue[];
@@ -46,9 +63,9 @@ function formIssues(value: unknown): FormIssue[] {
     : [];
 }
 
-function parseSchema(text: string): JsonRecord | null {
+function parseSchema(source: string): JsonRecord | null {
   try {
-    const parsed = JSON.parse(text) as unknown;
+    const parsed = JSON.parse(source) as unknown;
     return isRecord(parsed) ? parsed : null;
   } catch {
     return null;
@@ -64,13 +81,12 @@ export function FormEditor(): JSX.Element | null {
   });
   const [queryReady, setQueryReady] = useState(false);
   const [schemaText, setSchemaText] = useState("");
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setNotice] = useState<EditorNotice | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState<"draft" | "published" | null>(null);
   const [editsDraft, setEditsDraft] = useState(false);
   const [nextVersion, setNextVersion] = useState(1);
   const [sourceVersion, setSourceVersion] = useState<number | null>(null);
-  const noticeRef = useRef<HTMLDivElement | null>(null);
   const baseTitleRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -123,12 +139,6 @@ export function FormEditor(): JSX.Element | null {
     document.title = `${baseTitle}: ${localized(payload.event.title, locale, "")}`;
   }, [payload, query.version, locale, t]);
 
-  useEffect(() => {
-    if (notice !== null) {
-      noticeRef.current?.focus();
-    }
-  }, [notice]);
-
   const activeTickets = payload?.event.ticketTypes.filter((ticket) => ticket.active).length ?? 0;
   const detailUrl =
     query.eventId === null
@@ -140,11 +150,7 @@ export function FormEditor(): JSX.Element | null {
   }
 
   if (query.eventId === null) {
-    return (
-      <p class={styles.notice} data-tone="error" role="alert">
-        {t("engineAdmin.loadFailed")}
-      </p>
-    );
+    return <Notice tone="error">{t("engineAdmin.loadFailed")}</Notice>;
   }
 
   if (loading) {
@@ -153,11 +159,11 @@ export function FormEditor(): JSX.Element | null {
 
   if (error !== null || payload === null || loadFailed) {
     return (
-      <p class={styles.notice} data-tone="error" role="alert">
+      <Notice tone="error">
         {error === null
           ? t("engineAdmin.loadFailed")
           : apiErrorMessage(error, t("engineAdmin.loadFailed"))}
-      </p>
+      </Notice>
     );
   }
 
@@ -253,77 +259,62 @@ export function FormEditor(): JSX.Element | null {
   return (
     <form
       id="engine-form-editor"
-      class={styles.form}
+      class={layout.stack}
       onSubmit={(event) => {
         event.preventDefault();
         submit(FORM_VERSION_STATUS.draft);
       }}
     >
-      <div
-        id="engine-form-editor-notice"
-        ref={noticeRef}
-        class={styles.notice}
-        role={notice?.tone === "error" ? "alert" : "status"}
-        tabIndex={-1}
-        data-tone={notice?.tone === "error" ? "error" : undefined}
-        hidden={notice === null}
-      >
-        {notice === null ? null : (
-          <>
-            <strong>{notice.message}</strong>
-            {notice.issues === undefined || notice.issues.length === 0 ? null : (
-              <ul class={styles.errorList}>
-                {notice.issues.map((issue) => (
-                  <li key={`${issue.path}-${issue.message}`}>
-                    {issue.path}: {issue.message}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-      </div>
+      {notice === null ? null : (
+        <Notice tone={notice.tone} focusOn={notice}>
+          <strong>{notice.message}</strong>
+          {notice.issues === undefined || notice.issues.length === 0 ? null : (
+            <ul class={styles.issues}>
+              {notice.issues.map((issue) => (
+                <li key={`${issue.path}-${issue.message}`}>
+                  {issue.path}: {issue.message}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Notice>
+      )}
 
-      <div class={styles.panel}>
-        <h2 class={styles.sectionTitle}>{t("engineAdmin.formSchema")}</h2>
-        <p class={styles.sectionDescription}>{t("engineAdmin.formEditorCopyNotice")}</p>
-        <div class={styles.meta}>
-          <span class={styles.badge}>
+      <Panel
+        title={t("engineAdmin.formSchema")}
+        description={t("engineAdmin.formEditorCopyNotice")}
+      >
+        <div class={layout.row}>
+          <span class={badge()}>
             {t("engineAdmin.sourceVersion")}:{" "}
             <span>{sourceVersion === null ? "—" : sourceVersion}</span>
           </span>
-          <span class={styles.badge}>
+          <span class={badge()}>
             {editsDraft ? t("engineAdmin.editingDraft") : t("engineAdmin.newVersion")}:{" "}
             <span>{nextVersion}</span>
           </span>
-          <span class={styles.badge}>
+          <span class={badge()}>
             {t("shared.active")}: <span>{activeTickets}</span>
           </span>
         </div>
         {activeTickets === 0 ? (
-          <p class={styles.notice} data-tone="error" role="alert">
-            {t("engineAdmin.noTicketTypesForForm")}
-          </p>
+          <Notice tone="error">{t("engineAdmin.noTicketTypesForForm")}</Notice>
         ) : null}
 
-        <qui-accordion collapsible class={styles.sectionBody}>
+        <qui-accordion collapsible>
           <qui-accordion-item value="json-instructions">
             <qui-accordion-trigger>
               {t("engineAdmin.formSchemaInstructionsTitle")}
             </qui-accordion-trigger>
             <qui-accordion-content>
-              <div class={styles.instructions}>
-                <p class={styles.instructionsText}>
-                  {t("engineAdmin.formSchemaInstructionsIntro")}
-                </p>
-                <p class={styles.instructionsText}>{t("engineAdmin.formSchemaInstructionsKeys")}</p>
-                <p class={styles.instructionsText}>{t("engineAdmin.formSchemaInstructionsRefs")}</p>
-                <p class={styles.instructionsText}>
-                  {t("engineAdmin.formSchemaInstructionsConditions")}
-                </p>
+              <div class={layout.stack}>
+                <p class={text.muted}>{t("engineAdmin.formSchemaInstructionsIntro")}</p>
+                <p class={text.muted}>{t("engineAdmin.formSchemaInstructionsKeys")}</p>
+                <p class={text.muted}>{t("engineAdmin.formSchemaInstructionsRefs")}</p>
+                <p class={text.muted}>{t("engineAdmin.formSchemaInstructionsConditions")}</p>
                 <div>
-                  <p class={styles.label}>{t("engineAdmin.formSchemaInstructionsExample")}</p>
-                  <pre class={styles.instructionsCode}>
+                  <p class={text.strong}>{t("engineAdmin.formSchemaInstructionsExample")}</p>
+                  <pre class={styles.example}>
                     <code>{FORM_EXAMPLE}</code>
                   </pre>
                 </div>
@@ -332,7 +323,7 @@ export function FormEditor(): JSX.Element | null {
           </qui-accordion-item>
         </qui-accordion>
 
-        <qui-field class={`${styles.field} ${styles.sectionBody}`}>
+        <qui-field>
           <qui-field-label>{t("engineAdmin.formSchema")}</qui-field-label>
           <qui-textarea
             id="engine-form-schema"
@@ -348,7 +339,7 @@ export function FormEditor(): JSX.Element | null {
           <qui-field-helper-text>{t("engineAdmin.formSchemaHelp")}</qui-field-helper-text>
         </qui-field>
 
-        <div class={styles.actions}>
+        <div class={layout.row}>
           <qui-button
             variant="outlined"
             onClick={() => {
@@ -389,7 +380,7 @@ export function FormEditor(): JSX.Element | null {
             {t("shared.cancel")}
           </qui-button>
         </div>
-      </div>
+      </Panel>
     </form>
   );
 }

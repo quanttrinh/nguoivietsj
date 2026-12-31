@@ -2,7 +2,6 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 
-import { hstack, vstack, wrap } from "styled-system/patterns";
 import { adminRefresh } from "~/features/events/admin/ui/shared/queries";
 import { DEFAULT_PAYMENT_HOLD_DAYS, MAX_PAYMENT_HOLD_DAYS } from "~/features/events/domain/limits";
 import type { RegistrationRecord } from "~/features/events/domain/types";
@@ -10,19 +9,14 @@ import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/c
 import { readFormValue } from "~/platform/client/form-controls";
 import { clientLogger } from "~/platform/client/logger";
 import { useT } from "~/platform/i18n/preact";
-import { CloseIcon } from "~/platform/ui/CloseIcon";
-import { noticeStyles } from "~/platform/ui/notice-styles";
+import { Dialog } from "~/platform/ui/Dialog";
+import { Notice } from "~/platform/ui/Notice";
+import { layout } from "~/platform/ui/recipes";
 import "~/platform/ui/define-form-controls";
 
 const api = apiClient.api.admin.events[":eventId"].registrations[":registrationId"];
 
 type Action = "cancel" | "extend" | "refund" | "restore";
-
-const styles = {
-  actions: wrap({ alignItems: "center", gap: "3" }),
-  header: hstack({ justifyContent: "space-between", alignItems: "center", gap: "4" }),
-  form: vstack({ alignItems: "stretch", gap: "4" }),
-};
 
 /** Cancel, restore, give more time to pay, or record a refund. */
 export default function RegistrationActions({
@@ -100,7 +94,7 @@ export default function RegistrationActions({
 
   return (
     <>
-      <div class={styles.actions}>
+      <div class={layout.row}>
         {available.map((item) => (
           <qui-button
             key={item}
@@ -114,24 +108,16 @@ export default function RegistrationActions({
           </qui-button>
         ))}
       </div>
-      <qui-dialog
+      <Dialog
         open={action !== null}
-        closedby="closerequest"
-        onopenchange={(event) => {
-          if (!event.detail.open) {
-            setAction(null);
-          }
+        title={action === null ? "" : labels[action]}
+        onClose={() => {
+          setAction(null);
         }}
       >
-        <div class={styles.header}>
-          <qui-dialog-title>{action === null ? "" : labels[action]}</qui-dialog-title>
-          <qui-dialog-close>
-            <CloseIcon label={t("engineAdmin.userClose")} />
-          </qui-dialog-close>
-        </div>
         {action === null ? null : (
           <form
-            class={styles.form}
+            class={layout.stack}
             onSubmit={(event) => {
               void run(event);
             }}
@@ -151,17 +137,13 @@ export default function RegistrationActions({
                 />
               </qui-field>
             ) : null}
-            {error === null ? null : (
-              <p class={noticeStyles.notice} role="alert" data-tone="error">
-                {error}
-              </p>
-            )}
+            {error === null ? null : <Notice tone="error">{error}</Notice>}
             <qui-button type="submit" variant="filled" disabled={pending}>
               {pending ? t("shared.saving") : labels[action]}
             </qui-button>
           </form>
         )}
-      </qui-dialog>
+      </Dialog>
     </>
   );
 }

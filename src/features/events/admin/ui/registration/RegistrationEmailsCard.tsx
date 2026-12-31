@@ -2,13 +2,11 @@
 import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
 
-import { registrationViewStyles as styles } from "~/features/events/registration/ui/shared/registration-overview-styles";
-import {
-  Card,
-  DetailRow,
-} from "~/features/events/registration/ui/shared/RegistrationOverviewCards";
 import type { apiClient } from "~/platform/client/api/client";
 import { useT } from "~/platform/i18n/preact";
+import { Detail, DetailList } from "~/platform/ui/DetailList";
+import { Panel } from "~/platform/ui/Panel";
+import { text } from "~/platform/ui/recipes";
 
 type GetRegistration =
   (typeof apiClient.api.admin.events)[":eventId"]["registrations"][":registrationId"]["$get"];
@@ -36,19 +34,19 @@ export function RegistrationEmailsCard({
   };
 
   return (
-    <Card title={t("engineAdmin.emails")} count={emails.length}>
+    <Panel title={t("engineAdmin.emails")} count={emails.length}>
       {emails.length === 0 ? (
-        <p class={styles.empty}>—</p>
+        <p class={text.muted}>—</p>
       ) : (
-        <dl class={styles.details}>
+        <DetailList>
           {emails.map(({ id, kind, sentAt, status }) => (
-            <DetailRow key={id} term={kinds[kind]}>
+            <Detail key={id} term={kinds[kind]}>
               {statuses[status]}
               {sentAt === null ? null : ` · ${dateTime.format(new Date(sentAt))}`}
-            </DetailRow>
+            </Detail>
           ))}
-        </dl>
+        </DetailList>
       )}
-    </Card>
+    </Panel>
   );
 }

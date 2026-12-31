@@ -4,8 +4,6 @@ import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
-import { css } from "styled-system/css";
-import { vstack } from "styled-system/patterns";
 import { USER_ROLE, type UserRole } from "~/features/auth/roles";
 import {
   adminRefresh,
@@ -13,15 +11,17 @@ import {
   type AdminUsersFilters,
   type AdminUserSearchField,
 } from "~/features/events/admin/ui/shared/queries";
-import { adminStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
-import { tableStyles } from "~/features/events/admin/ui/shared/styles/table";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useT } from "~/platform/i18n/preact";
 import type { Translator } from "~/platform/i18n/translate";
-import { CloseIcon } from "~/platform/ui/CloseIcon";
-import { noticeStyles } from "~/platform/ui/notice-styles";
+import { DataTable } from "~/platform/ui/DataTable";
+import { Dialog } from "~/platform/ui/Dialog";
+import { Notice, type Message } from "~/platform/ui/Notice";
+import { Pager } from "~/platform/ui/Pager";
+import { layout, panel, text } from "~/platform/ui/recipes";
+import { useConfirm } from "~/platform/ui/use-confirm";
 import { MAX_EMAIL_ADDRESS_LENGTH } from "~/platform/utils/email";
 import { dateFormatter } from "~/platform/utils/format";
 import "~/platform/ui/define-form-controls";
@@ -34,60 +34,6 @@ const deleteUser = apiClient.api.admin.users[":userId"].$delete;
 
 type UsersResponse = InferResponseType<typeof getUsers, 200>["data"];
 type AdminUser = UsersResponse["users"][number];
-
-const styles = {
-  section: vstack({ alignItems: "stretch", gap: "5" }),
-  panel: css({
-    rounded: "2xl",
-    borderWidth: "thin",
-    borderStyle: "solid",
-    borderColor: "outlineVariant",
-    bgColor: "surfaceContainerLowest",
-    px: "5",
-    py: "5",
-  }),
-  formBody: vstack({ alignItems: "stretch", gap: "4" }),
-  filters: css({
-    display: "grid",
-    gap: "3",
-    gridTemplateColumns: { base: "1fr", md: "minmax(0, 2fr) 1fr 1fr auto" },
-    alignItems: "end",
-  }),
-  filterActions: css({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2" }),
-  pager: css({
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: "3",
-    paddingBlockStart: "4",
-  }),
-  pagerActions: css({ display: "flex", alignItems: "center", gap: "2" }),
-  pagerNote: css({ fontSize: "xs", color: "onSurfaceVariant" }),
-  toolbar: css({ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "3" }),
-  formGrid: css({
-    display: "grid",
-    gap: "4",
-    gridTemplateColumns: { base: "1fr", md: "1fr 1fr" },
-  }),
-  heading: css({ textStyle: "title-md", paddingBlockEnd: "3" }),
-  actions: css({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "3" }),
-  dialogActions: css({
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    gap: "3",
-  }),
-  dialogHeader: css({
-    display: "flex",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: "3",
-    paddingBlockEnd: "3",
-  }),
-  notice: noticeStyles.notice,
-  error: noticeStyles.error,
-};
 
 interface UserDraft {
   name: string;
@@ -148,14 +94,14 @@ function UserForm({
 
   return (
     <form
-      class={styles.formBody}
+      class={layout.stack}
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit({ name, email, role });
       }}
     >
-      <div class={styles.formGrid}>
-        <qui-field class={adminStyles.field}>
+      <div class={layout.halves}>
+        <qui-field>
           <qui-field-label>{t("shared.name")}</qui-field-label>
           <qui-input
             required
@@ -166,7 +112,7 @@ function UserForm({
             }}
           />
         </qui-field>
-        <qui-field class={adminStyles.field}>
+        <qui-field>
           <qui-field-label>{t("shared.email")}</qui-field-label>
           <qui-input
             required
@@ -179,7 +125,7 @@ function UserForm({
             }}
           />
         </qui-field>
-        <qui-field class={adminStyles.field}>
+        <qui-field>
           <qui-field-label>{t("engineAdmin.userRole")}</qui-field-label>
           <qui-select
             aria-label={t("engineAdmin.userRole")}
@@ -205,7 +151,7 @@ function UserForm({
           </qui-select>
         </qui-field>
       </div>
-      <div class={styles.dialogActions}>
+      <div class={layout.row}>
         <qui-button type="button" variant="text" disabled={busy} onClick={onCancel}>
           {t("shared.cancel")}
         </qui-button>
@@ -252,12 +198,12 @@ export default function AdminUsers(): JSX.Element {
     setEditing(null);
   }
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ message: string; tone: "success" | "error" } | null>(null);
+  const [confirmDialog, confirm] = useConfirm();
+  const [notice, setNotice] = useState<Message | null>(null);
 
   const roles = Object.values(USER_ROLE);
   const totalPages = data?.totalPages ?? 1;
   const currentPage = data?.page ?? filters.page;
-  const [before = "", between = "", after = ""] = t.list("engineAdmin.pageOfParts");
 
   useEffect(() => {
     // Qui select controls fail their form-value sync when mounted during the
@@ -342,8 +288,12 @@ export default function AdminUsers(): JSX.Element {
   }
 
   async function removeUser(user: AdminUser): Promise<void> {
-    // oxlint-disable-next-line eslint/no-alert -- Deleting a user requires confirmation.
-    if (!globalThis.confirm(t("engineAdmin.deleteUserConfirm"))) {
+    if (
+      !(await confirm({
+        title: `${t("engineAdmin.userDelete")}: ${user.name}`,
+        message: t("engineAdmin.deleteUserConfirm"),
+      }))
+    ) {
       return;
     }
 
@@ -366,8 +316,12 @@ export default function AdminUsers(): JSX.Element {
   }
 
   async function signOutEverywhere(user: AdminUser): Promise<void> {
-    // oxlint-disable-next-line eslint/no-alert -- Signing someone out requires confirmation.
-    if (!globalThis.confirm(t("engineAdmin.userSignOutConfirm"))) {
+    if (
+      !(await confirm({
+        title: `${t("engineAdmin.userSignOut")}: ${user.name}`,
+        message: t("engineAdmin.userSignOutConfirm"),
+      }))
+    ) {
       return;
     }
 
@@ -391,26 +345,18 @@ export default function AdminUsers(): JSX.Element {
   const users = data?.users ?? [];
 
   return (
-    <div class={styles.section}>
-      {notice === null ? null : (
-        <p
-          class={styles.notice}
-          data-tone={notice.tone === "error" ? "error" : undefined}
-          role="status"
-        >
-          {notice.message}
-        </p>
-      )}
+    <div class={layout.page}>
+      {notice === null ? null : <Notice tone={notice.tone}>{notice.message}</Notice>}
 
-      <div class={styles.toolbar}>
+      <div class={layout.row}>
         <qui-button variant="filled" onClick={openCreate}>
           {t("engineAdmin.createUser")}
         </qui-button>
       </div>
 
       {mounted ? (
-        <form key={filterKey} class={styles.filters} onSubmit={search}>
-          <qui-field class={adminStyles.field}>
+        <form key={filterKey} class={layout.filters} onSubmit={search}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.userSearch")}</qui-field-label>
             <qui-input
               id="engine-users-query"
@@ -423,7 +369,7 @@ export default function AdminUsers(): JSX.Element {
               }}
             />
           </qui-field>
-          <qui-field class={adminStyles.field}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.userSearchField")}</qui-field-label>
             <qui-select
               id="engine-users-field"
@@ -441,7 +387,7 @@ export default function AdminUsers(): JSX.Element {
               <qui-option value="name">{t("shared.name")}</qui-option>
             </qui-select>
           </qui-field>
-          <qui-field class={adminStyles.field}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.userRole")}</qui-field-label>
             <qui-select
               id="engine-users-role"
@@ -469,7 +415,7 @@ export default function AdminUsers(): JSX.Element {
               ))}
             </qui-select>
           </qui-field>
-          <div class={styles.filterActions}>
+          <div class={layout.row}>
             <qui-button type="submit" variant="filled">
               {t("engineAdmin.userSearchAction")}
             </qui-button>
@@ -480,23 +426,13 @@ export default function AdminUsers(): JSX.Element {
         </form>
       ) : null}
 
-      <qui-dialog
+      <Dialog
         open={formMode !== null}
-        closedby="closerequest"
-        onopenchange={(event) => {
-          if (!event.detail.open) {
-            closeForm();
-          }
+        title={formMode === "edit" ? t("engineAdmin.editUser") : t("engineAdmin.createUser")}
+        onClose={() => {
+          closeForm();
         }}
       >
-        <div class={styles.dialogHeader}>
-          <qui-dialog-title>
-            {formMode === "edit" ? t("engineAdmin.editUser") : t("engineAdmin.createUser")}
-          </qui-dialog-title>
-          <qui-dialog-close>
-            <CloseIcon label={t("engineAdmin.userClose")} />
-          </qui-dialog-close>
-        </div>
         {formMode === null ? null : (
           <UserForm
             key={`${formMode}:${editing?.id ?? "new"}:${formKey}`}
@@ -507,115 +443,79 @@ export default function AdminUsers(): JSX.Element {
             onCancel={closeForm}
           />
         )}
-      </qui-dialog>
+      </Dialog>
 
-      <div class={styles.panel}>
+      <div class={panel()}>
         {error === null ? null : (
-          <p class={styles.error}>{apiErrorMessage(error, t("engineAdmin.userLoadFailed"))}</p>
+          <Notice tone="error">{apiErrorMessage(error, t("engineAdmin.userLoadFailed"))}</Notice>
         )}
         {!loading && error === null && users.length === 0 ? (
-          <p class={tableStyles.empty}>{t("engineAdmin.noUsers")}</p>
+          <p class={text.muted}>{t("engineAdmin.noUsers")}</p>
         ) : null}
         {users.length > 0 ? (
-          <table class={tableStyles.table}>
-            <thead>
-              <tr>
-                <th class={tableStyles.th}>{t("shared.name")}</th>
-                <th class={tableStyles.th}>{t("shared.email")}</th>
-                <th class={tableStyles.th}>{t("engineAdmin.userRole")}</th>
-                <th class={tableStyles.th}>{t("shared.created")}</th>
-                <th class={tableStyles.th}>{t("engineAdmin.userActions")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((user) => (
-                <tr key={user.id}>
-                  <td class={tableStyles.td}>{user.name}</td>
-                  <td class={tableStyles.td}>{user.email}</td>
-                  <td class={tableStyles.td}>{roleLabel(user.role, t)}</td>
-                  <td class={tableStyles.td}>
-                    {dateFormatter(locale).format(new Date(user.createdAt))}
-                  </td>
-                  <td class={tableStyles.td}>
-                    <div class={styles.actions}>
-                      <qui-button
-                        type="button"
-                        size="sm"
-                        variant="outlined"
-                        aria-label={`${t("shared.edit")}: ${user.name}`}
-                        disabled={busy}
-                        onClick={() => {
-                          openEdit(user);
-                        }}
-                      >
-                        {t("shared.edit")}
-                      </qui-button>
-                      <qui-button
-                        type="button"
-                        size="sm"
-                        variant="text"
-                        aria-label={`${t("engineAdmin.userSignOut")}: ${user.name}`}
-                        disabled={busy}
-                        onClick={() => void signOutEverywhere(user)}
-                      >
-                        {t("engineAdmin.userSignOut")}
-                      </qui-button>
-                      <qui-button
-                        type="button"
-                        size="sm"
-                        variant="text"
-                        aria-label={`${t("engineAdmin.userDelete")}: ${user.name}`}
-                        disabled={busy}
-                        onClick={() => void removeUser(user)}
-                      >
-                        {t("engineAdmin.userDelete")}
-                      </qui-button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable
+            columns={[
+              { label: t("shared.name"), render: ({ name }) => name },
+              { label: t("shared.email"), render: ({ email }) => email },
+              { label: t("engineAdmin.userRole"), render: ({ role }) => roleLabel(role, t) },
+              {
+                label: t("shared.created"),
+                render: ({ createdAt }) => dateFormatter(locale).format(new Date(createdAt)),
+              },
+              {
+                label: t("engineAdmin.userActions"),
+                render: (user) => (
+                  <div class={layout.row}>
+                    <qui-button
+                      type="button"
+                      size="sm"
+                      variant="outlined"
+                      aria-label={`${t("shared.edit")}: ${user.name}`}
+                      disabled={busy}
+                      onClick={() => {
+                        openEdit(user);
+                      }}
+                    >
+                      {t("shared.edit")}
+                    </qui-button>
+                    <qui-button
+                      type="button"
+                      size="sm"
+                      variant="text"
+                      aria-label={`${t("engineAdmin.userSignOut")}: ${user.name}`}
+                      disabled={busy}
+                      onClick={() => void signOutEverywhere(user)}
+                    >
+                      {t("engineAdmin.userSignOut")}
+                    </qui-button>
+                    <qui-button
+                      type="button"
+                      size="sm"
+                      variant="text"
+                      aria-label={`${t("engineAdmin.userDelete")}: ${user.name}`}
+                      disabled={busy}
+                      onClick={() => void removeUser(user)}
+                    >
+                      {t("engineAdmin.userDelete")}
+                    </qui-button>
+                  </div>
+                ),
+              },
+            ]}
+            rows={users}
+            rowKey={({ id }) => id}
+          />
         ) : null}
-        {totalPages > 1 ? (
-          <div class={styles.pager}>
-            <div class={styles.pagerActions}>
-              <qui-button
-                type="button"
-                variant="outlined"
-                size="sm"
-                disabled={currentPage <= 1 || loading}
-                onClick={() => {
-                  setFilters((current) => ({ ...current, page: Math.max(1, current.page - 1) }));
-                }}
-              >
-                {t("engineAdmin.previousPage")}
-              </qui-button>
-              <qui-button
-                type="button"
-                variant="outlined"
-                size="sm"
-                disabled={currentPage >= totalPages || loading}
-                onClick={() => {
-                  setFilters((current) => ({
-                    ...current,
-                    page: Math.min(totalPages, current.page + 1),
-                  }));
-                }}
-              >
-                {t("engineAdmin.nextPage")}
-              </qui-button>
-            </div>
-            <span class={styles.pagerNote}>
-              {before}
-              {currentPage}
-              {between}
-              {totalPages}
-              {after}
-            </span>
-          </div>
-        ) : null}
+        <Pager
+          page={currentPage}
+          totalPages={totalPages}
+          disabled={loading}
+          onChange={(page) => {
+            setFilters((current) => ({ ...current, page }));
+          }}
+        />
       </div>
+      {confirmDialog}
     </div>
   );
 }

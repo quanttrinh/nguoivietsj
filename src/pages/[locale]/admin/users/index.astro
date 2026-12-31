@@ -5,9 +5,9 @@ import { useT } from "virtual:i18n-picker";
 
 import AdminLayout from "~/features/events/admin/ui/shared/AdminLayout.astro";
 import AdminPageHeader from "~/features/events/admin/ui/shared/AdminPageHeader.astro";
-import { adminPageStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import AdminUsers from "~/features/events/admin/ui/users/AdminUsers";
 import { locales, useLocale } from "~/platform/i18n";
+import { layout } from "~/platform/ui/recipes";
 
 export function getStaticPaths(): { params: { locale: string } }[] {
   return locales.map((locale) => ({ params: { locale } }));
@@ -22,7 +22,7 @@ const t = useT(Astro.currentLocale);
   description={t("engineAdmin.userManagementIntro")}
   noindex
 >
-  <section class={adminPageStyles.section} id="engine-admin-users">
+  <section class={layout.page} id="engine-admin-users">
     <AdminPageHeader
       locale={locale}
       title={t("shared.userManagement")}

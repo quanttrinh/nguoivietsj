@@ -2,6 +2,7 @@
 import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
 
+import { css } from "styled-system/css";
 import { can } from "~/features/auth/permissions";
 import { adminEventUrl } from "~/features/events/admin/ui/shared/routes";
 import { eventPath } from "~/features/events/domain/event-paths";
@@ -9,13 +10,20 @@ import { eventStatusLabel } from "~/features/events/domain/event-status-label";
 import { localized } from "~/features/events/domain/localized";
 import { apiClient } from "~/platform/client/api/client";
 import { useLocale, useT } from "~/platform/i18n/preact";
+import { Detail, DetailList } from "~/platform/ui/DetailList";
+import { Notice } from "~/platform/ui/Notice";
+import { Panel } from "~/platform/ui/Panel";
+import { badge, layout, panel, text } from "~/platform/ui/recipes";
 import { dateTimeFormatter } from "~/platform/utils/format";
 
 import EventTitle from "../shared/EventTitle";
-import { styles } from "./admin-detail-styles";
 
 const getOverview = apiClient.api.admin.events[":eventId"].overview.$get;
 type Overview = InferResponseType<typeof getOverview, 200>["data"];
+
+const styles = {
+  danger: css({ "--md-sys-color-primary": "var(--md-sys-color-error)" }),
+};
 
 export function EventDetailHeader({
   current,
@@ -42,60 +50,39 @@ export function EventDetailHeader({
   const canReadActivity = can(role, "eventActivity:read");
 
   return (
-    <div class={styles.topGrid}>
-      <section class={`${styles.panel} ${styles.metaCard}`}>
+    <div class={layout.halves}>
+      <section class={panel()}>
         <EventTitle
           locale={locale}
-          class={styles.title}
+          class={text.heading}
           fallback={localized(current.title, locale, current.slug)}
         />
-        <div class={styles.metaList}>
-          <div class={styles.metaRow}>
-            <span class={styles.metaLabel}>{t("engineAdmin.status")}</span>
-            <span class={styles.badge}>{eventStatusLabel(current.status, t)}</span>
-          </div>
-          <div class={styles.metaRow}>
-            <span class={styles.metaLabel}>{t("engineAdmin.slug")}</span>
-            <span>{current.slug}</span>
-          </div>
-          <div class={styles.metaRow}>
-            <span class={styles.metaLabel}>{t("engineAdmin.defaultLocale")}</span>
-            <span>{current.defaultLocale.toUpperCase()}</span>
-          </div>
-          <div class={styles.metaRow}>
-            <span class={styles.metaLabel}>{t("engineAdmin.registrationCount")}</span>
-            <span>{current.registrationCount}</span>
-          </div>
-          <div class={styles.metaRow}>
-            <span class={styles.metaLabel}>{t("engineAdmin.ticketsTotal")}</span>
-            <span>{current.ticketsTotal}</span>
-          </div>
+        <DetailList>
+          <Detail term={t("engineAdmin.status")}>
+            <span class={badge()}>{eventStatusLabel(current.status, t)}</span>
+          </Detail>
+          <Detail term={t("engineAdmin.slug")}>{current.slug}</Detail>
+          <Detail term={t("engineAdmin.defaultLocale")}>
+            {current.defaultLocale.toUpperCase()}
+          </Detail>
+          <Detail term={t("engineAdmin.registrationCount")}>{current.registrationCount}</Detail>
+          <Detail term={t("engineAdmin.ticketsTotal")}>{current.ticketsTotal}</Detail>
           {emails.waiting === 0 ? null : (
-            <div class={styles.metaRow}>
-              <span class={styles.metaLabel}>{t("engineAdmin.emailsWaiting")}</span>
-              <span>{emails.waiting}</span>
-            </div>
+            <Detail term={t("engineAdmin.emailsWaiting")}>{emails.waiting}</Detail>
           )}
           {emails.failed === 0 ? null : (
-            <div class={styles.metaRow}>
-              <span class={styles.metaLabel}>{t("engineAdmin.emailsFailed")}</span>
-              <span>{emails.failed}</span>
-            </div>
+            <Detail term={t("engineAdmin.emailsFailed")}>{emails.failed}</Detail>
           )}
           {current.startsAt === null ? null : (
-            <div class={styles.metaRow}>
-              <span class={styles.metaLabel}>{t("engineAdmin.eventDate")}</span>
-              <span>
-                {dateTimeFormatter(locale, current.timezone).format(new Date(current.startsAt))}
-              </span>
-            </div>
+            <Detail term={t("engineAdmin.eventDate")}>
+              {dateTimeFormatter(locale, current.timezone).format(new Date(current.startsAt))}
+            </Detail>
           )}
-        </div>
+        </DetailList>
       </section>
 
-      <section class={`${styles.panel} ${styles.actionsCard}`}>
-        <h2 class={styles.cardTitle}>{t("engineAdmin.actions")}</h2>
-        <div class={styles.actions}>
+      <Panel title={t("engineAdmin.actions")}>
+        <div class={layout.row}>
           {canEditEvent ? (
             <qui-button
               href={adminEventUrl(locale, {
@@ -176,17 +163,13 @@ export function EventDetailHeader({
             </qui-button>
           ) : null}
           {canEditEvent && current.status !== "archived" ? (
-            <qui-button class={styles.dangerButton} variant="text" onClick={onArchive}>
+            <qui-button class={styles.danger} variant="text" onClick={onArchive}>
               {t("engineAdmin.archiveEvent")}
             </qui-button>
           ) : null}
         </div>
-        {notice === null ? null : (
-          <p class={styles.error} role="alert">
-            {notice}
-          </p>
-        )}
-      </section>
+        {notice === null ? null : <Notice tone="error">{notice}</Notice>}
+      </Panel>
     </div>
   );
 }

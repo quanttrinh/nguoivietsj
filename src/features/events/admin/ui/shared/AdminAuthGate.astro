@@ -1,7 +1,6 @@
 ---
 // @boundary client
-import { css, cx } from "styled-system/css";
-import { guardPageStyles } from "~/platform/ui/guard-page-styles";
+import { layout, text } from "~/platform/ui/recipes";
 
 interface Props {
   required: string;
@@ -11,20 +10,14 @@ interface Props {
 }
 
 const { required, message, login, loginHref }: Props = Astro.props;
-
-const styles = {
-  hidden: css({ "&[hidden]": { display: "none !important" } }),
-};
 ---
 
-<section data-admin-auth-gate hidden class={cx(guardPageStyles.section, styles.hidden)}>
-  <div class={guardPageStyles.panel} role="alert">
-    <h1 class={guardPageStyles.title}>{required}</h1>
-    <p class={guardPageStyles.message}>{message}</p>
-    <qui-button data-admin-login data-login-base={loginHref} href={loginHref} variant="filled">
-      {login}
-    </qui-button>
-  </div>
+<section data-admin-auth-gate hidden class={layout.guard} role="alert">
+  <h1 class={text.display}>{required}</h1>
+  <p class={text.intro}>{message}</p>
+  <qui-button data-admin-login data-login-base={loginHref} href={loginHref} variant="filled">
+    {login}
+  </qui-button>
 </section>
 
 <script>

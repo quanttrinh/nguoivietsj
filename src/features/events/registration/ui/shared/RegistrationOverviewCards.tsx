@@ -16,38 +16,11 @@ import type {
   RegistrationTicketRecord,
 } from "~/features/events/domain/types";
 import { useLocale, useT } from "~/platform/i18n/preact";
+import { Detail, DetailList } from "~/platform/ui/DetailList";
+import { Panel } from "~/platform/ui/Panel";
+import { badge, layout, text } from "~/platform/ui/recipes";
 
-import { registrationViewStyles as styles } from "./registration-overview-styles";
 import { usePaymentText } from "./use-payment-text";
-
-export function Card({
-  title,
-  count,
-  children,
-}: {
-  title: string;
-  count?: number;
-  children: ComponentChildren;
-}) {
-  return (
-    <section class={styles.card}>
-      <div class={styles.cardHeader}>
-        <h2 class={styles.cardTitle}>{title}</h2>
-        {count === undefined ? null : <span class={styles.count}>{count}</span>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-export function DetailRow({ term, children }: { term: string; children: ComponentChildren }) {
-  return (
-    <div class={styles.row}>
-      <dt class={styles.term}>{term}</dt>
-      <dd class={styles.value}>{children}</dd>
-    </div>
-  );
-}
 
 export function RegistrationOverviewCard({
   eventTitle,
@@ -85,49 +58,49 @@ export function RegistrationOverviewCard({
   const showsPayBy = state === "awaiting_payment" || state === "partly_paid";
 
   return (
-    <Card title={title ?? t("shared.name")}>
-      <dl class={styles.details}>
-        <DetailRow term={t("shared.event")}>{eventTitle}</DetailRow>
-        <DetailRow term={t("shared.name")}>{registration.fullName}</DetailRow>
-        <DetailRow term={t("engineAdmin.registrationId")}>
-          <code class={styles.code}>{registration.id}</code>
-        </DetailRow>
-        <DetailRow term={t("shared.created")}>
+    <Panel title={title ?? t("shared.name")}>
+      <DetailList>
+        <Detail term={t("shared.event")}>{eventTitle}</Detail>
+        <Detail term={t("shared.name")}>{registration.fullName}</Detail>
+        <Detail term={t("engineAdmin.registrationId")}>
+          <code class={text.code}>{registration.id}</code>
+        </Detail>
+        <Detail term={t("shared.created")}>
           {dateTime.format(new Date(registration.createdAt))}
-        </DetailRow>
-        <DetailRow term={t("engineAdmin.formVersion")}>
+        </Detail>
+        <Detail term={t("engineAdmin.formVersion")}>
           {registration.formVersion === null ? "—" : String(registration.formVersion)}
-        </DetailRow>
-        <DetailRow term={t("shared.amountDue")}>{money.format(amountDue / 100)}</DetailRow>
-        <DetailRow term={t("shared.payment")}>{paymentText(registration)}</DetailRow>
+        </Detail>
+        <Detail term={t("shared.amountDue")}>{money.format(amountDue / 100)}</Detail>
+        <Detail term={t("shared.payment")}>{paymentText(registration)}</Detail>
         {showsPayBy && paymentDueAt !== null ? (
-          <DetailRow term={t("shared.payBy")}>{dateTime.format(new Date(paymentDueAt))}</DetailRow>
+          <Detail term={t("shared.payBy")}>{dateTime.format(new Date(paymentDueAt))}</Detail>
         ) : null}
         {refundDue === 0 ? null : (
-          <DetailRow term={t("shared.refundDue")}>{money.format(refundDue / 100)}</DetailRow>
+          <Detail term={t("shared.refundDue")}>{money.format(refundDue / 100)}</Detail>
         )}
-        <DetailRow term={t("shared.checkedIn")}>{checkinStatusText}</DetailRow>
+        <Detail term={t("shared.checkedIn")}>{checkinStatusText}</Detail>
         {payment === null ? null : (
           <>
-            <DetailRow term={t("shared.amountPaid")}>{money.format(amountPaid / 100)}</DetailRow>
-            <DetailRow term={t("engineAdmin.paymentMethod")}>
+            <Detail term={t("shared.amountPaid")}>{money.format(amountPaid / 100)}</Detail>
+            <Detail term={t("engineAdmin.paymentMethod")}>
               {paymentMethodLabel(payment.method, {
                 cash: t("shared.cash"),
                 eTransfer: t("shared.eTransfer"),
                 other: t("shared.other"),
               })}
-            </DetailRow>
-            <DetailRow term={t("engineAdmin.paymentConfirmedAt")}>
+            </Detail>
+            <Detail term={t("engineAdmin.paymentConfirmedAt")}>
               {dateTime.format(new Date(payment.updatedAt))}
-            </DetailRow>
+            </Detail>
             {payment.note === null || payment.note.length === 0 ? null : (
-              <DetailRow term={t("engineAdmin.paymentNote")}>{payment.note}</DetailRow>
+              <Detail term={t("engineAdmin.paymentNote")}>{payment.note}</Detail>
             )}
           </>
         )}
-      </dl>
-      <div class={styles.badgeRow}>{actions}</div>
-    </Card>
+      </DetailList>
+      {actions === undefined ? null : <div class={layout.row}>{actions}</div>}
+    </Panel>
   );
 }
 
@@ -187,38 +160,38 @@ export function RegistrationContactsCard({
   }
 
   return (
-    <Card title={t("engineAdmin.contacts")} count={contacts.length}>
+    <Panel title={t("engineAdmin.contacts")} count={contacts.length}>
       {contacts.length === 0 ? (
-        <p class={styles.empty}>{t("engineAdmin.noContacts")}</p>
+        <p class={text.muted}>{t("engineAdmin.noContacts")}</p>
       ) : (
-        <div class={styles.section}>
+        <div class={layout.stack}>
           {contacts.map((contact) => {
             const kind = contactKindLabel(contact.kind);
 
             return (
               <div key={contact.id}>
-                <div class={styles.badgeRow}>
-                  <span class={styles.badgeAccent}>{kind}</span>
+                <div class={layout.row}>
+                  <span class={badge({ tone: "accent" })}>{kind}</span>
                   {contact.isPrimary ? (
-                    <span class={styles.badge}>{t("engineAdmin.primaryContact")}</span>
+                    <span class={badge()}>{t("engineAdmin.primaryContact")}</span>
                   ) : null}
                   {contact.isConfirmation ? (
-                    <span class={styles.badge}>{t("engineAdmin.confirmationContact")}</span>
+                    <span class={badge()}>{t("engineAdmin.confirmationContact")}</span>
                   ) : null}
                 </div>
-                <dl class={styles.details}>
+                <DetailList>
                   {contactFields(contact).map(([term, value]) => (
-                    <DetailRow key={`${term}-${value}`} term={term}>
+                    <Detail key={`${term}-${value}`} term={term}>
                       {value}
-                    </DetailRow>
+                    </Detail>
                   ))}
-                </dl>
+                </DetailList>
               </div>
             );
           })}
         </div>
       )}
-    </Card>
+    </Panel>
   );
 }
 
@@ -234,35 +207,19 @@ export function RegistrationTicketsCard({
   const t = useT();
   const locale = useLocale();
   return (
-    <Card title={t("shared.tickets")} count={tickets.length}>
+    <Panel title={t("shared.tickets")} count={tickets.length}>
       {tickets.length === 0 ? (
-        <p class={styles.empty}>—</p>
+        <p class={text.muted}>—</p>
       ) : (
-        <table class={styles.table}>
-          <thead>
-            <tr>
-              <th class={styles.th}>{t("shared.tickets")}</th>
-              <th class={styles.th}>{t("engineAdmin.quantity")}</th>
-              <th class={styles.th}>{t("engineAdmin.unitPrice")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tickets.map((ticket) => (
-              <tr key={ticket.key}>
-                <td class={styles.td}>
-                  {localized(ticket.label, locale, ticket.key, defaultLocale)}
-                  <p class={styles.note}>
-                    <code class={styles.code}>{ticket.key}</code>
-                  </p>
-                </td>
-                <td class={styles.td}>{ticket.quantity}</td>
-                <td class={styles.td}>{money.format(ticket.unitPriceMinor / 100)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DetailList>
+          {tickets.map(({ key, label, quantity, unitPriceMinor }) => (
+            <Detail key={key} term={localized(label, locale, key, defaultLocale)}>
+              {quantity} × {money.format(unitPriceMinor / 100)}
+            </Detail>
+          ))}
+        </DetailList>
       )}
-    </Card>
+    </Panel>
   );
 }
 
@@ -281,43 +238,28 @@ export function RegistrationAnswersCard({
   const fields = new Map(answerFields.map((field) => [field.key, field]));
 
   return (
-    <Card title={t("engineAdmin.customAnswers")} count={entries.length}>
+    <Panel title={t("engineAdmin.customAnswers")} count={entries.length}>
       {entries.length === 0 ? (
-        <p class={styles.empty}>{t("engineAdmin.noAnswers")}</p>
+        <p class={text.muted}>{t("engineAdmin.noAnswers")}</p>
       ) : (
-        <table class={styles.table}>
-          <thead>
-            <tr>
-              <th class={styles.th}>{t("engineAdmin.answerKey")}</th>
-              <th class={styles.th}>{t("engineAdmin.answerValue")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map(([key, value]) => {
-              const field = fields.get(key);
-              const label =
-                field === undefined ? key : localized(field.label, locale, key, defaultLocale);
+        <DetailList>
+          {entries.map(([key, value]) => {
+            const field = fields.get(key);
 
-              return (
-                <tr key={key}>
-                  <td class={styles.td}>
-                    <strong>{label}</strong>
-                    {label === key ? null : (
-                      <p class={styles.note}>
-                        <code class={styles.code}>{key}</code>
-                      </p>
-                    )}
-                  </td>
-                  <td class={styles.td}>
-                    {answerText(value, field, { locale, defaultLocale, yes: t("shared.yes") })}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+            return (
+              <Detail
+                key={key}
+                term={
+                  field === undefined ? key : localized(field.label, locale, key, defaultLocale)
+                }
+              >
+                {answerText(value, field, { locale, defaultLocale, yes: t("shared.yes") })}
+              </Detail>
+            );
+          })}
+        </DetailList>
       )}
-    </Card>
+    </Panel>
   );
 }
 
@@ -330,18 +272,18 @@ export function RegistrationMetadataCard({
   const entries = Object.entries(metadata);
 
   return (
-    <Card title={t("engineAdmin.metadata")} count={entries.length}>
+    <Panel title={t("engineAdmin.metadata")} count={entries.length}>
       {entries.length === 0 ? (
-        <p class={styles.empty}>—</p>
+        <p class={text.muted}>—</p>
       ) : (
-        <dl class={styles.details}>
+        <DetailList>
           {entries.map(([key, value]) => (
-            <DetailRow key={key} term={key}>
+            <Detail key={key} term={key}>
               {defaultValueText(value)}
-            </DetailRow>
+            </Detail>
           ))}
-        </dl>
+        </DetailList>
       )}
-    </Card>
+    </Panel>
   );
 }

@@ -1,9 +1,8 @@
 // @boundary client
 import { navigate } from "astro:transitions/client";
 import type { JSX } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 
-import { css, cx } from "styled-system/css";
 import { vstack } from "styled-system/patterns";
 import { STATUS_CODE_LENGTH } from "~/features/events/domain/status";
 import { statusViewPath } from "~/features/events/domain/status-paths";
@@ -12,36 +11,11 @@ import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/c
 import { focusControl, readControlValue } from "~/platform/client/form-controls";
 import { clientLogger } from "~/platform/client/logger";
 import { useLocale, useT } from "~/platform/i18n/preact";
-import { noticeStyles } from "~/platform/ui/notice-styles";
-
-type NoticeTone = "success" | "error";
-
-interface NoticeState {
-  message: string;
-  tone: NoticeTone;
-}
+import { Notice, type Message } from "~/platform/ui/Notice";
+import { layout } from "~/platform/ui/recipes";
 
 const styles = {
-  // A transparent shell owns the outer space so the banner box stays unpadded.
-  noticeShell: css({ paddingBlockEnd: "5" }),
-  notice: cx(
-    noticeStyles.notice,
-    css({
-      _focusVisible: {
-        ringWidth: "thick",
-        outlineStyle: "solid",
-        ringColor: "tertiary",
-        ringOffset: "0.5",
-      },
-    }),
-  ),
-  form: vstack({ alignItems: "stretch", gap: "4", maxW: "xl" }),
-  codeForm: vstack({
-    alignItems: "stretch",
-    gap: "4",
-    maxW: "xl",
-    paddingBlockStart: "6",
-  }),
+  codeForm: vstack({ alignItems: "stretch", gap: "4", "&[hidden]": { display: "none" } }),
 };
 
 export default function StatusRequest(): JSX.Element {
@@ -50,18 +24,9 @@ export default function StatusRequest(): JSX.Element {
   const registrationInput = useRef<HTMLQuiInputElement>(null);
   const emailInput = useRef<HTMLQuiInputElement>(null);
   const codeInput = useRef<HTMLQuiInputElement>(null);
-  const noticeRef = useRef<HTMLDivElement>(null);
-  const [notice, setNotice] = useState<NoticeState | null>(null);
+  const [notice, setNotice] = useState<Message | null>(null);
   const [registrationId, setRegistrationId] = useState("");
   const [codeVisible, setCodeVisible] = useState(false);
-
-  useEffect(() => {
-    if (notice === null) {
-      return;
-    }
-
-    noticeRef.current?.focus();
-  }, [notice]);
 
   async function requestCode(event: Event): Promise<void> {
     event.preventDefault();
@@ -122,21 +87,15 @@ export default function StatusRequest(): JSX.Element {
   }
 
   return (
-    <>
-      <div class={styles.noticeShell} hidden={notice === null}>
-        <div
-          ref={noticeRef}
-          class={styles.notice}
-          role={notice?.tone === "error" ? "alert" : "status"}
-          tabIndex={-1}
-          data-tone={notice?.tone === "error" ? "error" : undefined}
-        >
-          {notice?.message}
-        </div>
-      </div>
+    <div class={layout.stack}>
+      {notice === null ? null : (
+        <Notice tone={notice.tone} focusOn={notice}>
+          {notice.message}
+        </Notice>
+      )}
 
       <form
-        class={styles.form}
+        class={layout.stack}
         novalidate
         onSubmit={(event) => {
           void requestCode(event);
@@ -196,6 +155,6 @@ export default function StatusRequest(): JSX.Element {
           {t("engineRegistrationStatus.verifyCode")}
         </qui-button>
       </form>
-    </>
+    </div>
   );
 }

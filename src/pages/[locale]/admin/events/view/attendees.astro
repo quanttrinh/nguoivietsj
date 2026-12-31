@@ -7,9 +7,8 @@ import { css } from "styled-system/css";
 import AdminAttendees from "~/features/events/admin/ui/attendees/AdminAttendees";
 import AdminLayout from "~/features/events/admin/ui/shared/AdminLayout.astro";
 import AdminPageHeader from "~/features/events/admin/ui/shared/AdminPageHeader.astro";
-import { adminPageStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import { locales, useLocale } from "~/platform/i18n";
-import Panel from "~/platform/ui/Panel.astro";
+import { layout, panel } from "~/platform/ui/recipes";
 
 export function getStaticPaths(): { params: { locale: string } }[] {
   return locales.map((locale) => ({ params: { locale } }));
@@ -24,7 +23,7 @@ const t = useT(Astro.currentLocale);
   description={t("engineAdmin.attendeeListIntro")}
   noindex
 >
-  <section class={adminPageStyles.section}>
+  <section class={layout.page}>
     <div class={css({ _print: { display: "none" } })}>
       <AdminPageHeader
         locale={locale}
@@ -35,8 +34,8 @@ const t = useT(Astro.currentLocale);
       />
     </div>
 
-    <Panel padding="lg">
+    <div class={panel({ size: "lg" })}>
       <AdminAttendees client:load />
-    </Panel>
+    </div>
   </section>
 </AdminLayout>

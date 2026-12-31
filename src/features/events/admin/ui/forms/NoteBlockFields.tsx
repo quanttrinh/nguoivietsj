@@ -1,13 +1,13 @@
 // @boundary client
 import type { JSX } from "preact";
 
-import { adminStyles as styles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import {
   MAX_NOTE_BULLETS_TEXT_LENGTH,
   MAX_NOTE_PARAGRAPH_LENGTH,
 } from "~/features/events/domain/limits";
 import type { EventNoteBlock } from "~/features/events/domain/types";
 import { useT } from "~/platform/i18n/preact";
+import { layout, panel, text } from "~/platform/ui/recipes";
 import "~/platform/ui/define-form-controls";
 
 export function NoteBlockFields({
@@ -43,7 +43,7 @@ export function NoteBlockFields({
     switch (block.type) {
       case "paragraph": {
         return (
-          <qui-field class={styles.field}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.noteText")}</qui-field-label>
             <qui-textarea
               value={block.text}
@@ -58,7 +58,7 @@ export function NoteBlockFields({
       }
       case "bullets": {
         return (
-          <qui-field class={styles.field}>
+          <qui-field>
             <qui-field-label>{t("engineAdmin.noteText")}</qui-field-label>
             <qui-textarea
               value={block.items.join("\n")}
@@ -77,8 +77,8 @@ export function NoteBlockFields({
       }
       case "link": {
         return link === null ? null : (
-          <div class={styles.fieldGrid}>
-            <qui-field class={styles.field}>
+          <div class={layout.halves}>
+            <qui-field>
               <qui-field-label>{t("engineAdmin.noteLabel")}</qui-field-label>
               <qui-input
                 value={link.label}
@@ -87,7 +87,7 @@ export function NoteBlockFields({
                 }}
               />
             </qui-field>
-            <qui-field class={styles.field}>
+            <qui-field>
               <qui-field-label>{t("engineAdmin.noteUrl")}</qui-field-label>
               <qui-input
                 value={link.href}
@@ -107,10 +107,10 @@ export function NoteBlockFields({
   };
 
   return (
-    <div class={styles.ticketCard} data-note-block data-note-type={block.type}>
-      <div class={styles.noteBlockHeader}>
-        <h3 class={styles.ticketTitle}>{typeLabel(block)}</h3>
-        <div class={styles.noteBlockActions}>
+    <div class={panel({ size: "sm" })} data-note-block data-note-type={block.type}>
+      <div class={layout.between}>
+        <h3 class={text.subtitle}>{typeLabel(block)}</h3>
+        <div class={layout.row}>
           <qui-button variant="text" size="sm" onClick={onMoveUp}>
             {t("engineAdmin.moveUp")}
           </qui-button>

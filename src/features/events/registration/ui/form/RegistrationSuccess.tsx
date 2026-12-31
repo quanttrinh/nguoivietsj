@@ -2,8 +2,9 @@
 import type { JSX } from "preact";
 
 import { useT } from "~/platform/i18n/preact";
+import { Notice } from "~/platform/ui/Notice";
+import { text } from "~/platform/ui/recipes";
 
-import { styles } from "../shared/registration-styles";
 import type { RegistrationSuccess as RegistrationSuccessState } from "./registration-success-storage";
 
 export function RegistrationSuccess({
@@ -43,20 +44,19 @@ export function RegistrationSuccess({
   return (
     <>
       {success.warnings.map((warning) => (
-        <div
+        <Notice
           key={`${warning.code}:${warning.ref ?? warning.path ?? warning.message ?? "warning"}`}
-          class={styles.errorPanel}
-          role="alert"
+          tone="warning"
         >
-          <strong class={styles.errorTitle}>{warningTitle(warning.code)}</strong>
-          <span>{warningMessage(warning)}</span>
-        </div>
+          <strong>{warningTitle(warning.code)}</strong>
+          <p>{warningMessage(warning)}</p>
+        </Notice>
       ))}
-      <span class={styles.reference}>
-        {t("engineRegistration.success.reference")}: <code>{success.id}</code>
-      </span>
+      <p class={text.body}>
+        {t("engineRegistration.success.reference")}: <code class={text.code}>{success.id}</code>
+      </p>
       {success.statusUrl && (
-        <a class={styles.statusLink} href={success.statusUrl}>
+        <a class={text.link} href={success.statusUrl}>
           {t("engineRegistration.success.statusLink")}
         </a>
       )}

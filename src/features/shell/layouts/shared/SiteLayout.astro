@@ -12,7 +12,6 @@ import {
   getLocalizedUrl,
   getPathWithoutLocale,
 } from "~/platform/i18n";
-import Eyebrow from "~/platform/ui/Eyebrow.astro";
 
 import packageJson from "../../../../../package.json";
 import favicon from "../../../../assets/favicon.png";
@@ -103,7 +102,11 @@ const styles = {
     paddingY: "1",
   }),
   brandText: vstack({ alignItems: "flex-start", gap: "0.5", minW: 0 }),
-  brandSubtitle: css({ display: { base: "none", md: "inline" } }),
+  brandSubtitle: css({
+    display: { base: "none", md: "inline" },
+    textStyle: "caption",
+    color: "onSurfaceVariant",
+  }),
   brandName: css({
     fontFamily: "display",
     fontSize: { base: "lg", md: "xl" },
@@ -229,9 +232,7 @@ const styles = {
           />
           <span class={styles.brandText}>
             <span class={styles.brandName}>{brand}</span>
-            <span class={styles.brandSubtitle}>
-              <Eyebrow as="span">{brandSubtitle}</Eyebrow>
-            </span>
+            <span class={styles.brandSubtitle}>{brandSubtitle}</span>
           </span>
         </a>
 

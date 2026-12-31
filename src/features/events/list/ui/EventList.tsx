@@ -2,14 +2,14 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
-import { css } from "styled-system/css";
-import { grid, vstack, wrap } from "styled-system/patterns";
+import { cx } from "styled-system/css";
 import { eventPath } from "~/features/events/domain/event-paths";
 import { localized } from "~/features/events/domain/localized";
 import type { PublicEventSummary } from "~/features/events/domain/types";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
 import { useLocale, useT } from "~/platform/i18n/preact";
+import { badge, layout, panel, text } from "~/platform/ui/recipes";
 import { dateTimeFormatter } from "~/platform/utils/format";
 
 const getEvents = apiClient.api.events.$get;
@@ -18,47 +18,6 @@ type State =
   | { kind: "loading" }
   | { kind: "error"; message: string }
   | { kind: "ready"; events: PublicEventSummary[] };
-
-const styles = {
-  list: grid({ gap: "4", gridTemplateColumns: { base: "1fr", md: "1fr 1fr" } }),
-  card: vstack({
-    alignItems: "stretch",
-    gap: "4",
-    rounded: "xl",
-    borderWidth: "thin",
-    borderStyle: "solid",
-    borderColor: "outlineVariant",
-    bgColor: "surfaceContainerLowest",
-    p: "5",
-    color: "inherit",
-    textDecoration: "none",
-    _hover: { borderColor: "primary", bgColor: "surfaceContainerLow" },
-    _focusVisible: {
-      ringWidth: "thick",
-      outlineStyle: "solid",
-      ringColor: "primary",
-      ringOffset: "1",
-    },
-  }),
-  header: vstack({ alignItems: "stretch", gap: "2" }),
-  cardTitle: css({ textStyle: "name-lg" }),
-  summary: css({ textStyle: "body-md", color: "onSurfaceVariant" }),
-  meta: wrap({ gap: "2", textStyle: "body-md", color: "onSurfaceVariant" }),
-  badge: css({
-    rounded: "full",
-    bgColor: "surfaceContainerHigh",
-    px: "2.5",
-    py: "0.5",
-    textStyle: "caption-strong",
-  }),
-  cta: css({
-    textStyle: "link-strong",
-    fontSize: "sm",
-    color: "primary",
-    textUnderlineOffset: "0.5",
-  }),
-  message: css({ textStyle: "body-md", color: "onSurfaceVariant" }),
-};
 
 function formatStart(event: PublicEventSummary, locale: string) {
   if (event.startsAt === null) {
@@ -80,20 +39,20 @@ function EventCard({ event }: { event: PublicEventSummary }) {
   const href = eventPath(locale, event.slug);
 
   return (
-    <a class={styles.card} href={href}>
-      <div class={styles.header}>
-        <h2 class={styles.cardTitle}>
+    <a class={panel({ link: true })} href={href}>
+      <div class={layout.tight}>
+        <h2 class={text.title}>
           {localized(event.title, locale, event.slug, event.defaultLocale)}
         </h2>
-        {summary.length > 0 ? <p class={styles.summary}>{summary}</p> : null}
+        {summary.length > 0 ? <p class={text.muted}>{summary}</p> : null}
       </div>
-      <div class={styles.meta}>
+      <div class={cx(layout.row, text.muted)}>
         {when === null ? null : <span>{when}</span>}
-        <span class={styles.badge}>
+        <span class={badge({ tone: "success" })}>
           {event.registrationOpen ? t("shared.register") : t("engineEvents.registrationClosed")}
         </span>
       </div>
-      <span class={styles.cta}>{t("engineEvents.viewEvent")}</span>
+      <span class={text.link}>{t("engineEvents.viewEvent")}</span>
     </a>
   );
 }
@@ -121,14 +80,14 @@ export default function EventList(): JSX.Element | null {
 
   if (state.kind === "error" || state.events.length === 0) {
     return (
-      <p class={styles.message} role="status">
+      <p class={text.muted} role="status">
         {state.kind === "error" ? state.message : t("engineEvents.noEvents")}
       </p>
     );
   }
 
   return (
-    <div class={styles.list}>
+    <div class={layout.halves}>
       {state.events.map((event) => (
         <EventCard key={event.id} event={event} />
       ))}

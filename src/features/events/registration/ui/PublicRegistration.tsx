@@ -6,10 +6,10 @@ import type { PublicForm } from "~/features/events/domain/forms/public-form";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
 import { useLocale, useT } from "~/platform/i18n/preact";
+import { PageHeader } from "~/platform/ui/PageHeader";
 
 import { Page } from "./page/RegistrationPage";
 import { registrationRequest } from "./shared/registration-endpoints";
-import { styles } from "./shared/registration-styles";
 
 interface Props {
   preview?: boolean;
@@ -95,14 +95,10 @@ export default function PublicRegistration({ preview, staff }: Props): JSX.Eleme
 
   if (form === null) {
     return (
-      <section class={styles.section}>
-        <div class={styles.panel}>
-          <h1 class={styles.title}>{t("engineRegistration.event.unavailable")}</h1>
-          <p class={styles.cardDescription}>
-            {errorMessage ?? t("engineRegistration.event.unavailableBody")}
-          </p>
-        </div>
-      </section>
+      <PageHeader
+        title={t("engineRegistration.event.unavailable")}
+        intro={errorMessage ?? t("engineRegistration.event.unavailableBody")}
+      />
     );
   }
 

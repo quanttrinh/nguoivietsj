@@ -17,7 +17,8 @@ import { focusControl, readFormValue } from "~/platform/client/form-controls";
 import { clientLogger } from "~/platform/client/logger";
 import { defaultLocale } from "~/platform/i18n";
 import { useT } from "~/platform/i18n/preact";
-import { noticeStyles } from "~/platform/ui/notice-styles";
+import { Notice } from "~/platform/ui/Notice";
+import { layout, text } from "~/platform/ui/recipes";
 import { dateTimeFormatter } from "~/platform/utils/format";
 import { isUuidV7 } from "~/platform/utils/uuid";
 import "~/platform/ui/define-form-controls";
@@ -46,12 +47,6 @@ interface NoticeState {
 }
 
 const styles = {
-  scanner: vstack({ alignItems: "stretch", gap: "4" }),
-  sectionTitle: css({
-    textStyle: "title-md",
-  }),
-  sectionDescription: css({ fontSize: "sm", color: "onSurfaceVariant" }),
-  field: vstack({ alignItems: "stretch", gap: "1.5" }),
   video: css({
     w: "full",
     maxW: "2xl",
@@ -61,7 +56,6 @@ const styles = {
     objectFit: "cover",
   }),
   manual: vstack({ alignItems: "stretch", gap: "3", maxW: "2xl" }),
-  actions: css({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "3" }),
   result: vstack({
     gap: "2",
     rounded: "xl",
@@ -77,12 +71,6 @@ const styles = {
       ringOffset: "2",
     },
   }),
-  resultName: css({
-    textStyle: "name-lg",
-  }),
-  resultText: css({ fontSize: "sm", color: "onSurfaceVariant" }),
-  resultTickets: css({ fontSize: "sm", color: "onSurface" }),
-  notice: noticeStyles.notice,
 };
 
 function extractRegistrationId(value: string) {
@@ -285,9 +273,9 @@ export default function AdminCheckinScanner(): JSX.Element {
             return;
           }
 
-          const text = scannerText(decoded);
+          const token = scannerText(decoded);
 
-          if (text === null) {
+          if (token === null) {
             return;
           }
 
@@ -295,7 +283,7 @@ export default function AdminCheckinScanner(): JSX.Element {
           controlsRef.current = null;
           video.srcObject = null;
           setScanning(false);
-          void checkIn(text);
+          void checkIn(token);
         } catch (error) {
           if (!logged) {
             logged = true;
@@ -371,24 +359,19 @@ export default function AdminCheckinScanner(): JSX.Element {
   }
 
   return (
-    <div class={styles.scanner}>
-      <h2 class={styles.sectionTitle}>{t("engineCheckin.scannerTitle")}</h2>
-      <p class={styles.sectionDescription}>{t("engineCheckin.scannerHelp")}</p>
+    <div class={layout.stack}>
+      <h2 class={text.title}>{t("engineCheckin.scannerTitle")}</h2>
+      <p class={text.muted}>{t("engineCheckin.scannerHelp")}</p>
 
-      <div
-        ref={noticeRef}
-        class={styles.notice}
-        role={notice?.tone === "error" ? "alert" : "status"}
-        tabIndex={-1}
-        data-tone={notice?.tone === "error" ? "error" : undefined}
-        hidden={notice === null}
-      >
-        {notice?.message}
-      </div>
+      {notice === null ? null : (
+        <Notice tone={notice.tone} focusOn={notice}>
+          {notice.message}
+        </Notice>
+      )}
 
       <video ref={videoRef} class={styles.video} playsinline muted />
 
-      <div class={styles.actions}>
+      <div class={layout.row}>
         <qui-button
           type="button"
           variant="filled"
@@ -413,7 +396,7 @@ export default function AdminCheckinScanner(): JSX.Element {
           void checkIn(readFormValue(event.currentTarget, "registrationId"));
         }}
       >
-        <qui-field class={styles.field}>
+        <qui-field>
           <qui-field-label>{t("shared.registrationID")}</qui-field-label>
           <qui-input
             ref={manualInputRef}
@@ -422,7 +405,7 @@ export default function AdminCheckinScanner(): JSX.Element {
             autocomplete="off"
           />
         </qui-field>
-        <div class={styles.actions}>
+        <div class={layout.row}>
           <qui-button type="submit" variant="outlined">
             {t("engineCheckin.lookUp")}
           </qui-button>
@@ -431,17 +414,17 @@ export default function AdminCheckinScanner(): JSX.Element {
 
       {result === null ? null : (
         <div ref={resultRef} class={styles.result} tabIndex={-1}>
-          <h2 class={styles.resultName}>{result.registration.fullName}</h2>
-          <p class={styles.resultText}>
+          <h2 class={text.heading}>{result.registration.fullName}</h2>
+          <p class={text.muted}>
             {result.alreadyCheckedIn
               ? t("engineCheckin.alreadyCheckedIn")
               : t("engineCheckin.checkinSuccess")}
           </p>
-          <p class={styles.resultText}>
+          <p class={text.muted}>
             {t("shared.checkedInAt")}: {formatDate(result.checkin.checkedInAt)}
           </p>
-          <p class={styles.resultTickets}>{ticketSummary(result.registration.tickets)}</p>
-          <div class={styles.actions}>
+          <p class={text.body}>{ticketSummary(result.registration.tickets)}</p>
+          <div class={layout.row}>
             <qui-button
               type="button"
               variant="outlined"

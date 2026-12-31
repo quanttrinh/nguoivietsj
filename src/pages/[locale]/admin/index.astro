@@ -7,9 +7,8 @@ import AdminHomeCards from "~/features/events/admin/ui/shared/AdminHomeCards";
 import AdminLayout from "~/features/events/admin/ui/shared/AdminLayout.astro";
 import AdminPageHeader from "~/features/events/admin/ui/shared/AdminPageHeader.astro";
 import { adminCatalogUrl, adminUsersUrl } from "~/features/events/admin/ui/shared/routes";
-import { adminPageStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import { locales, useLocale } from "~/platform/i18n";
-import Panel from "~/platform/ui/Panel.astro";
+import { layout } from "~/platform/ui/recipes";
 
 export function getStaticPaths(): { params: { locale: string } }[] {
   return locales.map((locale) => ({ params: { locale } }));
@@ -41,15 +40,13 @@ const cards = [
   description={t("engineAdmin.adminHomeIntro")}
   noindex
 >
-  <section class={adminPageStyles.section} id="engine-admin-home">
+  <section class={layout.page} id="engine-admin-home">
     <AdminPageHeader
       locale={locale}
       title={t("shared.administration")}
       intro={t("engineAdmin.adminHomeIntro")}
     />
 
-    <Panel padding="lg">
-      <AdminHomeCards client:load cards={cards} empty={t("engineAdmin.noAdminSections")} />
-    </Panel>
+    <AdminHomeCards client:load cards={cards} empty={t("engineAdmin.noAdminSections")} />
   </section>
 </AdminLayout>

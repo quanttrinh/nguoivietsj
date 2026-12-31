@@ -26,6 +26,7 @@ export function publicForm(event: EventDetail, version: FormVersionRecord, local
       timezone: event.timezone,
       location: event.location,
       payments: event.payments,
+      paymentHoldDays: event.paymentHoldDays,
       notes:
         event.notes[locale] ?? event.notes[defaultLocale] ?? Object.values(event.notes)[0] ?? [],
       registrationOpen: event.registrationOpen,
