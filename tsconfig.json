@@ -4,7 +4,7 @@
   "exclude": [".cloudflare/output", "coverage", "dist", "styled-system"],
   "compilerOptions": {
     "jsxImportSource": "preact",
-    "types": ["node"],
+    "types": ["node", "@quanttrinh/qui/types/astro", "@quanttrinh/qui/types/preact"],
     "paths": {
       "~/*": ["./src/*"],
       "styled-system/*": ["./styled-system/*"]

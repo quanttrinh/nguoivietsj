@@ -4,6 +4,7 @@ import { defineCollection } from "astro:content";
 
 import { CATEGORIES } from "~/features/blog/group-posts";
 
+// Astro only accepts Zod here. It runs during the build, so none of it reaches the site or the Worker.
 /** One file per language, such as `vi/tet-2027-recap.md`. `.pages.yml` has the same fields. */
 const blog = defineCollection({
   loader: glob({ base: "src/content/blog", pattern: "{en,fr,vi}/*.md" }),

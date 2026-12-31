@@ -2,7 +2,7 @@ import { createContext, type ComponentType, type JSX } from "preact";
 import { useContext, useMemo } from "preact/hooks";
 
 import type { IslandI18n } from "./catalogs";
-import type { TranslationKey } from "./keys";
+import type { StaffKey, TranslationKey } from "./keys";
 import type { Locale } from "./locales";
 import { createT, type Translator } from "./translate";
 
@@ -23,7 +23,7 @@ export const useLocale = (): Locale => useI18n().locale;
 export const useT = (): Translator => useI18n().t;
 
 /** Can also read the staff translations, which public pages don't have. */
-export const useStaffT = (): Translator<TranslationKey> => useI18n().t;
+export const useStaffT = (): Translator<StaffKey> => useI18n().t;
 
 /** Give a component rendered by Astro its translations. Pass `publicI18n` or `staffI18n`. */
 export function withI18n(Component: ComponentType): ComponentType<{ i18n: IslandI18n }> {

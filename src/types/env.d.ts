@@ -1,3 +1,0 @@
-interface HonoEnv {
-  Bindings: Env;
-}

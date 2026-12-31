@@ -12,12 +12,18 @@ type KeysIn<Values, Text> = {
 }[keyof Values & string];
 
 type PageCatalog = Omit<Catalog, `${string}ApiMessages`>;
-type PublicCatalog = Pick<
+export type PublicCatalog = Pick<
   Catalog,
   "engineEvents" | "engineRegistration" | "engineRegistrationStatus" | "shared"
+>;
+export type StaffCatalog = Pick<
+  Catalog,
+  keyof PublicCatalog | "engineAdmin" | "engineCheckin" | "site"
 >;
 
 export type TranslationKey = KeysIn<PageCatalog, string>;
 export type TranslationListKey = KeysIn<PageCatalog, readonly string[]>;
-/** Keys sent with public pages. The rest are only there for Astro files and staff. */
+/** Keys sent with public pages. */
 export type PublicKey = KeysIn<PublicCatalog, string>;
+/** Keys sent with the staff app. */
+export type StaffKey = KeysIn<StaffCatalog, string>;

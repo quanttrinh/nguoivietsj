@@ -457,6 +457,8 @@ Public pages stay static with small interactive parts. The staff area becomes on
 - [x] One `useAction()` for saving and showing errors, in place of a copy in ten screens. A payment that fails now says so inside its dialog
 - [x] Removed the wrappers around logging, caching, QR drawing, validation and response building. The libraries and browser already do these
 - [x] One rate-limit function with a short policy per route
+- [x] `jiti`, which drizzle-kit already installs, runs the database commands, in place of our own loader. One `src/env.d.ts` in place of four type files
+- [x] Security headers are a plain `public/_headers` file and Astro settings, in place of a plugin. `plugins/qui-ssr.ts` is the only plugin left
 - [x] The stylesheet was checked and left alone: 14 of its 774 classes are unused in the build, for blog pages without posts yet
 
 ### 4. Improve the screens

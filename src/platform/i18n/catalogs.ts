@@ -2,7 +2,7 @@
 import * as en from "../../../translations/en.json";
 import * as fr from "../../../translations/fr.json";
 import * as vi from "../../../translations/vi.json";
-import type { Catalog, TranslationKey } from "./keys";
+import type { Catalog, PublicCatalog, StaffCatalog, TranslationKey } from "./keys";
 import { defaultLocale, isLocale, type Locale } from "./locales";
 import { createT, type Messages, type Translator } from "./translate";
 
@@ -21,20 +21,29 @@ export interface IslandI18n {
 }
 
 /** The translations an interactive part of a public page needs. */
-export function publicI18n(currentLocale: string | undefined): IslandI18n {
+export function publicI18n(
+  currentLocale: string | undefined,
+): IslandI18n & { messages: PublicCatalog } {
   const locale = localeOf(currentLocale);
   const { engineEvents, engineRegistration, engineRegistrationStatus, shared } = catalogs[locale];
 
-  return {
-    locale,
-    messages: { engineEvents, engineRegistration, engineRegistrationStatus, shared },
+  const messages = {
+    engineEvents,
+    engineRegistration,
+    engineRegistrationStatus,
+    shared,
   };
+
+  return { locale, messages };
 }
 
 /** The translations the staff app needs. */
 export function staffI18n(currentLocale: string | undefined): IslandI18n {
   const { locale, messages } = publicI18n(currentLocale);
-  const { engineAdmin, engineCheckin } = catalogs[locale];
+  const { engineAdmin, engineCheckin, site } = catalogs[locale];
 
-  return { locale, messages: { ...messages, engineAdmin, engineCheckin } };
+  return {
+    locale,
+    messages: { ...messages, engineAdmin, engineCheckin, site } satisfies StaffCatalog,
+  };
 }

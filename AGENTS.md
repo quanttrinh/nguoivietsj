@@ -20,6 +20,7 @@ This file records rules learned the hard way on this repo. Read it before changi
 - One `tsconfig.json` covers everything, tests included, and `astro check` is the type check.
 - knip fails on unused files, exports and packages. Delete them instead of ignoring them.
 - Use `console` directly for logs. There is no logger.
+- The content policy is `security.csp` in `astro.config.ts`; other response headers are in `public/_headers`.
 - Zone policy is code in `infra/cloudflare`. Add a variable only for a value that belongs to the account.
 - Workflow steps that print secrets or resource details write to a log in R2, because the repository is public.
 
@@ -149,7 +150,8 @@ https://docs.astro.build/en/reference/integrations-reference/, https://rolldown.
 - `.astro` files use `getT(Astro.currentLocale)` from `~/platform/i18n/catalogs`. That module holds
   every language, so browser code can't import it.
 - `.astro` files pass `i18n={publicI18n(Astro.currentLocale)}` or `staffI18n(...)` to components
-  wrapped in `withI18n`. Inside them, `useT()` reads the public groups and `useStaffT()` all of them.
+  wrapped in `withI18n`. Inside them, `useT()` reads the public groups and `useStaffT()` also the staff
+  groups. `keys.ts` lists the groups each one gets.
 - `~/platform/i18n` re-exports `localeCodes as locales`, so consumers use an array.
 - Blog fields are listed twice, in `src/content.config.ts` and `.pages.yml`. Change both together.
 - `.astro` files read the locale with `getLocale(Astro.url)`. `useLocale()` is a hook for components.

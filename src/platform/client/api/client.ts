@@ -3,7 +3,6 @@ import { hc } from "hono/client";
 import type { ApiMeta, ApiPagination } from "~/platform/contracts/response";
 import { resolveBrowserLocale } from "~/platform/i18n";
 import { isRecord } from "~/platform/utils/records";
-import type { ApiAppType } from "~/types/api";
 
 let unauthorizedHandler: (() => void) | null = null;
 

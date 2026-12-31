@@ -1,0 +1,7 @@
+# Astro puts the rest of the content policy in each page, with the hashes of its scripts and styles.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()

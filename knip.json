@@ -1,11 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["scripts/*.ts", "src/dev/*.astro"],
-  "project": [
-    "src/**/*.{ts,tsx,astro}",
-    "plugins/**/*.ts",
-    "scripts/**/*.ts",
-    "tests/**/*.{ts,tsx}"
-  ],
+  "entry": ["src/dev/*.astro"],
+  "project": ["src/**/*.{ts,tsx,astro}", "plugins/**/*.ts", "tests/**/*.{ts,tsx}"],
   "ignoreDependencies": ["@astrojs/check", "@hono/cli", "@pandacss/preset-*"]
 }

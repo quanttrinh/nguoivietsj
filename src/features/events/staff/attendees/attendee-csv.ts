@@ -3,7 +3,7 @@ import type { InferResponseType } from "hono/client";
 import { localized } from "~/features/events/domain/localized";
 import { answerText, paymentMethodLabel } from "~/features/events/domain/presentation";
 import type { apiClient } from "~/platform/client/api/client";
-import type { TranslationKey } from "~/platform/i18n/keys";
+import type { StaffKey } from "~/platform/i18n/keys";
 import type { Translator } from "~/platform/i18n/translate";
 import { type CsvCell, toCsv } from "~/platform/utils/csv";
 
@@ -32,7 +32,7 @@ export function attendeeCsv(
   }: {
     locale: string;
     paymentText: (attendee: Attendee) => string;
-    t: Translator<TranslationKey>;
+    t: Translator<StaffKey>;
   },
 ): string {
   const date = dateFormatter(event.timezone);

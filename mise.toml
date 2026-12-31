@@ -49,7 +49,8 @@ run = ["oxfmt", "tofu fmt -recursive infra"]
 
 [tasks.db]
 description = "Migrate, seed or add staff to a database. Run it alone for the list"
-run = "node --import ./scripts/register-node.ts src/jobs/cli.ts"
+env = { JITI_TSCONFIG_PATHS = "true" }
+run = "jiti src/jobs/cli.ts"
 
 [tasks."db:migration"]
 description = "Write a migration for the changes to the tables"

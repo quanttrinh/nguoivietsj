@@ -9,7 +9,6 @@ import type { Plugin } from "vite";
 
 import { environments } from "./infra/environments.json";
 import { quiSsr } from "./plugins/qui-ssr";
-import { security } from "./plugins/security";
 import { defaultLocale, localeCodes } from "./src/platform/i18n/locales";
 
 /** Opens every staff address with the one staff page in development, as `_redirects` does once built. */
@@ -52,6 +51,33 @@ export default defineConfig({
     locales: [...localeCodes],
     routing: { prefixDefaultLocale: true },
   },
+  // Astro adds the hashes of each page's scripts and styles. `public/_headers` has the other headers.
+  security: {
+    csp: {
+      scriptDirective: {
+        resources: [
+          "'self'",
+          "https://challenges.cloudflare.com",
+          "https://static.cloudflareinsights.com",
+        ],
+        strictDynamic: true,
+      },
+      styleDirective: { resources: ["'self'"] },
+      directives: [
+        "default-src 'self'",
+        "base-uri 'none'",
+        "form-action 'self'",
+        "object-src 'none'",
+        "img-src 'self' data:",
+        "font-src 'self'",
+        "connect-src 'self' https://challenges.cloudflare.com https://cloudflareinsights.com",
+        "frame-src 'self' https://challenges.cloudflare.com https://www.google.com https://maps.google.com",
+        "worker-src 'self'",
+        "manifest-src 'self'",
+        "media-src 'none'",
+      ],
+    },
+  },
   env: {
     schema: {
       TURNSTILE_SITE_KEY: envField.string({ context: "client", access: "public" }),
@@ -63,7 +89,7 @@ export default defineConfig({
       }),
     },
   },
-  integrations: [security(), preact(), quiSsr(), componentsPage],
+  integrations: [preact(), quiSsr(), componentsPage],
   markdown: {
     // Posts are plain Markdown, so raw HTML in them is left out.
     processor: satteri({
