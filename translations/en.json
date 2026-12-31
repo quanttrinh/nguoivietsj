@@ -473,8 +473,6 @@
     "codeHeading": "Enter your sign-in code",
     "codeHintEmail": "We emailed you a 6-digit code. It expires in 10 minutes.",
     "codeLabel": "Code",
-    "codeRequired": "Enter the code.",
-    "fieldsRequired": "Enter your email.",
     "heading": "Welcome back",
     "intro": "Sign in with your email. We will send you a one-time code.",
     "metaDescription": "Sign in to your account to manage your events.",

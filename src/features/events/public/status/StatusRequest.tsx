@@ -5,7 +5,7 @@ import { STATUS_CODE_LENGTH } from "~/features/events/domain/status";
 import { statusViewPath } from "~/features/events/domain/status-paths";
 import { EMAIL_PATTERN } from "~/features/events/ui/contact-patterns";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
-import { focusControl, readControlValue } from "~/platform/client/form-controls";
+import { focusControl, readFormValue } from "~/platform/client/form-controls";
 import { clientLogger } from "~/platform/client/logger";
 import { useLocale, useT, withI18n } from "~/platform/i18n/preact";
 import { Notice, type Message } from "~/platform/ui/Notice";
@@ -14,8 +14,6 @@ import { layout } from "~/platform/ui/recipes";
 function StatusRequest(): JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const registrationInput = useRef<HTMLQuiInputElement>(null);
-  const emailInput = useRef<HTMLQuiInputElement>(null);
   const codeInput = useRef<HTMLQuiOtpInputElement>(null);
   const [notice, setNotice] = useState<Message | null>(null);
   const [registrationId, setRegistrationId] = useState("");
@@ -26,17 +24,9 @@ function StatusRequest(): JSX.Element {
     }
   }, [registrationId]);
 
-  async function requestCode(event: Event): Promise<void> {
-    event.preventDefault();
-    const idValue = await readControlValue(registrationInput.current);
-    const emailValue = await readControlValue(emailInput.current);
-    const id = idValue.trim();
-    const email = emailValue.trim();
-
-    if (id.length === 0 || email.length === 0) {
-      setNotice({ message: t("engineRegistrationStatus.codeInvalid"), tone: "error" });
-      return;
-    }
+  async function requestCode(form: HTMLFormElement): Promise<void> {
+    const id = readFormValue(form, "registrationId").trim();
+    const email = readFormValue(form, "email").trim();
 
     try {
       await readApiJson(
@@ -56,15 +46,8 @@ function StatusRequest(): JSX.Element {
     }
   }
 
-  async function verifyCode(event: Event): Promise<void> {
-    event.preventDefault();
-    const codeValue = await readControlValue(codeInput.current);
-    const code = codeValue.trim();
-
-    if (code.length === 0) {
-      setNotice({ message: t("engineRegistrationStatus.codeInvalid"), tone: "error" });
-      return;
-    }
+  async function verifyCode(form: HTMLFormElement): Promise<void> {
+    const code = readFormValue(form, "code").trim();
 
     try {
       await readApiJson(
@@ -76,7 +59,10 @@ function StatusRequest(): JSX.Element {
       globalThis.location.assign(statusViewPath(locale));
     } catch (error) {
       clientLogger.error(error);
-      setNotice({ message: t("engineRegistrationStatus.codeUnavailable"), tone: "error" });
+      setNotice({
+        message: apiErrorMessage(error, t("engineRegistrationStatus.codeInvalid")),
+        tone: "error",
+      });
     }
   }
 
@@ -91,25 +77,19 @@ function StatusRequest(): JSX.Element {
 
       <form
         class={layout.stack}
-        novalidate
         onSubmit={(event) => {
-          void requestCode(event);
+          event.preventDefault();
+          void requestCode(event.currentTarget);
         }}
       >
         <qui-field required>
           <qui-field-label>{t("shared.registrationID")}</qui-field-label>
           {/* Prerendered inputs need attribute names, because hydration does not set properties. */}
-          <qui-input
-            ref={registrationInput}
-            id="status-registration-id"
-            name="registrationId"
-            autocomplete="off"
-          />
+          <qui-input id="status-registration-id" name="registrationId" autocomplete="off" />
         </qui-field>
         <qui-field required>
           <qui-field-label>{t("engineRegistrationStatus.emailLabel")}</qui-field-label>
           <qui-input
-            ref={emailInput}
             id="status-email"
             name="email"
             input-type="text"
@@ -126,9 +106,9 @@ function StatusRequest(): JSX.Element {
       {registrationId === "" ? null : (
         <form
           class={layout.stack}
-          novalidate
           onSubmit={(event) => {
-            void verifyCode(event);
+            event.preventDefault();
+            void verifyCode(event.currentTarget);
           }}
         >
           <qui-field required>

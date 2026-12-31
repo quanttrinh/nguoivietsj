@@ -20,10 +20,8 @@ const t = useT(Astro.currentLocale);
       <form
         data-login-form
         class={layout.stack}
-        novalidate
         data-submitting-label={t("login.submitting")}
         data-unavailable-message={t("login.unavailable")}
-        data-required-message={t("login.fieldsRequired")}
       >
         <qui-field required>
           <qui-field-label>{t("shared.email")}</qui-field-label>
@@ -46,10 +44,8 @@ const t = useT(Astro.currentLocale);
         <form
           data-login-code
           class={layout.stack}
-          novalidate
           data-submitting-label={t("login.submitting")}
           data-unavailable-message={t("login.unavailable")}
-          data-required-message={t("login.codeRequired")}
         >
           <h2 class={text.title}>{t("login.codeHeading")}</h2>
           <p class={text.body}>{t("login.codeHintEmail")}</p>
@@ -128,11 +124,6 @@ const t = useT(Astro.currentLocale);
     const button = form.querySelector<HTMLQuiButtonElement>("qui-button[type='submit']");
     const email = readFormValue(form, "email").trim();
 
-    if (email.length === 0) {
-      showNotice(formMessage(form, "requiredMessage"));
-      return;
-    }
-
     if (button?.disabled === true) {
       return;
     }
@@ -162,11 +153,6 @@ const t = useT(Astro.currentLocale);
 
   async function submitCode(form: HTMLFormElement): Promise<void> {
     const code = readFormValue(form, "code").trim();
-
-    if (code.length === 0) {
-      showNotice(formMessage(form, "requiredMessage"));
-      return;
-    }
 
     if (codeSubmitting) {
       return;

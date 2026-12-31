@@ -476,8 +476,6 @@
     "codeHeading": "Saisissez votre code de connexion",
     "codeHintEmail": "Nous vous avons envoyé un code à 6 chiffres. Il expire dans 10 minutes.",
     "codeLabel": "Code",
-    "codeRequired": "Saisissez le code.",
-    "fieldsRequired": "Saisissez votre adresse e-mail.",
     "heading": "Bon retour",
     "intro": "Connectez-vous avec votre adresse e-mail. Nous vous enverrons un code à usage unique.",
     "metaDescription": "Connectez-vous à votre compte pour gérer vos événements.",

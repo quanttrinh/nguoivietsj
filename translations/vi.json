@@ -473,8 +473,6 @@
     "codeHeading": "Nhập mã đăng nhập",
     "codeHintEmail": "Chúng tôi đã gửi mã gồm 6 chữ số qua email. Mã hết hạn sau 10 phút.",
     "codeLabel": "Mã",
-    "codeRequired": "Vui lòng nhập mã.",
-    "fieldsRequired": "Nhập địa chỉ email.",
     "heading": "Chào mừng trở lại",
     "intro": "Đăng nhập bằng email. Chúng tôi sẽ gửi cho bạn một mã dùng một lần.",
     "metaDescription": "Đăng nhập vào tài khoản để quản lý sự kiện của bạn.",
