@@ -1,25 +1,26 @@
 # Mailtrap infrastructure
 
-OpenTofu root for the email templates used by the Worker. It is separate from
+OpenTofu root for the email template used by the Worker. It is separate from
 the [Cloudflare root](../cloudflare/README.md) so each provider has its own
 state.
 
-## Template ownership
+## Template
 
-`wrangler.json` is the source of truth for the template set: every
-`MAILTRAP_TEMPLATE_*` var in both environments becomes one managed template.
-`main.tf` derives its resource set from those names and fails validation if the
-metadata drifts.
+All emails share one template, [`templates/message.html`](./templates/message.html)
+with a plain-text copy beside it. Edit them here and apply, not in the Mailtrap UI.
+Parts that aren't sent, such as the QR code, aren't shown.
 
-HTML and plain-text bodies live in [`templates/`](./templates/) and are read by
-`main.tf`. Edit them here and apply — do not edit templates in the Mailtrap UI.
-Resources use `prevent_destroy`, so removing or renaming a var cannot delete a
-live template.
+The wording lives in the app, in every language:
 
-To add a template: declare its `MAILTRAP_TEMPLATE_*` var in both `wrangler.json`
-environments, add metadata in `main.tf`, and add the `.html`/`.txt` bodies in
-`templates/`. The deploy pipeline needs no change; the UUID flows through the
-`mailtrap_templates` output into the generated Wrangler config.
+- `src/features/events/server/emails/text.ts` for registrations and payments
+- `src/platform/server/email/code-email.ts` for sign-in and status codes
+
+The template UUID flows through the `mailtrap_templates` output into
+`MAILTRAP_TEMPLATE` in the generated Wrangler config. Apply this root before
+deploying a version that needs a changed template.
+
+The first apply forgets the six older templates but leaves them in Mailtrap.
+Delete them there once the new version is live.
 
 ## Credentials
 

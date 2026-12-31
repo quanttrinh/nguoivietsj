@@ -21,6 +21,7 @@ import { dateTimeFormatter, moneyFormatter } from "~/platform/utils/format";
 
 import EventTitle from "../shared/EventTitle";
 import RegistrationActions from "./RegistrationActions";
+import { RegistrationEmailsCard } from "./RegistrationEmailsCard";
 
 export default function AdminRegistration(): JSX.Element {
   const t = useT();
@@ -126,6 +127,7 @@ export default function AdminRegistration(): JSX.Element {
           answerFields={answerFields}
           defaultLocale={payload.event.defaultLocale}
         />
+        <RegistrationEmailsCard emails={payload.emails} dateTime={dateTime} />
         <RegistrationMetadataCard metadata={registration.metadata} />
       </div>
     </div>

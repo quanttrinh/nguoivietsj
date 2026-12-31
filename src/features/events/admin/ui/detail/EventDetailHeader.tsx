@@ -14,15 +14,17 @@ import EventTitle from "../shared/EventTitle";
 import { styles } from "./admin-detail-styles";
 
 const getOverview = apiClient.api.admin.events[":eventId"].overview.$get;
-type EventDetail = InferResponseType<typeof getOverview, 200>["data"]["event"];
+type Overview = InferResponseType<typeof getOverview, 200>["data"];
 
 export function EventDetailHeader({
   current,
+  emails,
   role,
   notice,
   onArchive,
 }: {
-  current: EventDetail;
+  current: Overview["event"];
+  emails: Overview["emails"];
   role: string | null;
   notice: string | null;
   onArchive: () => void;
@@ -66,6 +68,18 @@ export function EventDetailHeader({
             <span class={styles.metaLabel}>{t("engineAdmin.ticketsTotal")}</span>
             <span>{current.ticketsTotal}</span>
           </div>
+          {emails.waiting === 0 ? null : (
+            <div class={styles.metaRow}>
+              <span class={styles.metaLabel}>{t("engineAdmin.emailsWaiting")}</span>
+              <span>{emails.waiting}</span>
+            </div>
+          )}
+          {emails.failed === 0 ? null : (
+            <div class={styles.metaRow}>
+              <span class={styles.metaLabel}>{t("engineAdmin.emailsFailed")}</span>
+              <span>{emails.failed}</span>
+            </div>
+          )}
           {current.startsAt === null ? null : (
             <div class={styles.metaRow}>
               <span class={styles.metaLabel}>{t("engineAdmin.eventDate")}</span>

@@ -19,12 +19,13 @@ import {
   issueStatusCode,
   openStatusWithCode,
 } from "~/features/events/server/status/access";
-import { CODE_POLICY } from "~/platform/server/access/codes";
+import { resolveRequestLocale } from "~/platform/i18n/resolve";
 import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
 import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
 import { notFound, rateLimited } from "~/platform/server/api/helpers/responses/common-responses";
 import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
 import { sendEmail } from "~/platform/server/email";
+import { codeEmail } from "~/platform/server/email/code-email";
 import { serverLogger } from "~/platform/server/logger";
 import { apiBodyLimit } from "~/platform/server/middleware/body-limit";
 import {
@@ -118,12 +119,7 @@ async function deliverStatusCode(
     await sendEmail(env, {
       from: EVENT_EMAIL_FROM,
       to: email,
-      templateId: env.MAILTRAP_TEMPLATE_STATUS_OTP,
-      variables: {
-        code,
-        expires_minutes: CODE_POLICY.ttlMs / 60_000,
-        registration_id: input.registrationId,
-      },
+      content: codeEmail(resolveRequestLocale(request), code),
     });
   } catch (error: unknown) {
     serverLogger.error(error, "Status code could not be sent");

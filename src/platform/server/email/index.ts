@@ -7,6 +7,8 @@ export interface EmailSettings {
   MAILTRAP_API_URL: string;
   MAILTRAP_API_TOKEN: string;
   MAILTRAP_FROM_DOMAIN: string;
+  /** Every email uses this one template, filled with an `EmailContent`. */
+  MAILTRAP_TEMPLATE: string;
 }
 
 export interface EmailAttachment {
@@ -17,26 +19,44 @@ export interface EmailAttachment {
   content_id: string;
 }
 
-/** An email made from a Mailtrap template. */
+/** Text for the shared template in `infra/mailtrap/templates`. Parts left out aren't shown. */
+export interface EmailContent {
+  locale: string;
+  subject: string;
+  heading: string;
+  greeting?: string;
+  paragraphs: string[];
+  code?: string;
+  rows?: { label: string; value: string }[];
+  note?: { title: string; text: string };
+  qr?: { content_id: string; title: string; help: string };
+  button?: { label: string; url: string };
+  footer?: string;
+}
+
 export interface EmailMessage {
   /** The part before the @. Every environment shares one verified sending domain. */
   from: { local: string; name: string };
   to: string;
-  templateId: string;
-  variables: Record<string, string | number>;
+  content: EmailContent;
   attachments?: EmailAttachment[];
 }
 
 export function isEmailConfigured(env: EmailSettings): boolean {
-  return Boolean(env.MAILTRAP_API_URL && env.MAILTRAP_API_TOKEN && env.MAILTRAP_FROM_DOMAIN);
+  return Boolean(
+    env.MAILTRAP_API_URL &&
+    env.MAILTRAP_API_TOKEN &&
+    env.MAILTRAP_FROM_DOMAIN &&
+    env.MAILTRAP_TEMPLATE,
+  );
 }
 
-const toPayload = (env: EmailSettings, { from, to, templateId, ...message }: EmailMessage) => ({
+const toPayload = (env: EmailSettings, { from, to, content, attachments }: EmailMessage) => ({
   from: { email: `${from.local}@${env.MAILTRAP_FROM_DOMAIN}`, name: from.name },
   to: [{ email: to }],
-  template_uuid: templateId,
-  template_variables: message.variables,
-  ...(message.attachments === undefined ? {} : { attachments: message.attachments }),
+  template_uuid: env.MAILTRAP_TEMPLATE,
+  template_variables: content,
+  ...(attachments === undefined ? {} : { attachments }),
 });
 
 async function post(env: EmailSettings, url: string, body: unknown): Promise<unknown> {

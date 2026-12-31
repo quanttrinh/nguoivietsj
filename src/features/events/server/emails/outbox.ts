@@ -1,5 +1,5 @@
 // @boundary server
-import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
 import { emails, registrations } from "~/features/events/server/db/registrations";
@@ -99,4 +99,36 @@ export async function sendPendingEmails(
     retrying: claimed.length - sentIds.length,
     failed: failed.length,
   };
+}
+
+/** Emails that haven't reached people yet, for one event. */
+export async function countUnsentEmails(
+  db: DrizzleD1Database,
+  eventId: string,
+): Promise<{ waiting: number; failed: number }> {
+  const rows = await db
+    .select({ status: emails.status, total: count() })
+    .from(emails)
+    .innerJoin(registrations, eq(registrations.id, emails.registrationId))
+    .where(and(eq(registrations.eventId, eventId), inArray(emails.status, ["pending", "failed"])))
+    .groupBy(emails.status);
+  const totalOf = (status: string) => rows.find((row) => row.status === status)?.total ?? 0;
+
+  return { waiting: totalOf("pending"), failed: totalOf("failed") };
+}
+
+/** Every email for one registration, oldest first. */
+export async function findEmails(db: DrizzleD1Database, registrationId: string) {
+  const rows = await db
+    .select({ id: emails.id, kind: emails.kind, status: emails.status, sentAt: emails.sentAt })
+    .from(emails)
+    .where(eq(emails.registrationId, registrationId))
+    .orderBy(asc(emails.createdAt));
+
+  return rows.map(({ id, kind, sentAt, status }) => ({
+    id,
+    kind,
+    status,
+    sentAt: sentAt?.toISOString() ?? null,
+  }));
 }

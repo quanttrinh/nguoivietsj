@@ -10,6 +10,8 @@ import {
   saveSessionCookie,
   startStaffSession,
 } from "~/features/auth/server/session";
+import type { Locale } from "~/generated/i18n/locales";
+import { resolveRequestLocale } from "~/platform/i18n/resolve";
 import { NO_STORE } from "~/platform/server/api/headers";
 import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
 import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
@@ -58,9 +60,9 @@ const checkEmailLimit = (
     onUnavailable: "deny",
   });
 
-async function sendInBackground(env: Env, email: string): Promise<void> {
+async function sendInBackground(env: Env, email: string, locale: Locale): Promise<void> {
   try {
-    await sendSignInCode(env, email);
+    await sendSignInCode(env, email, locale);
   } catch (error) {
     serverLogger.error(error, "Sign-in code could not be sent");
   }
@@ -80,7 +82,9 @@ export const authRoutes = new Hono<HonoEnv>()
       }
 
       // Runs after the response, so its timing doesn't show whether the account exists.
-      ctx.executionCtx.waitUntil(sendInBackground(ctx.env, email));
+      ctx.executionCtx.waitUntil(
+        sendInBackground(ctx.env, email, resolveRequestLocale(ctx.req.raw)),
+      );
 
       return apiSuccess(ctx, { sent: true });
     },

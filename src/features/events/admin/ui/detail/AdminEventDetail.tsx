@@ -82,6 +82,7 @@ export default function AdminEventDetail(): JSX.Element | null {
         <>
           <EventDetailHeader
             current={current}
+            emails={data?.emails ?? { waiting: 0, failed: 0 }}
             role={role}
             notice={notice}
             onArchive={() => void archiveEvent()}

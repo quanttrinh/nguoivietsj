@@ -126,11 +126,11 @@ describe("staff sign-in", () => {
   });
 
   test("still answers when the email can't be sent", async ({ api }) => {
-    const template = api.env.MAILTRAP_TEMPLATE_SIGN_IN_CODE;
+    const template = api.env.MAILTRAP_TEMPLATE;
     onTestFinished(() => {
-      api.env.MAILTRAP_TEMPLATE_SIGN_IN_CODE = template;
+      api.env.MAILTRAP_TEMPLATE = template;
     });
-    api.env.MAILTRAP_TEMPLATE_SIGN_IN_CODE = "";
+    api.env.MAILTRAP_TEMPLATE = "";
     vi.spyOn(console, "error").mockReturnValue();
     await api.db.prepare("DELETE FROM staff_codes").run();
 

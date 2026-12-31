@@ -4,10 +4,11 @@ import type { Context } from "hono";
 
 import { statusPageUrl } from "~/features/events/domain/status-paths";
 import type { RegistrationResult } from "~/features/events/domain/types";
-import { isEventEmailConfigured, sendEventEmails } from "~/features/events/server/emails/messages";
+import { sendEventEmails } from "~/features/events/server/emails/messages";
 import { LOCALE_VARY } from "~/platform/server/api/headers";
 import { messageFor } from "~/platform/server/api/helpers/responses/api-error-factory";
 import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
+import { isEmailConfigured } from "~/platform/server/email";
 
 /** Shared 201 response for every registration-creation route. */
 export function registrationCreatedResponse<TEnv extends HonoEnv>(
@@ -21,7 +22,7 @@ export function registrationCreatedResponse<TEnv extends HonoEnv>(
 ) {
   const { origin } = new URL(ctx.req.url);
   const statusUrl = statusPageUrl(origin, input.locale, input.registration.statusToken);
-  const emailQueued = input.hasEmail && isEventEmailConfigured(ctx.env);
+  const emailQueued = input.hasEmail && isEmailConfigured(ctx.env);
 
   if (emailQueued) {
     ctx.executionCtx.waitUntil(

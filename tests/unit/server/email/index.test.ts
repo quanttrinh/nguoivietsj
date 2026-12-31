@@ -6,18 +6,19 @@ const ENV = {
   MAILTRAP_API_URL: "https://mailtrap.test/api/send",
   MAILTRAP_API_TOKEN: "token",
   MAILTRAP_FROM_DOMAIN: "example.com",
+  MAILTRAP_TEMPLATE: "template-1",
 };
+const CONTENT = { locale: "en", subject: "Hello", heading: "Hello", paragraphs: ["Hi"] };
 const MESSAGE = {
   from: { local: "events", name: "Events" },
   to: "ada@example.com",
-  templateId: "template-1",
-  variables: { name: "Ada" },
+  content: CONTENT,
 };
 const PAYLOAD = {
   from: { email: "events@example.com", name: "Events" },
   to: [{ email: "ada@example.com" }],
   template_uuid: "template-1",
-  template_variables: { name: "Ada" },
+  template_variables: CONTENT,
 };
 
 const fetchMock = vi.fn<typeof fetch>();

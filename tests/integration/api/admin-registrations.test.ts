@@ -651,7 +651,7 @@ describe("admin payment recording API", () => {
     expect(recorded.data).toMatchObject({ emailQueued: true, created: true });
     const sent = api.sentEmails.slice(sentBefore);
     expect(sent).toHaveLength(1);
-    expect(sent[0]).toContain("test-payment-template");
+    expect(sent[0]).toContain("Payment confirmed");
     expect(sent[0]).toContain("CA$");
   });
 

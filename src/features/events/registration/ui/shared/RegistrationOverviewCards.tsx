@@ -22,7 +22,7 @@ interface AnswerFieldView {
   options: readonly { value: string; label: LocalizedText }[];
 }
 
-function Card({
+export function Card({
   title,
   count,
   children,
@@ -42,7 +42,7 @@ function Card({
   );
 }
 
-function DetailRow({ term, children }: { term: string; children: ComponentChildren }) {
+export function DetailRow({ term, children }: { term: string; children: ComponentChildren }) {
   return (
     <div class={styles.row}>
       <dt class={styles.term}>{term}</dt>

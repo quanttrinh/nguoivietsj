@@ -2,7 +2,6 @@
 import { eq, inArray } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
-import { PAYMENT_METHOD } from "~/features/events/domain/constants";
 import { localized } from "~/features/events/domain/localized";
 import { statusPageUrl } from "~/features/events/domain/status-paths";
 import type { EventPayments, PaymentRecord } from "~/features/events/domain/types";
@@ -12,25 +11,22 @@ import { statusSessions } from "~/features/events/server/db/status";
 import { findPayments } from "~/features/events/server/payments/store";
 import { createCheckinQrGif } from "~/features/events/server/services/checkin-qr";
 import { STATUS_LINK_POLICY } from "~/features/events/server/status/access";
+import { defaultLocale, isLocale, type Locale } from "~/generated/i18n/locales";
 import { newSession } from "~/platform/server/access/sessions";
-import { isEmailConfigured, sendEmails, type EmailMessage } from "~/platform/server/email";
+import {
+  isEmailConfigured,
+  sendEmails,
+  type EmailContent,
+  type EmailMessage,
+} from "~/platform/server/email";
 import { serverLogger } from "~/platform/server/logger";
 import { dateTimeFormatter, formatMoney } from "~/platform/utils/format";
 
 import { sendPendingEmails, type PendingEmail, type SendPendingOptions } from "./outbox";
+import { EVENT_EMAIL_TEXT, type EventEmailText } from "./text";
 
 export const EVENT_EMAIL_FROM = { local: "events", name: "Người Việt SJ Events" } as const;
 const QR_CONTENT_ID = "checkin-qr";
-
-export function isEventEmailConfigured(env: Env): boolean {
-  return (
-    isEmailConfigured(env) &&
-    env.MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED.length > 0 &&
-    env.MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED.length > 0 &&
-    env.MAILTRAP_TEMPLATE_PAYMENT_REMINDER.length > 0 &&
-    env.MAILTRAP_TEMPLATE_REGISTRATION_CANCELLED.length > 0
-  );
-}
 
 interface EmailFacts {
   registration: typeof registrations.$inferSelect;
@@ -40,117 +36,135 @@ interface EmailFacts {
   statusUrl: string;
 }
 
-function paymentInstructions({ cash, etransfer }: EventPayments): string {
+function paymentInstructions(text: EventEmailText, { cash, etransfer }: EventPayments): string {
   const items = [
-    ...(etransfer.enabled && etransfer.email !== null ? [`e-Transfer to ${etransfer.email}`] : []),
-    ...(cash.enabled && cash.address !== null ? [`Cash in person at ${cash.address}`] : []),
+    ...(etransfer.enabled && etransfer.email !== null ? [text.payByTransfer(etransfer.email)] : []),
+    ...(cash.enabled && cash.address !== null ? [text.payByCash(cash.address)] : []),
   ];
 
-  return items.length === 0 ? "Please contact the organizers to pay." : items.join("\n");
+  return items.length === 0 ? text.askOrganizers : items.join("\n");
 }
 
-const METHOD_NAMES = {
-  [PAYMENT_METHOD.cash]: "Cash",
-  [PAYMENT_METHOD.etransfer]: "e-Transfer",
-  [PAYMENT_METHOD.other]: "Other",
-} as const;
+type KindContent = Omit<EmailContent, "locale" | "subject" | "greeting" | "button">;
 
-/** Build one email, or null when it can't be sent any more. */
-function toMessage(env: Env, kind: PendingEmail["kind"], facts: EmailFacts): EmailMessage | null {
-  const { event, payment, registration, statusUrl, tickets } = facts;
-  const { currency, email, locale } = registration;
+/** The part of an email that depends on what happened, or null when it can't be sent any more. */
+function kindContent(
+  kind: PendingEmail["kind"],
+  { event, payment, registration, tickets }: EmailFacts,
+  { eventTitle, locale, text }: { eventTitle: string; locale: Locale; text: EventEmailText },
+): KindContent | null {
+  const money = (amountMinor: number) => formatMoney(amountMinor, locale, registration.currency);
+  const id = { label: text.registrationId, value: registration.id };
+  const instructions = paymentInstructions(text, event.paymentOptions);
+  const payBy =
+    registration.paymentDueAt === null
+      ? null
+      : dateTimeFormatter(locale, event.timezone).format(registration.paymentDueAt);
 
-  if (email === null) {
+  switch (kind) {
+    case "registration_received": {
+      const isFree = registration.amountDueMinor === 0;
+      const ticketLines = tickets.map(
+        ({ label, quantity, ticketTypeKey }) =>
+          `${quantity} × ${localized(label, locale, ticketTypeKey, event.defaultLocale)}`,
+      );
+
+      return {
+        heading: text.received.heading,
+        paragraphs: [text.received.body(eventTitle), text.received.status],
+        rows: [
+          id,
+          { label: text.tickets, value: ticketLines.join("\n") },
+          { label: text.amountDue, value: money(registration.amountDueMinor) },
+          ...(payBy === null ? [] : [{ label: text.payBy, value: payBy }]),
+        ],
+        note: { title: text.payment, text: isFree ? text.nothingToPay : instructions },
+        footer: text.linkLifetime,
+      };
+    }
+    case "payment_reminder": {
+      return {
+        heading: text.reminder.heading,
+        paragraphs: [
+          text.reminder.body(eventTitle, money(registration.amountDueMinor)),
+          ...(payBy === null ? [] : [text.reminder.deadline(payBy)]),
+          text.reminder.alreadyPaid,
+        ],
+        note: { title: text.payment, text: instructions },
+      };
+    }
+    case "cancelled": {
+      const isOverdue = registration.cancelReason === "payment_overdue";
+
+      return {
+        heading: text.cancelled.heading,
+        paragraphs: [
+          text.cancelled.body(eventTitle),
+          isOverdue ? text.cancelled.overdue : text.cancelled.byOrganizers,
+          text.cancelled.mistake,
+        ],
+      };
+    }
+    case "payment_confirmed": {
+      return payment === undefined
+        ? null
+        : {
+            heading: text.confirmed.heading,
+            paragraphs: [text.confirmed.body(eventTitle)],
+            rows: [
+              id,
+              { label: text.amountPaid, value: money(payment.amountMinor) },
+              { label: text.method, value: text.methods[payment.method] },
+            ],
+            qr: {
+              content_id: QR_CONTENT_ID,
+              title: text.confirmed.qrTitle,
+              help: text.confirmed.qrHelp,
+            },
+          };
+    }
+    default: {
+      return kind satisfies never;
+    }
+  }
+}
+
+/** Build one email in the registration's language, or null when it can't be sent any more. */
+function toMessage(kind: PendingEmail["kind"], facts: EmailFacts): EmailMessage | null {
+  const { event, registration, statusUrl } = facts;
+  const locale = isLocale(registration.locale) ? registration.locale : defaultLocale;
+  const text = EVENT_EMAIL_TEXT[locale];
+  const eventTitle = localized(event.title, locale, event.id, event.defaultLocale);
+  const content = kindContent(kind, facts, { eventTitle, locale, text });
+
+  if (registration.email === null || content === null) {
     return null;
   }
 
-  const shared = { from: EVENT_EMAIL_FROM, to: email };
-  const variables = {
-    full_name: registration.fullName,
-    registration_id: registration.id,
-    event_title: localized(event.title, locale, event.id, event.defaultLocale),
-    status_url: statusUrl,
-    locale,
+  return {
+    from: EVENT_EMAIL_FROM,
+    to: registration.email,
+    content: {
+      ...content,
+      locale,
+      subject: `${content.heading}: ${eventTitle}`,
+      greeting: text.greeting(registration.fullName),
+      button: { label: text.viewStatus, url: statusUrl },
+    },
+    ...(content.qr === undefined
+      ? {}
+      : {
+          attachments: [
+            {
+              content: createCheckinQrGif(registration.id).toBase64(),
+              filename: "checkin-qr.gif",
+              type: "image/gif",
+              disposition: "inline",
+              content_id: QR_CONTENT_ID,
+            },
+          ],
+        }),
   };
-
-  const amountDue = formatMoney(registration.amountDueMinor, locale, currency);
-  const payBy =
-    registration.paymentDueAt === null
-      ? ""
-      : dateTimeFormatter(locale, event.timezone).format(registration.paymentDueAt);
-
-  if (kind === "registration_received") {
-    return {
-      ...shared,
-      templateId: env.MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED,
-      variables: {
-        ...variables,
-        ticket_summary: tickets
-          .map(
-            (ticket) =>
-              `${ticket.quantity} × ${localized(ticket.label, locale, ticket.ticketTypeKey, event.defaultLocale)}`,
-          )
-          .join("\n"),
-        amount_due: amountDue,
-        payment_instructions:
-          registration.amountDueMinor === 0
-            ? "No payment is required for this registration."
-            : paymentInstructions(event.paymentOptions),
-        pay_by: payBy,
-      },
-    };
-  }
-
-  if (kind === "payment_reminder") {
-    return {
-      ...shared,
-      templateId: env.MAILTRAP_TEMPLATE_PAYMENT_REMINDER,
-      variables: {
-        ...variables,
-        amount_due: amountDue,
-        payment_instructions: paymentInstructions(event.paymentOptions),
-        pay_by: payBy,
-      },
-    };
-  }
-
-  if (kind === "cancelled") {
-    return {
-      ...shared,
-      templateId: env.MAILTRAP_TEMPLATE_REGISTRATION_CANCELLED,
-      variables: {
-        ...variables,
-        reason:
-          registration.cancelReason === "payment_overdue"
-            ? "We did not receive payment in time."
-            : "The organizers cancelled it.",
-      },
-    };
-  }
-
-  if (payment !== undefined) {
-    return {
-      ...shared,
-      templateId: env.MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED,
-      variables: {
-        ...variables,
-        amount: formatMoney(payment.amountMinor, locale, currency),
-        method: METHOD_NAMES[payment.method],
-        qr_content_id: QR_CONTENT_ID,
-      },
-      attachments: [
-        {
-          content: createCheckinQrGif(registration.id).toBase64(),
-          filename: "checkin-qr.gif",
-          type: "image/gif",
-          disposition: "inline",
-          content_id: QR_CONTENT_ID,
-        },
-      ],
-    };
-  }
-
-  return null;
 }
 
 /** Build and send a batch, giving each email its own status link. */
@@ -184,7 +198,7 @@ async function deliver(
 
     return row === undefined || link === undefined
       ? null
-      : toMessage(env, kind, {
+      : toMessage(kind, {
           registration: row.registration,
           event: row.event,
           tickets: tickets.filter((ticket) => ticket.registrationId === registrationId),
@@ -217,7 +231,7 @@ export async function sendEventEmails(
   origin: string,
   options?: SendPendingOptions,
 ): Promise<void> {
-  if (!isEventEmailConfigured(env)) {
+  if (!isEmailConfigured(env)) {
     return;
   }
 

@@ -389,7 +389,7 @@ describe("admin event overview", () => {
     expect(response.status).toBe(200);
     expect(body.data).toMatchObject({ role: "admin" });
     expect(body.data?.event?.id).toBe(eventId);
-    expect(Object.keys(body.data ?? {})).toEqual(["role", "event"]);
+    expect(Object.keys(body.data ?? {})).toEqual(["role", "event", "emails"]);
   });
 
   test("returns not_found from the overview endpoint for an unknown event", async ({ api }) => {
@@ -864,6 +864,6 @@ describe("admin event overview for a limited role", () => {
     expect(response.status).toBe(200);
     expect(body.data?.role).toBe("event_staff");
     expect(body.data?.event?.ticketTypes).toEqual([]);
-    expect(Object.keys(body.data ?? {})).toEqual(["role", "event"]);
+    expect(Object.keys(body.data ?? {})).toEqual(["role", "event", "emails"]);
   });
 });

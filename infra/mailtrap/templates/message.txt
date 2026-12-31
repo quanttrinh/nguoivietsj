@@ -1,0 +1,17 @@
+{{#if greeting}}{{{greeting}}}
+
+{{/if}}{{#if code}}{{code}}
+
+{{/if}}{{#each paragraphs}}{{{this}}}
+
+{{/each}}{{#each rows}}{{{this.label}}}: {{{this.value}}}
+{{/each}}{{#if note}}
+{{{note.title}}}
+{{{note.text}}}
+
+{{/if}}{{#if qr}}{{{qr.title}}}. {{{qr.help}}}
+
+{{/if}}{{#if button}}{{{button.label}}}:
+{{{button.url}}}
+
+{{/if}}{{#if footer}}{{{footer}}}{{/if}}

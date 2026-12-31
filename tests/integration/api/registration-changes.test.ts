@@ -73,7 +73,7 @@ async function add(api: ApiHarness): Promise<string> {
 
 /** Open the status page from the last emailed link. */
 async function openStatus(api: ApiHarness): Promise<Record<string, string>> {
-  const link = /"status_url":"(?<url>[^"]+)"/u.exec(api.sentEmails.at(-1) ?? "")?.groups?.url;
+  const link = /"url":"(?<url>[^"]+)"/u.exec(api.sentEmails.at(-1) ?? "")?.groups?.url;
   expect.assert(link !== undefined, "expected a status link");
   const { pathname, search } = new URL(link);
 
@@ -90,7 +90,7 @@ describe("changing a registration", () => {
     const { paymentDueAt } = await find(api, id);
     const daysLeft = (Date.parse(paymentDueAt ?? "") - Date.now()) / DAY_MS;
     expect(daysLeft).toBeCloseTo(7, 1);
-    expect(api.sentEmails.at(-1)).toMatch(/"pay_by":"[^"]+"/u);
+    expect(api.sentEmails.at(-1)).toMatch(/"label":"Pay by","value":"[^"]+"/u);
     expect(await listed(api, "due_soon", id)).toBe(false);
 
     expect(await send(api, `/${id}/extend`, { days: 0 })).toMatchObject({ status: 400 });
@@ -99,10 +99,35 @@ describe("changing a registration", () => {
     expect(Date.parse(later.paymentDueAt ?? "") - Date.parse(paymentDueAt ?? "")).toBe(3 * DAY_MS);
   });
 
+  test("writes in the registration's language and shows staff what was sent", async ({ api }) => {
+    const id = await add(api);
+    await api.db.prepare("UPDATE registrations SET locale = 'vi' WHERE id = ?").bind(id).run();
+    await send(api, `/${id}/cancel`);
+    expect(api.sentEmails.at(-1)).toContain("Đăng ký đã bị hủy");
+
+    await api.db
+      .prepare(
+        "UPDATE emails SET status = 'failed' WHERE registration_id = ? AND kind = 'cancelled'",
+      )
+      .bind(id)
+      .run();
+    const response = await api.request(`/api/admin/events/${EVENT}/overview`);
+    expect(await response.json()).toMatchObject({ data: { emails: { failed: 1 } } });
+    const detail = await api.request(`/api/admin/events/${EVENT}/registrations/${id}`);
+    expect(await detail.json()).toMatchObject({
+      data: {
+        emails: [
+          { kind: "registration_received", status: "sent" },
+          { kind: "cancelled", status: "failed" },
+        ],
+      },
+    });
+  });
+
   test("cancels with an email, then restores with a new date", async ({ api }) => {
     const id = await add(api);
     expect(await send(api, `/${id}/cancel`)).toMatchObject({ status: 200 });
-    expect(api.sentEmails.at(-1)).toContain("test-cancelled-template");
+    expect(api.sentEmails.at(-1)).toContain("Registration cancelled");
     expect(await find(api, id)).toMatchObject({ state: "cancelled" });
     expect(await listed(api, "cancelled", id)).toBe(true);
     expect(await listed(api, "unpaid", id)).toBe(false);

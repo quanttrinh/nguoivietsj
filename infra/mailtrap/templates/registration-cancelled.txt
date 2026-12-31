@@ -1,8 +1,0 @@
-Hi {{full_name}},
-
-Your registration for {{event_title}} was cancelled. {{reason}}
-
-If this is a mistake, or you already paid, please contact the organizers.
-
-Your registration:
-{{status_url}}

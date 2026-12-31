@@ -94,12 +94,12 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [x] Send sign-in codes directly, with "resend" as the retry
 - [x] Daily limit: at most 110 registration emails in any 24 hours, leaving 40 of Mailtrap's 150 for codes, with 10 of those for staff
 - [x] Over the limit, emails wait without using up a retry. Confirmations go before reminders
-- [ ] Show staff how many emails are waiting or failed
-- [ ] Show the status link right after registering, so a late email doesn't block anyone
+- [x] Show staff how many emails are waiting or failed on each event, and what was sent on each registration
+- [x] Show the status link right after registering, so a late email doesn't block anyone
 - [x] Remove both queues, their consumer and the delivery table
 - [ ] Check on staging that one bad address doesn't reject a whole batch
 - [x] Mailtrap behind a small interface
-- [ ] Translate the hard-coded English, and use the registration's language
+- [x] Translate the hard-coded English, and use the registration's language. One shared template replaces six, with the wording in the app
 - [x] Correct the "can be used once" wording, because the link works for 90 days
 
 ### 4. Infrastructure
@@ -353,7 +353,7 @@ The API tests change with the schema. Each step should end with the full suite p
 
 - [x] Update `pnpm-lock.yaml` for the private qui package. A frozen install with the project's `aube` version passes
 - [ ] Before deploying: rename `BETTER_AUTH_SECRET` to `AUTH_SECRET` in Doppler, and remove `AUTH_PASSWORD_CONFIG`
-- [ ] Before deploying: publish the corrected registration template and the two new Mailtrap templates, payment reminder and cancellation. Event emails wait until all four template IDs are set
+- [ ] Before deploying: apply `infra/mailtrap` to publish the shared email template. No email is sent, including sign-in codes, until `MAILTRAP_TEMPLATE` is set
 - [ ] Before deploying: run `tofu state rm` for the old `APP_DB`, `EVENT_ENGINE_DB`, `AUTH_SESSION_KV` and email queue resources, because OpenTofu refuses to delete them. Delete them by hand only after the owner confirms
 - [ ] Decide whether attendees should see staff payment notes. The status page shows them today
 - [ ] Decide on `libphonenumber-js` for phone numbers

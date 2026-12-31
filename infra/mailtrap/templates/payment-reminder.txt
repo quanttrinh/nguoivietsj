@@ -1,9 +1,0 @@
-Hi {{full_name}},
-
-We have not received your payment of {{amount_due}} for {{event_title}}.
-Please pay by {{pay_by}}, or your registration will be cancelled.
-
-{{payment_instructions}}
-
-Already paid? Open your registration and choose "I've sent payment":
-{{status_url}}

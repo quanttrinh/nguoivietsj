@@ -15,7 +15,8 @@ import type { EventDetail, StaffEvent, TicketTypeInput } from "~/features/events
 import { checkIn, undoCheckIn } from "~/features/events/server/check-ins/store";
 import { listAudit } from "~/features/events/server/db/audit";
 import { brokenRule } from "~/features/events/server/db/errors";
-import { isEventEmailConfigured, sendEventEmails } from "~/features/events/server/emails/messages";
+import { sendEventEmails } from "~/features/events/server/emails/messages";
+import { countUnsentEmails, findEmails } from "~/features/events/server/emails/outbox";
 import {
   createEvent,
   eventExists,
@@ -83,6 +84,7 @@ import { isLocale } from "~/platform/i18n";
 import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
 import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
 import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
+import { isEmailConfigured } from "~/platform/server/email";
 import { serverLogger } from "~/platform/server/logger";
 import { clientKey, rateLimit } from "~/platform/server/middleware/rate-limit";
 
@@ -406,13 +408,16 @@ export const adminEvents = new Hono<HonoEnv>()
       const db = drizzle(ctx.env.DB);
       const role = ctx.get("user").role;
 
-      const event = await findEvent(db, eventId);
+      const [event, emails] = await Promise.all([
+        findEvent(db, eventId),
+        countUnsentEmails(db, eventId),
+      ]);
 
       if (event === null) {
         return eventNotFound(ctx);
       }
 
-      return apiSuccess(ctx, { role, event: eventForRole(event, role) });
+      return apiSuccess(ctx, { role, event: eventForRole(event, role), emails });
     },
   )
   .get(
@@ -705,7 +710,7 @@ export const adminEvents = new Hono<HonoEnv>()
       }
 
       const { created, payment } = result;
-      const emailQueued = created && found.row.email !== null && isEventEmailConfigured(ctx.env);
+      const emailQueued = created && found.row.email !== null && isEmailConfigured(ctx.env);
 
       if (emailQueued) {
         ctx.executionCtx.waitUntil(
@@ -865,13 +870,14 @@ export const adminEvents = new Hono<HonoEnv>()
     sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
-      const view = await loadRegistrationView(drizzle(ctx.env.DB), eventId, registrationId);
+      const db = drizzle(ctx.env.DB);
+      const view = await loadRegistrationView(db, eventId, registrationId);
 
       if (typeof view === "string") {
         return view === "event_not_found" ? eventNotFound(ctx) : registrationNotFound(ctx);
       }
 
-      return apiSuccess(ctx, view);
+      return apiSuccess(ctx, { ...view, emails: await findEmails(db, registrationId) });
     },
   )
   .get(

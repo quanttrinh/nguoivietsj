@@ -52,6 +52,6 @@ Local development reads `dev_personal`; deploys read `stg` and `prd`. Public Wor
 | `AUTH_SECRET`                                      | Protects sign-in codes and sessions (Wrangler secret) |
 | `MAILTRAP_API_URL`                                 | Mailtrap endpoint (var)                               |
 | `MAILTRAP_API_TOKEN`                               | Mailtrap API token (Wrangler secret)                  |
-| `MAILTRAP_TEMPLATE_*`                              | Template UUIDs injected into the generated config     |
+| `MAILTRAP_TEMPLATE`                                | Template UUID injected into the generated config      |
 
 Secrets: `TURNSTILE_SECRET`, `MAILTRAP_API_TOKEN`, `AUTH_SECRET`.

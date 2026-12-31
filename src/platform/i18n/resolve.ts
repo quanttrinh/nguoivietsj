@@ -1,7 +1,7 @@
 // @boundary shared
-import { defaultLocale, isLocale } from "~/generated/i18n/locales";
+import { defaultLocale, isLocale, type Locale } from "~/generated/i18n/locales";
 
-function supportedLocale(value: string | null | undefined): string | null {
+function supportedLocale(value: string | null | undefined): Locale | null {
   if (value == null) {
     return null;
   }
@@ -19,8 +19,8 @@ function supportedLocale(value: string | null | undefined): string | null {
 }
 
 /** Highest-quality supported locale from `Accept-Language`, or null. */
-function preferredAcceptLanguageLocale(header: string | null): string | null {
-  let locale: string | null = null;
+function preferredAcceptLanguageLocale(header: string | null): Locale | null {
+  let locale: Locale | null = null;
   let bestWeight = 0;
 
   for (const part of header?.split(",") ?? []) {
@@ -42,7 +42,7 @@ function preferredAcceptLanguageLocale(header: string | null): string | null {
 }
 
 /** Resolve the locale of a request from `x-locale` or `Accept-Language`. */
-export function resolveRequestLocale(request: Request): string {
+export function resolveRequestLocale(request: Request): Locale {
   const headerLocale = supportedLocale(request.headers.get("x-locale"));
 
   if (headerLocale !== null) {
