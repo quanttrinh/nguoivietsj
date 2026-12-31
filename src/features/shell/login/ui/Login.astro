@@ -39,10 +39,9 @@ const t = useT(Astro.currentLocale);
         </qui-button>
       </form>
 
-      {/* Added to the page once the email is sent. */}
-      <template data-login-code-template>
         <form
           data-login-code
+          hidden
           class={layout.stack}
           data-submitting-label={t("login.submitting")}
           data-unavailable-message={t("login.unavailable")}
@@ -57,7 +56,6 @@ const t = useT(Astro.currentLocale);
             {t("login.verify")}
           </qui-button>
         </form>
-      </template>
     </div>
   </section>
 </BaseLayout>
@@ -103,14 +101,14 @@ const t = useT(Astro.currentLocale);
   }
 
   function showCodeForm(emailForm: HTMLFormElement): void {
-    const template = document.querySelector<HTMLTemplateElement>("[data-login-code-template]");
+    const codeForm = document.querySelector<HTMLFormElement>("[data-login-code]");
 
-    if (template === null) {
+    if (codeForm === null) {
       return;
     }
 
-    emailForm.replaceWith(template.content);
-    listen("[data-login-code]", submitCode);
+    emailForm.hidden = true;
+    codeForm.hidden = false;
     void focusControl(document.querySelector<HTMLElement>("#login-code"));
   }
 
@@ -196,4 +194,5 @@ const t = useT(Astro.currentLocale);
   }
 
   listen("[data-login-form]", submitEmail);
+  listen("[data-login-code]", submitCode);
 </script>

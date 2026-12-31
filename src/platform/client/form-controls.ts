@@ -1,12 +1,11 @@
 /** Helpers for native controls and form-associated qui custom elements. */
 
 type FocusableControl = HTMLElement & {
-  componentOnReady: () => Promise<unknown>;
   focusControl: (options?: FocusOptions) => Promise<void>;
 };
 
 function isFocusableControl(element: HTMLElement): element is FocusableControl {
-  return "focusControl" in element && "componentOnReady" in element;
+  return "focusControl" in element;
 }
 
 /** Read a named field from a form, including form-associated qui custom elements. */
@@ -33,11 +32,6 @@ export async function focusControl(element: HTMLElement | null): Promise<void> {
   }
 
   if (isFocusableControl(element)) {
-    // A new control can take focus one frame after its first render.
-    await element.componentOnReady();
-    await new Promise((resolve) => {
-      requestAnimationFrame(resolve);
-    });
     await element.focusControl();
     return;
   }

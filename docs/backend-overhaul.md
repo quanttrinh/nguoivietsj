@@ -380,7 +380,7 @@ The look in the event page and check-in mockups is approved: terracotta event he
 
 On the same branch as everything else. Behaviour stays the same.
 
-- [x] Pin `1.0.0-rc.1`, and remove `@quanttrinh/qui-unplugin` and `Qui.vite()`. Load components with `@quanttrinh/qui/loader`
+- [x] Pin `1.0.0-rc.2`, and remove `@quanttrinh/qui-unplugin` and `Qui.vite()`. Load components with `@quanttrinh/qui/loader`
 - [x] Remove the `theme.css` link. `app.css` already imports `styles.css`, which now holds the theme, and stays the one `data-qui-styles` stylesheet
 - [x] Add the Astro types beside the Preact ones
 - [x] Render components in the built HTML with a build step (`plugins/qui-ssr.ts`), so they are styled before JavaScript loads and the 550 KB renderer stays out of the Worker
@@ -439,7 +439,7 @@ Public pages stay static with small interactive parts. The staff area becomes on
 ### 4. Improve the screens
 
 - [x] Date and time pickers for event start and end, in the event's time zone instead of the browser's. `@internationalized/date` converts the times, because Safari only gained the built-in `Temporal` in December 2026
-- [x] `qui-otp-input` for sign-in and status codes. The code form is added after the email is sent, because the prerendered field has an inline style that our security policy blocks
+- [x] `qui-otp-input` for sign-in and status codes
 - [x] `required` and `readOnly` go on `qui-field`. Qui ignores them on a control inside a field, so several staff forms did not check required fields
 - [x] Shared confirmation dialog in place of browser confirmation boxes
 - [x] Split `EventForm.tsx` and `AdminUsers.tsx`. Cloning an event now uses the new address typed in the form

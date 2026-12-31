@@ -19,8 +19,9 @@ export default defineConfig({
       background: "surface",
       WebkitFontSmoothing: "antialiased",
     },
-    "::selection": {
-      background: "color-mix(in oklab, var(--md-sys-color-primary) 20%, transparent)",
+    // Layout styles set their own display, which would otherwise show hidden elements.
+    "[hidden]": {
+      display: "none !important",
     },
     "@media (prefers-reduced-motion: reduce)": {
       html: {

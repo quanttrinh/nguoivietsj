@@ -51,7 +51,6 @@ export const notice = cva({
     borderStyle: "solid",
     px: "4",
     py: "3",
-    "&[hidden]": { display: "none" },
     _focusVisible: {
       ringWidth: "thick",
       outlineStyle: "solid",
@@ -129,7 +128,6 @@ export const layout = {
     gap: "4",
     paddingBlockEnd: "16",
     textAlign: "center",
-    "&[hidden]": { display: "none" },
   }),
   stack: vstack({ alignItems: "stretch", gap: "4" }),
   tight: vstack({ alignItems: "stretch", gap: "2" }),
