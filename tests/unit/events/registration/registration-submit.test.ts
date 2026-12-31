@@ -17,6 +17,7 @@ describe("registration submission helpers", () => {
     const keys: Record<string, string> = {
       required: "engineRegistration.errors.required",
       invalid_postal_code: "engineRegistration.errors.postalCode",
+      invalid_phone: "engineRegistration.errors.phone",
       invalid_number: "engineRegistration.errors.invalidNumber",
       invalid_option: "engineRegistration.errors.invalidOption",
       invalid_value: "engineRegistration.errors.invalidValue",

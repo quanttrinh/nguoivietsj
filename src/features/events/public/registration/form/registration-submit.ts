@@ -29,6 +29,7 @@ export function issueMessage(code: AnswerIssue["code"], t: Translator): string {
   const messages: Record<AnswerIssue["code"], string> = {
     required: t("engineRegistration.errors.required"),
     invalid_postal_code: t("engineRegistration.errors.postalCode"),
+    invalid_phone: t("engineRegistration.errors.phone"),
     invalid_number: t("engineRegistration.errors.invalidNumber"),
     invalid_option: t("engineRegistration.errors.invalidOption"),
     invalid_value: t("engineRegistration.errors.invalidValue"),

@@ -3,7 +3,7 @@ import type { JSX } from "preact";
 import type { Question } from "~/features/events/domain/forms/form";
 import type { PublicTicket } from "~/features/events/domain/forms/public-form";
 import { MAX_FULL_NAME_LENGTH, MAX_PHONE_NUMBER_LENGTH } from "~/features/events/domain/limits";
-import { EMAIL_PATTERN, PHONE_MASK } from "~/features/events/ui/contact-patterns";
+import { EMAIL_PATTERN, phoneMask } from "~/features/events/ui/contact-patterns";
 import { useT } from "~/platform/i18n/preact";
 import "~/platform/ui/define-form-controls";
 import { text as textStyles } from "~/platform/ui/recipes";
@@ -78,7 +78,7 @@ export function QuestionField({
             name="phone"
             inputType="tel"
             inputModeHint="tel"
-            mask={PHONE_MASK}
+            mask={phoneMask}
             autocomplete="tel"
             maxLength={MAX_PHONE_NUMBER_LENGTH}
             required={question.required === true}

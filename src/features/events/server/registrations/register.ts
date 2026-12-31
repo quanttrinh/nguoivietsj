@@ -23,7 +23,7 @@ import type { registrations } from "~/features/events/server/db/registrations";
 import {
   normalizeUppercaseCode,
   normalizeFullName,
-  normalizePhone,
+  parsePhone,
 } from "~/features/events/server/normalize";
 import type { ManualRegistrationInput } from "~/features/events/server/schemas/registration";
 import { STATUS_LINK_POLICY } from "~/features/events/server/status/access";
@@ -99,6 +99,18 @@ const invalidPayload = (field: string) =>
   new RegistrationFailureError(REGISTRATION_FAILURE.invalidPayload, { fields: [field] });
 
 type RegistrationValues = typeof registrations.$inferInsert;
+function preparePhone(input: string): string {
+  const phone = parsePhone(input);
+
+  if (phone === null) {
+    throw new RegistrationFailureError(REGISTRATION_FAILURE.invalidPayload, {
+      issues: [{ ref: "phone", code: "invalid_phone" }],
+    });
+  }
+
+  return phone;
+}
+
 /** Store contact details the same way every time, so repeats can be found. */
 function prepareContact({
   address,
@@ -107,7 +119,7 @@ function prepareContact({
 }: Pick<ManualRegistrationInput, "address" | "email" | "phone">): Contact {
   return {
     email: email == null ? null : normalizeEmail(email.trim()),
-    phone: phone == null ? null : normalizePhone(phone),
+    phone: phone == null ? null : preparePhone(phone),
     address:
       address == null
         ? null

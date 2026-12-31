@@ -312,6 +312,7 @@
       "invalidNumber": "Entrez un nombre valide.",
       "invalidOption": "Choisissez une option valide.",
       "invalidValue": "Entrez une valeur valide.",
+      "phone": "Entrez un numéro de téléphone valide. Hors du Canada et des États-Unis, commencez par + et l'indicatif du pays, par exemple +84.",
       "postalCode": "Entrez un code postal valide.",
       "required": "Ce champ est obligatoire.",
       "staffConfirm": "Créer cette inscription et contourner toutes les vérifications ?",

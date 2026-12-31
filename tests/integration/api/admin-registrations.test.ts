@@ -173,6 +173,40 @@ describe("admin manual registration API", () => {
     expect(body.error).toMatchObject({ code: "event_invalid_payload", fields: [field] });
   });
 
+  test.for([
+    ["+84 912 345 678", "+84912345678"],
+    ["1 (506) 555-0100", "+15065550100"],
+    ["0912345678", null],
+    ["123 456 7890", null],
+    ["not a phone", null],
+  ] as const)("checks the phone number %s", async ([phone, stored], { api }) => {
+    const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
+    const response = await api.request(
+      `/api/admin/events/${eventId}/registrations/manual`,
+      postJson({
+        fullName: "Phone Check",
+        consent: true,
+        phone,
+        tickets: [{ key: "child", quantity: 1 }],
+      }),
+    );
+
+    if (stored === null) {
+      expect(response.status).toBe(400);
+      expect((await failure(response)).error).toMatchObject({
+        issues: [{ ref: "phone", code: "invalid_phone" }],
+      });
+    } else {
+      expect(response.status).toBe(201);
+      expect(
+        await api.db
+          .prepare("SELECT phone FROM registrations WHERE full_name = 'Phone Check' AND phone = ?")
+          .bind(stored)
+          .first("phone"),
+      ).toBe(stored);
+    }
+  });
+
   test("stores contact details in one format", async ({ api }) => {
     const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
     const response = await api.request(

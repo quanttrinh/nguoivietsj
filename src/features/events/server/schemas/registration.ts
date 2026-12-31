@@ -18,9 +18,7 @@ export type AddressInput = typeof addressSchema.infer;
 
 const contactFields = {
   "email?": emailSchema.or(type("null")),
-  "phone?": type(`1 <= string <= ${LIMITS.text.phone}`)
-    .matching(/^(?=(?:\D*\d){10,15}\D*$)\+?[\d\s().-]+$/u)
-    .or(type("null")),
+  "phone?": type(`1 <= string <= ${LIMITS.text.phone}`).or(type("null")),
   "address?": addressSchema.or(type("null")),
 } as const;
 

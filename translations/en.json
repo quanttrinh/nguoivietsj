@@ -312,6 +312,7 @@
       "invalidNumber": "Enter a valid number.",
       "invalidOption": "Choose a valid option.",
       "invalidValue": "Enter a valid value.",
+      "phone": "Enter a valid phone number. For numbers outside Canada and the US, start with + and the country code, such as +84.",
       "postalCode": "Enter a valid postal code.",
       "required": "This field is required.",
       "staffConfirm": "Create this registration and bypass all checks?",

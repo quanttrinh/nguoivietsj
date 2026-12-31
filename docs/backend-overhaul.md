@@ -333,7 +333,6 @@ Tasks:
 | The health check reports both databases down when one fails        | Reproduced       |
 | Contact changes scan the whole search table                        | Measured         |
 | Searching "Duc" doesn't find "Đức"                                 | Reproduced       |
-| Some foreign phone numbers become Canadian ones                    | Read in code     |
 | Status links with tokens sit in queue messages                     | Read in code     |
 | Production logs are sampled at 20%                                 | Read in config   |
 | The database is migrated before the build is checked               | Read in workflow |
@@ -360,7 +359,7 @@ The API tests change with the schema. Each step should end with the full suite p
 - [ ] Before deploying: apply `infra/mailtrap` to publish the shared email template. No email is sent, including sign-in codes, until `MAILTRAP_TEMPLATE` is set
 - [ ] Before deploying: apply `infra/cloudflare` to create the new databases. It stops managing the old databases, store and queues without deleting them. Delete them by hand once the new ones work
 - [x] Attendees don't see staff payment notes. The status page receives only the payment method and date
-- [ ] Decide on `libphonenumber-js` for phone numbers
+- [x] Phone numbers: the form formats Canadian and US numbers and accepts others after `+`. The Worker checks them with `libphonenumber-js` and stores one format
 - [ ] Load test on staging before a large event
 
 ## Later

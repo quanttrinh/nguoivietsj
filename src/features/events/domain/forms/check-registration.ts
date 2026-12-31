@@ -7,6 +7,7 @@ import { visibleQuestions } from "./visibility";
 export const ANSWER_PROBLEMS = [
   "required",
   "invalid_postal_code",
+  "invalid_phone",
   "invalid_number",
   "invalid_option",
   "invalid_value",

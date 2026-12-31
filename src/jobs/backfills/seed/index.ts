@@ -21,7 +21,7 @@ import {
   registrationTickets,
 } from "~/features/events/server/db/registrations";
 import { statusSessions } from "~/features/events/server/db/status";
-import { normalizeFullName, normalizePhone } from "~/features/events/server/normalize";
+import { normalizeFullName, parsePhone } from "~/features/events/server/normalize";
 import { user } from "~/platform/server/db/user";
 
 interface SeedTicket {
@@ -250,7 +250,7 @@ function registrationRows(input: SeedRegistration, event: SeedEvent, index: numb
       fullName: input.name,
       nameNormalized: normalizeFullName(input.name),
       email: input.email.toLowerCase(),
-      phone: input.phone === null ? null : normalizePhone(input.phone),
+      phone: input.phone === null ? null : parsePhone(input.phone),
       address:
         input.mail === null
           ? null

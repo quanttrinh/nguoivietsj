@@ -312,6 +312,7 @@
       "invalidNumber": "Nhập một số hợp lệ.",
       "invalidOption": "Chọn một tùy chọn hợp lệ.",
       "invalidValue": "Nhập một giá trị hợp lệ.",
+      "phone": "Nhập số điện thoại hợp lệ. Với số ngoài Canada và Mỹ, hãy bắt đầu bằng dấu + và mã quốc gia, ví dụ +84.",
       "postalCode": "Nhập mã bưu chính hợp lệ.",
       "required": "Trường này là bắt buộc.",
       "staffConfirm": "Tạo đăng ký này và bỏ qua mọi kiểm tra?",

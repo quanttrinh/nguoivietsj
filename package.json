@@ -44,6 +44,7 @@
     "astro": "7.5.5",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "5.0.7",
+    "libphonenumber-js": "1.13.19",
     "nanostores": "1.5.5",
     "preact": "11.3.0",
     "preact-iso": "2.12.2",

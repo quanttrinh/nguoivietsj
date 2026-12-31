@@ -1,4 +1,4 @@
-const DEFAULT_COUNTRY_CODE = "1";
+import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 
 /** Normalize short codes (province, postal code, country) to trimmed uppercase. */
 export function normalizeUppercaseCode(value: string): string {
@@ -19,17 +19,9 @@ export function normalizeFullName(value: string): string {
   );
 }
 
-/** Store phone numbers in a canonical E.164-style form. */
-export function normalizePhone(value: string): string {
-  const digits = value.replaceAll(/\D/gu, "");
+/** Return a phone number in E.164 form, or null when no such number can exist. */
+export function parsePhone(value: string): string | null {
+  const phone = parsePhoneNumberFromString(value, "CA");
 
-  if (digits.length === 10) {
-    return `+${DEFAULT_COUNTRY_CODE}${digits}`;
-  }
-
-  if (digits.length === 11 && digits.startsWith(DEFAULT_COUNTRY_CODE)) {
-    return `+${digits}`;
-  }
-
-  return `+${digits}`;
+  return phone?.isValid() === true ? phone.number : null;
 }
