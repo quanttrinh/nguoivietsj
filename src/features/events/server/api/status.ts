@@ -242,7 +242,8 @@ export const eventStatus = new Hono<HonoEnv>()
           payments: event.payments,
         },
         registration,
-        payment,
+        // Notes and staff accounts stay private.
+        payment: payment && { method: payment.method, updatedAt: payment.updatedAt },
         checkin,
         answerFields,
         amountDue,

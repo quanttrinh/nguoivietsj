@@ -2,6 +2,7 @@ import { precompile } from "@ark/aot/unplugin";
 import cloudflare from "@astrojs/cloudflare";
 import preact from "@astrojs/preact";
 import { pandacss } from "@pandacss/vite";
+import type { AstroIntegration } from "astro";
 import { defineConfig, envField, fontProviders } from "astro/config";
 import type { Plugin } from "vite";
 
@@ -20,6 +21,21 @@ const staffLinks: Plugin = {
       request.originalUrl = request.url;
       next();
     });
+  },
+};
+
+/** Shows every shared component at `/en/components`, in development only. */
+const componentsPage: AstroIntegration = {
+  name: "components-page",
+  hooks: {
+    "astro:config:setup": ({ command, injectRoute }) => {
+      if (command === "dev") {
+        injectRoute({
+          pattern: "/[locale]/components",
+          entrypoint: new URL("src/dev/components.astro", import.meta.url),
+        });
+      }
+    },
   },
 };
 
@@ -49,6 +65,7 @@ export default defineConfig({
     preact(),
     i18nIntegration(i18nConfig),
     quiSsr(),
+    componentsPage,
   ],
   markdown: {
     syntaxHighlight: false,

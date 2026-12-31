@@ -43,7 +43,8 @@ export function RegistrationOverviewCard({
     | "amountPaid"
     | "refundDue"
   >;
-  payment: PaymentRecord | null;
+  /** The note is only sent to staff. */
+  payment: (Pick<PaymentRecord, "method" | "updatedAt"> & { note?: string | null }) | null;
   checkinStatusText: string;
   money: Intl.NumberFormat;
   dateTime: Intl.DateTimeFormat;
@@ -91,7 +92,7 @@ export function RegistrationOverviewCard({
             <Detail term={t("engineAdmin.paymentConfirmedAt")}>
               {dateTime.format(new Date(payment.updatedAt))}
             </Detail>
-            {payment.note === null || payment.note.length === 0 ? null : (
+            {(payment.note ?? "") === "" ? null : (
               <Detail term={t("engineAdmin.paymentNote")}>{payment.note}</Detail>
             )}
           </>

@@ -49,6 +49,15 @@ function statusCookieHeader(token: string): Record<string, string> {
 }
 
 describe("registration status API", () => {
+  test("keeps staff payment notes and accounts private", async ({ api }) => {
+    const response = await api.request("/api/events/status", {
+      headers: { "x-status-token": "local-ada-lovelace-summer-picnic-2027" },
+    });
+    const { data } = (await response.json()) as { data: { payment: object } };
+
+    expect(Object.keys(data.payment)).toStrictEqual(["method", "updatedAt"]);
+  });
+
   test("acknowledges status requests without leaking existence", async ({ api }) => {
     const { registrationId, email } = await seededRegistration(api.db);
     const response = await api.request("/api/events/status/request", {

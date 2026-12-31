@@ -1,0 +1,14 @@
+---
+import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
+import { locales } from "~/platform/i18n";
+
+import Components from "./Components";
+
+export function getStaticPaths(): { params: { locale: string } }[] {
+  return locales.map((locale) => ({ params: { locale } }));
+}
+---
+
+<BaseLayout title="Components" description="Every shared component and state" noindex>
+  <Components client:only="preact" />
+</BaseLayout>

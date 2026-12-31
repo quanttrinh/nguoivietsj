@@ -359,7 +359,7 @@ The API tests change with the schema. Each step should end with the full suite p
 - [ ] Before deploying: rename `BETTER_AUTH_SECRET` to `AUTH_SECRET` in Doppler, and remove `AUTH_PASSWORD_CONFIG`
 - [ ] Before deploying: apply `infra/mailtrap` to publish the shared email template. No email is sent, including sign-in codes, until `MAILTRAP_TEMPLATE` is set
 - [ ] Before deploying: apply `infra/cloudflare` to create the new databases. It stops managing the old databases, store and queues without deleting them. Delete them by hand only after the owner confirms
-- [ ] Decide whether attendees should see staff payment notes. The status page shows them today
+- [x] Attendees don't see staff payment notes. The status page receives only the payment method and date
 - [ ] Decide on `libphonenumber-js` for phone numbers
 - [ ] Load test on staging before a large event
 
@@ -411,7 +411,7 @@ qui controls and theme ─► src/platform/ui components ─► pages
 - [x] 10 text sizes in place of more than 20
 - [x] One table that turns into cards on phones with CSS, instead of building both versions
 - [x] Light mode only
-- [ ] Hidden page showing every shared component and state, for checking changes. Not published
+- [x] `/en/components` shows every shared component and state in development. It isn't built or published
 - [x] Event page in the approved design, with tickets, form and total in one panel and a register bar on phones. The photo waits for a photo field on events
 
 ### 3. Structure
