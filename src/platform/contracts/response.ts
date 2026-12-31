@@ -7,7 +7,7 @@ export interface ApiIssue {
   ref?: string | undefined;
 }
 
-export interface ApiError {
+interface ApiError {
   code: string;
   message?: string;
   fields?: string[];
@@ -22,7 +22,7 @@ export interface ApiPagination {
 }
 
 /** Cursor-based pagination used by views that do not expose an exact total. */
-export interface ApiKeysetPagination {
+interface ApiKeysetPagination {
   pageSize: number;
   hasNext: boolean;
   hasPrev: boolean;

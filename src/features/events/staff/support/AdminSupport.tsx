@@ -4,7 +4,7 @@ import { useLocation } from "preact-iso";
 import { useState } from "preact/hooks";
 
 import { PAYMENT_FILTERS } from "~/features/events/domain/constants";
-import { MAX_REGISTRATION_SEARCH_QUERY_LENGTH } from "~/features/events/domain/limits";
+import { LIMITS } from "~/features/events/domain/limits";
 import { indexByRegistrationId, ticketSummary } from "~/features/events/domain/presentation";
 import type { CheckinRecord, PaymentRecord } from "~/features/events/domain/types";
 import PaymentForm, { type PaymentResult } from "~/features/events/staff/payments/PaymentForm";
@@ -47,7 +47,7 @@ function checkinFilter(value: string | undefined): AdminCheckinFilter {
 /** The filters in the page's address. */
 function parseFilters(query: Record<string, string>): AdminSupportFilters {
   return {
-    query: (query.q ?? "").trim().slice(0, MAX_REGISTRATION_SEARCH_QUERY_LENGTH),
+    query: (query.q ?? "").trim().slice(0, LIMITS.search.query),
     payment: paymentFilter(query.payment),
     checkin: checkinFilter(query.checkin),
     before: query.before ?? "",
@@ -343,7 +343,7 @@ export default function AdminSupport({ eventId, query: search }: Props): JSX.Ele
           <qui-field-label>{t("engineAdmin.search")}</qui-field-label>
           <qui-input
             name="q"
-            maxLength={MAX_REGISTRATION_SEARCH_QUERY_LENGTH}
+            maxLength={LIMITS.search.query}
             placeholder={t("engineAdmin.searchPlaceholder")}
             defaultValue={filters.query}
           />

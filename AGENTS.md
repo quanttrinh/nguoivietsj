@@ -5,7 +5,8 @@ This file records rules learned the hard way on this repo. Read it before changi
 
 ## 0. Non-negotiable repo conventions
 
-- Run commands **inside the dev container** (`nguoivietsj-devcontainer`), not on the host.
+- Tools are pinned in `mise.toml` and `mise.lock`; run its tasks with `mise run <task>` (`mise tasks` lists
+  them). After changing a tool's version, run `mise lock --platform linux-x64,linux-arm64,macos-arm64`.
 - **No synchronous Node fs APIs** in build tooling (`readFileSync`, `existsSync`, `mkdirSync`,
   `readdirSync`, `writeFileSync`, `rmSync`). Use `node:fs/promises` and `await`/`Promise.all`.
   `oxlint` also enforces `no-await-in-loop`: parallelize independent fs work.
@@ -15,20 +16,19 @@ This file records rules learned the hard way on this repo. Read it before changi
 - Lint uses oxlint's `correctness`, `suspicious`, `pedantic` and `perf` categories plus
   typescript-eslint's strict rules. Formatting uses oxfmt's defaults. Turn a rule off only with a
   one-line reason in `oxlint.config.ts`; unused suppressions are errors.
-- All new code must pass: `oxlint`, `tsc -b tsconfig.json`, `astro check`,
-  `vitest run --project unit`, and `astro build` (with dummy `TURNSTILE_SITE_KEY` /
-  `TURNSTILE_SCRIPT_URL` if env is missing).
-- If the tool reports `TS6307` ("file is not listed within the file list of project"), rebuild
-  with `tsc -b tsconfig.json --force` before investigating. A stale `.tsbuildinfo` is the common cause.
+- All new code must pass `mise run check`, `mise run test` and `mise run build`.
+- One `tsconfig.json` covers everything, tests included, and `astro check` is the type check.
+- knip fails on unused files, exports and packages. Delete them instead of ignoring them.
+- Workflow steps that print secrets or resource details write to a log in R2, because the repository is public.
 
 ## 0.1 Agent skills and MCP
 
-- Agent capabilities are declared in `apm.yml` and locked in `apm.lock.yaml`; the APM CLI itself is pinned in `aqua/aqua.yaml`. Do not hand-edit deployed skill files — change `apm.yml` and run `apm install`.
-- The devcontainer and CI run `apm install --frozen`. Locally, install aqua tools first (`cd aqua && aqua i`), then run `apm install --frozen`.
+- Agent capabilities are declared in `apm.yml` and locked in `apm.lock.yaml`; the APM CLI is pinned in `mise.toml`. Do not hand-edit deployed skill files — change `apm.yml` and run `apm install`.
+- `mise run setup` and CI run `apm install --frozen`.
 - Verify agent config with `apm audit --ci` before finishing a change that touches `apm.yml`, deployed skills, or MCP config; CI runs the same check.
 - Skills deploy to `.agents/skills/` (Claude Code also gets `.claude/skills/`). MCP servers are written per harness: `opencode.json`, `.mcp.json`, `.codex/config.toml`. Remote servers use OAuth — sign in via the harness (`/mcps` in OpenCode).
 - Renovate groups skill updates with the matching npm libraries (ArkType, Hono, Cloudflare). Keep those groups intact rather than bumping skill refs by hand.
-- The `hono` skill's `routes` / `request` / `batch` / `snapshot` workflow needs the pinned `@hono/cli`; run it with `aube exec hono ...`.
+- The `hono` skill's `routes` / `request` / `batch` / `snapshot` workflow needs the pinned `@hono/cli`; run it with `hono ...`.
 
 ## 1. Preact 11 (`@astrojs/preact`, compat OFF by default)
 
@@ -157,12 +157,10 @@ https://docs.astro.build/en/reference/integrations-reference/, https://rolldown.
 
 ## 4. Verification checklist before reporting done
 
-1. `oxlint` (whole repo) — 0 errors.
-2. `tsc -b tsconfig.json` — clean.
-3. `astro check` — 0 errors/warnings/hints.
-4. `vitest run --project unit` — all pass.
-5. `astro build` with dummy Turnstile env vars — completes; then assert:
-   - `grep -c 'No upcoming events right now' .cloudflare/output/v1/workers/default/bundle/entry.mjs` → `0` (no UI strings in Worker)
+1. `mise run check`: format, lint, types, unused code, migrations, workflows, agent files and OpenTofu.
+2. `mise run test`: unit, integration and browser tests.
+3. `mise run build`, then assert that
+   `grep -c 'No upcoming events right now' .cloudflare/output/v1/workers/default/bundle/entry.mjs` prints `0` (no UI strings in the Worker).
 
 ## 5. Coding style for readable, maintainable code
 

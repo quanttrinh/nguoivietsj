@@ -18,8 +18,8 @@ interface LimiterBinding {
   limit: () => Promise<{ success: boolean }>;
 }
 
-function testEnv(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return overrides;
+function testEnv(overrides: Partial<Record<keyof Env, unknown>> = {}): Env {
+  return overrides as Env;
 }
 
 function testRequest(path = "/", init?: RequestInit): Request {
@@ -277,7 +277,7 @@ describe("turnstile middleware", () => {
       { method: "POST", headers: { "x-turnstile-token": "token" } },
       testEnv({ TURNSTILE_SECRET: "" }),
     );
-    const body = (await response.json()) as { error?: { code?: string } };
+    const body = await response.json<{ error?: { code?: string } }>();
 
     expect(response.status).toBe(500);
     expect(body.error?.code).toBe("internal_server_error");
@@ -294,7 +294,7 @@ describe("turnstile middleware", () => {
           turnstileEnv,
         ),
     );
-    const body = (await response.json()) as { error?: { code?: string } };
+    const body = await response.json<{ error?: { code?: string } }>();
 
     expect(response.status).toBe(500);
     expect(body.error?.code).toBe("turnstile_verification_failed");
@@ -341,7 +341,7 @@ describe("turnstile middleware", () => {
           turnstileEnv,
         ),
     );
-    const body = (await response.json()) as { error?: { code?: string } };
+    const body = await response.json<{ error?: { code?: string } }>();
 
     expect(response.status).toBe(403);
     expect(body.error?.code).toBe("turnstile_required");
@@ -378,7 +378,7 @@ describe("turnstile middleware", () => {
             turnstileEnv,
           ),
       );
-      const body = (await response.json()) as { error?: { code?: string } };
+      const body = await response.json<{ error?: { code?: string } }>();
 
       expect(response.status).toBe(403);
       expect(body.error?.code).toBe("turnstile_failed");
@@ -409,7 +409,7 @@ describe("turnstile middleware", () => {
             turnstileEnv,
           ),
       );
-      const body = (await response.json()) as { error?: { code?: string } };
+      const body = await response.json<{ error?: { code?: string } }>();
 
       expect(response.status).toBe(403);
       expect(body.error?.code).toBe("turnstile_failed");
@@ -516,7 +516,7 @@ describe("body limit middleware", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email: "a@example.com", code: "x".repeat(1024 * 1024) }),
     });
-    const body = (await response.json()) as { error?: { code?: string } };
+    const body = await response.json<{ error?: { code?: string } }>();
 
     expect(response.status).toBe(413);
     expect(body.error?.code).toBe("payload_too_large");

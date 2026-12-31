@@ -2,7 +2,7 @@ import type { JSX } from "preact";
 
 import type { Question } from "~/features/events/domain/forms/form";
 import type { PublicTicket } from "~/features/events/domain/forms/public-form";
-import { MAX_FULL_NAME_LENGTH, MAX_PHONE_NUMBER_LENGTH } from "~/features/events/domain/limits";
+import { LIMITS } from "~/features/events/domain/limits";
 import { EMAIL_PATTERN, phoneMask } from "~/features/events/ui/contact-patterns";
 import { useT } from "~/platform/i18n/preact";
 import "~/platform/ui/define-form-controls";
@@ -39,7 +39,7 @@ export function QuestionField({
           <qui-input
             name="fullName"
             autocomplete="name"
-            maxLength={MAX_FULL_NAME_LENGTH}
+            maxLength={LIMITS.text.fullName}
             required
           />
         </FieldFrame>
@@ -80,7 +80,7 @@ export function QuestionField({
             inputModeHint="tel"
             mask={phoneMask}
             autocomplete="tel"
-            maxLength={MAX_PHONE_NUMBER_LENGTH}
+            maxLength={LIMITS.text.phone}
             required={question.required === true}
           />
         </FieldFrame>

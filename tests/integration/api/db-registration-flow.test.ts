@@ -37,13 +37,13 @@ async function countRows(db: D1, sql: string, ...params: unknown[]) {
 }
 
 async function responseData<Data>(response: Response): Promise<Data> {
-  const payload = (await response.json()) as { data: Data };
+  const payload = await response.json<{ data: Data }>();
 
   return payload.data;
 }
 
 async function errorCode(response: Response) {
-  const payload = (await response.json()) as { error?: { code?: string } };
+  const payload = await response.json<{ error?: { code?: string } }>();
 
   return payload.error?.code;
 }

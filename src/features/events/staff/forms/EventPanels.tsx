@@ -5,12 +5,8 @@ import { DEFAULT_CURRENCY } from "~/features/events/domain/defaults";
 import { eventStatusLabel } from "~/features/events/domain/event-status-label";
 import {
   DEFAULT_PAYMENT_HOLD_DAYS,
-  MAX_CURRENCY_CODE_LENGTH,
+  LIMITS,
   MAX_EVENT_ALIASES_TEXT_LENGTH,
-  MAX_EVENT_CASH_ADDRESS_LENGTH,
-  MAX_EVENT_LOCATION_ADDRESS_LENGTH,
-  MAX_EVENT_SLUG_LENGTH,
-  MAX_EVENT_SUMMARY_LENGTH,
   MAX_PAYMENT_HOLD_DAYS,
 } from "~/features/events/domain/limits";
 import type { EventDetail } from "~/features/events/domain/types";
@@ -51,7 +47,7 @@ export function IdentityPanel({
             <qui-input
               name="slug"
               inputPattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-              maxLength={MAX_EVENT_SLUG_LENGTH}
+              maxLength={LIMITS.event.slug}
               defaultValue={source === null ? "" : `${source.slug}-copy`}
             />
           </Field>
@@ -124,7 +120,7 @@ export function ContentPanel({ source }: Props): JSX.Element {
               name={`summary-${language}`}
               defaultValue={source?.summary[language] ?? ""}
               rows={3}
-              maxLength={MAX_EVENT_SUMMARY_LENGTH}
+              maxLength={LIMITS.event.summary}
             />
           </Field>
         ))}
@@ -172,7 +168,7 @@ export function LocationPanel({ source }: Props): JSX.Element {
           <qui-textarea
             name="locationAddress"
             rows={3}
-            maxLength={MAX_EVENT_LOCATION_ADDRESS_LENGTH}
+            maxLength={LIMITS.event.locationAddress}
             defaultValue={location?.address ?? ""}
           />
         </Field>
@@ -197,7 +193,7 @@ export function LimitsPanel({ source }: Props): JSX.Element {
         <Field required label={t("engineAdmin.currency")}>
           <qui-input
             name="currency"
-            maxLength={MAX_CURRENCY_CODE_LENGTH}
+            maxLength={LIMITS.text.currency}
             inputPattern="[A-Z]{3}"
             defaultValue={limits?.currency ?? DEFAULT_CURRENCY}
           />
@@ -268,7 +264,7 @@ export function PaymentPanel({ source }: Props): JSX.Element {
           <qui-textarea
             name="cashAddress"
             rows={3}
-            maxLength={MAX_EVENT_CASH_ADDRESS_LENGTH}
+            maxLength={LIMITS.event.cashAddress}
             defaultValue={cash?.address ?? ""}
           />
         </Field>

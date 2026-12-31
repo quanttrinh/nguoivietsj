@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/*.ts", "src/dev/*.astro", "src/jobs/backfills/*/index.ts"],
+  "project": [
+    "src/**/*.{ts,tsx,astro}",
+    "plugins/**/*.ts",
+    "scripts/**/*.ts",
+    "tests/**/*.{ts,tsx}"
+  ],
+  "ignoreDependencies": ["@astrojs/check", "@hono/cli", "@pandacss/preset-*"]
+}

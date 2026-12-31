@@ -7,7 +7,7 @@ import { FORM_VERSION_STATUS } from "~/features/events/domain/constants";
 import { checkForm, type FormProblem, parseForm } from "~/features/events/domain/forms/check-form";
 import { publicForm } from "~/features/events/domain/forms/public-form";
 import { EXAMPLE_FORM, STARTER_FORM } from "~/features/events/domain/forms/starter";
-import { MAX_FORM_SCHEMA_BYTES } from "~/features/events/domain/limits";
+import { LIMITS } from "~/features/events/domain/limits";
 import { RegistrationForm } from "~/features/events/public/registration/form/RegistrationForm";
 import { staffQueries, refreshEvent } from "~/features/events/staff/shared/queries";
 import { eventUrl } from "~/features/events/staff/shared/routes";
@@ -305,7 +305,7 @@ function FormEditorBody({
                 value={json}
                 rows={20}
                 resize="vertical"
-                maxLength={MAX_FORM_SCHEMA_BYTES}
+                maxLength={LIMITS.form.schemaBytes}
 
                 onvaluechange={(change) => {
                   setJson(change.detail.value);

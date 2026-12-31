@@ -20,11 +20,11 @@ interface ErrorEnvelope {
 }
 
 async function success<TData>(response: Response): Promise<SuccessEnvelope<TData>> {
-  return (await response.json()) as SuccessEnvelope<TData>;
+  return response.json<SuccessEnvelope<TData>>();
 }
 
 async function failure(response: Response): Promise<ErrorEnvelope> {
-  return (await response.json()) as ErrorEnvelope;
+  return response.json<ErrorEnvelope>();
 }
 
 async function seededEvent(db: D1, slug: string): Promise<{ id: string }> {
@@ -269,11 +269,11 @@ describe("admin manual registration API", () => {
         formVersion: 1,
       }),
     });
-    const publicBody = (await publicResponse.json()) as {
+    const publicBody = await publicResponse.json<{
       status?: string;
       data?: { registration?: { id?: string } };
       error?: { code?: string } | null;
-    };
+    }>();
 
     expect(publicResponse.status).toBe(201);
     expect(publicBody.status).toBe("success");

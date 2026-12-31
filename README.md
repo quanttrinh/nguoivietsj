@@ -6,30 +6,24 @@ forms, manual payments, QR check-in, and staff tools.
 
 ## Quick start
 
-Requirements: Node.js 26, aube and the Doppler CLI. They and OpenTofu are pinned with [aqua](https://aquaproj.github.io/) in
-`aqua/aqua.yaml` and used by CI and the devcontainer.
+You need a Doppler account with access to the `web` project, and [mise](https://mise.jdx.dev/), which installs every
+other tool at the version in `mise.toml`.
 
 ```sh
-doppler login
-doppler setup
-doppler run -- aube install
-aubr db:migrate
-aubr db:seed
-aubr dev
+mise trust && mise install
+doppler login && doppler setup
+mise run setup
+mise run dev
 ```
 
 Seeded local accounts: `admin@example.com`, `staff@example.com`. Sign in by
 requesting a one-time code sent to your email. Event list:
 `http://localhost:4321/en/events/`.
 
-`aube install` generates Panda CSS and Worker types; `doppler run -- aube install` also supplies the GitHub Packages
-token for the private Qui packages.
-
 ## Agent setup
 
 Coding-agent skills and MCP servers are pinned with [APM](https://microsoft.github.io/apm/) in
-`apm.yml` and `apm.lock.yaml`. The devcontainer installs them automatically; for a local checkout,
-install the aqua tools and then run `apm install --frozen`.
+`apm.yml` and `apm.lock.yaml`. `mise run setup` installs them.
 
 - Skills are deployed to `.agents/skills/` (and `.claude/skills/` for Claude Code).
 - MCP servers are declared once and written for Copilot, Claude Code, Codex and OpenCode
@@ -40,14 +34,17 @@ install the aqua tools and then run `apm install --frozen`.
 
 ## Common commands
 
-| Command                                                   | Purpose                              |
-| --------------------------------------------------------- | ------------------------------------ |
-| `aubr dev`                                                | Local dev server (Astro via Doppler) |
-| `aubr check`                                              | Astro/TypeScript diagnostics         |
-| `aubr lint` / `aubr fmt:check`                            | Lint / format check                  |
-| `aubr test`                                               | Unit, integration, and browser tests |
-| `aubr db:migrate` / `aubr db:seed`                        | Local database setup                 |
-| `node --import ./scripts/register-node.ts manage.ts list` | Operational backfills                |
+`mise tasks` lists them all.
+
+| Command                                   | Purpose                                  |
+| ----------------------------------------- | ---------------------------------------- |
+| `mise run dev`                            | Local site                               |
+| `mise run check`                          | Every check that isn't a test            |
+| `mise run test`                           | Unit, integration and browser tests      |
+| `mise run build`                          | Build, and check that it can be deployed |
+| `mise run fmt`                            | Format every file                        |
+| `mise run db migrate`, `mise run db seed` | Local database                           |
+| `mise run db list`                        | Every database command                   |
 
 The Mailtrap email template is managed by the [Mailtrap OpenTofu root](./infra/mailtrap/README.md)
 from `infra/mailtrap/templates/`; do not edit it in the Mailtrap UI.
@@ -60,6 +57,7 @@ from `infra/mailtrap/templates/`; do not edit it in the Mailtrap UI.
 - [Backfills](./docs/backfills.md) — manage CLI
 - [Restoring the database](./docs/database-restore.md) — undoing a bad migration
 - [Creating an event](./docs/event-creation.md) — event creation payload and validation rules
+- [Writing for the blog](./docs/blog-guide.md) — guide for volunteers
 - [Testing](./docs/testing.md) — test projects, coverage, CI
 
 ## License

@@ -1,5 +1,5 @@
 lockfile_version: '4'
-apm_version: 0.38.1
+apm_version: 0.39.1
 manifest_targets:
 - claude
 - codex
@@ -650,36 +650,6 @@ dependencies:
     .claude/skills/workers-best-practices/references/runtime-patterns.md: sha256:455e270a6a2cb6aaf8db7c7690e6963688ea73602993edd9eb97293de0e36c14
     .claude/skills/workers-best-practices/references/skill-feedback.md: sha256:7bc7ac3c0ba025e3d89d4672c734d5359f748cdfc70628028e27e626422a0655
   content_hash: sha256:cfb141821f70940a10d415b2d859af5527ae20260904232b90a93a625c87de86
-  carried_licenses:
-  - path: LICENSE
-    source: LICENSE
-    hash: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-- repo_url: cloudflare/skills
-  name: wrangler
-  host: github.com
-  resolved_commit: ff191de7d903788eceaf516a514ae7d3b56b924a
-  resolved_ref: main
-  version: unknown
-  virtual_path: skills/wrangler
-  is_virtual: true
-  package_type: claude_skill
-  deployed_files:
-  - .agents/skills/wrangler
-  - .agents/skills/wrangler/LICENSE
-  - .agents/skills/wrangler/SKILL.md
-  - .agents/skills/wrangler/references/skill-feedback.md
-  - .claude/skills/wrangler
-  - .claude/skills/wrangler/LICENSE
-  - .claude/skills/wrangler/SKILL.md
-  - .claude/skills/wrangler/references/skill-feedback.md
-  deployed_file_hashes:
-    .agents/skills/wrangler/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-    .agents/skills/wrangler/SKILL.md: sha256:a39de5c69f50e88759736a6ec7ad07f402c15f7a58a3224bcf979dce42013b13
-    .agents/skills/wrangler/references/skill-feedback.md: sha256:f24d02c8beebbc7484c7c9d42e957e7b58c92bcf80798e8b86111b850913a57a
-    .claude/skills/wrangler/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-    .claude/skills/wrangler/SKILL.md: sha256:a39de5c69f50e88759736a6ec7ad07f402c15f7a58a3224bcf979dce42013b13
-    .claude/skills/wrangler/references/skill-feedback.md: sha256:f24d02c8beebbc7484c7c9d42e957e7b58c92bcf80798e8b86111b850913a57a
-  content_hash: sha256:b5969526733ff90d57ad499a6ebdc2547bb070d37e017dd695b0fa08fedc9707
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -3057,42 +3027,6 @@ deployments:
   active_owner: cloudflare/skills/skills/workers-best-practices
   content_hash: sha256:7bc7ac3c0ba025e3d89d4672c734d5359f748cdfc70628028e27e626422a0655
 - kind: project-relative
-  target: claude
-  value: .claude/skills/wrangler
-  runtime: null
-  scope: project
-  owners:
-  - cloudflare/skills/skills/wrangler
-  active_owner: cloudflare/skills/skills/wrangler
-  content_hash: null
-- kind: project-relative
-  target: claude
-  value: .claude/skills/wrangler/LICENSE
-  runtime: null
-  scope: project
-  owners:
-  - cloudflare/skills/skills/wrangler
-  active_owner: cloudflare/skills/skills/wrangler
-  content_hash: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-- kind: project-relative
-  target: claude
-  value: .claude/skills/wrangler/SKILL.md
-  runtime: null
-  scope: project
-  owners:
-  - cloudflare/skills/skills/wrangler
-  active_owner: cloudflare/skills/skills/wrangler
-  content_hash: sha256:a39de5c69f50e88759736a6ec7ad07f402c15f7a58a3224bcf979dce42013b13
-- kind: project-relative
-  target: claude
-  value: .claude/skills/wrangler/references/skill-feedback.md
-  runtime: null
-  scope: project
-  owners:
-  - cloudflare/skills/skills/wrangler
-  active_owner: cloudflare/skills/skills/wrangler
-  content_hash: sha256:f24d02c8beebbc7484c7c9d42e957e7b58c92bcf80798e8b86111b850913a57a
-- kind: project-relative
   target: codex
   value: .agents/skills/arktype
   runtime: null
@@ -5117,42 +5051,6 @@ deployments:
   - cloudflare/skills/skills/workers-best-practices
   active_owner: cloudflare/skills/skills/workers-best-practices
   content_hash: sha256:7bc7ac3c0ba025e3d89d4672c734d5359f748cdfc70628028e27e626422a0655
-- kind: project-relative
-  target: codex
-  value: .agents/skills/wrangler
-  runtime: null
-  scope: project
-  owners:
-  - cloudflare/skills/skills/wrangler
-  active_owner: cloudflare/skills/skills/wrangler
-  content_hash: null
-- kind: project-relative
-  target: codex
-  value: .agents/skills/wrangler/LICENSE
-  runtime: null
-  scope: project
-  owners:
-  - cloudflare/skills/skills/wrangler
-  active_owner: cloudflare/skills/skills/wrangler
-  content_hash: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-- kind: project-relative
-  target: codex
-  value: .agents/skills/wrangler/SKILL.md
-  runtime: null
-  scope: project
-  owners:
-  - cloudflare/skills/skills/wrangler
-  active_owner: cloudflare/skills/skills/wrangler
-  content_hash: sha256:a39de5c69f50e88759736a6ec7ad07f402c15f7a58a3224bcf979dce42013b13
-- kind: project-relative
-  target: codex
-  value: .agents/skills/wrangler/references/skill-feedback.md
-  runtime: null
-  scope: project
-  owners:
-  - cloudflare/skills/skills/wrangler
-  active_owner: cloudflare/skills/skills/wrangler
-  content_hash: sha256:f24d02c8beebbc7484c7c9d42e957e7b58c92bcf80798e8b86111b850913a57a
 - kind: uri
   target: mcp
   value: astro-docs

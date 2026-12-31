@@ -97,7 +97,7 @@ describe("admin ticket types API", () => {
       active: false,
       sortOrder: 30,
     });
-    const body = (await response.json()) as SuccessEnvelope<{ ticketType: TicketTypeRecord }>;
+    const body = await response.json<SuccessEnvelope<{ ticketType: TicketTypeRecord }>>();
 
     expect(response.status).toBe(201);
     expect(body.data.ticketType).toMatchObject({
@@ -112,7 +112,7 @@ describe("admin ticket types API", () => {
   test("rejects a duplicate ticket type key", async ({ api }) => {
     const eventId = await seededEventId(api);
     const response = await postTicketType(api, eventId, ticketPayload("general"));
-    const body = (await response.json()) as ErrorEnvelope;
+    const body = await response.json<ErrorEnvelope>();
 
     expect(response.status).toBe(409);
     expect(body.error.code).toBe("event_ticket_type_exists");
@@ -146,7 +146,7 @@ describe("admin ticket types API", () => {
       eventId,
       ticketPayload(ticketCase.key, ticketCase.overrides),
     );
-    const body = (await response.json()) as ErrorEnvelope;
+    const body = await response.json<ErrorEnvelope>();
 
     expect(response.status).toBe(400);
     expect(body.error.code).toBe("event_invalid_payload");
@@ -156,7 +156,7 @@ describe("admin ticket types API", () => {
   test("rejects a ticket type payload that fails schema validation", async ({ api }) => {
     const eventId = await seededEventId(api);
     const response = await postTicketType(api, eventId, { key: "INVALID KEY" });
-    const body = (await response.json()) as ErrorEnvelope;
+    const body = await response.json<ErrorEnvelope>();
 
     expect(response.status).toBe(400);
     expect(body.error.code).toBe("bad_request");
@@ -164,7 +164,7 @@ describe("admin ticket types API", () => {
 
   test("returns 404 when creating a ticket type for an unknown event", async ({ api }) => {
     const response = await postTicketType(api, MISSING_EVENT_ID, ticketPayload("orphan"));
-    const body = (await response.json()) as ErrorEnvelope;
+    const body = await response.json<ErrorEnvelope>();
 
     expect(response.status).toBe(404);
     expect(body.error.code).toBe("event_not_found");
@@ -175,7 +175,7 @@ describe("admin ticket types API", () => {
     await refuseWrites(api.db, "INSERT ON ticket_types");
 
     const response = await postTicketType(api, eventId, ticketPayload("create_failure"));
-    const body = (await response.json()) as ErrorEnvelope;
+    const body = await response.json<ErrorEnvelope>();
 
     expect(response.status).toBe(500);
     expect(body.error.code).toBe("event_ticket_type_create_failed");
@@ -200,7 +200,7 @@ describe("admin ticket type updates", () => {
         sortOrder: 99,
       },
     });
-    const body = (await response.json()) as SuccessEnvelope<{ ticketType: TicketTypeRecord }>;
+    const body = await response.json<SuccessEnvelope<{ ticketType: TicketTypeRecord }>>();
 
     expect(response.status).toBe(200);
     expect(body.data.ticketType).toMatchObject({
@@ -213,7 +213,7 @@ describe("admin ticket type updates", () => {
   test("keeps existing values when the patch body is empty", async ({ api }) => {
     const eventId = await seededEventId(api);
     const response = await patchTicketType(api, { eventId, key: "volunteer", payload: {} });
-    const body = (await response.json()) as SuccessEnvelope<{ ticketType: TicketTypeRecord }>;
+    const body = await response.json<SuccessEnvelope<{ ticketType: TicketTypeRecord }>>();
 
     expect(response.status).toBe(200);
     expect(body.data.ticketType.key).toBe("volunteer");
@@ -234,7 +234,7 @@ describe("admin ticket type updates", () => {
       key: "general",
       payload: { capacity: 0 },
     });
-    const body = (await response.json()) as ErrorEnvelope;
+    const body = await response.json<ErrorEnvelope>();
 
     expect(response.status).toBe(400);
     expect(body.error.fields).toEqual(["capacity"]);
@@ -266,7 +266,7 @@ describe("admin ticket type updates", () => {
       key: "child",
       payload: { minPerRegistration: 5 },
     });
-    const body = (await response.json()) as ErrorEnvelope;
+    const body = await response.json<ErrorEnvelope>();
 
     expect(response.status).toBe(400);
     expect(body.error.code).toBe("event_invalid_payload");
@@ -281,7 +281,7 @@ describe("admin ticket type updates", () => {
       key: "general",
       payload: { active: false },
     });
-    const body = (await response.json()) as ErrorEnvelope;
+    const body = await response.json<ErrorEnvelope>();
 
     expect(response.status).toBe(404);
     expect(body.error.code).toBe("event_not_found");
@@ -294,7 +294,7 @@ describe("admin ticket type updates", () => {
       key: "missing_key",
       payload: { active: false },
     });
-    const body = (await response.json()) as ErrorEnvelope;
+    const body = await response.json<ErrorEnvelope>();
 
     expect(response.status).toBe(404);
     expect(body.error.code).toBe("event_ticket_type_not_found");
@@ -309,7 +309,7 @@ describe("admin ticket type updates", () => {
       key: "volunteer",
       payload: { sortOrder: 7 },
     });
-    const body = (await response.json()) as ErrorEnvelope;
+    const body = await response.json<ErrorEnvelope>();
 
     expect(response.status).toBe(500);
     expect(body.error.code).toBe("event_ticket_type_update_failed");

@@ -1,19 +1,14 @@
 import { globSync } from "node:fs";
-import path from "node:path";
 
 import { precompile } from "@ark/aot/unplugin";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
-
-const rootDir = import.meta.dirname;
 
 /** Vite options shared by every project. */
 const shared = {
   plugins: [precompile.vite()],
   resolve: {
     tsconfigPaths: true,
-    // Worker-only module imported by the auth config; tests run in Node.
-    alias: { "cloudflare:workers": path.join(rootDir, "tests/stubs/cloudflare-workers.ts") },
   },
 };
 

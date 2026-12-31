@@ -25,9 +25,9 @@ test.beforeAll(async ({ api }) => {
 describe("admin events API", () => {
   test("lists events for an admin", async ({ api }) => {
     const response = await api.request("/api/admin/events");
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { role?: string; events?: { id: string }[] };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.role).toBe("admin");
@@ -37,7 +37,7 @@ describe("admin events API", () => {
   test("reads an event detail", async ({ api }) => {
     const eventId = await seededEventId(api.db);
     const response = await api.request(`/api/admin/events/${eventId}`);
-    const body = (await response.json()) as { data?: { event?: { id: string } } };
+    const body = await response.json<{ data?: { event?: { id: string } } }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.event?.id).toBe(eventId);
@@ -49,9 +49,9 @@ describe("admin events API", () => {
     const response = await api.request(
       `/api/admin/events/${eventId}/registrations/${registrationId}/qr`,
     );
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { registration?: { id: string }; qrAvailable?: boolean; qrSvg?: string | null };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.registration?.id).toBe(registrationId);

@@ -16,7 +16,7 @@ export interface AdminSupportFilters {
   after: string;
 }
 
-export type AdminUserSearchField = "email" | "name";
+type AdminUserSearchField = "email" | "name";
 
 export interface AdminUsersFilters {
   query: string;

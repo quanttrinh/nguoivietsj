@@ -118,7 +118,10 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [x] Document database restore
 - [x] Update `getting-started.md`, `testing.md` and `backfills.md`
 - [ ] Delete the old staging and production databases once the new ones work. The owner approved this
-- [ ] Remove the `wrangler` agent skill from `apm.yml` and run `apm install` in the dev container
+- [x] Remove the `wrangler` agent skill
+- [x] mise in place of aqua: one `mise.toml` with a lock file has every tool and task, for CI, the dev container and local work. It replaces the custom registry, checksum file, checksum workflow, setup action, container file and package scripts
+- [x] CI runs `check`, `test` and `build` side by side, and one `checks` job gives the result. Workflow files are checked by arbitre and zizmor
+- [x] The deploy workflow reads the Turnstile values straight from OpenTofu, so GitHub no longer needs a Doppler token that can write
 - [ ] Vite stays on 8.4.5 until [Astro fixes its dev server on 8.4.6](https://github.com/withastro/astro/issues/19189). Then remove the Vite rule in `renovate.json`
 - [ ] Try the new deploy and infrastructure workflows on staging. They were checked locally, not run on GitHub
 
@@ -278,8 +281,8 @@ Tasks:
 - [x] `.pages.yml` limited to posts and their images
 - [ ] Test it in Pages CMS with all three languages, once it can open the repo
 - [ ] Let Pages CMS save to `main` without opening code to volunteers. Check this against the branch rules first
-- [ ] Deploy to production when only post files change and checks pass. This also publishes code already merged to `main`, so `main` must always be ready to release
-- [ ] Tell the owner when a post fails to build, because volunteers won't see the error
+- [x] Deploy to production when only post files change and checks pass. This also publishes code already merged to `main`, so `main` must always be ready to release
+- [x] Open a GitHub issue for the owner when a post fails to build or deploy, because volunteers won't see the error
 - [x] [Short guide for volunteers](blog-guide.md): writing, translating, drafts, image descriptions, and asking before posting photos of people
 
 ## Decisions
@@ -433,7 +436,8 @@ Public pages stay static with small interactive parts. The staff area becomes on
 - [x] Lint uses oxlint's `correctness`, `suspicious`, `pedantic` and `perf` groups plus typescript-eslint's strict rules, in place of every rule with about 50 exceptions. Unused suppressions are errors
 - [x] Native `no-restricted-imports` rules by folder, in place of a custom lint plugin and a marker comment in every file
 - [x] oxfmt defaults with import sorting
-- [x] One shared TypeScript base for the browser, server and tests
+- [x] One TypeScript config for the browser, server and tests, checked by `astro check`
+- [x] knip finds unused files, exports and packages
 - [x] Vitest's own GitHub report, in place of JUnit, HTML and a third-party action
 - [x] Remove the 1,090-line translation plugin and its generated files. TypeScript now reads the keys from `translations/*.json`, and a missing translation is a type error. Paraglide, the best-maintained library, still [sends every language to the browser with Astro](https://github.com/opral/paraglide-js/issues/88)
 

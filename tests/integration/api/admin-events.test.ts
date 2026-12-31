@@ -80,13 +80,13 @@ test.beforeAll(async ({ api }) => {
 describe("admin event list", () => {
   test("returns the admin role and the seeded events with pagination metadata", async ({ api }) => {
     const response = await api.request("/api/admin/events");
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: {
         role?: string;
         events?: { id: string; slug: string }[];
       };
       meta?: { pagination?: { page: number; pageSize: number; total: number; totalPages: number } };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body).toMatchObject({ status: "success" });
@@ -126,14 +126,14 @@ describe("admin event list", () => {
 
     const first = await api.request("/api/admin/events?page=1");
     const second = await api.request("/api/admin/events?page=2");
-    const firstBody = (await first.json()) as {
+    const firstBody = await first.json<{
       data?: { events?: { slug: string }[] };
       meta?: { pagination?: { page: number; total: number; totalPages: number } };
-    };
-    const secondBody = (await second.json()) as {
+    }>();
+    const secondBody = await second.json<{
       data?: { events?: { slug: string }[] };
       meta?: { pagination?: { page: number; total: number; totalPages: number } };
-    };
+    }>();
 
     expect(first.status).toBe(200);
     expect(firstBody.data?.events).toHaveLength(25);
@@ -148,9 +148,9 @@ describe("admin event list", () => {
 describe("admin event creation", () => {
   test("creates a valid event and returns its detail", async ({ api }) => {
     const response = await api.request("/api/admin/events", jsonRequest("POST", createPayload()));
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { event?: { id: string; slug: string; ticketTypes?: unknown[] } };
-    };
+    }>();
 
     expect(response.status).toBe(201);
     expect(body.data?.event).toMatchObject({ slug: CREATED_SLUG });
@@ -178,7 +178,7 @@ describe("admin event creation", () => {
         }),
       ),
     );
-    const body = (await response.json()) as { error?: { code?: string; fields?: string[] } };
+    const body = await response.json<{ error?: { code?: string; fields?: string[] } }>();
 
     expect(response.status).toBe(400);
     expect(body.error).toMatchObject({ code: "event_invalid_payload" });
@@ -205,7 +205,7 @@ describe("admin event creation", () => {
       ],
     });
     const response = await api.request("/api/admin/events", jsonRequest("POST", payload));
-    const body = (await response.json()) as { error?: { code?: string; fields?: string[] } };
+    const body = await response.json<{ error?: { code?: string; fields?: string[] } }>();
 
     expect(response.status).toBe(400);
     expect(body.error?.fields).toEqual(
@@ -215,7 +215,7 @@ describe("admin event creation", () => {
 
   test("maps a slug conflict to the event_exists error", async ({ api }) => {
     const response = await api.request("/api/admin/events", jsonRequest("POST", createPayload()));
-    const body = (await response.json()) as { error?: { code?: string } };
+    const body = await response.json<{ error?: { code?: string } }>();
 
     expect(response.status).toBe(409);
     expect(body.error?.code).toBe("event_exists");
@@ -233,7 +233,7 @@ describe("admin event creation", () => {
         }),
       ),
     );
-    const body = (await response.json()) as { error?: { code?: string } };
+    const body = await response.json<{ error?: { code?: string } }>();
 
     expect(response.status).toBe(500);
     expect(body.error?.code).toBe("event_create_failed");
@@ -244,7 +244,7 @@ describe("admin event detail and lifecycle update", () => {
   test("reads the full detail of a seeded event", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
     const response = await api.request(`/api/admin/events/${eventId}`);
-    const body = (await response.json()) as { data?: { event?: { id: string; slug: string } } };
+    const body = await response.json<{ data?: { event?: { id: string; slug: string } } }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.event).toMatchObject({ id: eventId, slug: SUMMER_SLUG });
@@ -252,7 +252,7 @@ describe("admin event detail and lifecycle update", () => {
 
   test("returns not_found for a well-formed but unknown event id", async ({ api }) => {
     const response = await api.request(`/api/admin/events/${MISSING_EVENT_ID}`);
-    const body = (await response.json()) as { error?: { code?: string } };
+    const body = await response.json<{ error?: { code?: string } }>();
 
     expect(response.status).toBe(404);
     expect(body.error?.code).toBe("event_not_found");
@@ -282,7 +282,7 @@ describe("admin event detail and lifecycle update", () => {
         endsAt: "2030-06-01T00:00:00.000Z",
       }),
     );
-    const body = (await response.json()) as { error?: { code?: string; fields?: string[] } };
+    const body = await response.json<{ error?: { code?: string; fields?: string[] } }>();
 
     expect(response.status).toBe(400);
     expect(body.error).toMatchObject({
@@ -297,7 +297,7 @@ describe("admin event detail and lifecycle update", () => {
       `/api/admin/events/${eventId}`,
       jsonRequest("PATCH", { timezone: "Not/AZone" }),
     );
-    const body = (await response.json()) as { error?: { code?: string; fields?: string[] } };
+    const body = await response.json<{ error?: { code?: string; fields?: string[] } }>();
 
     expect(response.status).toBe(400);
     expect(body.error?.fields).toContain("timezone");
@@ -309,9 +309,9 @@ describe("admin event detail and lifecycle update", () => {
       `/api/admin/events/${eventId}`,
       jsonRequest("PATCH", { title: { en: "Renamed Admin Created" }, status: "published" }),
     );
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { event?: { title?: Record<string, string>; status?: string } };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.event).toMatchObject({
@@ -326,7 +326,7 @@ describe("admin event detail and lifecycle update", () => {
       `/api/admin/events/${eventId}`,
       jsonRequest("PATCH", { aliases: [SUMMER_SLUG] }),
     );
-    const body = (await response.json()) as { error?: { code?: string } };
+    const body = await response.json<{ error?: { code?: string } }>();
 
     expect(response.status).toBe(409);
     expect(body.error?.code).toBe("event_exists");
@@ -337,9 +337,9 @@ describe("admin event title and activity", () => {
   test("returns the compact title projection for a seeded event", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
     const response = await api.request(`/api/admin/events/${eventId}/title`);
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { event?: { id: string; slug: string; defaultLocale: string; title: unknown } };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.event).toMatchObject({
@@ -360,9 +360,9 @@ describe("admin event title and activity", () => {
   test("returns the event together with its audit activity", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
     const response = await api.request(`/api/admin/events/${eventId}/activity`);
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { event?: { id: string }; activity?: unknown[] };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.event?.id).toBe(eventId);
@@ -380,9 +380,9 @@ describe("admin event overview", () => {
   test("returns the role and event for an admin", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
     const response = await api.request(`/api/admin/events/${eventId}/overview`);
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { role?: string; event?: { id: string } };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body.data).toMatchObject({ role: "admin" });
@@ -401,9 +401,9 @@ describe("admin event form versions", () => {
   test("lists the seeded form versions of an event", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
     const response = await api.request(`/api/admin/events/${eventId}/form-versions`);
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { event?: { id: string }; formVersions?: { version: number; schema: unknown }[] };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.event?.id).toBe(eventId);
@@ -432,9 +432,9 @@ describe("admin event form versions", () => {
       `/api/admin/events/${eventId}/form-versions`,
       jsonRequest("POST", { version: 900, schema: {}, status: "draft" }),
     );
-    const body = (await response.json()) as {
+    const body = await response.json<{
       error?: { code?: string; fields?: string[]; issues?: unknown[] };
-    };
+    }>();
 
     expect(response.status).toBe(400);
     expect(body.error?.code).toBe("event_invalid_form_schema");
@@ -448,10 +448,10 @@ describe("admin event form versions", () => {
       `/api/admin/events/${eventId}/form-versions`,
       jsonRequest("POST", { version: 2, schema: INCOMPLETE_FORM_SCHEMA, status: "draft" }),
     );
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { formVersion?: { version: number; status: string } };
       meta?: { warnings?: unknown[] };
-    };
+    }>();
 
     expect(response.status).toBe(201);
     expect(body.data?.formVersion).toMatchObject({ version: 2, status: "draft" });
@@ -465,10 +465,10 @@ describe("admin event form versions", () => {
       `/api/admin/events/${eventId}/form-versions`,
       jsonRequest("POST", { version: 2, schema, status: "published" }),
     );
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { formVersion?: { version: number; status: string; publishedAt?: string | null } };
       meta?: { warnings?: unknown[] };
-    };
+    }>();
 
     expect(response.status).toBe(201);
     expect(body.data?.formVersion).toMatchObject({ version: 2, status: "published" });
@@ -483,7 +483,7 @@ describe("admin event form versions", () => {
         `/api/admin/events/${eventId}/form-versions/2`,
         jsonRequest("PUT", { schema, status }),
       );
-      const body = (await response.json()) as { error?: { code?: string } | null };
+      const body = await response.json<{ error?: { code?: string } | null }>();
 
       return [response.status, body.error?.code];
     };
@@ -515,7 +515,7 @@ describe("admin event form versions", () => {
       `/api/admin/events/${eventId}/form-versions`,
       jsonRequest("POST", { version: 2, schema, status: "published" }),
     );
-    const body = (await response.json()) as { error?: { code?: string } };
+    const body = await response.json<{ error?: { code?: string } }>();
 
     expect(response.status).toBe(409);
     expect(body.error?.code).toBe("event_form_version_exists");
@@ -530,7 +530,7 @@ describe("admin event form versions", () => {
       `/api/admin/events/${eventId}/form-versions`,
       jsonRequest("POST", { version: 997, schema: INCOMPLETE_FORM_SCHEMA, status: "draft" }),
     );
-    const body = (await response.json()) as { error?: { code?: string } };
+    const body = await response.json<{ error?: { code?: string } }>();
 
     expect(response.status).toBe(500);
     expect(body.error?.code).toBe("event_form_version_create_failed");
@@ -541,9 +541,9 @@ describe("admin event preview", () => {
   test("previews the published form version with the event default locale", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
     const response = await api.request(`/api/admin/events/${eventId}/preview`);
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { form?: { locale: string; formVersion: number; event?: { id: string } } };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.form).toMatchObject({ locale: "en", formVersion: 2 });
@@ -553,9 +553,9 @@ describe("admin event preview", () => {
   test("previews an explicitly requested version in a supported locale", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
     const response = await api.request(`/api/admin/events/${eventId}/preview?version=1&locale=fr`);
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { form?: { locale: string; formVersion: number } };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.form).toMatchObject({ locale: "fr", formVersion: 1 });
@@ -564,7 +564,7 @@ describe("admin event preview", () => {
   test("falls back to the default locale for an unsupported locale", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
     const response = await api.request(`/api/admin/events/${eventId}/preview?locale=zz`);
-    const body = (await response.json()) as { data?: { form?: { locale: string } } };
+    const body = await response.json<{ data?: { form?: { locale: string } } }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.form?.locale).toBe("en");
@@ -596,7 +596,7 @@ describe("admin event preview", () => {
       .run();
 
     const response = await api.request(`/api/admin/events/${eventId}/preview?version=998`);
-    const body = (await response.json()) as { error?: { code?: string } };
+    const body = await response.json<{ error?: { code?: string } }>();
 
     expect(response.status).toBe(400);
     expect(body.error?.code).toBe("event_invalid_form_schema");
@@ -613,7 +613,7 @@ describe("admin event support", () => {
   test("returns registrations with default filters and keyset pagination", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
     const response = await api.request(`/api/admin/events/${eventId}/support`);
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: {
         event?: { id: string };
         registrations?: unknown[];
@@ -630,7 +630,7 @@ describe("admin event support", () => {
           prevCursor: string | null;
         };
       };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.event?.id).toBe(eventId);
@@ -647,9 +647,9 @@ describe("admin event support", () => {
     const response = await api.request(
       `/api/admin/events/${eventId}/support?q=%20alice%20&payment=paid&checkin=checked_in`,
     );
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { filters?: { query: string; payment: string | null; checkin: string | null } };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.filters).toMatchObject({
@@ -666,9 +666,9 @@ describe("admin event support", () => {
       const response = await api.request(
         `/api/admin/events/${eventId}/support?q=${encodeURIComponent(query)}`,
       );
-      const body = (await response.json()) as {
+      const body = await response.json<{
         data?: { registrations?: { fullName: string }[] };
-      };
+      }>();
 
       expect(response.status).toBe(200);
       expect(body.data?.registrations?.map((registration) => registration.fullName)).toEqual([
@@ -680,10 +680,10 @@ describe("admin event support", () => {
   test("returns mapped registration summaries when a payment filter matches", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
     const response = await api.request(`/api/admin/events/${eventId}/support?payment=unpaid`);
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { registrations?: { id: string; fullName: string }[] };
       meta?: { keyset?: { hasNext: boolean } };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.registrations?.length).toBeGreaterThan(0);
@@ -696,7 +696,7 @@ describe("admin event support", () => {
     const response = await api.request(
       `/api/admin/events/${eventId}/support?q=nonexistent-person-xyz`,
     );
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { registrations?: unknown[] };
       meta?: {
         keyset?: {
@@ -706,7 +706,7 @@ describe("admin event support", () => {
           prevCursor: string | null;
         };
       };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.registrations).toEqual([]);
@@ -759,9 +759,9 @@ describe("admin event support", () => {
     await api.signIn("staff@example.com");
 
     const response = await api.request(`/api/admin/events/${eventId}/support`);
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { event?: { ticketTypes?: unknown[] } };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.event?.ticketTypes).toEqual([]);
@@ -786,7 +786,7 @@ describe("admin registration detail", () => {
     expect.assert(row !== null, "expected a seeded registration with answers");
 
     const response = await api.request(`/api/admin/events/${eventId}/registrations/${row.id}`);
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: {
         event?: { id: string };
         registration?: {
@@ -801,7 +801,7 @@ describe("admin registration detail", () => {
         payment?: unknown;
         checkin?: unknown;
       };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.event?.id).toBe(eventId);
@@ -841,7 +841,7 @@ describe("admin event update repository failures", () => {
       `/api/admin/events/${eventId}`,
       jsonRequest("PATCH", { title: { en: "Should Not Persist" } }),
     );
-    const body = (await response.json()) as { error?: { code?: string } };
+    const body = await response.json<{ error?: { code?: string } }>();
 
     expect(response.status).toBe(500);
     expect(body.error?.code).toBe("event_update_failed");
@@ -855,9 +855,9 @@ describe("admin event overview for a limited role", () => {
     await api.signIn("staff@example.com");
 
     const response = await api.request(`/api/admin/events/${eventId}/overview`);
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { role?: string; event?: { ticketTypes?: unknown[] } };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.role).toBe("event_staff");

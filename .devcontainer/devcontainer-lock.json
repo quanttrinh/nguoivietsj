@@ -1,9 +1,9 @@
 {
   "features": {
-    "ghcr.io/aquaproj/devcontainer-features/aqua-installer:0.1.7": {
-      "version": "0.1.7",
-      "resolved": "ghcr.io/aquaproj/devcontainer-features/aqua-installer@sha256:391c30effa894c01c0dffde988fa9fe5c9b6c36ecc25cac502cc1b12c2e8752d",
-      "integrity": "sha256:391c30effa894c01c0dffde988fa9fe5c9b6c36ecc25cac502cc1b12c2e8752d"
+    "ghcr.io/devcontainers-extra/features/mise:1": {
+      "version": "1.0.0",
+      "resolved": "ghcr.io/devcontainers-extra/features/mise@sha256:5c389ab1e3c8e44e5e0ff119f6868d54dbb781bc860bd8587dc66209cb8c4a8c",
+      "integrity": "sha256:5c389ab1e3c8e44e5e0ff119f6868d54dbb781bc860bd8587dc66209cb8c4a8c"
     }
   }
 }

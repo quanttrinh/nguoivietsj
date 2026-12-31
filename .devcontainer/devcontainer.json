@@ -1,15 +1,9 @@
 {
   "name": "nguoivietsj",
-  "build": {
-    "dockerfile": "Containerfile",
-    "context": ".."
-  },
+  "image": "mcr.microsoft.com/devcontainers/base:trixie",
   "features": {
-    "ghcr.io/aquaproj/devcontainer-features/aqua-installer:0.1.7": {
-      "aqua_version": "v2.66.1"
-    }
+    "ghcr.io/devcontainers-extra/features/mise:1": {}
   },
-  "remoteUser": "dev",
   "initializeCommand": "sh .devcontainer/initialize-doppler.sh",
   "runArgs": [
     "--env-file",
@@ -17,41 +11,35 @@
     "--name",
     "nguoivietsj-devcontainer"
   ],
-  "remoteEnv": {
-    "PATH": "/home/dev/.local/share/aquaproj-aqua/bin:${containerEnv:PATH}",
-    "EDITOR": "code --wait",
-    "GIT_EDITOR": "code --wait",
-    "GIT_SEQUENCE_EDITOR": "code --wait"
+  "mounts": [
+    { "source": "nguoivietsj-mise-data", "target": "/mnt/mise-data", "type": "volume" }
+  ],
+  "containerEnv": {
+    "MISE_DATA_DIR": "/mnt/mise-data",
+    "MISE_TRUSTED_CONFIG_PATHS": "${containerWorkspaceFolder}"
   },
+  "remoteEnv": {
+    "PATH": "${containerEnv:PATH}:/mnt/mise-data/shims"
+  },
+  "postCreateCommand": "sudo chown vscode:vscode /mnt/mise-data && mise install && mise run setup",
+  "forwardPorts": [4321],
   "secrets": {
     "DOPPLER_TOKEN": {
       "description": "Optional Doppler service token for web/dev_personal. The host Doppler login is used when this is not set."
-    }
-  },
-  "postCreateCommand": "sh .devcontainer/post-create.sh",
-  "forwardPorts": [
-    4321
-  ],
-  "portsAttributes": {
-    "4321": {
-      "label": "Astro dev server",
-      "onAutoForward": "notify"
     }
   },
   "customizations": {
     "vscode": {
       "extensions": [
         "astro-build.astro-vscode",
+        "hverlin.mise-vscode",
         "oxc.oxc-vscode",
         "OpenTofu.vscode-opentofu"
       ],
       "settings": {
-        "editor.codeActionsOnSave": {
-          "source.fixAll.oxc": "always"
-        },
+        "editor.codeActionsOnSave": { "source.fixAll.oxc": "always" },
         "editor.defaultFormatter": "oxc.oxc-vscode",
         "editor.formatOnSave": true,
-        "terminal.integrated.defaultProfile.linux": "zsh",
         "js/ts.tsdk.path": "node_modules/typescript/lib"
       }
     }

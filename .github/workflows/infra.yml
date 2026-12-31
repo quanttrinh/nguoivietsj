@@ -26,28 +26,8 @@ permissions:
   actions: read
 
 jobs:
-  validate:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        root: [cloudflare, mailtrap]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: ./.github/actions/setup-deps
-        with:
-          install-dependencies: "false"
-      - name: OpenTofu format check
-        if: matrix.root == 'cloudflare'
-        run: tofu fmt -check -recursive infra
-      - name: OpenTofu validate
-        working-directory: infra/${{ matrix.root }}
-        run: |
-          tofu init -backend=false -input=false
-          tofu validate
-
   plan:
     if: inputs.mode == 'plan'
-    needs: validate
     environment: production
     runs-on: ubuntu-latest
     strategy:
@@ -60,10 +40,12 @@ jobs:
       DOPPLER_TOKEN: ${{ secrets.DOPPLER_INFRA_READ_TOKEN }}
       PLAN_KEY: plans/${{ github.run_id }}/${{ matrix.root }}.tfplan
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: ./.github/actions/setup-deps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          install-dependencies: "false"
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install_args: doppler opentofu
       - name: Write Terraform variables
         if: matrix.root == 'cloudflare'
         run: doppler secrets get TERRAFORM_TFVARS --config infra --plain > terraform.tfvars.json
@@ -78,14 +60,13 @@ jobs:
           } > plan.log 2>&1
       - name: Upload plan log to R2
         if: always()
-        uses: ./.github/actions/upload-log
+        uses: $/.github/actions/upload-log
         with:
           file: infra/${{ matrix.root }}/plan.log
           name: ${{ matrix.root }}-plan
 
   apply:
     if: inputs.mode == 'apply' && github.ref == 'refs/heads/main'
-    needs: validate
     environment: production
     runs-on: ubuntu-latest
     strategy:
@@ -110,10 +91,12 @@ jobs:
             echo "::error::Run $PLAN_RUN planned $planned, but main is at $GITHUB_SHA. Make a new plan."
             exit 1
           fi
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: ./.github/actions/setup-deps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          install-dependencies: "false"
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install_args: doppler opentofu
       - name: Apply the reviewed plan
         run: |
           {
@@ -124,7 +107,7 @@ jobs:
           } > apply.log 2>&1
       - name: Upload apply log to R2
         if: always()
-        uses: ./.github/actions/upload-log
+        uses: $/.github/actions/upload-log
         with:
           file: infra/${{ matrix.root }}/apply.log
           name: ${{ matrix.root }}-apply

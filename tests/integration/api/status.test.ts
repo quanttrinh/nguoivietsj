@@ -35,7 +35,7 @@ async function verify(api: ApiHarness, registrationId: string, code: string) {
     ...JSON_POST,
     body: JSON.stringify({ registrationId, code }),
   });
-  const body = (await response.json()) as { data?: unknown; error?: { code?: string } | null };
+  const body = await response.json<{ data?: unknown; error?: { code?: string } | null }>();
 
   return { response, data: body.data, error: body.error?.code };
 }
@@ -53,7 +53,7 @@ describe("registration status API", () => {
     const response = await api.request("/api/events/status", {
       headers: { "x-status-token": "local-ada-lovelace-summer-picnic-2027" },
     });
-    const { data } = (await response.json()) as { data: { payment: object } };
+    const { data } = await response.json<{ data: { payment: object } }>();
 
     expect(Object.keys(data.payment)).toStrictEqual(["method", "updatedAt"]);
   });
@@ -65,7 +65,7 @@ describe("registration status API", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ registrationId, email }),
     });
-    const body = (await response.json()) as { data?: { notice?: string } };
+    const body = await response.json<{ data?: { notice?: string } }>();
 
     expect(response.status).toBe(200);
     expect(body.data?.notice).toBe("event_code_sent");
@@ -207,9 +207,9 @@ describe("registration status API", () => {
     expect(setCookie).toContain(`Max-Age=${STATUS_SESSION_TTL_MS / 1000}`);
 
     const status = await api.request("/api/events/status", { headers: { cookie } });
-    const document = (await status.json()) as {
+    const document = await status.json<{
       data?: { registration?: { id: string }; paid?: boolean; qrSvg?: string | null };
-    };
+    }>();
 
     expect(status.status).toBe(200);
     expect(document.data?.registration?.id).toBe(registration.registrationId);
@@ -224,9 +224,9 @@ describe("registration status API", () => {
     const response = await api.request("/api/events/status", {
       headers: statusCookieHeader("local-alan-turing-summer-picnic-2027"),
     });
-    const document = (await response.json()) as {
+    const document = await response.json<{
       data?: { paid?: boolean; qrSvg?: string | null };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(document.data?.paid).toBe(false);
@@ -237,12 +237,12 @@ describe("registration status API", () => {
     const response = await api.request("/api/events/status", {
       headers: statusCookieHeader("local-mary-jackson-summer-picnic-2027"),
     });
-    const document = (await response.json()) as {
+    const document = await response.json<{
       data?: {
         registration?: { answers: Record<string, unknown> };
         answerFields?: { key: string; label: Record<string, string> }[];
       };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     expect(Object.keys(document.data?.registration?.answers ?? {}).length).toBeGreaterThan(0);

@@ -3,7 +3,7 @@ import { defineBackfill } from "#tooling/manage/backfill";
 
 export default defineBackfill({
   description: "Run PRAGMA optimize on the database.",
-  usage: "node --import ./scripts/register-node.ts manage.ts optimize --target local",
+  usage: "mise run db optimize --target local",
   run: async (context) => {
     const database = await openDatabase(context);
 

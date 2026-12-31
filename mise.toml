@@ -1,0 +1,97 @@
+min_version = "2026.12.0"
+
+[settings]
+lockfile = true
+
+[env]
+_.path = ["node_modules/.bin"]
+
+[tools]
+node = "26.15.1"
+aube = "2.14.0"
+apm = "0.39.1"
+arbitre = "3.2.0"
+doppler = "3.77.1"
+opentofu = "1.13.10"
+# arbitre uses it to lint the shell scripts in workflows.
+shellcheck = "0.12.0"
+zizmor = "1.34.0"
+
+[tasks.install]
+description = "Install the packages. Doppler has the token for the private one"
+run = "doppler run -- aube install --frozen-lockfile"
+
+[tasks.setup]
+description = "Get a new checkout ready to run"
+depends = ["install"]
+run = [
+  "apm install --frozen",
+  "playwright install --with-deps chromium",
+  "mise run db migrate",
+  "mise run db seed",
+]
+
+[tasks.dev]
+description = "Start the site at http://localhost:4321"
+run = "doppler run -- astro dev"
+
+[tasks.build]
+description = "Build the site and check that it can be deployed"
+run = ["doppler run -- astro build", "cf deploy --prebuilt --dry-run"]
+
+[tasks.test]
+description = "Run every test"
+run = "vitest run"
+
+[tasks.fmt]
+description = "Format every file"
+run = ["oxfmt", "tofu fmt -recursive infra"]
+
+[tasks.db]
+description = "Migrate, seed or check a database: mise run db migrate --target staging"
+run = "node --import ./scripts/register-node.ts manage.ts"
+
+[tasks."db:migration"]
+description = "Write a migration for the changes to the tables"
+run = "drizzle-kit generate"
+
+[tasks.check]
+description = "Run every check that isn't a test"
+depends = ["check:*"]
+
+[tasks."check:fmt"]
+run = ["oxfmt --check", "tofu fmt -check -recursive infra"]
+
+[tasks."check:lint"]
+depends = ["check:types"]
+run = "oxlint"
+
+[tasks."check:types"]
+run = "astro check"
+
+[tasks."check:schemas"]
+run = "ark check src"
+
+[tasks."check:unused"]
+run = "knip"
+
+[tasks."check:migrations"]
+run = [
+  "drizzle-kit check",
+  "drizzle-kit generate",
+  "test -z \"$(git status --porcelain -- drizzle)\"",
+]
+
+[tasks."check:actions"]
+run = ["arbitre", "zizmor --quiet --offline .github"]
+
+[tasks."check:agents"]
+run = ["apm install --frozen", "apm audit --ci"]
+
+[tasks."check:infra"]
+run = '''
+for folder in infra/cloudflare infra/mailtrap; do
+  tofu -chdir="$folder" init -backend=false -input=false
+  tofu -chdir="$folder" validate
+done
+'''

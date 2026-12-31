@@ -35,7 +35,7 @@ function postRegistration(
 }
 
 async function errorCode(response: Response) {
-  const body = (await response.json()) as { error?: { code?: string } };
+  const body = await response.json<{ error?: { code?: string } }>();
 
   return body.error?.code;
 }

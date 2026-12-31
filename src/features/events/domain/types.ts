@@ -12,7 +12,7 @@ import type { TicketTypeInput } from "~/features/events/server/schemas/tickets";
 
 import type { EventStatus, FormVersionStatus, PaymentMethod } from "./constants";
 
-export type { EventStatus, FormVersionStatus, PaymentMethod } from "./constants";
+export type { PaymentMethod } from "./constants";
 
 export type {
   AddressInput,
@@ -25,7 +25,7 @@ export type { LocalizedText } from "~/features/events/domain/schemas/common";
 export type { TicketTypeInput } from "~/features/events/server/schemas/tickets";
 export type { FormVersionInput } from "~/features/events/server/schemas/form";
 
-export type { EventLocation, EventPayments, EventTicketLimits };
+export type { EventLocation, EventPayments };
 
 export interface PaymentRecord {
   id: string;
@@ -71,7 +71,7 @@ export interface TicketTypeRecord extends TicketTypeInput {
   updatedAt: string;
 }
 
-export interface EventWithLimits extends EventRecord {
+interface EventWithLimits extends EventRecord {
   limits: EventTicketLimits;
 }
 

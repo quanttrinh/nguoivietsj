@@ -68,7 +68,7 @@ const APP_COUNT_TABLES = ["user"] as const satisfies readonly TableName[];
 const EVENT_COUNT_TABLES = ["events", "registrations"] as const satisfies readonly TableName[];
 
 async function jsonBody<TData>(response: Response): Promise<Envelope<TData>> {
-  return (await response.json()) as Envelope<TData>;
+  return response.json<Envelope<TData>>();
 }
 
 /** API routes always answer with JSON and refuse to render it as HTML. */

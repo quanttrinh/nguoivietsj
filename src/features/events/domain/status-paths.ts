@@ -1,7 +1,7 @@
 import { defaultLocale, isLocale } from "~/platform/i18n";
 
 /** Resolve a caller-supplied locale to a supported one, falling back to the default. */
-export function resolveStatusLocale(locale: string | null | undefined): string {
+function resolveStatusLocale(locale: string | null | undefined): string {
   return locale !== null && locale !== undefined && isLocale(locale) ? locale : defaultLocale;
 }
 

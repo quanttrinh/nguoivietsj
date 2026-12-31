@@ -2,7 +2,7 @@ import { defineCustomElement as defineInput } from "@quanttrinh/qui/qui-input";
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 
-import { MAX_PHONE_NUMBER_LENGTH } from "~/features/events/domain/limits";
+import { LIMITS } from "~/features/events/domain/limits";
 import type { Contact } from "~/features/events/domain/types";
 import { EMAIL_PATTERN, phoneMask } from "~/features/events/ui/contact-patterns";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
@@ -101,7 +101,7 @@ export function ContactEditor({
                 inputModeHint="tel"
                 mask={phoneMask}
                 autocomplete="tel"
-                maxLength={MAX_PHONE_NUMBER_LENGTH}
+                maxLength={LIMITS.text.phone}
                 defaultValue={phone}
               />
             </qui-field>

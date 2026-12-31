@@ -22,7 +22,7 @@ const linkBlockSchema = type({
   href: urlSchema,
 });
 
-export const noteBlockSchema = paragraphBlockSchema.or(bulletsBlockSchema).or(linkBlockSchema);
+const noteBlockSchema = paragraphBlockSchema.or(bulletsBlockSchema).or(linkBlockSchema);
 export type EventNoteBlock = typeof noteBlockSchema.infer;
 
 export const eventNotesSchema = type

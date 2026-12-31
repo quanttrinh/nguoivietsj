@@ -11,7 +11,7 @@ import { TABLES } from "./schema-tables";
 
 export default defineBackfill({
   description: "Verify that tables and columns match the Drizzle schema.",
-  usage: "node --import ./scripts/register-node.ts manage.ts check --target local",
+  usage: "mise run db check --target local",
   run: async (context) => {
     const database = await openDatabase(context);
     const problems = compareColumns(

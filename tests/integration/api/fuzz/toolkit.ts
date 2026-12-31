@@ -5,7 +5,7 @@ import { expect } from "vitest";
 export { fc, test as fcTest } from "@fast-check/vitest";
 
 /** Keep fuzz runs bounded locally; CI can raise this via FUZZ_RUNS. */
-export const FUZZ_RUNS = Number(process.env.FUZZ_RUNS ?? 20);
+const FUZZ_RUNS = Number(process.env.FUZZ_RUNS ?? 20);
 
 /** Parameters forwarded to fast-check by `fcTest.prop`. */
 export const FUZZ_PARAMS = { numRuns: FUZZ_RUNS } as const;
@@ -38,7 +38,7 @@ export const nastyText = fc.oneof(
   fc.string({ minLength: 256, maxLength: 600 }),
 );
 
-export const safeSlug = fc.constantFrom("test-event-2027", "summer-picnic-2027");
+const safeSlug = fc.constantFrom("test-event-2027", "summer-picnic-2027");
 
 /** A path segment: either a real slug/id or an encoded hostile value. */
 export const pathSegment = fc.oneof(
@@ -46,7 +46,7 @@ export const pathSegment = fc.oneof(
   nastyText.map((value) => encodeURIComponent(value)),
 );
 
-export const unknownId = fc.constant("01900000-0000-7000-8000-000000000000");
+const unknownId = fc.constant("01900000-0000-7000-8000-000000000000");
 
 export const idSegment = fc.oneof(
   unknownId,
@@ -135,7 +135,7 @@ export async function readBody(response: Response): Promise<unknown> {
  * Universal safety properties: a fuzzed request must produce a real HTTP
  * response with a parseable body, and never an unhandled 500.
  */
-// oxlint-disable-next-line eslint/require-await, typescript/require-await -- async API keeps property callbacks uniform.
+// oxlint-disable-next-line typescript/require-await -- async API keeps property callbacks uniform.
 export async function expectSafeResponse(response: Response, _body: unknown): Promise<void> {
   expect(Number.isInteger(response.status)).toBe(true);
   expect(response.status).toBeGreaterThanOrEqual(200);
@@ -236,7 +236,7 @@ export const apiMethod = fc.constantFrom<"GET" | "POST" | "PATCH" | "PUT" | "DEL
 );
 
 /** Tables checked for partial writes by mutation fuzz properties. */
-export const API_TABLES = [
+const API_TABLES = [
   "events",
   "registrations",
   "registration_tickets",

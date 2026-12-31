@@ -6,7 +6,7 @@ import { hstack } from "styled-system/patterns";
 
 import { useSession } from "~/features/auth/client/session";
 import { can } from "~/features/auth/permissions";
-import { MAX_REGISTRATION_SEARCH_QUERY_LENGTH } from "~/features/events/domain/limits";
+import { LIMITS } from "~/features/events/domain/limits";
 import { localized } from "~/features/events/domain/localized";
 import { refreshEvent, staffQueries } from "~/features/events/staff/shared/queries";
 import { useLiveEvent } from "~/features/events/staff/shared/use-live-event";
@@ -240,7 +240,7 @@ export default function AdminCheckin({ eventId }: { eventId: string }): JSX.Elem
           <qui-input
             name="q"
             autocomplete="off"
-            maxLength={MAX_REGISTRATION_SEARCH_QUERY_LENGTH}
+            maxLength={LIMITS.search.query}
             onvaluechange={({ detail }) => {
               clearTimeout(timer);
               setTimer(

@@ -13,24 +13,7 @@
     "#tooling/*": "./src/jobs/tooling/*.ts"
   },
   "scripts": {
-    "dev": "doppler run -- astro dev",
-    "preview": "doppler run -- astro preview",
-    "prepreview": "doppler run -- astro build --mode preview",
-    "check": "astro sync && tsc -b && astro check && ark check src",
-    "lint": "oxlint",
-    "lint:fix": "oxlint --fix",
-    "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check",
-    "codegen": "panda codegen && cf workers types",
-    "postinstall": "aube run codegen",
-    "doppler:setup": "doppler setup",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "db:migrations": "drizzle-kit generate",
-    "db:migrate": "node --import ./scripts/register-node.ts manage.ts migrate",
-    "db:seed": "node --import ./scripts/register-node.ts manage.ts seed",
-    "db:check": "node --import ./scripts/register-node.ts manage.ts check",
-    "test:coverage": "vitest run --project unit --project integration --coverage"
+    "postinstall": "panda codegen && cf workers types"
   },
   "dependencies": {
     "@astrojs/cloudflare": "15.0.1",
@@ -72,6 +55,7 @@
     "cf": "1.4.0",
     "drizzle-kit": "1.0.0-rc.6",
     "fast-check": "4.11.0",
+    "knip": "6.59.0",
     "miniflare": "5.20261217.1",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
@@ -81,8 +65,5 @@
     "vite": "8.4.5",
     "vitest": "5.1.2",
     "vitest-browser-preact": "2.0.0"
-  },
-  "engines": {
-    "node": "v26.13.1"
   }
 }

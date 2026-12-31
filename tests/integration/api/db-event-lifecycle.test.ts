@@ -133,7 +133,7 @@ async function publicDetail(api: ApiHarness, slug: string): Promise<PublicDetail
   const response = await api.request(`/api/events/${encodeURIComponent(slug)}`);
   expect(response.status).toBe(200);
 
-  return (await response.json()) as PublicDetailBody;
+  return response.json<PublicDetailBody>();
 }
 
 test.beforeAll(async ({ api }) => {
@@ -146,9 +146,9 @@ const questionKeys = (body: PublicDetailBody) =>
 describe("admin create writes every child row to D1", () => {
   test("commits a new event with its addresses, limits and ticket types", async ({ api }) => {
     const response = await api.request("/api/admin/events", jsonRequest("POST", createPayload()));
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { event?: { id: string; slug: string } };
-    };
+    }>();
 
     expect(response.status).toBe(201);
     expect(body.data?.event).toMatchObject({ slug: NEW_SLUG });
@@ -262,9 +262,9 @@ describe("public endpoints read the committed D1 state", () => {
       NEW_SLUG,
     );
     const response = await api.request("/api/events");
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { events?: { id?: string; slug?: string; title?: Record<string, string> }[] };
-    };
+    }>();
 
     expect(response.status).toBe(200);
     const listed = body.data?.events?.find((event) => event.slug === NEW_SLUG);
@@ -485,7 +485,7 @@ describe("a conflicting alias rolls the whole create batch back", () => {
         }),
       ),
     );
-    const body = (await response.json()) as { error?: { code?: string } };
+    const body = await response.json<{ error?: { code?: string } }>();
 
     expect(response.status).toBe(409);
     expect(body.error?.code).toBe("event_exists");

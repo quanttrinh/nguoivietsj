@@ -46,3 +46,6 @@ __traces__/
 
 # APM dependencies
 apm_modules/
+
+# Local tool overrides
+mise.local.toml

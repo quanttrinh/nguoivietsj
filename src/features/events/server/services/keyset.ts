@@ -26,7 +26,7 @@ interface CursorSchema<TCursor> {
  * Build a URL-safe cursor codec. The arktype schema validates decoded values,
  * so cursors can never inject SQL or crash JSON parsing.
  */
-export function createCursorCodec<TCursor>(
+function createCursorCodec<TCursor>(
   schema: CursorSchema<TCursor>,
   maxLength = 512,
 ): CursorCodec<TCursor> {

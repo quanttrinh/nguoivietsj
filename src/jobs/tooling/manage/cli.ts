@@ -13,7 +13,7 @@ class CliError extends Error {
 }
 
 function printHelp() {
-  console.log(`Usage: node --import ./scripts/register-node.ts manage.ts <command> [options] [-- <backfill args>]
+  console.log(`Usage: mise run db <command> [options] [-- <backfill args>]
 
 Commands:
   list                  List available backfills
@@ -28,8 +28,8 @@ Options:
 
 Arguments after "--" are passed to the backfill:
 
-  node --import ./scripts/register-node.ts manage.ts backfill create-user --target production -- admin@example.com --role admin
-  node --import ./scripts/register-node.ts manage.ts backfill registration-stats --target staging --dry-run
+  mise run db backfill create-user --target production -- admin@example.com --role admin
+  mise run db backfill registration-stats --target staging --dry-run
 
 Each backfill is a root-level folder:
 
@@ -132,9 +132,7 @@ export async function main(argv: string[]): Promise<number> {
     const backfill = backfills.get(backfillName(requested));
 
     if (backfill === undefined) {
-      throw new CliError(
-        `manage: unknown backfill: ${requested}\nRun "node --import ./scripts/register-node.ts manage.ts list".`,
-      );
+      throw new CliError(`manage: unknown backfill: ${requested}\nRun "mise run db list".`);
     }
 
     if (values.help) {

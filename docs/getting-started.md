@@ -3,24 +3,22 @@
 ## Requirements
 
 - A Doppler account with access to the `web` project
-- [aqua](https://aquaproj.github.io/), which installs Node.js, aube, Doppler and OpenTofu at the versions in `aqua/aqua.yaml`
-
-Cloudflare's CLI, `cf`, is a dev dependency. Run it with `aube exec cf`.
+- [mise](https://mise.jdx.dev/), which installs Node.js, aube, Doppler, OpenTofu and the rest at the versions in `mise.toml`
 
 ## Local setup
 
 ```sh
+mise trust && mise install
 doppler login
 doppler setup
-doppler run -- aube install
-aubr db:migrate
-aubr db:seed
-aubr dev
+mise run setup
+mise run dev
 ```
 
-- `doppler run -- aube install` supplies `NODE_AUTH_TOKEN` for GitHub Packages, then generates the Panda CSS, translation and Worker types.
-- `aubr db:seed` recreates the example events and the `admin@example.com` and `staff@example.com` accounts.
-- Local data is in `.cloudflare/state`. Delete that folder and migrate again to start over.
+- `mise run setup` installs the packages, agent skills and test browser, then creates the local database. Doppler supplies `NODE_AUTH_TOKEN` for GitHub Packages.
+- `mise run db seed` recreates the example events and the `admin@example.com` and `staff@example.com` accounts.
+- Local data is in `.cloudflare/state`. Delete that folder, then run `mise run db migrate` and `mise run db seed` to start over.
+- mise puts the project's own commands, such as `cf` and `vitest`, on your path.
 
 Useful pages:
 
@@ -48,6 +46,6 @@ Doppler supplies the rest: `dev_personal` locally, `stg` for staging and `prd` f
 
 ## Deploying
 
-Run the **Deploy** workflow and choose the environment. It builds, checks the build, records a database restore point, migrates, then deploys. Production only accepts a commit on `main` that passed CI.
+Run the **Deploy** workflow and choose the environment. A push to `main` that only changes blog posts deploys to production by itself, so `main` must always be ready to release. It builds, checks the build, records a database restore point, migrates, then deploys. Production only accepts a commit on `main` that passed CI.
 
 To undo a bad migration, see [Restoring the database](./database-restore.md).

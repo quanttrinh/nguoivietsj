@@ -36,10 +36,7 @@ import { newId } from "~/platform/utils/uuid";
 export type RegistrationRow = typeof registrations.$inferSelect;
 type TicketRow = typeof registrationTickets.$inferSelect;
 
-export const toTickets = (
-  tickets: readonly TicketRow[],
-  currency: string,
-): RegistrationTicketRecord[] =>
+const toTickets = (tickets: readonly TicketRow[], currency: string): RegistrationTicketRecord[] =>
   tickets.map((ticket) => ({
     key: ticket.ticketTypeKey,
     quantity: ticket.quantity,
@@ -68,7 +65,7 @@ function toSummary(row: RegistrationRow, tickets: readonly TicketRow[]): Registr
   };
 }
 
-export const toRegistration = (
+const toRegistration = (
   row: RegistrationRow,
   tickets: readonly TicketRow[],
 ): RegistrationRecord => ({ ...toSummary(row, tickets), answers: row.answers });

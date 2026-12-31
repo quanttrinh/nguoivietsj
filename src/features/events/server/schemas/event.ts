@@ -24,7 +24,7 @@ export const eventSlugSchema = type(`1 <= string <= ${LIMITS.event.slug}`).match
   /^[a-z0-9]+(?:-[a-z0-9]+)*$/u,
 );
 
-export const locationSchema = type({
+const locationSchema = type({
   name: type(`string <= ${LIMITS.event.locationName}`),
   address: type(`string <= ${LIMITS.event.locationAddress}`),
   mapUrl: urlSchema.or(type("null")).default(null),
@@ -49,7 +49,7 @@ const paymentsPayloadSchema = type({
   "cash?": cashPaymentSchema,
 });
 
-export const paymentsSchema = paymentsPayloadSchema.pipe((value) => ({
+const paymentsSchema = paymentsPayloadSchema.pipe((value) => ({
   etransfer: {
     enabled: value.etransfer?.enabled ?? false,
     email: value.etransfer?.email ?? null,
@@ -63,7 +63,7 @@ export const paymentsSchema = paymentsPayloadSchema.pipe((value) => ({
 }));
 export type EventPayments = typeof paymentsSchema.infer;
 
-export const limitsSchema = type({
+const limitsSchema = type({
   currency: type(`${LIMITS.text.currency} <= string <= ${LIMITS.text.currency}`).matching(
     /^[A-Z]{3}$/u,
   ),

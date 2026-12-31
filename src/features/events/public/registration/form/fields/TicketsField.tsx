@@ -3,7 +3,7 @@ import { css } from "styled-system/css";
 
 import { ticketRef } from "~/features/events/domain/forms/check-registration";
 import type { PublicTicket } from "~/features/events/domain/forms/public-form";
-import { MAX_TICKETS_PER_REGISTRATION } from "~/features/events/domain/limits";
+import { LIMITS } from "~/features/events/domain/limits";
 import { useLocale, useT } from "~/platform/i18n/preact";
 import { layout, text as textStyles } from "~/platform/ui/recipes";
 import { formatMoney } from "~/platform/utils/format";
@@ -63,7 +63,7 @@ export function TicketsField({
       <div>
         {tickets.map((ticket) => {
           const name = ticketRef(ticket.key);
-          const most = ticket.maxPerRegistration ?? MAX_TICKETS_PER_REGISTRATION;
+          const most = ticket.maxPerRegistration ?? LIMITS.registration.ticketsPerRegistration;
 
           return (
             <qui-field key={ticket.key} data-field-ref={name} invalid={errors[name] !== undefined}>

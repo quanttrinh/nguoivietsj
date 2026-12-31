@@ -1,9 +1,7 @@
 /**
  * Single source of truth for event-engine limits.
  *
- * Keep numeric limits grouped by the thing they protect instead of exporting
- * dozens of unrelated top-level constants. Named aliases are re-exported below
- * for UI controls that only need one value.
+ * Grouped by the thing they protect.
  */
 /** Days an unpaid registration is held unless the event says otherwise. */
 export const DEFAULT_PAYMENT_HOLD_DAYS = 7;
@@ -74,29 +72,10 @@ export const LIMITS = {
 } as const;
 
 // Derived textarea limits.
-export const EVENT_ALIASES_TEXT_LENGTH = LIMITS.event.aliases * (LIMITS.event.alias + 1) - 1;
-export const NOTE_BULLETS_TEXT_LENGTH = LIMITS.event.noteBlocks * (LIMITS.event.noteBullet + 1) - 1;
-
-// Named aliases kept for form controls and service code. Values always come
-// from `LIMITS`, so changing a policy only happens in one place.
-export const MAX_FULL_NAME_LENGTH = LIMITS.text.fullName;
-export const MAX_PHONE_NUMBER_LENGTH = LIMITS.text.phone;
-export const MAX_ADDRESS_LINE_LENGTH = LIMITS.text.addressLine;
-export const MAX_CITY_LENGTH = LIMITS.text.city;
-export const MAX_POSTAL_CODE_LENGTH = LIMITS.text.postalCode;
-export const MAX_CURRENCY_CODE_LENGTH = LIMITS.text.currency;
-export const MAX_TICKETS_PER_REGISTRATION = LIMITS.registration.ticketsPerRegistration;
-export const MAX_EVENT_SLUG_LENGTH = LIMITS.event.slug;
-export const MAX_EVENT_SUMMARY_LENGTH = LIMITS.event.summary;
-export const MAX_NOTE_PARAGRAPH_LENGTH = LIMITS.event.noteParagraph;
-export const MAX_EVENT_LOCATION_ADDRESS_LENGTH = LIMITS.event.locationAddress;
-export const MAX_EVENT_CASH_ADDRESS_LENGTH = LIMITS.event.cashAddress;
-export const MAX_PAYMENT_NOTE_LENGTH = LIMITS.payment.note;
-export const MAX_REGISTRATION_SEARCH_QUERY_LENGTH = LIMITS.search.query;
+export const MAX_EVENT_ALIASES_TEXT_LENGTH = LIMITS.event.aliases * (LIMITS.event.alias + 1) - 1;
+export const MAX_NOTE_BULLETS_TEXT_LENGTH =
+  LIMITS.event.noteBlocks * (LIMITS.event.noteBullet + 1) - 1;
 
 // Derived admin textarea limits.
-export const MAX_EVENT_ALIASES_TEXT_LENGTH = EVENT_ALIASES_TEXT_LENGTH;
-export const MAX_NOTE_BULLETS_TEXT_LENGTH = NOTE_BULLETS_TEXT_LENGTH;
 
 // Form-schema limits.
-export const MAX_FORM_SCHEMA_BYTES = LIMITS.form.schemaBytes;

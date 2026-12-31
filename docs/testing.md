@@ -7,15 +7,15 @@ Vitest runs three projects:
 - `browser`: Preact components in Chromium, in `tests/browser/`
 
 ```sh
-aubr test
-aube exec vitest run --project unit
+mise run test
+vitest run --project unit
 ```
 
-Browser tests need `aube exec playwright install chromium` once.
+`mise run setup` installs the browser.
 
 ## Coverage and reports
 
-`aubr test:coverage` covers the server code with the `unit` and `integration` projects. The required percentages are in `vitest.config.ts`. CI adds a **Vitest** check with a note on each failed test, and a **vitest-reports** download.
+`vitest run --project unit --project integration --coverage` covers the server code with the `unit` and `integration` projects.
 
 ## Fuzzing and security
 
@@ -25,14 +25,9 @@ Browser tests need `aube exec playwright install chromium` once.
 ## Before opening a pull request
 
 ```sh
-aubr db:migrations
-git diff --exit-code -- drizzle
-aubr fmt:check
-aubr lint
-aubr check
-aubr test
-doppler run -- aubr astro build
-aube exec cf deploy --prebuilt --dry-run
+mise run check
+mise run test
+mise run build
 ```
 
-CI runs the same checks. On pull requests it only runs the tests affected by the change.
+CI runs the same three.

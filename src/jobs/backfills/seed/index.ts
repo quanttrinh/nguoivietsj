@@ -444,7 +444,7 @@ export function seedUsersSql(): string {
 
 export default defineBackfill({
   description: "Recreate local development fixtures.",
-  usage: "node --import ./scripts/register-node.ts manage.ts seed --target local",
+  usage: "mise run db seed --target local",
   run: async (context, args) => {
     if (args.length > 0) {
       throw new Error("seed does not accept arguments.");

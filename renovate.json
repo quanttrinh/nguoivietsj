@@ -1,138 +1,90 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "github>aquaproj/aqua-renovate-config#2.15.0"],
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "timezone": "America/Moncton",
   "schedule": ["before 6am on monday"],
-  "dependencyDashboard": {
-    "enabled": true
-  },
   "minimumReleaseAge": "3 days",
+  "rangeStrategy": "pin",
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "deps",
   "lockFileMaintenance": {
     "enabled": true,
     "schedule": ["before 6am on the first day of the month"]
   },
   "packageRules": [
     {
-      "description": "Keep the Terraform required version unpinned.",
+      "description": "Merge small updates to tools and actions once every check passes",
+      "matchDepTypes": ["devDependencies", "action"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true
+    },
+    {
+      "description": "Ask in the dashboard before a major update",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "The version is set by hand in the OpenTofu files",
       "matchManagers": ["terraform"],
       "matchDepNames": ["hashicorp/terraform"],
       "enabled": false
     },
     {
-      "description": "Group one-time range-to-pin updates.",
-      "groupName": "Pin dependencies",
-      "matchUpdateTypes": ["pin"]
-    },
-    {
-      "description": "Group aube and Node updates across package.json and aqua.",
-      "groupName": "Node toolchain",
-      "matchPackageNames": ["node", "nodejs/node", "aubepkg/aube"]
-    },
-    {
-      "description": "Keep ArkType and its AOT compiler on the same version.",
-      "groupName": "ArkType",
-      "matchPackageNames": ["arktype", "@ark/aot"]
-    },
-    {
-      "description": "Group Astro updates.",
-      "groupName": "Astro",
-      "matchPackageNames": ["/^astro$/", "/^@astrojs\\//"]
-    },
-    {
-      "description": "Group Panda CSS updates.",
-      "groupName": "Panda CSS",
-      "matchPackageNames": ["/^@pandacss\\//"]
-    },
-    {
-      "description": "Group Drizzle updates.",
-      "groupName": "Drizzle",
-      "matchPackageNames": ["/^drizzle-/"]
-    },
-    {
-      "description": "Group Qui component-library updates.",
-      "groupName": "Qui",
-      "matchPackageNames": ["/^@quanttrinh\\//"]
-    },
-    {
-      "description": "Group lint and format tooling.",
-      "groupName": "Lint and format",
-      "matchPackageNames": ["/^oxc-/", "/^oxfmt$/", "/^oxlint$/", "/^oxlint-/"]
-    },
-    {
-      "description": "Auto-merge patch updates to development dependencies.",
-      "matchDepTypes": ["devDependencies"],
-      "matchUpdateTypes": ["patch"],
-      "automerge": true
-    },
-    {
-      "description": "Pin GitHub Actions to commit SHAs.",
-      "matchManagers": ["github-actions"],
-      "pinDigests": true,
-      "rangeStrategy": "replace"
-    },
-    {
-      "description": "Do not pin the aqua version input as an action digest.",
-      "matchManagers": ["github-actions"],
-      "matchDepNames": ["aqua"],
-      "pinDigests": false
-    },
-    {
-      "description": "Do not pin aqua itself as an action digest.",
-      "matchManagers": ["github-actions"],
-      "matchPackageNames": ["aquaproj/aqua"],
-      "pinDigests": false
-    },
-    {
-      "description": "Auto-merge minor and patch updates to GitHub Actions.",
-      "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "automerge": true
-    },
-    {
-      "description": "Major updates require dashboard approval.",
-      "matchUpdateTypes": ["major"],
-      "dependencyDashboardApproval": true
-    },
-    {
-      "description": "Group ArkType packages with their APM skill; Renovate needs the apm CLI on its runner.",
-      "groupName": "ArkType",
-      "matchDepNames": ["arktype", "@ark/aot", "/^arktypeio/"],
-      "automerge": false
-    },
-    {
-      "description": "Vite 8.4.6 breaks astro dev; remove once https://github.com/withastro/astro/issues/19189 is released.",
+      "description": "Vite 8.4.6 breaks astro dev, until https://github.com/withastro/astro/issues/19189 is fixed",
       "matchDepNames": ["vite"],
       "enabled": false
     },
     {
-      "description": "Group Hono packages with their APM skill.",
+      "groupName": "Astro",
+      "matchDepNames": ["astro", "@astrojs/**"]
+    },
+    {
+      "groupName": "Panda CSS",
+      "matchDepNames": ["@pandacss/**"]
+    },
+    {
+      "groupName": "Drizzle",
+      "matchDepNames": ["drizzle-*"]
+    },
+    {
+      "groupName": "Lint and format",
+      "matchDepNames": ["oxfmt", "oxlint*"]
+    },
+    {
+      "description": "Packages that share a version with an agent skill. Renovate needs the apm CLI on its runner",
+      "groupName": "ArkType",
+      "matchDepNames": ["arktype", "@ark/aot", "arktypeio/**"],
+      "automerge": false
+    },
+    {
       "groupName": "Hono",
-      "matchDepNames": ["hono", "@hono/standard-validator", "/^honojs/"],
+      "matchDepNames": ["hono", "@hono/**", "honojs/**"],
       "automerge": false
     },
     {
-      "description": "Group Cloudflare packages with their APM skills.",
       "groupName": "Cloudflare",
-      "matchDepNames": ["cf", "@cloudflare/workers-types", "@astrojs/cloudflare", "/^cloudflare/"],
+      "matchDepNames": [
+        "cf",
+        "@cloudflare/**",
+        "@astrojs/cloudflare",
+        "miniflare",
+        "cloudflare/**"
+      ],
       "automerge": false
     },
     {
-      "description": "Group the paired design skills.",
       "groupName": "Design",
-      "matchDepNames": ["/^pbakaus/", "/^vercel-labs/"],
+      "matchDepNames": ["pbakaus/**", "vercel-labs/**"],
       "automerge": false
     }
   ],
-  "semanticCommits": "enabled",
-  "semanticCommitType": "chore",
-  "semanticCommitScope": "deps",
+  "npmrc": "@quanttrinh:registry=https://npm.pkg.github.com/",
   "hostRules": [
     {
       "matchHost": "https://npm.pkg.github.com/",
       "hostType": "npm",
       "token": "{{ secrets.QUI_PACKAGES_TOKEN }}"
     }
-  ],
-  "npmrc": "@quanttrinh:registry=https://npm.pkg.github.com/",
-  "rangeStrategy": "pin"
+  ]
 }

@@ -291,10 +291,10 @@ describe("public events API", () => {
       REGISTRATION_SLUG,
       registrationBody("queued-email@example.com", { metadata: { locale: 42 } }),
     );
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: { emailQueued?: boolean; registration?: { statusUrl?: string } };
       meta?: { warnings?: unknown[] };
-    };
+    }>();
 
     expect(response.status).toBe(201);
     expect(body.data?.emailQueued).toBe(true);
@@ -562,7 +562,7 @@ describe("registration failure responses", () => {
           fakeContext(),
           new RegistrationFailureError(code as RegistrationFailureCode),
         );
-        const body = (await response.json()) as { error?: { code?: string } };
+        const body = await response.json<{ error?: { code?: string } }>();
 
         return { code, status, body };
       }),
@@ -585,8 +585,8 @@ describe("registration failure responses", () => {
         issues: [{ ref: "custom.company", code: "required" }],
       }),
     );
-    const fieldsBody = (await withFields.json()) as { error?: { fields?: string[] } };
-    const issuesBody = (await withIssues.json()) as { error?: { issues?: unknown[] } };
+    const fieldsBody = await withFields.json<{ error?: { fields?: string[] } }>();
+    const issuesBody = await withIssues.json<{ error?: { issues?: unknown[] } }>();
 
     expect(fieldsBody.error?.fields).toEqual(["tickets"]);
     expect(issuesBody.error?.issues).toEqual([{ ref: "custom.company", code: "required" }]);

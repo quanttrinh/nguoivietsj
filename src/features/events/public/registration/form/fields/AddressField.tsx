@@ -2,11 +2,7 @@ import type { ComponentProps, JSX } from "preact";
 
 import { DEFAULT_COUNTRY } from "~/features/events/domain/defaults";
 import { addressRef } from "~/features/events/domain/forms/check-registration";
-import {
-  MAX_ADDRESS_LINE_LENGTH,
-  MAX_CITY_LENGTH,
-  MAX_POSTAL_CODE_LENGTH,
-} from "~/features/events/domain/limits";
+import { LIMITS } from "~/features/events/domain/limits";
 import { useT } from "~/platform/i18n/preact";
 import { layout, text as textStyles } from "~/platform/ui/recipes";
 
@@ -30,7 +26,7 @@ export function AddressField({ question, errors, text }: QuestionProps<"address"
       control: {
         autocomplete: "address-line1",
         placeholder: t("engineRegistration.mail.addressLine1Placeholder"),
-        maxLength: MAX_ADDRESS_LINE_LENGTH,
+        maxLength: LIMITS.text.addressLine,
       },
     },
     {
@@ -39,7 +35,7 @@ export function AddressField({ question, errors, text }: QuestionProps<"address"
       control: {
         autocomplete: "address-line2",
         placeholder: t("engineRegistration.mail.addressLine2Placeholder"),
-        maxLength: MAX_ADDRESS_LINE_LENGTH,
+        maxLength: LIMITS.text.addressLine,
       },
     },
     {
@@ -48,7 +44,7 @@ export function AddressField({ question, errors, text }: QuestionProps<"address"
       control: {
         autocomplete: "address-level2",
         placeholder: t("engineRegistration.mail.cityPlaceholder"),
-        maxLength: MAX_CITY_LENGTH,
+        maxLength: LIMITS.text.city,
       },
     },
     {
@@ -67,7 +63,7 @@ export function AddressField({ question, errors, text }: QuestionProps<"address"
       control: {
         autocomplete: "postal-code",
         placeholder: t("engineRegistration.mail.postalCodePlaceholder"),
-        maxLength: MAX_POSTAL_CODE_LENGTH,
+        maxLength: LIMITS.text.postalCode,
         textCase: "uppercase",
         mask: "A#A #A#",
       },

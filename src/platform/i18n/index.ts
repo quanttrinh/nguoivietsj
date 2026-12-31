@@ -3,7 +3,7 @@ import { defaultLocale, isLocale, localeCodes, locales, type Locale } from "./lo
 export { defaultLocale, isLocale, localeCodes as locales, type Locale } from "./locales";
 
 /** Extract the locale prefix from a pathname, falling back to the default locale. */
-export function getLocaleFromPath(pathname: string): Locale {
+function getLocaleFromPath(pathname: string): Locale {
   const first = pathname.split("/").find((segment) => segment.length > 0);
 
   return first !== undefined && isLocale(first) ? first : defaultLocale;

@@ -1,9 +1,6 @@
 import type { JSX } from "preact";
 
-import {
-  MAX_NOTE_BULLETS_TEXT_LENGTH,
-  MAX_NOTE_PARAGRAPH_LENGTH,
-} from "~/features/events/domain/limits";
+import { LIMITS, MAX_NOTE_BULLETS_TEXT_LENGTH } from "~/features/events/domain/limits";
 import type { EventNoteBlock } from "~/features/events/domain/types";
 import { useStaffT } from "~/platform/i18n/preact";
 import { layout, panel, text } from "~/platform/ui/recipes";
@@ -47,7 +44,7 @@ export function NoteBlockFields({
             <qui-textarea
               value={block.text}
               rows={3}
-              maxLength={MAX_NOTE_PARAGRAPH_LENGTH}
+              maxLength={LIMITS.event.noteParagraph}
               onvaluechange={(event) => {
                 onChange({ type: "paragraph", text: event.detail.value });
               }}

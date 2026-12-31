@@ -57,7 +57,7 @@ function postRegistration(api: ApiHarness, email: string, key = "general"): Prom
 }
 
 async function errorCode(response: Response) {
-  const body = (await response.json()) as { error?: { code?: string } };
+  const body = await response.json<{ error?: { code?: string } }>();
 
   return body.error?.code;
 }
@@ -206,9 +206,9 @@ describe("API and D1 capacity/state flow", () => {
         .run();
 
       const detail = await api.request(`/api/events/${SLUG}`);
-      const detailBody = (await detail.json()) as {
+      const detailBody = await detail.json<{
         data?: { form?: { tickets?: { key: string }[] } | null };
-      };
+      }>();
       const visibleKeys = detailBody.data?.form?.tickets?.map((ticket) => ticket.key) ?? [];
 
       expect(detail.status).toBe(200);

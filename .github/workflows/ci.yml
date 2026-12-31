@@ -1,72 +1,90 @@
 name: CI
 
-permissions:
-  contents: read
-
 on:
   pull_request:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push to main must not stop a blog post from being published.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOPPLER_TOKEN: ${{ secrets.DOPPLER_READ_TOKEN }}
 
 jobs:
-  verify:
+  static:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      AQUA_CONFIG: ${{ github.workspace }}/aqua/aqua.yaml
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
-      - uses: ./.github/actions/setup-deps
-        env:
-          DOPPLER_TOKEN: ${{ secrets.DOPPLER_READ_TOKEN }}
-      - name: Agent dependencies
-        run: |
-          apm install --frozen
-          apm audit --ci
-      - name: Cache Playwright browsers
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - run: mise run install
+      - run: mise run check
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
-      - name: Install Playwright Chromium
-        run: aube exec playwright install --with-deps chromium
-      - name: Build
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - run: mise run install
+      - run: playwright install --with-deps --only-shell chromium
+      - run: mise run test
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - run: mise run install
+      - run: mise run build
+
+  # The deploy workflow and the branch rules look for this name.
+  checks:
+    needs: [static, test, build]
+    if: always()
+    runs-on: ubuntu-slim
+    steps:
+      - run: test "$RESULTS" = "success success success"
         env:
-          DOPPLER_TOKEN: ${{ secrets.DOPPLER_READ_TOKEN }}
-        run: |
-          doppler run -- aubr astro build
-          aube exec cf deploy --prebuilt --dry-run
-      - name: Schema drift
-        run: |
-          aubr db:migrations
-          git diff --exit-code -- drizzle
-          test -z "$(git status --porcelain --untracked-files=all -- drizzle)"
-          aube exec drizzle-kit check
-      - name: Test
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            aube exec vitest run --changed "${{ github.event.pull_request.base.sha }}"
-          else
-            aubr test
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+
+  # Volunteers save blog posts straight to main, so nobody is there to deploy them.
+  publish-posts:
+    needs: checks
+    if: github.event_name == 'push'
+    runs-on: ubuntu-slim
+    permissions:
+      actions: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BEFORE: ${{ github.event.before }}
+    steps:
+      - run: |
+          other=$(gh api "repos/$GH_REPO/compare/$BEFORE...$GITHUB_SHA" \
+            --jq '[.files[].filename | select(startswith("src/content/blog/") | not)] | length')
+
+          if [ "$other" = "0" ]; then
+            gh workflow run deploy.yml --ref main -f environment=production
           fi
-      - name: Check
-        run: aubr check
-      - name: Lint
-        run: aubr lint
-      - name: Format check
-        run: aubr fmt:check
-      - name: OpenTofu
-        run: |
-          tofu fmt -check -recursive infra
-          for folder in infra/cloudflare infra/mailtrap; do
-            tofu -chdir="$folder" init -backend=false -input=false
-            tofu -chdir="$folder" validate
-          done
+
+  report-failure:
+    needs: checks
+    if: failure() && github.event_name == 'push' && github.actor != github.repository_owner
+    permissions:
+      issues: write
+    uses: $/.github/workflows/report-failure.yml

@@ -16,9 +16,9 @@ export interface BackfillContext {
 
 /** A command that can be discovered and run by `manage.ts`. */
 export interface Backfill {
-  /** One-line summary shown by `node --import ./scripts/register-node.ts manage.ts list`. */
+  /** One-line summary shown by `mise run db list`. */
   description: string;
-  /** Optional CLI synopsis shown by `node --import ./scripts/register-node.ts manage.ts help <name>`. */
+  /** Optional CLI synopsis shown by `mise run db help <name>`. */
   usage?: string;
   /** Receives only arguments after the `--` separator. */
   run: (context: BackfillContext, args: string[]) => Promise<void> | void;
@@ -34,7 +34,7 @@ export function defineBackfill(backfill: Backfill): Backfill {
   return backfill;
 }
 
-export const BACKFILLS_DIR = path.join(ROOT, "src", "jobs", "backfills");
+const BACKFILLS_DIR = path.join(ROOT, "src", "jobs", "backfills");
 
 function isBackfill(value: unknown): value is Backfill {
   return (

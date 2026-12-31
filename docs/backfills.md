@@ -19,12 +19,10 @@ export default defineBackfill({
 
 ## Usage
 
-`aubr db:migrate`, `aubr db:seed` and `aubr db:check` are shortcuts. For the rest:
-
 ```sh
-node --import ./scripts/register-node.ts manage.ts list
-node --import ./scripts/register-node.ts manage.ts help create-user
-node --import ./scripts/register-node.ts manage.ts optimize --target staging --dry-run
+mise run db list
+mise run db help create-user
+mise run db optimize --target staging --dry-run
 ```
 
 - `--target` is `local` (the default), `staging` or `production`.
@@ -34,8 +32,7 @@ node --import ./scripts/register-node.ts manage.ts optimize --target staging --d
 Remote targets need Cloudflare credentials from the `infra` Doppler config:
 
 ```sh
-doppler run --config infra -- node --import ./scripts/register-node.ts manage.ts \
-  create-user --target staging -- user@example.com --role admin
+doppler run --config infra -- mise run db create-user --target staging -- user@example.com --role admin
 ```
 
 `create-user` creates a staff or admin account, or changes its role. That person then signs in with an emailed code.

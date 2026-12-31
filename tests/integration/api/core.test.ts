@@ -36,7 +36,7 @@ async function setUserRole(api: ApiHarness, email: string, role: string | null):
 describe("api app wiring", () => {
   test("serves the health endpoint", async ({ api }) => {
     const response = await api.request("/api/health");
-    const body = (await response.json()) as { ok?: boolean };
+    const body = await response.json<{ ok?: boolean }>();
 
     expect(response.status).toBe(200);
     expect(body.ok).toBe(true);
@@ -44,7 +44,7 @@ describe("api app wiring", () => {
 
   test("returns the error envelope for the bare /api path", async ({ api }) => {
     const response = await api.request("/api");
-    const body = (await response.json()) as { error?: { code?: string } };
+    const body = await response.json<{ error?: { code?: string } }>();
 
     expect(response.status).toBe(404);
     expect(body.error?.code).toBe("not_found");
@@ -80,7 +80,7 @@ describe("api app wiring", () => {
 describe("root auth routing", () => {
   test("returns 404 for unknown auth paths", async ({ api }) => {
     const response = await api.request("/api/auth/does-not-exist");
-    const body = (await response.json()) as { error?: { code?: string } };
+    const body = await response.json<{ error?: { code?: string } }>();
 
     expect(response.status).toBe(404);
     expect(body.error?.code).toBe("not_found");
@@ -283,7 +283,7 @@ describe("common response helpers", () => {
 
     for (const [path, status, code] of cases) {
       const response = await app.request(path);
-      const body = (await response.json()) as { error?: { code?: string } };
+      const body = await response.json<{ error?: { code?: string } }>();
 
       expect(response.status).toBe(status);
       expect(body.error?.code).toBe(code);

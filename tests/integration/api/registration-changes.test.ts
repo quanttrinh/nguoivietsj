@@ -32,7 +32,7 @@ async function send(api: ApiHarness, path: string, json?: Record<string, unknown
       ? {}
       : { headers: { "content-type": "application/json" }, body: JSON.stringify(json) }),
   });
-  const body = (await response.json()) as Body;
+  const body = await response.json<Body>();
   await api.settle();
 
   return { status: response.status, body };
@@ -40,14 +40,14 @@ async function send(api: ApiHarness, path: string, json?: Record<string, unknown
 
 async function find(api: ApiHarness, id: string): Promise<Registration> {
   const response = await api.request(`/api/admin/events/${EVENT}/registrations/${id}`);
-  const { data } = (await response.json()) as Body;
+  const { data } = await response.json<Body>();
 
   return data.registration;
 }
 
 async function listed(api: ApiHarness, payment: string, id: string): Promise<boolean> {
   const response = await api.request(`/api/admin/events/${EVENT}/support?payment=${payment}`);
-  const { data } = (await response.json()) as Body;
+  const { data } = await response.json<Body>();
 
   return data.registrations.some((registration) => registration.id === id);
 }
@@ -134,9 +134,9 @@ describe("changing a registration", () => {
         body: JSON.stringify({ format }),
       });
     const response = await list("csv");
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data: { attendees: { id: string; tickets: Record<string, number> }[] };
-    };
+    }>();
     const found = body.data.attendees.find((attendee) => attendee.id === id);
     expect(Object.values(found?.tickets ?? {})).toEqual([1]);
 
@@ -181,7 +181,7 @@ describe("changing a registration", () => {
     expect(await find(api, id)).toMatchObject({ refundDue: amountDue, amountPaid: amountDue });
     expect(await listed(api, "refund_due", id)).toBe(true);
     const page = await api.request("/api/events/status", { headers });
-    const status = (await page.json()) as Body;
+    const status = await page.json<Body>();
     expect(status.data).toMatchObject({ qrSvg: null, registration: { state: "cancelled" } });
     const qr = await api.request(`/api/admin/events/${EVENT}/registrations/${id}/qr`);
     expect(await qr.json()).toMatchObject({ data: { qrAvailable: false, qrSvg: null } });
@@ -307,9 +307,9 @@ describe("changing a registration", () => {
     expect(api.sentEmails.at(-1)).toContain('"paragraphs":["Use lot B.","See you."]');
 
     const response = await api.request(path);
-    const { data } = (await response.json()) as {
+    const { data } = await response.json<{
       data: { audience: Record<string, number>; messages: { sent: number; subject: string }[] };
-    };
+    }>();
     expect(data.messages).toMatchObject([
       { subject: "Parking", sent: data.audience.unpaid, waiting: 0, failed: 0 },
     ]);

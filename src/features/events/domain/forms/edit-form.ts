@@ -7,8 +7,8 @@ export type Section = Form["sections"][number];
 type Choice = Extract<Question, { options: unknown }>["options"][number];
 
 /** Built-in questions a form can have once. */
-export const BUILT_IN = ["name", "email", "phone", "address", "tickets", "consent"] as const;
-export const CUSTOM = [
+const BUILT_IN = ["name", "email", "phone", "address", "tickets", "consent"] as const;
+const CUSTOM = [
   "text",
   "textarea",
   "number",

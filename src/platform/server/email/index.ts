@@ -10,7 +10,7 @@ export interface EmailSettings {
   MAILTRAP_TEMPLATE: string;
 }
 
-export interface EmailAttachment {
+interface EmailAttachment {
   content: string;
   filename: string;
   type: string;

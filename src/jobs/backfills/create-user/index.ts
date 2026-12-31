@@ -31,8 +31,7 @@ const db = drizzle({
 
 export default defineBackfill({
   description: "Create or update a staff/admin account for passwordless email OTP sign-in.",
-  usage:
-    "node --import ./scripts/register-node.ts manage.ts create-user --target local -- <email> [--role event_staff|admin]",
+  usage: "mise run db create-user --target local -- <email> [--role event_staff|admin]",
   run: async (context, args) => {
     const { values, positionals } = parseArgs({
       args,

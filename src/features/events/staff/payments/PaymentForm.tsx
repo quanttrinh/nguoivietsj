@@ -1,7 +1,7 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 
-import { MAX_PAYMENT_NOTE_LENGTH } from "~/features/events/domain/limits";
+import { LIMITS } from "~/features/events/domain/limits";
 import type { PaymentRecord } from "~/features/events/domain/types";
 import { refreshEvent } from "~/features/events/staff/shared/queries";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
@@ -12,7 +12,7 @@ import { layout } from "~/platform/ui/recipes";
 import { useConfirm } from "~/platform/ui/use-confirm";
 import "~/platform/ui/define-form-controls";
 
-export type PaymentResultKind = "saved" | "removed" | "email_failed" | "failed";
+type PaymentResultKind = "saved" | "removed" | "email_failed" | "failed";
 
 export interface PaymentResult {
   kind: PaymentResultKind;
@@ -151,7 +151,7 @@ export default function PaymentForm({
           <qui-field-label>{t("shared.paymentNote")}</qui-field-label>
           <qui-input
             name="note"
-            maxLength={MAX_PAYMENT_NOTE_LENGTH}
+            maxLength={LIMITS.payment.note}
 
             defaultValue={payment?.note ?? ""}
           />

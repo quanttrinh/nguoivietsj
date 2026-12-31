@@ -5,7 +5,7 @@ import { test } from "./harness";
 describe("api error surface", () => {
   test("unknown routes return the error envelope", async ({ api }) => {
     const response = await api.request("/api/does-not-exist");
-    const body = (await response.json()) as Record<string, unknown>;
+    const body = await response.json<Record<string, unknown>>();
 
     expect(response.status).toBe(404);
     expect(body).toMatchObject({ status: "error" });
@@ -72,9 +72,9 @@ describe("api error surface", () => {
       headers: { "content-type": "application/json", "x-locale": "fr" },
       body: JSON.stringify({ registrationId: "not-a-uuid", code: "1" }),
     });
-    const body = (await response.json()) as {
+    const body = await response.json<{
       error?: { code?: string; message?: string };
-    };
+    }>();
 
     expect(response.status).toBe(400);
     expect(body.error?.code).toBeTruthy();

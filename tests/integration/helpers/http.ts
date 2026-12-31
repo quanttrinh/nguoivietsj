@@ -2,7 +2,7 @@ import { expect } from "vitest";
 
 /** Parse a JSON response body; each caller asserts the shape it expects. */
 export async function parseJson<TBody>(response: Response): Promise<TBody> {
-  return (await response.json()) as TBody;
+  return response.json<TBody>();
 }
 
 /** Assert a nullable lookup returned a value and narrow its type for later reads. */

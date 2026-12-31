@@ -5,17 +5,7 @@ import { isLocale } from "~/platform/i18n";
 
 import type { EventLocation, EventPayments } from "./schemas/event";
 import type { EventNotes } from "./schemas/notes";
-import type { RegistrationInput as RegistrationInputSchema } from "./schemas/registration";
 import type { TicketTypeInput } from "./schemas/tickets";
-
-export { checkinCreateSchema } from "./schemas/checkin";
-export { eventCreateSchema, eventUpdateSchema } from "./schemas/event";
-export { formVersionCreateSchema } from "./schemas/form";
-export { paymentSchema } from "./schemas/payment";
-export { registrationSchema } from "./schemas/registration";
-export { ticketTypeSchema, ticketTypeUpdateSchema } from "./schemas/tickets";
-
-export type RegistrationInput = RegistrationInputSchema;
 
 /** Cross-field checks that ArkType does not express cleanly. */
 export function validateTicketTypes(ticketTypes: readonly TicketTypeInput[]): string[] {

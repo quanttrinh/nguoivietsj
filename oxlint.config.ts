@@ -99,6 +99,8 @@ export default defineConfig({
         // Tests assert response bodies, and often do one thing after another on purpose.
         "typescript/no-unsafe-type-assertion": "off",
         "eslint/no-await-in-loop": "off",
+        // Miniflare makes the database, so it isn't an instance of the Workers class.
+        "typescript/no-unsafe-class-instance-assignment": "off",
       },
     },
     {

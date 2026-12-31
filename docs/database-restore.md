@@ -12,8 +12,8 @@ D1 keeps a history of every change for [7 days on the free plan](https://develop
 3. Restore it, with `--bookmark` or `--timestamp`:
 
    ```sh
-   doppler run --config infra -- aube exec cf d1 time-travel restore <database-id> --bookmark <bookmark>
-   doppler run --config infra -- aube exec cf d1 time-travel restore <database-id> --timestamp "2027-01-15T14:00:00-04:00"
+   doppler run --config infra -- cf d1 time-travel restore <database-id> --bookmark <bookmark>
+   doppler run --config infra -- cf d1 time-travel restore <database-id> --timestamp "2027-01-15T14:00:00-04:00"
    ```
 
 4. Keep the bookmark it prints. Restoring to that one undoes the restore.
