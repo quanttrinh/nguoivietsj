@@ -64,10 +64,9 @@ export default function PublicRegistration({ preview, staff }: Props): JSX.Eleme
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    const params = new URLSearchParams(globalThis.location.search);
     const request = registrationRequest(
       { locale, preview: preview ?? false, staff: staff ?? false },
-      params,
+      globalThis.location,
     );
     if (request === null) {
       setLoading(false);
@@ -77,7 +76,7 @@ export default function PublicRegistration({ preview, staff }: Props): JSX.Eleme
       try {
         const resolvedForm = await loadRegistrationForm(request);
         setForm(resolvedForm);
-        if (resolvedForm !== null) {
+        if (resolvedForm !== null && request.kind !== "public") {
           document.title = `${resolvedForm.event.title} · ${t("shared.yourRegistration")}`;
         }
       } catch (error) {

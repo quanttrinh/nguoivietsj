@@ -5,6 +5,7 @@ import { useEffect, useState } from "preact/hooks";
 
 import { css, cx } from "styled-system/css";
 import { vstack, wrap } from "styled-system/patterns";
+import { eventPath } from "~/features/events/domain/event-paths";
 import { localized } from "~/features/events/domain/localized";
 import { registrationViewStyles } from "~/features/events/registration/ui/shared/registration-overview-styles";
 import {
@@ -244,7 +245,7 @@ export default function StatusView(): JSX.Element | null {
   const title = localized(data.event.title, locale, "", data.event.defaultLocale);
   const money = moneyFormatter(locale, data.currency);
   const dateTime = dateTimeFormatter(locale, data.event.timezone);
-  const eventUrl = `/${locale}/events/registration?slug=${encodeURIComponent(data.event.slug)}`;
+  const eventUrl = eventPath(locale, data.event.slug);
   const { payment, checkin, answerFields } = data;
   const registration = reported
     ? { ...data.registration, state: "payment_reported" as const }

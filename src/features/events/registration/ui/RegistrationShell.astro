@@ -4,6 +4,7 @@ import { useT } from "virtual:i18n-picker";
 
 import PublicRegistration from "~/features/events/registration/ui/PublicRegistration";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
+import { getLocalizedUrl, useLocale } from "~/platform/i18n";
 
 interface Props {
   preview?: boolean;
@@ -12,6 +13,7 @@ interface Props {
 
 const { preview = false, staff = false }: Props = Astro.props;
 
+const { locale } = useLocale(Astro.url);
 const t = useT(Astro.currentLocale);
 ---
 
@@ -20,5 +22,21 @@ const t = useT(Astro.currentLocale);
   description={t("engineRegistration.meta.description")}
   noindex={preview || staff}
 >
+  {!preview && !staff && (
+    <Fragment slot="head">
+      {/* The Worker fills these in for each event. */}
+      <link rel="canonical" href={getLocalizedUrl("/events", locale)} />
+      <meta property="og:type" content="website" />
+      <meta property="og:site_name" content={t("site.brand")} />
+      <meta property="og:title" content={t("engineRegistration.meta.title")} />
+      <meta property="og:description" content={t("engineRegistration.meta.description")} />
+      <meta property="og:url" content={getLocalizedUrl("/events", locale)} />
+      <meta property="og:image" content="/share.png" />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content={t("site.brand")} />
+      <meta name="twitter:card" content="summary_large_image" />
+    </Fragment>
+  )}
   <PublicRegistration client:load preview={preview} staff={staff} />
 </BaseLayout>

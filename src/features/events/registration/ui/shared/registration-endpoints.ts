@@ -1,4 +1,5 @@
 // @boundary client
+import { eventSlugFromPath } from "~/features/events/domain/event-paths";
 import type { Locale } from "~/platform/i18n";
 
 interface Props {
@@ -14,8 +15,10 @@ export type RegistrationRequest =
 
 export function registrationRequest(
   props: Props,
-  params: URLSearchParams,
+  location: Pick<Location, "pathname" | "search">,
 ): RegistrationRequest | null {
+  const params = new URLSearchParams(location.search);
+
   if (props.preview === true || props.staff === true) {
     const eventId = params.get("event");
 
@@ -31,11 +34,7 @@ export function registrationRequest(
     };
   }
 
-  const slug = params.get("slug");
+  const slug = eventSlugFromPath(location.pathname);
 
-  if (slug === null || slug.length === 0) {
-    return null;
-  }
-
-  return { kind: "public", slug, locale: props.locale };
+  return slug === null ? null : { kind: "public", slug, locale: props.locale };
 }

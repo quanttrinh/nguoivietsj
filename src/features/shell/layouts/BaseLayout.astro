@@ -29,6 +29,7 @@ const t = useT(Astro.currentLocale);
   builtBy={t("site.builtBy")}
   noindex={noindex}
 >
+  <slot name="head" slot="head" />
   <Fragment slot="header-actions">
     <slot name="header-actions" />
   </Fragment>

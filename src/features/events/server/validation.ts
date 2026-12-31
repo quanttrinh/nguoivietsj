@@ -1,5 +1,6 @@
 // @boundary server
 import { SUPPORTED_CURRENCY_CODES } from "~/features/events/domain/defaults";
+import { isReservedSlug } from "~/features/events/domain/event-paths";
 import type { LocalizedText } from "~/features/events/domain/types";
 import { isLocale } from "~/platform/i18n";
 
@@ -106,7 +107,7 @@ export function validateEventLocale(input: {
   slug: string;
 }): string[] {
   const { defaultLocale, title, aliases, slug } = input;
-  const fields: string[] = [];
+  const fields: string[] = isReservedSlug(slug) ? ["slug"] : [];
 
   if (defaultLocale !== undefined) {
     if (!isLocale(defaultLocale)) {
@@ -122,7 +123,7 @@ export function validateEventLocale(input: {
     const seen = new Set<string>();
 
     for (const [index, alias] of aliases.entries()) {
-      if (alias === slug || seen.has(alias)) {
+      if (alias === slug || seen.has(alias) || isReservedSlug(alias)) {
         fields.push(`aliases/${index}`);
       }
 

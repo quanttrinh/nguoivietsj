@@ -171,6 +171,7 @@ export default defineConfig({
     builtin: true,
     "shared-node-browser": true,
   },
+  globals: { HTMLRewriter: "readonly" },
   ignorePatterns: [
     "worker-configuration.d.ts",
     "dist/",

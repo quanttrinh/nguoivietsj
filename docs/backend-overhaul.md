@@ -76,8 +76,9 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
   - [ ] Close the matching sockets on sign-out, and all of an event's sockets a day after it ends
   - [ ] Client that connects only while the page is visible, reconnects with growing random delays, and reloads on connect and on "changed"
 - [ ] Event pages
-  - [ ] One link per event in each language, such as `/vi/events/tet-2027`, with old slugs redirecting
-  - [ ] Title, date and image in the HTML for link previews. Choose how to render it on the free plan
+  - [x] One link per event in each language, such as `/vi/events/tet-2027`, with old slugs redirecting
+  - [x] Title, date and image in the HTML for link previews. The Worker fills in the static page with [HTMLRewriter](https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/)
+  - [ ] At launch, delete `public/_redirects`, which still sends event pages to the old Google app, and add `"run_worker_first": ["/api/*", "/en/events/*", "/fr/events/*", "/vi/events/*"]` to `assets` in the Worker config
 - [x] Event totals: save registrations, tickets, attendance and money, without personal data, before old registrations are deleted
 - [x] Export registrations to CSV and a printable check-in list, for admins only and recorded in the audit log
 - [x] Remove the old tables, repositories, unused code and dead error branches

@@ -5,6 +5,7 @@ import { api } from "~/app";
 import { runAuthMaintenance } from "~/features/auth/server/maintenance";
 import { sendEventEmails } from "~/features/events/server/emails/messages";
 import { runEventMaintenance } from "~/features/events/server/maintenance";
+import { eventPage } from "~/features/events/server/pages/event-page";
 import { cancelOverdue, remindUnpaid } from "~/features/events/server/registrations/holds";
 import { runMaintenance, type MaintenanceTask } from "~/maintenance";
 
@@ -41,6 +42,16 @@ export default {
     }
 
     const { handle } = await import("@astrojs/cloudflare/handler");
+    const page = await eventPage({
+      url,
+      db: drizzle(env.DB),
+      origin: env.PUBLIC_ORIGIN,
+      loadPage: (path) => handle(new Request(new URL(path, url)), env, ctx),
+    });
+
+    if (page !== null) {
+      return page;
+    }
 
     return handle(request, env, ctx);
   },

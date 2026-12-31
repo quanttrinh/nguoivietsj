@@ -115,6 +115,38 @@ export async function listPublicEvents(
   return rows.map((row) => Object.assign(row, { startsAt: row.startsAt?.toISOString() ?? null }));
 }
 
+/** What an event's page needs for its title and link preview. */
+export type EventPreview = Pick<
+  EventRecord,
+  "slug" | "defaultLocale" | "startsAt" | "timezone" | "title" | "summary" | "location"
+>;
+
+/** Find a public event's title, date and place by its current or an old slug. */
+export async function findEventPreview(
+  db: DrizzleD1Database,
+  slug: string,
+  now: Date,
+): Promise<EventPreview | null> {
+  const id = sql`(SELECT ${eventSlugs.eventId} FROM ${eventSlugs} WHERE ${eventSlugs.slug} = ${slug})`;
+  const [row] = await db
+    .select({
+      slug: eventSlugs.slug,
+      defaultLocale: events.defaultLocale,
+      startsAt: events.startsAt,
+      timezone: events.timezone,
+      title: events.title,
+      summary: events.summary,
+      location: events.location,
+    })
+    .from(events)
+    .innerJoin(eventSlugs, and(eq(eventSlugs.eventId, events.id), eq(eventSlugs.isPrimary, true)))
+    .where(and(eq(events.id, id), isPublic(now)));
+
+  return row === undefined
+    ? null
+    : Object.assign(row, { startsAt: row.startsAt?.toISOString() ?? null });
+}
+
 /** The reads that make up one event, for a batch. */
 const eventQueries = (db: DrizzleD1Database, id: string | SQL, visible?: SQL) =>
   [

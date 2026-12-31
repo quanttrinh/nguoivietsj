@@ -4,6 +4,7 @@ import { useEffect, useState } from "preact/hooks";
 
 import { css } from "styled-system/css";
 import { grid, vstack, wrap } from "styled-system/patterns";
+import { eventPath } from "~/features/events/domain/event-paths";
 import { localized } from "~/features/events/domain/localized";
 import type { PublicEventSummary } from "~/features/events/domain/types";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
@@ -76,7 +77,7 @@ function EventCard({ event }: { event: PublicEventSummary }) {
   const locale = useLocale();
   const when = formatStart(event, locale);
   const summary = localized(event.summary, locale, "", event.defaultLocale);
-  const href = `/${locale}/events/registration?${new URLSearchParams({ slug: event.slug }).toString()}`;
+  const href = eventPath(locale, event.slug);
 
   return (
     <a class={styles.card} href={href}>

@@ -1,6 +1,7 @@
 # Temporary: the API and staff pages are disabled without changing Worker code.
 # Rewriting to a missing path (_disabled) serves the existing 404 page.
-# To re-enable the API, remove the /api* rule and restore run_worker_first in wrangler.json.
+# To re-enable the API, remove the /api* rule and restore run_worker_first in wrangler.json:
+# "run_worker_first": ["/api/*", "/en/events/*", "/fr/events/*", "/vi/events/*"]
 /api* /_disabled 200
 /:locale/admin* /_disabled 200
 /:locale/login* /_disabled 200

@@ -4,6 +4,7 @@ import type { JSX } from "preact";
 
 import { can } from "~/features/auth/permissions";
 import { adminEventUrl } from "~/features/events/admin/ui/shared/routes";
+import { eventPath } from "~/features/events/domain/event-paths";
 import { eventStatusLabel } from "~/features/events/domain/event-status-label";
 import { localized } from "~/features/events/domain/localized";
 import { apiClient } from "~/platform/client/api/client";
@@ -170,10 +171,7 @@ export function EventDetailHeader({
             </qui-button>
           ) : null}
           {current.status === "published" ? (
-            <qui-button
-              href={`/${locale}/events/registration?slug=${current.slug}`}
-              variant="outlined"
-            >
+            <qui-button href={eventPath(locale, current.slug)} variant="outlined">
               {t("engineAdmin.viewPublicPage")}
             </qui-button>
           ) : null}
