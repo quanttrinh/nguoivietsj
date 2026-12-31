@@ -7,7 +7,6 @@ import { useLiveEvent } from "~/features/events/staff/shared/use-live-event";
 import {
   RegistrationAnswersCard,
   RegistrationContactCard,
-  RegistrationMetadataCard,
   RegistrationOverviewCard,
   RegistrationTicketsCard,
 } from "~/features/events/ui/RegistrationOverviewCards";
@@ -20,6 +19,7 @@ import { Loaded } from "../shared/Loaded";
 import { Screen } from "../shared/Screen";
 import RegistrationActions from "./RegistrationActions";
 import { RegistrationEmailsCard } from "./RegistrationEmailsCard";
+import { RegistrationMetadataCard } from "./RegistrationMetadataCard";
 
 export default function AdminRegistration({
   eventId,

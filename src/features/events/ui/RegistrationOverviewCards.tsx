@@ -1,11 +1,7 @@
 import type { ComponentChildren, JSX } from "preact";
 
 import { localized } from "~/features/events/domain/localized";
-import {
-  answerText,
-  defaultValueText,
-  paymentMethodLabel,
-} from "~/features/events/domain/presentation";
+import { answerText, paymentMethodLabel } from "~/features/events/domain/presentation";
 import type {
   AnswerFieldView,
   PaymentRecord,
@@ -35,14 +31,16 @@ export function RegistrationOverviewCard({
     RegistrationRecord,
     | "id"
     | "fullName"
-    | "formVersion"
     | "createdAt"
     | "state"
     | "paymentDueAt"
     | "amountDue"
     | "amountPaid"
     | "refundDue"
-  >;
+  > & {
+    /** Only sent to staff. */
+    formVersion?: number | null;
+  };
   /** The note is only sent to staff. */
   payment: (Pick<PaymentRecord, "method" | "updatedAt"> & { note?: string | null }) | null;
   checkinStatusText: string;
@@ -67,9 +65,9 @@ export function RegistrationOverviewCard({
         <Detail term={t("shared.created")}>
           {dateTime.format(new Date(registration.createdAt))}
         </Detail>
-        <Detail term={t("shared.formVersion")}>
-          {registration.formVersion === null ? "—" : String(registration.formVersion)}
-        </Detail>
+        {registration.formVersion === undefined ? null : (
+          <Detail term={t("shared.formVersion")}>{registration.formVersion ?? "—"}</Detail>
+        )}
         <Detail term={t("shared.amountDue")}>{money.format(amountDue / 100)}</Detail>
         <Detail term={t("shared.payment")}>{paymentText(registration)}</Detail>
         {showsPayBy && paymentDueAt !== null ? (
@@ -202,31 +200,6 @@ export function RegistrationAnswersCard({
               </Detail>
             );
           })}
-        </DetailList>
-      )}
-    </Panel>
-  );
-}
-
-export function RegistrationMetadataCard({
-  metadata,
-}: {
-  metadata: Record<string, unknown>;
-}): JSX.Element {
-  const t = useT();
-  const entries = Object.entries(metadata);
-
-  return (
-    <Panel title={t("shared.metadata")} count={entries.length}>
-      {entries.length === 0 ? (
-        <p class={text.muted}>—</p>
-      ) : (
-        <DetailList>
-          {entries.map(([key, value]) => (
-            <Detail key={key} term={key}>
-              {defaultValueText(value)}
-            </Detail>
-          ))}
         </DetailList>
       )}
     </Panel>

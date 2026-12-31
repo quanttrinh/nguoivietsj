@@ -8,7 +8,6 @@ import { localized } from "~/features/events/domain/localized";
 import {
   RegistrationAnswersCard,
   RegistrationContactCard,
-  RegistrationMetadataCard,
   RegistrationOverviewCard,
   RegistrationTicketsCard,
 } from "~/features/events/ui/RegistrationOverviewCards";
@@ -304,7 +303,6 @@ function StatusView(): JSX.Element | null {
           answerFields={answerFields}
           defaultLocale={data.event.defaultLocale}
         />
-        <RegistrationMetadataCard metadata={registration.metadata} />
       </div>
     </section>
   );

@@ -291,6 +291,9 @@ export const eventStatus = new Hono<HonoEnv>()
 
     const { event, registration, payment, checkin, answerFields, amountDue, currency, paid } = view;
 
+    // Only staff need these.
+    const { formVersion: _, metadata: __, ...ownRegistration } = registration;
+
     return apiSuccess(
       ctx,
       {
@@ -301,7 +304,7 @@ export const eventStatus = new Hono<HonoEnv>()
           title: event.title,
           payments: event.payments,
         },
-        registration,
+        registration: ownRegistration,
         // Notes and staff accounts stay private.
         payment: payment && { method: payment.method, updatedAt: payment.updatedAt },
         checkin,
