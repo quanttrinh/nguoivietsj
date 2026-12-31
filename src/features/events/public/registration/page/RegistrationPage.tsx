@@ -16,7 +16,7 @@ import { RegistrationInfo } from "./RegistrationInfo";
 
 const styles = {
   page: grid({
-    gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "minmax(0, 1fr) minmax(0, 28rem)" },
+    gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "minmax(0, 2fr) minmax(0, 3fr)" },
     columnGap: "16",
     rowGap: { base: "8", md: "10" },
     alignItems: "start",
