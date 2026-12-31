@@ -7,7 +7,7 @@ import { css } from "styled-system/css";
 import { type BlogPost, getPosts } from "~/features/blog/posts";
 import PostMeta from "~/features/blog/ui/PostMeta.astro";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
-import { getLocalizedUrl, locales, useLocale } from "~/platform/i18n";
+import { getLocalizedUrl, locales, getLocale } from "~/platform/i18n";
 import { layout, text } from "~/platform/ui/recipes";
 
 export async function getStaticPaths() {
@@ -23,7 +23,7 @@ export async function getStaticPaths() {
 type Props = BlogPost;
 
 const { language, post, slug }: Props = Astro.props;
-const { locale } = useLocale(Astro.url);
+const locale = getLocale(Astro.url);
 const t = getT(Astro.currentLocale);
 const { author, cover, coverAlt, event, summary, title } = post.data;
 const { Content } = await render(post);

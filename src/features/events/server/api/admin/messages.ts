@@ -14,11 +14,11 @@ import {
 import { sendEventEmails } from "~/features/events/server/emails/messages";
 import { ANNOUNCEMENTS_PER_DAY } from "~/features/events/server/emails/outbox";
 import { findEvent } from "~/features/events/server/events/store";
-import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
+import { notifyChange } from "~/features/events/server/live/notify";
 import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
 import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
 
-const eventParamSchema = type({ eventId: "string.uuid.v7" });
+import { eventNotFound, eventParam, loadEvent } from "./shared";
 
 const messageSchema = type({
   subject: type("string.trim").to(`1 <= string <= ${LIMITS.message.subject}`),
@@ -27,45 +27,41 @@ const messageSchema = type({
 });
 
 export const adminMessages = new Hono<HonoEnv>()
-  .get(
-    "/:eventId/messages",
-    requirePermission("eventMessage:send"),
-    sValidator("param", eventParamSchema, defaultValidationHandler),
-    async (ctx) => {
-      const { eventId } = ctx.req.valid("param");
-      const db = drizzle(ctx.env.DB);
-      const [event, audience, messages] = await Promise.all([
-        findEvent(db, eventId),
-        countAudience(db, eventId),
-        listMessages(db, eventId),
-      ]);
+  .get("/:eventId/messages", requirePermission("eventMessage:send"), eventParam, async (ctx) => {
+    const { eventId } = ctx.req.valid("param");
+    const db = drizzle(ctx.env.DB);
+    const [event, audience, messages] = await Promise.all([
+      findEvent(db, eventId),
+      countAudience(db, eventId),
+      listMessages(db, eventId),
+    ]);
 
-      return event === null
-        ? apiError(ctx, "event_not_found", 404)
-        : apiSuccess(ctx, {
-            timezone: event.timezone,
-            audience,
-            messages,
-            perDay: ANNOUNCEMENTS_PER_DAY,
-          });
-    },
-  )
+    return event === null
+      ? eventNotFound(ctx)
+      : apiSuccess(ctx, {
+          timezone: event.timezone,
+          audience,
+          messages,
+          perDay: ANNOUNCEMENTS_PER_DAY,
+        });
+  })
   .post(
     "/:eventId/messages",
     requirePermission("eventMessage:send"),
-    sValidator("param", eventParamSchema, defaultValidationHandler),
+    eventParam,
     sValidator("json", messageSchema, defaultValidationHandler),
+    loadEvent,
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
       const db = drizzle(ctx.env.DB);
 
-      if ((await findEvent(db, eventId)) === null) {
-        return apiError(ctx, "event_not_found", 404);
-      }
-
       const message = { ...ctx.req.valid("json"), actorId: ctx.get("user").id, eventId };
       await sendMessage(db, message, new Date());
-      ctx.executionCtx.waitUntil(sendEventEmails(ctx.env, db, new URL(ctx.req.url).origin));
+      ctx.executionCtx.waitUntil(
+        sendEventEmails(ctx.env, db, new URL(ctx.req.url).origin).then(async () =>
+          notifyChange(ctx.env, eventId),
+        ),
+      );
 
       return apiSuccess(ctx, { queued: true }, { status: 201 });
     },

@@ -4,10 +4,10 @@ import { getT } from "~/platform/i18n/catalogs";
 import { css } from "styled-system/css";
 import { grid, vstack } from "styled-system/patterns";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
-import { getLocalizedUrl, useLocale } from "~/platform/i18n";
+import { getLocalizedUrl, getLocale } from "~/platform/i18n";
 import { badge, text } from "~/platform/ui/recipes";
 
-const { locale } = useLocale(Astro.url);
+const locale = getLocale(Astro.url);
 const t = getT(Astro.currentLocale);
 const eventsHref = getLocalizedUrl("/events", locale);
 const monthLabels = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, "0"));

@@ -2,14 +2,14 @@
 import { getT } from "~/platform/i18n/catalogs";
 
 import { css } from "styled-system/css";
-import { getLocalizedUrl, useLocale } from "~/platform/i18n";
+import { getLocalizedUrl, getLocale } from "~/platform/i18n";
 import { badge, layout, text } from "~/platform/ui/recipes";
 
 import PostList from "./PostList.astro";
 import { getPosts } from "../posts";
 
 const LATEST = 3;
-const { locale } = useLocale(Astro.url);
+const locale = getLocale(Astro.url);
 const t = getT(Astro.currentLocale);
 const posts = (await getPosts(locale)).slice(0, LATEST);
 

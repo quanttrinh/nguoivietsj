@@ -3,14 +3,14 @@ import { publicI18n, getT } from "~/platform/i18n/catalogs";
 
 import StatusRequest from "~/features/events/public/status/StatusRequest";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
-import { locales, useLocale } from "~/platform/i18n";
+import { locales, getLocale } from "~/platform/i18n";
 import { layout, panel, text } from "~/platform/ui/recipes";
 
 export function getStaticPaths(): { params: { locale: string } }[] {
   return locales.map((locale) => ({ params: { locale } }));
 }
 
-const { locale } = useLocale(Astro.url);
+const locale = getLocale(Astro.url);
 const t = getT(Astro.currentLocale);
 ---
 

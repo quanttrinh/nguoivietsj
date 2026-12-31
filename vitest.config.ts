@@ -68,6 +68,8 @@ export default defineConfig({
       {
         ...shared,
         ...preact,
+        // Found mid-test otherwise, which reloads the page when the cache is empty.
+        optimizeDeps: { include: ["preact/jsx-dev-runtime"] },
         test: {
           name: "browser",
           include: ["tests/browser/**/*.test.tsx"],

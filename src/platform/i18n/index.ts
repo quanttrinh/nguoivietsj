@@ -1,9 +1,9 @@
-import { defaultLocale, isLocale, localeCodes, locales, type Locale } from "./locales";
+import { defaultLocale, isLocale, locales, type Locale } from "./locales";
 
 export { defaultLocale, isLocale, localeCodes as locales, type Locale } from "./locales";
 
-/** Extract the locale prefix from a pathname, falling back to the default locale. */
-function getLocaleFromPath(pathname: string): Locale {
+/** Read the locale from the address, falling back to the default locale. */
+export function getLocale({ pathname }: { pathname: string }): Locale {
   const first = pathname.split("/").find((segment) => segment.length > 0);
 
   return first !== undefined && isLocale(first) ? first : defaultLocale;
@@ -53,10 +53,5 @@ export function resolveBrowserLocale(): Locale {
     return declared;
   }
 
-  return getLocaleFromPath(globalThis.location.pathname);
-}
-
-/** Locale helpers for Astro frontmatter, derived from the request URL. */
-export function useLocale(url: URL): { locale: Locale; availableLocales: readonly Locale[] } {
-  return { locale: getLocaleFromPath(url.pathname), availableLocales: localeCodes };
+  return getLocale(globalThis.location);
 }

@@ -1,202 +1,99 @@
 import { SUPPORTED_CURRENCY_CODES } from "~/features/events/domain/defaults";
 import { isReservedSlug } from "~/features/events/domain/event-paths";
 import type { LocalizedText } from "~/features/events/domain/types";
-import { isLocale } from "~/platform/i18n";
 
 import type { EventLocation, EventPayments } from "./schemas/event";
 import type { EventNotes } from "./schemas/notes";
 import type { TicketTypeInput } from "./schemas/tickets";
 
-/** Cross-field checks that ArkType does not express cleanly. */
+/** Rules between ticket fields. Returns the fields that break one. */
 export function validateTicketTypes(ticketTypes: readonly TicketTypeInput[]): string[] {
-  const fields: string[] = [];
   const keys = new Set<string>();
 
-  for (const [index, type] of ticketTypes.entries()) {
-    if (keys.has(type.key)) {
-      fields.push(`ticketTypes/${index}/key`);
-    }
+  return ticketTypes.flatMap((ticket, index) => {
+    const { minPerRegistration: min, defaultQuantity } = ticket;
+    const max = ticket.maxPerRegistration ?? Infinity;
+    const repeated = keys.has(ticket.key);
+    keys.add(ticket.key);
 
-    keys.add(type.key);
-
-    if (type.maxPerRegistration !== null && type.maxPerRegistration < type.minPerRegistration) {
-      fields.push(`ticketTypes/${index}/maxPerRegistration`);
-    }
-
-    if (type.defaultQuantity < type.minPerRegistration) {
-      fields.push(`ticketTypes/${index}/defaultQuantity`);
-    }
-
-    if (type.maxPerRegistration !== null && type.defaultQuantity > type.maxPerRegistration) {
-      fields.push(`ticketTypes/${index}/defaultQuantity`);
-    }
-  }
-
-  return fields;
+    return [
+      ...(repeated ? ["key"] : []),
+      ...(max < min ? ["maxPerRegistration"] : []),
+      ...(defaultQuantity < min || defaultQuantity > max ? ["defaultQuantity"] : []),
+    ].map((field) => `ticketTypes/${index}/${field}`);
+  });
 }
 
-function isHttpUrl(value: string) {
+/** Links are shown to visitors, so other schemes such as `javascript:` are refused. */
+function isWebUrl(value: string | null) {
+  return value === null || /^https?:$/u.test(URL.parse(value)?.protocol ?? "");
+}
+
+/** Unlike `Intl.supportedValuesOf`, the formatter also accepts older names for a timezone. */
+function isTimezone(timeZone: string) {
   try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
+    return new Intl.DateTimeFormat(undefined, { timeZone }).resolvedOptions().timeZone !== "";
   } catch {
     return false;
   }
 }
 
-/** Validate event location and payment details that need cross-field checks. */
-export function validateEventDetails(
-  location: EventLocation | undefined,
-  payments: EventPayments | undefined,
-): string[] {
-  const fields: string[] = [];
-
-  if (location !== undefined) {
-    if (location.mapUrl !== null && !isHttpUrl(location.mapUrl)) {
-      fields.push("location.mapUrl");
-    }
-
-    if (location.mapEmbedUrl !== null && !isHttpUrl(location.mapEmbedUrl)) {
-      fields.push("location.mapEmbedUrl");
-    }
-  }
-
-  if (payments !== undefined) {
-    if (
-      payments.etransfer.enabled &&
-      (payments.etransfer.email === null || payments.etransfer.email.length === 0)
-    ) {
-      fields.push("payments.etransfer.email");
-    }
-
-    if (
-      payments.cash.enabled &&
-      (payments.cash.address === null || payments.cash.address.length === 0)
-    ) {
-      fields.push("payments.cash.address");
-    }
-
-    if (payments.cash.mapUrl !== null && !isHttpUrl(payments.cash.mapUrl)) {
-      fields.push("payments.cash.mapUrl");
-    }
-
-    if (payments.cash.mapEmbedUrl !== null && !isHttpUrl(payments.cash.mapEmbedUrl)) {
-      fields.push("payments.cash.mapEmbedUrl");
-    }
-  }
-
-  return fields;
-}
-
-/** Validate event default locale and alias namespace rules. */
-export function validateEventLocale(input: {
-  defaultLocale: string | undefined;
-  title: LocalizedText | undefined;
-  aliases: readonly string[] | undefined;
+interface EventRules {
   slug: string;
-}): string[] {
-  const { defaultLocale, title, aliases, slug } = input;
-  const fields: string[] = isReservedSlug(slug) ? ["slug"] : [];
-
-  if (defaultLocale !== undefined) {
-    if (!isLocale(defaultLocale)) {
-      fields.push("defaultLocale");
-    }
-
-    if (title !== undefined && (title[defaultLocale] ?? "").trim().length === 0) {
-      fields.push("title");
-    }
-  }
-
-  if (aliases !== undefined) {
-    const seen = new Set<string>();
-
-    for (const [index, alias] of aliases.entries()) {
-      if (alias === slug || seen.has(alias) || isReservedSlug(alias)) {
-        fields.push(`aliases/${index}`);
-      }
-
-      seen.add(alias);
-    }
-  }
-
-  return fields;
+  defaultLocale: string;
+  title: LocalizedText;
+  aliases: readonly string[];
+  startsAt: string | null;
+  endsAt: string | null;
+  timezone: string;
+  limits: { currency: string };
 }
 
-export function validateEventNotes(notes: EventNotes | undefined): string[] {
-  const fields: string[] = [];
-
-  if (notes === undefined) {
-    return fields;
-  }
-
-  for (const [locale, blocks] of Object.entries(notes)) {
-    for (const [index, block] of blocks.entries()) {
-      if (block.type === "link" && !isHttpUrl(block.href)) {
-        fields.push(`notes.${locale}.${index}.href`);
-      }
-    }
-  }
-
-  return fields;
-}
-
-function isSupportedTimezone(value: string) {
-  try {
-    // Constructing the formatter is the most reliable check: unlike
-    // `supportedValuesOf("timeZone")`, it also accepts valid IANA aliases.
-    new Intl.DateTimeFormat(undefined, { timeZone: value }).resolvedOptions();
-    return true;
-  } catch {
-    return false;
-  }
+interface EventDetails {
+  location?: EventLocation | undefined;
+  payments?: EventPayments | undefined;
+  notes?: EventNotes | undefined;
 }
 
 /**
- * Validate event locale formatting values that need runtime support checks.
- *
- * Returns dotted field paths (`timezone`, `limits.currency`) for invalid
- * values. `undefined` means the field is not being changed and is skipped.
+ * Rules between event fields, for the event as it will be saved. `details` are only checked when
+ * they are being changed. Returns the fields that break a rule.
  */
-export function validateEventFormatting(input: {
-  timezone: string | undefined;
-  currency: string | undefined;
-}): string[] {
-  const fields: string[] = [];
+export function validateEvent(event: EventRules, details: EventDetails): string[] {
+  const { startsAt, endsAt, aliases, slug } = event;
+  const { location, payments, notes = {} } = details;
+  const cash = payments?.cash;
+  const etransfer = payments?.etransfer;
 
-  if (input.timezone !== undefined && !isSupportedTimezone(input.timezone)) {
-    fields.push("timezone");
-  }
+  const endsFirst =
+    startsAt !== null && endsAt !== null && Date.parse(endsAt) < Date.parse(startsAt);
 
-  if (input.currency !== undefined && !SUPPORTED_CURRENCY_CODES.has(input.currency)) {
-    fields.push("limits.currency");
-  }
+  const broken = {
+    startsAt: endsFirst,
+    endsAt: endsFirst,
+    timezone: !isTimezone(event.timezone),
+    "limits.currency": !SUPPORTED_CURRENCY_CODES.has(event.limits.currency),
+    "location.mapUrl": !isWebUrl(location?.mapUrl ?? null),
+    "location.mapEmbedUrl": !isWebUrl(location?.mapEmbedUrl ?? null),
+    "payments.etransfer.email": etransfer?.enabled === true && (etransfer.email ?? "") === "",
+    "payments.cash.address": cash?.enabled === true && (cash.address ?? "") === "",
+    "payments.cash.mapUrl": !isWebUrl(cash?.mapUrl ?? null),
+    "payments.cash.mapEmbedUrl": !isWebUrl(cash?.mapEmbedUrl ?? null),
+    slug: isReservedSlug(slug),
+    title: (event.title[event.defaultLocale] ?? "").trim() === "",
+  };
 
-  return fields;
-}
-
-export function validateEventDates(startsAt: string | null, endsAt: string | null): boolean {
-  if (startsAt !== null && Number.isNaN(Date.parse(startsAt))) {
-    return false;
-  }
-
-  if (endsAt !== null && Number.isNaN(Date.parse(endsAt))) {
-    return false;
-  }
-
-  return !(startsAt !== null && endsAt !== null && Date.parse(endsAt) < Date.parse(startsAt));
-}
-
-export function invalidFields(paths: readonly string[]): string[] {
-  const fields = new Set<string>();
-
-  for (const path of paths) {
-    const field = (path.startsWith("/") ? path.slice(1) : path).split("/")[0];
-
-    if (field !== undefined && field.length > 0) {
-      fields.add(field);
-    }
-  }
-
-  return [...fields];
+  return [
+    ...Object.entries(broken).flatMap(([field, isBroken]) => (isBroken ? [field] : [])),
+    ...aliases.flatMap((alias, index) =>
+      alias === slug || aliases.indexOf(alias) < index || isReservedSlug(alias)
+        ? [`aliases/${index}`]
+        : [],
+    ),
+    ...Object.entries(notes).flatMap(([locale, blocks]) =>
+      blocks.flatMap((block, index) =>
+        block.type === "link" && !isWebUrl(block.href) ? [`notes.${locale}.${index}.href`] : [],
+      ),
+    ),
+  ];
 }

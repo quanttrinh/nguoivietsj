@@ -4,11 +4,12 @@ import { Font, Image } from "astro:assets";
 import { css } from "styled-system/css";
 import { container, grid, hstack, vstack, visuallyHidden, wrap } from "styled-system/patterns";
 import {
-  useLocale,
+  getLocale,
   getHTMLTextDir,
   getLocaleName,
   getLocalizedUrl,
   getPathWithoutLocale,
+  locales,
 } from "~/platform/i18n";
 
 import packageJson from "../../../../../package.json";
@@ -48,7 +49,7 @@ const {
   share = { type: "website", image: "/share.png", alt: brand },
 }: Props = Astro.props;
 const link = new URL(canonical, Astro.site).href;
-const { locale, availableLocales } = useLocale(Astro.url);
+const locale = getLocale(Astro.url);
 const capitalize = (value: string): string =>
   value.charAt(0).toLocaleUpperCase(locale) + value.slice(1);
 const pathWithoutLocale = getPathWithoutLocale(Astro.url.pathname);
@@ -262,7 +263,7 @@ const styles = {
           <slot name="header-actions" />
           <nav class={styles.languageNav} aria-label={languageLabel}>
             <span class={styles.languageLabel}>{languageLabel}</span>
-            {availableLocales.map((item, index) => (
+            {locales.map((item, index) => (
               <>
                 {index > 0 ? (
                   <span class={styles.languageSeparator} aria-hidden="true">

@@ -103,8 +103,6 @@ export default defineConfig({
     {
       files: ["**/*.astro"],
       rules: {
-        // Astro's `useT` and `useLocale` aren't Preact hooks.
-        "react-hooks/rules-of-hooks": "off",
         "@pandacss/extraction-diagnostics": "off",
       },
     },

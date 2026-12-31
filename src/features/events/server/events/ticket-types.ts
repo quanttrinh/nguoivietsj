@@ -52,12 +52,16 @@ export async function createTicketType(
 
 export async function updateTicketType(
   db: DrizzleD1Database,
-  eventId: string,
-  { key, ...input }: TicketTypeInput,
+  { eventId, key }: { eventId: string; key: string },
+  changes: Partial<Omit<TicketTypeInput, "key">>,
   actorId: string,
 ): Promise<TicketTypeRecord | null> {
   const [[row]] = await db.batch([
-    db.update(ticketTypes).set(input).where(byKey(eventId, key)).returning(),
+    db
+      .update(ticketTypes)
+      .set({ ...changes, updatedAt: new Date() })
+      .where(byKey(eventId, key))
+      .returning(),
     auditEntry(db, { eventId, actorId, action: AUDIT_ACTION.ticketUpdate, details: { key } }),
   ]);
 

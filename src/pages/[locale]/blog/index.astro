@@ -4,14 +4,14 @@ import { getT } from "~/platform/i18n/catalogs";
 import { getPosts } from "~/features/blog/posts";
 import PostList from "~/features/blog/ui/PostList.astro";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
-import { getLocalizedUrl, locales, useLocale } from "~/platform/i18n";
+import { getLocalizedUrl, locales, getLocale } from "~/platform/i18n";
 import { layout, text } from "~/platform/ui/recipes";
 
 export function getStaticPaths(): { params: { locale: string } }[] {
   return locales.map((locale) => ({ params: { locale } }));
 }
 
-const { locale } = useLocale(Astro.url);
+const locale = getLocale(Astro.url);
 const t = getT(Astro.currentLocale);
 const posts = await getPosts(locale);
 const feed = getLocalizedUrl("/blog/rss.xml", locale);

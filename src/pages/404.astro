@@ -2,12 +2,12 @@
 import { getT } from "~/platform/i18n/catalogs";
 
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
-import { useLocale, getLocalizedUrl } from "~/platform/i18n";
+import { getLocale, getLocalizedUrl } from "~/platform/i18n";
 import { layout, text } from "~/platform/ui/recipes";
 
 Astro.response.status = 404;
 
-const { locale } = useLocale(Astro.url);
+const locale = getLocale(Astro.url);
 const t = getT(Astro.currentLocale);
 ---
 

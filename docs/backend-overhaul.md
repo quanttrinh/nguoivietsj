@@ -441,6 +441,14 @@ Public pages stay static with small interactive parts. The staff area becomes on
 - [x] Vitest's own GitHub report, in place of JUnit, HTML and a third-party action
 - [x] Remove the 1,090-line translation plugin and its generated files. TypeScript now reads the keys from `translations/*.json`, and a missing translation is a type error. Paraglide, the best-maintained library, still [sends every language to the browser with Astro](https://github.com/opral/paraglide-js/issues/88)
 
+### Smaller code and pages
+
+- [x] Attendees no longer download the form validator or date pickers: the registration page has 101 KB of compressed JavaScript instead of 118 KB
+- [x] Split the 1,075-line staff API file by topic. One `loadEvent` step finds the event or answers 404
+- [x] Creating and updating an event share the same rules. An event that ends before it starts is now refused, instead of failing with a server error
+- [x] One ticket check for the public form and staff, in place of two sets of options
+- [x] The messages screen updates by itself once emails are sent
+
 ### 4. Improve the screens
 
 - [x] Date and time pickers for event start and end, in the event's time zone instead of the browser's. `@internationalized/date` converts the times, because Safari only gained the built-in `Temporal` in December 2026

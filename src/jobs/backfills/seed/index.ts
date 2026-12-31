@@ -11,7 +11,13 @@ import { defineBackfill } from "#tooling/manage/backfill";
 import { USER_ROLE } from "~/features/auth/roles";
 import { AUDIT_ACTION, type EventStatus } from "~/features/events/domain/constants";
 import type { Form, Question } from "~/features/events/domain/forms/form";
-import type { EventNotes, LocalizedText, PaymentMethod } from "~/features/events/domain/types";
+import type {
+  EventLocation,
+  EventNotes,
+  EventPayments,
+  LocalizedText,
+  PaymentMethod,
+} from "~/features/events/domain/types";
 import { events, eventSlugs, formVersions, ticketTypes } from "~/features/events/server/db/events";
 import {
   auditLog,
@@ -45,21 +51,8 @@ interface SeedEvent {
   timezone: string;
   title: LocalizedText;
   summary: LocalizedText;
-  location: {
-    name: string;
-    address: string;
-    mapUrl: string | null;
-    mapEmbedUrl: string | null;
-  };
-  payments: {
-    etransfer: { enabled: boolean; email: string | null };
-    cash: {
-      enabled: boolean;
-      address: string;
-      mapUrl: string | null;
-      mapEmbedUrl: string | null;
-    };
-  };
+  location: EventLocation;
+  payments: EventPayments;
   notes: EventNotes;
   aliases: string[];
   limits: {

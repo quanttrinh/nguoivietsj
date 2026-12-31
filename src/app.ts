@@ -6,7 +6,7 @@ import { secureHeaders } from "hono/secure-headers";
 
 import { adminUsers } from "~/features/auth/server/api/admin-users";
 import { authRoutes } from "~/features/auth/server/api/auth";
-import { adminEvents } from "~/features/events/server/api/admin";
+import { adminEvents } from "~/features/events/server/api/admin/index";
 import { publicEvents } from "~/features/events/server/api/public";
 import { eventStatus } from "~/features/events/server/api/status";
 import { CSP_HEADER_DIRECTIVES } from "~/platform/constants/csp";

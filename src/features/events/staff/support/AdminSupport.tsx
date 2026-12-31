@@ -55,73 +55,42 @@ function parseFilters(query: Record<string, string>): AdminSupportFilters {
   };
 }
 
-function filterParams(filters: AdminSupportFilters): URLSearchParams {
-  const params = new URLSearchParams();
-
-  if (filters.query.length > 0) {
-    params.set("q", filters.query);
-  }
-  if (filters.payment.length > 0) {
-    params.set("payment", filters.payment);
-  }
-  if (filters.checkin.length > 0) {
-    params.set("checkin", filters.checkin);
-  }
-  if (filters.before.length > 0) {
-    params.set("before", filters.before);
-  }
-  if (filters.after.length > 0) {
-    params.set("after", filters.after);
-  }
-
-  return params;
+function filterParams({ query: q, ...others }: AdminSupportFilters): URLSearchParams {
+  return new URLSearchParams(Object.entries({ q, ...others }).filter(([, value]) => value !== ""));
 }
 
 function SupportPager({ data, keyset }: { data: SupportData; keyset: SupportKeyset }) {
   const t = useStaffT();
   const locale = useLocale();
-  const base = filterParams({
-    query: data.filters.query,
-    payment: data.filters.payment ?? "",
-    checkin: data.filters.checkin ?? "",
-    before: "",
-    after: "",
-  });
-  let previous: JSX.Element | null = null;
-  let next: JSX.Element | null = null;
-
-  if (keyset.hasPrev && keyset.prevCursor !== null) {
-    const previousParams = new URLSearchParams(base);
-    previousParams.set("before", keyset.prevCursor);
-    previous = (
-      <qui-button
-        variant="outlined"
-        size="sm"
-        href={eventUrl(locale, data.event.id, "registrations", previousParams)}
-      >
-        {t("shared.previousPage")}
-      </qui-button>
+  const { checkin, payment, query } = data.filters;
+  const page = (cursors: Pick<AdminSupportFilters, "after" | "before">) =>
+    eventUrl(
+      locale,
+      data.event.id,
+      "registrations",
+      filterParams({ query, payment: payment ?? "", checkin: checkin ?? "", ...cursors }),
     );
-  }
-
-  if (keyset.hasNext && keyset.nextCursor !== null) {
-    const nextParams = new URLSearchParams(base);
-    nextParams.set("after", keyset.nextCursor);
-    next = (
-      <qui-button
-        variant="outlined"
-        size="sm"
-        href={eventUrl(locale, data.event.id, "registrations", nextParams)}
-      >
-        {t("shared.nextPage")}
-      </qui-button>
-    );
-  }
 
   return (
     <div class={layout.row}>
-      {previous}
-      {next}
+      {keyset.prevCursor === null ? null : (
+        <qui-button
+          variant="outlined"
+          size="sm"
+          href={page({ before: keyset.prevCursor, after: "" })}
+        >
+          {t("shared.previousPage")}
+        </qui-button>
+      )}
+      {keyset.nextCursor === null ? null : (
+        <qui-button
+          variant="outlined"
+          size="sm"
+          href={page({ before: "", after: keyset.nextCursor })}
+        >
+          {t("shared.nextPage")}
+        </qui-button>
+      )}
     </div>
   );
 }

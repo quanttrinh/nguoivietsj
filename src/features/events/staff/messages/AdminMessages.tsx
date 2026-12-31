@@ -17,6 +17,7 @@ import { dateTimeFormatter } from "~/platform/utils/format";
 
 import { Loaded } from "../shared/Loaded";
 import { Screen } from "../shared/Screen";
+import { useLiveEvent } from "../shared/use-live-event";
 import "~/platform/ui/define-form-controls";
 
 const api = apiClient.api.admin.events[":eventId"].messages;
@@ -132,6 +133,7 @@ export default function AdminMessages({ eventId }: { eventId: string }): JSX.Ele
   const t = useStaffT();
   const locale = useLocale();
   const query = useQuery(staffQueries.messages(eventId));
+  useLiveEvent(eventId);
 
   return (
     <Screen

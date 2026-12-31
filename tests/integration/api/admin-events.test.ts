@@ -164,6 +164,18 @@ describe("admin event creation", () => {
     expect(response.status).toBe(400);
   });
 
+  test("rejects an event that ends before it starts", async ({ api }) => {
+    const payload = createPayload({
+      startsAt: "2031-06-02T00:00:00.000Z",
+      endsAt: "2031-06-01T00:00:00.000Z",
+    });
+    const response = await api.request("/api/admin/events", jsonRequest("POST", payload));
+    const body = await response.json<{ error?: { fields?: string[] } }>();
+
+    expect(response.status).toBe(400);
+    expect(body.error?.fields).toEqual(["startsAt", "endsAt"]);
+  });
+
   test("rejects cross-field formatting, locale, payment and alias errors", async ({ api }) => {
     const response = await api.request(
       "/api/admin/events",
@@ -219,24 +231,6 @@ describe("admin event creation", () => {
 
     expect(response.status).toBe(409);
     expect(body.error?.code).toBe("event_exists");
-  });
-
-  test("maps an unexpected database failure to event_create_failed", async ({ api }) => {
-    const response = await api.request(
-      "/api/admin/events",
-      jsonRequest(
-        "POST",
-        createPayload({
-          slug: "inverted-dates-2030",
-          startsAt: "2031-06-02T00:00:00.000Z",
-          endsAt: "2031-06-01T00:00:00.000Z",
-        }),
-      ),
-    );
-    const body = await response.json<{ error?: { code?: string } }>();
-
-    expect(response.status).toBe(500);
-    expect(body.error?.code).toBe("event_create_failed");
   });
 });
 

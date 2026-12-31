@@ -1,7 +1,7 @@
 ---
 import { getT } from "~/platform/i18n/catalogs";
 
-import { getLocaleName, useLocale } from "~/platform/i18n";
+import { getLocaleName, getLocale } from "~/platform/i18n";
 import { badge, layout, text } from "~/platform/ui/recipes";
 import { dateFormatter } from "~/platform/utils/format";
 
@@ -10,7 +10,7 @@ import type { BlogPost } from "../posts";
 type Props = Pick<BlogPost, "post" | "language">;
 
 const { post, language }: Props = Astro.props;
-const { locale } = useLocale(Astro.url);
+const locale = getLocale(Astro.url);
 const t = getT(Astro.currentLocale);
 const { category, date } = post.data;
 const categories = {

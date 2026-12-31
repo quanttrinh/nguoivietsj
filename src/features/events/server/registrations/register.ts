@@ -144,146 +144,81 @@ function prepareName(input: string): Pick<RegistrationValues, "fullName" | "name
   return { fullName, nameNormalized: normalizeFullName(fullName) };
 }
 
+interface ChosenTicket {
+  type: TicketTypeRecord;
+  quantity: number;
+}
+
 interface TicketPreparation {
   tickets: RegistrationTicketRecord[];
   total: number;
   amountMinor: number;
 }
 
-interface TicketLimitChecks {
-  /** Per-type quantity and capacity checks, applied before a selection is totalled. */
-  checkType: (type: TicketTypeRecord, quantity: number) => void;
-  /** Aggregate per-registration and event capacity checks, applied once at the end. */
-  checkTotal: (event: EventDetail, total: number) => void;
-}
-
-interface TicketPreparationOptions {
-  /** Eligible ticket types: active-only publicly, all for staff-assisted registrations. */
-  types: readonly TicketTypeRecord[];
-  /** Error raised when a selected key is not eligible. */
-  unavailableError: () => RegistrationFailureError;
-  /** Public registrations must select at least one ticket. */
-  requireSelection: boolean;
-  /** Limit checks for this path; manual registrations skip all of them. */
-  limits: TicketLimitChecks;
-}
-
-const REGISTERED_TICKET_LIMITS: TicketLimitChecks = {
-  checkType(type, quantity) {
-    if (quantity > 0 && quantity < type.minPerRegistration) {
+/** Limits are for the public. Staff may go over them. */
+function checkLimits(event: EventDetail, chosen: readonly ChosenTicket[], total: number) {
+  for (const { quantity, type } of chosen) {
+    if (quantity < type.minPerRegistration || quantity > (type.maxPerRegistration ?? Infinity)) {
       throw new RegistrationFailureError(REGISTRATION_FAILURE.ticketLimit);
     }
 
-    if (quantity > 0) {
-      if (type.maxPerRegistration !== null && quantity > type.maxPerRegistration) {
-        throw new RegistrationFailureError(REGISTRATION_FAILURE.ticketLimit);
-      }
-
-      if (type.capacity !== null && type.ticketsSold + quantity > type.capacity) {
-        throw new RegistrationFailureError(REGISTRATION_FAILURE.ticketTypeCapacity);
-      }
-    }
-  },
-  checkTotal(event, total) {
-    const combinedLimit = event.limits.maxTicketsPerRegistration;
-
-    if (combinedLimit !== null && total > combinedLimit) {
-      throw new RegistrationFailureError(REGISTRATION_FAILURE.ticketLimit);
-    }
-
-    const eventLimit = event.limits.maxTotalTickets;
-
-    if (eventLimit !== null && event.ticketsTotal + total > eventLimit) {
-      throw new RegistrationFailureError(REGISTRATION_FAILURE.eventCapacity);
-    }
-  },
-};
-
-const UNLIMITED_TICKETS: TicketLimitChecks = {
-  // Staff-assisted registrations intentionally bypass all quantity and capacity checks.
-  checkType: () => undefined,
-  checkTotal: () => undefined,
-};
-
-/**
- * Shared ticket selection/totalling for both registration paths. Each path
- * supplies its eligible ticket types, unavailable-key error, and limit checks
- * so error codes and enforcement stay path-specific.
- */
-function prepareSelectedTickets(
-  event: EventDetail,
-  selections: readonly TicketSelection[],
-  options: TicketPreparationOptions,
-): TicketPreparation {
-  const { limits, requireSelection, types, unavailableError } = options;
-  const byKey = new Map(types.map((type) => [type.key, type]));
-  const selected = new Map<string, number>();
-
-  for (const selection of selections) {
-    if (selection.quantity !== 0) {
-      if (selected.has(selection.key)) {
-        throw invalidPayload("tickets");
-      }
-
-      if (!byKey.has(selection.key)) {
-        throw unavailableError();
-      }
-
-      selected.set(selection.key, selection.quantity);
+    if (type.ticketsSold + quantity > (type.capacity ?? Infinity)) {
+      throw new RegistrationFailureError(REGISTRATION_FAILURE.ticketTypeCapacity);
     }
   }
 
-  if (requireSelection && selected.size === 0) {
+  if (total > (event.limits.maxTicketsPerRegistration ?? Infinity)) {
+    throw new RegistrationFailureError(REGISTRATION_FAILURE.ticketLimit);
+  }
+
+  if (event.ticketsTotal + total > (event.limits.maxTotalTickets ?? Infinity)) {
+    throw new RegistrationFailureError(REGISTRATION_FAILURE.eventCapacity);
+  }
+}
+
+function prepareTickets(
+  event: EventDetail,
+  selections: readonly TicketSelection[],
+  source: "public" | "staff",
+): TicketPreparation {
+  const isPublic = source === "public";
+  const types = event.ticketTypes.filter((type) => type.active || !isPublic);
+  const wanted = selections.filter(({ quantity }) => quantity !== 0);
+  const quantities = new Map(wanted.map(({ key, quantity }) => [key, quantity]));
+
+  if (quantities.size < wanted.length || (isPublic && wanted.length === 0)) {
     throw invalidPayload("tickets");
   }
 
-  let total = 0;
-  let amountMinor = 0;
-  const tickets: RegistrationTicketRecord[] = [];
+  const chosen = types.flatMap((type) => {
+    const quantity = quantities.get(type.key);
 
-  for (const type of types) {
-    const quantity = selected.get(type.key) ?? 0;
+    return quantity === undefined ? [] : [{ type, quantity }];
+  });
 
-    if (quantity > 0) {
-      limits.checkType(type, quantity);
-
-      total += quantity;
-      amountMinor += quantity * type.priceMinor;
-      tickets.push({
-        key: type.key,
-        quantity,
-        unitPriceMinor: type.priceMinor,
-        currency: event.limits.currency,
-        label: type.label,
-      });
-    }
+  if (chosen.length < wanted.length) {
+    throw isPublic
+      ? new RegistrationFailureError(REGISTRATION_FAILURE.ticketTypeUnavailable)
+      : invalidPayload("tickets");
   }
 
-  limits.checkTotal(event, total);
+  const total = chosen.reduce((sum, { quantity }) => sum + quantity, 0);
 
-  return { tickets, total, amountMinor };
-}
+  if (isPublic) {
+    checkLimits(event, chosen, total);
+  }
 
-function prepareTickets(event: EventDetail, input: RegistrationInput): TicketPreparation {
-  return prepareSelectedTickets(event, input.tickets, {
-    types: event.ticketTypes.filter((type) => type.active),
-    unavailableError: () =>
-      new RegistrationFailureError(REGISTRATION_FAILURE.ticketTypeUnavailable),
-    requireSelection: true,
-    limits: REGISTERED_TICKET_LIMITS,
-  });
-}
-
-function prepareManualTickets(
-  event: EventDetail,
-  input: ManualRegistrationInput,
-): TicketPreparation {
-  return prepareSelectedTickets(event, input.tickets, {
-    types: event.ticketTypes,
-    unavailableError: () => invalidPayload("tickets"),
-    requireSelection: false,
-    limits: UNLIMITED_TICKETS,
-  });
+  return {
+    total,
+    amountMinor: chosen.reduce((sum, { quantity, type }) => sum + quantity * type.priceMinor, 0),
+    tickets: chosen.map(({ quantity, type }) => ({
+      key: type.key,
+      quantity,
+      unitPriceMinor: type.priceMinor,
+      currency: event.limits.currency,
+      label: type.label,
+    })),
+  };
 }
 
 function checkAnswers(
@@ -366,7 +301,7 @@ export async function register(
   }
 
   const name = prepareName(input.fullName);
-  const tickets = prepareTickets(event, input);
+  const tickets = prepareTickets(event, input.tickets, "public");
   const parsed = parseForm(form.schema);
 
   if ("problems" in parsed || (input.formVersion !== null && input.formVersion !== form.version)) {
@@ -416,6 +351,6 @@ export async function registerByStaff(
       answers: checkAnswers(input.answers, input.formVersion),
       consentAt: input.consent === true ? new Date() : null,
     },
-    prepareManualTickets(event, input),
+    prepareTickets(event, input.tickets, "staff"),
   );
 }

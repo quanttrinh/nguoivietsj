@@ -150,6 +150,7 @@ https://docs.astro.build/en/reference/integrations-reference/, https://rolldown.
   wrapped in `withI18n`. Inside them, `useT()` reads the public groups and `useStaffT()` all of them.
 - `~/platform/i18n` re-exports `localeCodes as locales`, so consumers use an array.
 - Blog fields are listed twice, in `src/content.config.ts` and `.pages.yml`. Change both together.
+- `.astro` files read the locale with `getLocale(Astro.url)`. `useLocale()` is a hook for components.
 - **ArkType AOT trap:** do **not** define `type("string").narrow(isLocale)` in a shared module
   imported by `.astro` files (e.g. `src/platform/i18n/index.ts`). `astro build` fails with
   `styles.message reads message, which a standalone validator lacks`. Keep such schemas in the
@@ -206,6 +207,9 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
   `async`/`await`.
 - **[P1] DON'T** pass the whole `Context` into deep helpers; pass the narrow validated data.
   Use `c.set`/`c.var` (typed via `createMiddleware<{ Variables: ... }>`) for cross-cutting values.
+- **[P1] DO** use `loadEvent` from `server/api/admin/shared.ts` on staff routes that need the event,
+  after the validators. It answers 404, and `ctx.get("event")` is never null.
+- **[P1] DO** put rules between event fields in `validateEvent`, so creating and updating share them.
 - **[P1] DO** split large `app.ts` files into route modules composed with `app.route('/x', xRoutes)`
   and export `type AppType = typeof routes` for RPC.
 - **Tests:** send `Content-Type: application/json` with `app.request()`, use lowercase keys in
@@ -245,6 +249,9 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
   data (`useT()`). DON'T build giant components — keep JSX depth ≤8.
 - **[P1] DON'T** use HOCs as a general abstraction — prefer hooks. Exception: `withI18n` is the
   accepted thin build-time bridge at island roots (§1).
+- **[P1] DON'T** import ArkType schemas from code that attendees download. Schemas live in
+  `form-schema.ts` and `server/schemas`; `form.ts` only has types.
+- **[P1] DO** import `define-date-controls` only on screens with date or time pickers.
 - **[P2] DO** import from `preact` / `preact/hooks`, use `class`, `onInput`, `Fragment key`;
   React-only APIs (`forwardRef`, `memo`, `StrictMode`, `useTransition`) are unavailable (compat off).
 

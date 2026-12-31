@@ -2,7 +2,7 @@
 import { getT } from "~/platform/i18n/catalogs";
 
 import SiteLayout from "~/features/shell/layouts/shared/SiteLayout.astro";
-import { useLocale, getLocalizedUrl } from "~/platform/i18n";
+import { getLocale, getLocalizedUrl } from "~/platform/i18n";
 
 interface Props {
   title: string;
@@ -15,7 +15,7 @@ interface Props {
 }
 
 const { title, description, noindex = false, canonical, share }: Props = Astro.props;
-const { locale } = useLocale(Astro.url);
+const locale = getLocale(Astro.url);
 const t = getT(Astro.currentLocale);
 ---
 
