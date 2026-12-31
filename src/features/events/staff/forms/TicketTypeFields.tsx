@@ -142,13 +142,12 @@ export function TicketTypeFields({
       </div>
 
       <div class={layout.halves}>
-        <qui-field>
+        <qui-field readOnly={keyReadOnly === true} required>
           <qui-field-label>{t("engineAdmin.ticketKey")}</qui-field-label>
           <qui-input
             value={draft.key}
             inputPattern="[a-z][a-z0-9_]{0,63}"
-            readOnly={keyReadOnly === true}
-            required
+
             onvaluechange={(event) => {
               update({ key: event.detail.value });
             }}
@@ -156,14 +155,14 @@ export function TicketTypeFields({
           <qui-field-helper-text>a-z, 0-9, _</qui-field-helper-text>
         </qui-field>
 
-        <qui-field>
+        <qui-field required>
           <qui-field-label>{t("engineAdmin.priceMinor")}</qui-field-label>
           <qui-number-input
             value={draft.priceMinor}
             integer
             min={0}
             step={1}
-            required
+
             onvaluechange={(event) => {
               update({ priceMinor: event.detail.value });
             }}
@@ -172,13 +171,13 @@ export function TicketTypeFields({
         </qui-field>
 
         {locales.map((language) => (
-          <qui-field key={language}>
+          <qui-field required={language === defaultLocale} key={language}>
             <qui-field-label>
               {t("engineAdmin.ticketLabel")} · {language}
             </qui-field-label>
             <qui-input
               value={draft.label[language] ?? ""}
-              required={language === defaultLocale}
+
               onvaluechange={(event) => {
                 updateLabel(language, event.detail.value);
               }}
@@ -202,14 +201,14 @@ export function TicketTypeFields({
       </div>
 
       <div class={layout.halves}>
-        <qui-field>
+        <qui-field required>
           <qui-field-label>{t("engineAdmin.minPerRegistration")}</qui-field-label>
           <qui-number-input
             value={draft.minPerRegistration}
             integer
             min={0}
             step={1}
-            required
+
             onvaluechange={(event) => {
               update({ minPerRegistration: event.detail.value });
             }}
@@ -230,14 +229,14 @@ export function TicketTypeFields({
           <qui-field-helper-text>{t("engineAdmin.noLimit")}</qui-field-helper-text>
         </qui-field>
 
-        <qui-field>
+        <qui-field required>
           <qui-field-label>{t("engineAdmin.defaultQuantity")}</qui-field-label>
           <qui-number-input
             value={draft.defaultQuantity}
             integer
             min={0}
             step={1}
-            required
+
             onvaluechange={(event) => {
               update({ defaultQuantity: event.detail.value });
             }}
@@ -258,13 +257,13 @@ export function TicketTypeFields({
           <qui-field-helper-text>{t("engineAdmin.noLimit")}</qui-field-helper-text>
         </qui-field>
 
-        <qui-field>
+        <qui-field required>
           <qui-field-label>{t("engineAdmin.sortOrder")}</qui-field-label>
           <qui-number-input
             value={draft.sortOrder}
             integer
             step={1}
-            required
+
             onvaluechange={(event) => {
               update({ sortOrder: event.detail.value });
             }}

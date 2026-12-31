@@ -147,12 +147,12 @@ export default function PaymentForm({
             <qui-option value="other">{t("shared.other")}</qui-option>
           </qui-select>
         </qui-field>
-        <qui-field>
+        <qui-field required={method === "other"}>
           <qui-field-label>{t("engineAdmin.paymentNote")}</qui-field-label>
           <qui-input
             name="note"
             maxLength={MAX_PAYMENT_NOTE_LENGTH}
-            required={method === "other"}
+
             defaultValue={payment?.note ?? ""}
           />
           {method === "other" ? (

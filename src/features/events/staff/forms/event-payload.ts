@@ -1,0 +1,92 @@
+import type { InferRequestType } from "hono/client";
+
+import { EVENT_STATUS } from "~/features/events/domain/constants";
+import type { EventNotes, TicketTypeInput } from "~/features/events/domain/types";
+import type { apiClient } from "~/platform/client/api/client";
+import { readFormChecked, readFormValue } from "~/platform/client/form-controls";
+import { isLocale, locales } from "~/platform/i18n";
+
+import { fromEventLocal } from "./event-date-time";
+
+export type EventPayload = InferRequestType<typeof apiClient.api.admin.events.$post>["json"];
+
+const orNull = (value: string): string | null => (value === "" ? null : value);
+
+const numberOrNull = (value: string): number | null => (value === "" ? null : Number(value));
+
+/** The event in the form, or null when a value can't be used. */
+export function readEventForm(
+  form: HTMLFormElement,
+  parts: { slug: string | null; notes: EventNotes; ticketTypes: TicketTypeInput[] },
+): EventPayload | null {
+  const value = (name: string): string => readFormValue(form, name).trim();
+  const checked = (name: string): boolean => readFormChecked(form, name);
+  const translations = (name: string): Record<string, string> =>
+    Object.fromEntries(
+      locales
+        .map((language) => [language, value(`${name}-${language}`)] as const)
+        .filter(([, translation]) => translation !== ""),
+    );
+  const timezone = value("timezone");
+  const dateTime = (name: string): string | null =>
+    fromEventLocal({ date: value(`${name}-date`), time: value(`${name}-time`) }, timezone);
+
+  const title = translations("title");
+  const status = Object.values(EVENT_STATUS).find((option) => option === value("status"));
+  const defaultLocale = value("defaultLocale");
+
+  if (Object.keys(title).length === 0 || status === undefined || !isLocale(defaultLocale)) {
+    return null;
+  }
+
+  try {
+    return {
+      slug: parts.slug ?? value("slug"),
+      ticketTypes: parts.ticketTypes,
+      defaultLocale,
+      aliases: value("aliases")
+        .split(/[\n,]+/u)
+        .map((alias) => alias.trim().toLowerCase())
+        .filter((alias) => alias !== ""),
+      title,
+      summary: translations("summary"),
+      startsAt: dateTime("startsAt"),
+      endsAt: dateTime("endsAt"),
+      timezone,
+      status,
+      registrationOpen: checked("registrationOpen"),
+      limits: {
+        currency: value("currency").toUpperCase(),
+        maxTicketsPerRegistration: numberOrNull(value("maxTicketsPerRegistration")),
+        maxTotalTickets: numberOrNull(value("maxTotalTickets")),
+      },
+      paymentHoldDays: numberOrNull(value("paymentHoldDays")),
+      location: {
+        name: value("locationName"),
+        address: value("locationAddress"),
+        mapUrl: orNull(value("locationMapUrl")),
+        mapEmbedUrl: orNull(value("locationMapEmbedUrl")),
+      },
+      payments: {
+        etransfer: {
+          enabled: checked("etransferEnabled"),
+          email: orNull(value("etransferEmail")),
+        },
+        cash: {
+          enabled: checked("cashEnabled"),
+          address: orNull(value("cashAddress")),
+          mapUrl: orNull(value("cashMapUrl")),
+          mapEmbedUrl: orNull(value("cashMapEmbedUrl")),
+        },
+      },
+      notes: parts.notes,
+    };
+  } catch (error) {
+    // The date library throws this for a time zone it doesn't know.
+    if (error instanceof RangeError) {
+      return null;
+    }
+
+    throw error;
+  }
+}

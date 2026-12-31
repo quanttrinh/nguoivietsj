@@ -137,7 +137,7 @@ export function buildPayload(publicForm: PublicForm, data: FormData): Registrati
 export function focusRegistrationField(form: HTMLFormElement, ref: string): void {
   const field = form.querySelector(`[data-field-ref="${CSS.escape(ref)}"]`);
 
-  focusControl(
+  void focusControl(
     field?.querySelector<HTMLElement>(
       "qui-input, qui-textarea, qui-number-input, qui-select, qui-radio-group, qui-checkbox",
     ) ?? null,

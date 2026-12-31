@@ -42,15 +42,15 @@ export function UserForm({
       }}
     >
       <div class={layout.halves}>
-        <qui-field>
+        <qui-field required>
           <qui-field-label>{t("shared.name")}</qui-field-label>
-          <qui-input name="name" required defaultValue={user?.name ?? ""} />
+          <qui-input name="name" defaultValue={user?.name ?? ""} />
         </qui-field>
-        <qui-field>
+        <qui-field required>
           <qui-field-label>{t("shared.email")}</qui-field-label>
           <qui-input
             name="email"
-            required
+
             inputType="text"
             inputModeHint="email"
             defaultValue={user?.email ?? ""}

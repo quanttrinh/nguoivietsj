@@ -1,6 +1,5 @@
 import type { JSX } from "preact";
-import { useRef, useState } from "preact/hooks";
-import { vstack } from "styled-system/patterns";
+import { useEffect, useRef, useState } from "preact/hooks";
 
 import { STATUS_CODE_LENGTH } from "~/features/events/domain/status";
 import { statusViewPath } from "~/features/events/domain/status-paths";
@@ -12,19 +11,20 @@ import { useLocale, useT } from "~/platform/i18n/preact";
 import { Notice, type Message } from "~/platform/ui/Notice";
 import { layout } from "~/platform/ui/recipes";
 
-const styles = {
-  codeForm: vstack({ alignItems: "stretch", gap: "4", "&[hidden]": { display: "none" } }),
-};
-
 export default function StatusRequest(): JSX.Element {
   const t = useT();
   const locale = useLocale();
   const registrationInput = useRef<HTMLQuiInputElement>(null);
   const emailInput = useRef<HTMLQuiInputElement>(null);
-  const codeInput = useRef<HTMLQuiInputElement>(null);
+  const codeInput = useRef<HTMLQuiOtpInputElement>(null);
   const [notice, setNotice] = useState<Message | null>(null);
   const [registrationId, setRegistrationId] = useState("");
-  const [codeVisible, setCodeVisible] = useState(false);
+
+  useEffect(() => {
+    if (registrationId !== "") {
+      void focusControl(codeInput.current);
+    }
+  }, [registrationId]);
 
   async function requestCode(event: Event): Promise<void> {
     event.preventDefault();
@@ -47,10 +47,6 @@ export default function StatusRequest(): JSX.Element {
 
       setNotice({ message: t("engineRegistrationStatus.codeSent"), tone: "success" });
       setRegistrationId(id);
-      setCodeVisible(true);
-      requestAnimationFrame(() => {
-        focusControl(codeInput.current);
-      });
     } catch (error) {
       clientLogger.error(error);
       setNotice({
@@ -65,7 +61,7 @@ export default function StatusRequest(): JSX.Element {
     const codeValue = await readControlValue(codeInput.current);
     const code = codeValue.trim();
 
-    if (registrationId.length === 0 || code.length === 0) {
+    if (code.length === 0) {
       setNotice({ message: t("engineRegistrationStatus.codeInvalid"), tone: "error" });
       return;
     }
@@ -87,7 +83,8 @@ export default function StatusRequest(): JSX.Element {
   return (
     <div class={layout.stack}>
       {notice === null ? null : (
-        <Notice tone={notice.tone} focusOn={notice}>
+        // After the email is sent, focus goes to the code field instead.
+        <Notice tone={notice.tone} focusOn={notice.tone === "error" ? notice : undefined}>
           {notice.message}
         </Notice>
       )}
@@ -99,7 +96,7 @@ export default function StatusRequest(): JSX.Element {
           void requestCode(event);
         }}
       >
-        <qui-field>
+        <qui-field required>
           <qui-field-label>{t("shared.registrationID")}</qui-field-label>
           {/* Prerendered inputs need attribute names, because hydration does not set properties. */}
           <qui-input
@@ -107,10 +104,9 @@ export default function StatusRequest(): JSX.Element {
             id="status-registration-id"
             name="registrationId"
             autocomplete="off"
-            required
           />
         </qui-field>
-        <qui-field>
+        <qui-field required>
           <qui-field-label>{t("engineRegistrationStatus.emailLabel")}</qui-field-label>
           <qui-input
             ref={emailInput}
@@ -120,7 +116,6 @@ export default function StatusRequest(): JSX.Element {
             input-mode-hint="email"
             input-pattern={EMAIL_PATTERN}
             autocomplete="email"
-            required
           />
         </qui-field>
         <qui-button type="submit" variant="filled">
@@ -128,31 +123,28 @@ export default function StatusRequest(): JSX.Element {
         </qui-button>
       </form>
 
-      <form
-        class={styles.codeForm}
-        novalidate
-        hidden={!codeVisible}
-        onSubmit={(event) => {
-          void verifyCode(event);
-        }}
-      >
-        <qui-field>
-          <qui-field-label>{t("engineRegistrationStatus.codeLabel")}</qui-field-label>
-          <qui-input
-            ref={codeInput}
-            id="status-code"
-            name="code"
-            input-mode-hint="numeric"
-            autocomplete="one-time-code"
-            max-length={STATUS_CODE_LENGTH}
-            input-pattern={`\\d{${STATUS_CODE_LENGTH}}`}
-            required
-          />
-        </qui-field>
-        <qui-button type="submit" variant="filled">
-          {t("engineRegistrationStatus.verifyCode")}
-        </qui-button>
-      </form>
+      {registrationId === "" ? null : (
+        <form
+          class={layout.stack}
+          novalidate
+          onSubmit={(event) => {
+            void verifyCode(event);
+          }}
+        >
+          <qui-field required>
+            <qui-field-label>{t("engineRegistrationStatus.codeLabel")}</qui-field-label>
+            <qui-otp-input
+              ref={codeInput}
+              id="status-code"
+              name="code"
+              code-length={STATUS_CODE_LENGTH}
+            />
+          </qui-field>
+          <qui-button type="submit" variant="filled">
+            {t("engineRegistrationStatus.verifyCode")}
+          </qui-button>
+        </form>
+      )}
     </div>
   );
 }

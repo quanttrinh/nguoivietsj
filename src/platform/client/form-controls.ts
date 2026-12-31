@@ -1,14 +1,17 @@
 /** Helpers for native controls and form-associated qui custom elements. */
 
 type ValueControl = HTMLElement & { getValue: () => Promise<unknown> };
-type FocusableControl = HTMLElement & { focusControl: (options?: FocusOptions) => Promise<void> };
+type FocusableControl = HTMLElement & {
+  componentOnReady: () => Promise<unknown>;
+  focusControl: (options?: FocusOptions) => Promise<void>;
+};
 
 function isValueControl(element: HTMLElement): element is ValueControl {
   return "getValue" in element && typeof element.getValue === "function";
 }
 
 function isFocusableControl(element: HTMLElement): element is FocusableControl {
-  return "focusControl" in element && element.focusControl !== undefined;
+  return "focusControl" in element && "componentOnReady" in element;
 }
 
 /** Read the current value from a native control or a qui form control. */
@@ -55,13 +58,23 @@ export function readFormChecked(form: HTMLFormElement, name: string): boolean {
 }
 
 /** Focus the inner control of a native or qui form control. */
-export function focusControl(element: HTMLElement | null): void {
+export async function focusControl(element: HTMLElement | null): Promise<void> {
   if (element === null) {
     return;
   }
 
+  // A control that was just added may not be loaded yet.
+  if (element.localName.startsWith("qui-")) {
+    await customElements.whenDefined(element.localName);
+  }
+
   if (isFocusableControl(element)) {
-    void element.focusControl();
+    // A new control can take focus one frame after its first render.
+    await element.componentOnReady();
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve);
+    });
+    await element.focusControl();
     return;
   }
 

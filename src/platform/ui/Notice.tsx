@@ -17,7 +17,7 @@ export function Notice({
   children,
 }: {
   tone?: NoticeTone;
-  focusOn?: object;
+  focusOn?: object | undefined;
   children: ComponentChildren;
 }): JSX.Element {
   const ref = useRef<HTMLDivElement>(null);

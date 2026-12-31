@@ -250,7 +250,7 @@ function FormEditorBody({
           </qui-accordion-item>
         </qui-accordion>
 
-        <qui-field>
+        <qui-field required>
           <qui-field-label>{t("engineAdmin.formSchema")}</qui-field-label>
           <qui-textarea
             id="engine-form-schema"
@@ -258,7 +258,7 @@ function FormEditorBody({
             rows={20}
             resize="vertical"
             maxLength={MAX_FORM_SCHEMA_BYTES}
-            required
+
             onvaluechange={(event) => {
               setSchemaText(event.detail.value);
             }}

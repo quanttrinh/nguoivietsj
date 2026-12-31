@@ -123,11 +123,11 @@ export default function RegistrationActions({
           >
             <p>{help[action]}</p>
             {action === "extend" ? (
-              <qui-field>
+              <qui-field required>
                 <qui-field-label>{t("engineAdmin.extendDays")}</qui-field-label>
                 <qui-number-input
                   name="days"
-                  required
+
                   integer
                   min={1}
                   max={MAX_PAYMENT_HOLD_DAYS}

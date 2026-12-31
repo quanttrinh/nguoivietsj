@@ -1,40 +1,32 @@
-import type { InferRequestType } from "hono/client";
 import type { JSX } from "preact";
 import { useLocation } from "preact-iso";
-import { useRef, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 
-import { EVENT_STATUS } from "~/features/events/domain/constants";
-import { toIsoDateTime, toLocalDateTime } from "~/features/events/domain/datetime";
-import { DEFAULT_CURRENCY, DEFAULT_TIMEZONE } from "~/features/events/domain/defaults";
-import { eventStatusLabel } from "~/features/events/domain/event-status-label";
-import {
-  DEFAULT_PAYMENT_HOLD_DAYS,
-  MAX_PAYMENT_HOLD_DAYS,
-  MAX_CURRENCY_CODE_LENGTH,
-  MAX_EVENT_ALIASES_TEXT_LENGTH,
-  MAX_EVENT_CASH_ADDRESS_LENGTH,
-  MAX_EVENT_LOCATION_ADDRESS_LENGTH,
-  MAX_EVENT_SLUG_LENGTH,
-  MAX_EVENT_SUMMARY_LENGTH,
-} from "~/features/events/domain/limits";
-import type { EventDetail, EventStatus, TicketTypeInput } from "~/features/events/domain/types";
+import type { EventDetail } from "~/features/events/domain/types";
 import { staffQueries, refreshEvent } from "~/features/events/staff/shared/queries";
 import { eventsUrl, eventUrl } from "~/features/events/staff/shared/routes";
-import { EMAIL_PATTERN } from "~/features/events/ui/contact-patterns";
 import { apiClient, apiResponseMessage } from "~/platform/client/api/client";
-import { readFormChecked, readFormValue } from "~/platform/client/form-controls";
 import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
-import { defaultLocale, locales } from "~/platform/i18n";
 import { useLocale, useT } from "~/platform/i18n/preact";
 import { Notice, type Message } from "~/platform/ui/Notice";
 import { Panel } from "~/platform/ui/Panel";
-import { layout, text } from "~/platform/ui/recipes";
+import { layout } from "~/platform/ui/recipes";
 import "~/platform/ui/define-form-controls";
 
 import { Loaded } from "../shared/Loaded";
 import { Screen } from "../shared/Screen";
+import { readEventForm, type EventPayload } from "./event-payload";
+import {
+  ContentPanel,
+  IdentityPanel,
+  LimitsPanel,
+  LocationPanel,
+  PaymentPanel,
+  type EventFormMode,
+} from "./EventPanels";
 import { eventNotes, noteDrafts, NotesPanel } from "./NotesPanel";
+import { SchedulePanel } from "./SchedulePanel";
 import {
   TicketTypeFields,
   emptyTicketDraft,
@@ -43,597 +35,191 @@ import {
   type TicketTypeDraft,
 } from "./TicketTypeFields";
 
-const LANGUAGES = locales;
-const EVENT_STATUSES = Object.values(EVENT_STATUS);
-
 const createEvent = apiClient.api.admin.events.$post;
 const updateEvent = apiClient.api.admin.events[":eventId"].$patch;
-type EventCreateJson = InferRequestType<typeof createEvent>["json"];
 
-interface TicketDraftState {
-  id: number;
+interface TicketState {
+  /** Follows a ticket when others are removed. */
+  id: string;
   draft: TicketTypeDraft;
 }
 
-let nextTicketId = 1;
+const newTicket = (draft: TicketTypeDraft): TicketState => ({ id: crypto.randomUUID(), draft });
 
-function newTicket(draft: TicketTypeDraft): TicketDraftState {
-  return { id: nextTicketId++, draft };
+function TicketsPanel({
+  tickets,
+  onChange,
+}: {
+  tickets: TicketState[];
+  onChange: (tickets: TicketState[]) => void;
+}): JSX.Element {
+  const t = useT();
+
+  return (
+    <Panel title={t("engineAdmin.initialTicketTypes")}>
+      {tickets.map(({ id, draft }) => (
+        <TicketTypeFields
+          key={id}
+          draft={draft}
+          removable={tickets.length > 1}
+          onChange={(next) => {
+            onChange(tickets.map((ticket) => (ticket.id === id ? { id, draft: next } : ticket)));
+          }}
+          onRemove={() => {
+            onChange(tickets.filter((ticket) => ticket.id !== id));
+          }}
+        />
+      ))}
+      <div class={layout.row}>
+        <qui-button
+          variant="outlined"
+          size="sm"
+          onClick={() => {
+            onChange([...tickets, newTicket(emptyTicketDraft())]);
+          }}
+        >
+          {t("engineAdmin.addTicketType")}
+        </qui-button>
+      </div>
+    </Panel>
+  );
 }
 
-function nullableText(value: string) {
-  return value.length > 0 ? value : null;
-}
+/** The server's message, with the names of the fields it rejected. */
+function failureMessage(body: unknown, fallback: string): string {
+  const message = apiResponseMessage(body, fallback);
+  const error =
+    typeof body === "object" && body !== null && "error" in body ? body.error : undefined;
+  const fields =
+    typeof error === "object" && error !== null && "fields" in error ? error.fields : undefined;
 
-function nullableInteger(value: string) {
-  if (value.length === 0) {
-    return null;
-  }
-
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
-}
-
-function aliasValues(value: string): string[] {
-  return value
-    .split(/[\n,]+/u)
-    .map((alias) => alias.trim().toLowerCase())
-    .filter((alias) => alias.length > 0);
-}
-
-function selectedEventStatus(value: string): EventStatus | null {
-  return Object.values(EVENT_STATUS).find((status) => status === value) ?? null;
-}
-
-function selectedLocale(value: string): NonNullable<EventCreateJson["defaultLocale"]> | null {
-  return locales.find((locale) => locale === value) ?? null;
-}
-
-function localizedValues(
-  value: (name: string) => string,
-  prefix: "title" | "summary",
-): Record<string, string> {
-  const values: Record<string, string> = {};
-
-  for (const language of LANGUAGES) {
-    const translation = value(`${prefix}-${language}`).trim();
-
-    if (translation.length > 0) {
-      values[language] = translation;
-    }
-  }
-
-  return values;
+  return Array.isArray(fields) && fields.length > 0 ? `${message} (${fields.join(", ")})` : message;
 }
 
 function EventFormBody({
   mode,
-  event,
+  source,
 }: {
-  mode: "create" | "edit" | "clone";
-  event: EventDetail | null;
-}) {
+  mode: EventFormMode;
+  source: EventDetail | null;
+}): JSX.Element {
   const t = useT();
   const locale = useLocale();
-
   const { route } = useLocation();
-  const clone = mode === "clone";
-  const source = event;
-  const defaultEventLocale = source?.defaultLocale ?? defaultLocale;
-  const notes = source?.notes ?? {};
-  const formRef = useRef<HTMLFormElement | null>(null);
+  const editing = mode === "edit" ? source : null;
   const [notice, setNotice] = useState<Message | null>(null);
   const [saving, setSaving] = useState(false);
-  const [ticketStates, setTicketStates] = useState<TicketDraftState[]>(() => {
-    if (mode === "edit") {
-      return [];
+  const [tickets, setTickets] = useState(() =>
+    (source?.ticketTypes.map((ticket) => ticketDraft(ticket)) ?? [emptyTicketDraft()]).map(
+      (draft) => newTicket(draft),
+    ),
+  );
+  const [notes, setNotes] = useState(() => noteDrafts(source?.notes ?? {}));
+
+  const words = {
+    create: { intro: t("engineAdmin.createEventIntro"), submit: t("engineAdmin.createEvent") },
+    clone: { intro: t("engineAdmin.cloneEventIntro"), submit: t("shared.cloneEvent") },
+    edit: { intro: t("engineAdmin.editEventIntro"), submit: t("engineAdmin.saveEvent") },
+  }[mode];
+
+  function readPayload(form: HTMLFormElement): EventPayload | null {
+    // Ticket types of an existing event have their own screen.
+    const ticketTypes =
+      editing?.ticketTypes ??
+      tickets.map(({ draft }) => ticketInput(draft, true)).filter((ticket) => ticket !== null);
+
+    if (editing === null && ticketTypes.length !== tickets.length) {
+      return null;
     }
 
-    return source === null
-      ? [newTicket(emptyTicketDraft())]
-      : source.ticketTypes.map((ticket) => newTicket(ticketDraft(ticket)));
-  });
-  const [noteState, setNoteState] = useState(() => noteDrafts(notes));
+    return readEventForm(form, {
+      slug: editing?.slug ?? null,
+      notes: eventNotes(notes),
+      ticketTypes,
+    });
+  }
 
-  const value = (name: string) =>
-    formRef.current === null ? "" : readFormValue(formRef.current, name).trim();
-  const checked = (name: string) =>
-    formRef.current !== null && readFormChecked(formRef.current, name);
-
-  const updateTicket = (index: number, next: TicketTypeDraft) => {
-    setTicketStates((current) =>
-      current.map((ticket, itemIndex) =>
-        itemIndex === index ? { ...ticket, draft: next } : ticket,
-      ),
-    );
-  };
-
-  const submit = (submitEvent: Event) => {
-    submitEvent.preventDefault();
-    const form = formRef.current;
-
-    if (form === null || saving) {
-      return;
-    }
-
-    setNotice(null);
-
-    if (!form.reportValidity()) {
-      return;
-    }
-
-    const title = localizedValues(value, "title");
-    const summary = localizedValues(value, "summary");
-    const startsAtRaw = value("startsAt");
-    const endsAtRaw = value("endsAt");
-    const startsAt = toIsoDateTime(startsAtRaw);
-    const endsAt = toIsoDateTime(endsAtRaw);
-
-    if (
-      Object.keys(title).length === 0 ||
-      (startsAtRaw.length > 0 && startsAt === null) ||
-      (endsAtRaw.length > 0 && endsAt === null)
-    ) {
-      setNotice({ message: t("engineAdmin.invalidPayload"), tone: "error" });
-      return;
-    }
-
-    const ticketInputs =
-      mode === "edit" ? [] : ticketStates.map((state) => ticketInput(state.draft, true));
-    const invalidTickets =
-      mode !== "edit" &&
-      (ticketInputs.length === 0 || ticketInputs.some((ticket) => ticket === null));
-
-    if (invalidTickets) {
-      setNotice({ message: t("engineAdmin.invalidPayload"), tone: "error" });
-      return;
-    }
-
-    const status = selectedEventStatus(value("status"));
-    const selectedDefaultLocale = selectedLocale(value("defaultLocale"));
-
-    if (status === null || selectedDefaultLocale === null) {
-      setNotice({ message: t("engineAdmin.invalidPayload"), tone: "error" });
-      return;
-    }
-
-    const ticketTypes = ticketInputs.filter((ticket): ticket is TicketTypeInput => ticket !== null);
-
-    const payload: EventCreateJson = {
-      slug: source?.slug ?? value("slug"),
-      ticketTypes: mode === "edit" ? (source?.ticketTypes ?? []) : ticketTypes,
-      defaultLocale: selectedDefaultLocale,
-      aliases: aliasValues(value("aliases")),
-      title,
-      summary,
-      startsAt,
-      endsAt,
-      timezone: value("timezone") || DEFAULT_TIMEZONE,
-      status,
-      registrationOpen: checked("registrationOpen"),
-      limits: {
-        currency: value("currency").toUpperCase(),
-        maxTicketsPerRegistration: nullableInteger(value("maxTicketsPerRegistration")),
-        maxTotalTickets: nullableInteger(value("maxTotalTickets")),
-      },
-      paymentHoldDays: nullableInteger(value("paymentHoldDays")),
-      location: {
-        name: value("locationName"),
-        address: value("locationAddress"),
-        mapUrl: nullableText(value("locationMapUrl")),
-        mapEmbedUrl: nullableText(value("locationMapEmbedUrl")),
-      },
-      payments: {
-        etransfer: {
-          enabled: checked("etransferEnabled"),
-          email: nullableText(value("etransferEmail")),
-        },
-        cash: {
-          enabled: checked("cashEnabled"),
-          address: nullableText(value("cashAddress")),
-          mapUrl: nullableText(value("cashMapUrl")),
-          mapEmbedUrl: nullableText(value("cashMapEmbedUrl")),
-        },
-      },
-      notes: eventNotes(noteState),
-    };
-
-    const eventId = source?.id ?? "";
-
+  async function save(json: EventPayload): Promise<void> {
     setSaving(true);
 
-    void (async () => {
-      try {
-        const response =
-          mode === "edit"
-            ? await updateEvent({
-                param: { eventId },
-                json: payload,
-              })
-            : await createEvent({ json: payload });
-        if (!response.ok) {
-          const body = await response.json();
-          const errorBody = "error" in body && typeof body.error === "object" ? body.error : null;
-          const fields =
-            errorBody !== null && "fields" in errorBody && Array.isArray(errorBody.fields)
-              ? errorBody.fields.filter(
-                  (field: unknown): field is string => typeof field === "string",
-                )
-              : [];
-          const fieldSuffix = fields.length > 0 ? ` (${fields.join(", ")})` : "";
-          setNotice({
-            message: `${apiResponseMessage(body, t("engineAdmin.saveFailed"))}${fieldSuffix}`,
-            tone: "error",
-          });
-          return;
-        }
+    try {
+      const response =
+        editing === null
+          ? await createEvent({ json })
+          : await updateEvent({ param: { eventId: editing.id }, json });
 
-        const body = await response.json();
-
-        refreshEvent(body.data.event.id);
-
-        if (mode !== "edit") {
-          route(eventUrl(locale, body.data.event.id));
-          return;
-        }
-
-        setNotice({ message: t("engineAdmin.saved"), tone: "success" });
-      } catch (error) {
-        clientLogger.error(error);
-        setNotice({ message: t("engineAdmin.saveFailed"), tone: "error" });
-      } finally {
-        setSaving(false);
+      if (!response.ok) {
+        setNotice({
+          message: failureMessage(await response.json(), t("engineAdmin.saveFailed")),
+          tone: "error",
+        });
+        return;
       }
-    })();
-  };
 
-  const submitLabel =
-    mode === "create"
-      ? t("engineAdmin.createEvent")
-      : mode === "clone"
-        ? t("shared.cloneEvent")
-        : t("engineAdmin.saveEvent");
-  const intro =
-    mode === "create"
-      ? t("engineAdmin.createEventIntro")
-      : mode === "clone"
-        ? t("engineAdmin.cloneEventIntro")
-        : t("engineAdmin.editEventIntro");
-  const defaultStatus = clone ? EVENT_STATUS.draft : (source?.status ?? EVENT_STATUS.draft);
-  const detailHref = source === null ? eventsUrl(locale) : eventUrl(locale, source.id);
+      const { data } = await response.json();
+      refreshEvent(data.event.id);
+
+      if (editing === null) {
+        route(eventUrl(locale, data.event.id));
+        return;
+      }
+
+      setNotice({ message: t("engineAdmin.saved"), tone: "success" });
+    } catch (error) {
+      clientLogger.error(error);
+      setNotice({ message: t("engineAdmin.saveFailed"), tone: "error" });
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
-    <form id="engine-event-form" ref={formRef} class={layout.stack} novalidate onSubmit={submit}>
+    <form
+      id="engine-event-form"
+      class={layout.stack}
+      novalidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        setNotice(null);
+
+        if (saving || !form.reportValidity()) {
+          return;
+        }
+
+        const payload = readPayload(form);
+
+        if (payload === null) {
+          setNotice({ message: t("engineAdmin.invalidPayload"), tone: "error" });
+          return;
+        }
+
+        void save(payload);
+      }}
+    >
       {notice === null ? null : (
         <Notice tone={notice.tone} focusOn={notice}>
           {notice.message}
         </Notice>
       )}
 
-      <Panel title={t("engineAdmin.eventIdentity")} description={intro}>
-        <div class={layout.halves}>
-          {mode === "edit" ? (
-            <div class={layout.full}>
-              <p class={text.muted}>
-                {t("engineAdmin.slug")}: <strong>{source?.slug}</strong>
-              </p>
-            </div>
-          ) : (
-            <qui-field>
-              <qui-field-label>{t("engineAdmin.slug")}</qui-field-label>
-              <qui-input
-                name="slug"
-                inputPattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-                maxLength={MAX_EVENT_SLUG_LENGTH}
-                defaultValue={clone ? `${source?.slug ?? ""}-copy` : ""}
-                required
-              />
-              <qui-field-helper-text>lowercase-with-hyphens</qui-field-helper-text>
-            </qui-field>
-          )}
-
-          <qui-field>
-            <qui-field-label>{t("engineAdmin.status")}</qui-field-label>
-            <qui-select
-              name="status"
-              defaultValue={[defaultStatus]}
-              items={EVENT_STATUSES.map((status) => ({
-                value: status,
-                label: eventStatusLabel(status, t),
-                disabled: false,
-              }))}
-            />
-          </qui-field>
-
-          <qui-field>
-            <qui-field-label>{t("engineAdmin.defaultLocale")}</qui-field-label>
-            <qui-select
-              name="defaultLocale"
-              defaultValue={[defaultEventLocale]}
-              items={LANGUAGES.map((language) => ({
-                value: language,
-                label: language.toUpperCase(),
-                disabled: false,
-              }))}
-            />
-            <qui-field-helper-text>{t("engineAdmin.defaultLocaleHelp")}</qui-field-helper-text>
-          </qui-field>
-
-          <qui-field>
-            <qui-field-label>{t("engineAdmin.aliases")}</qui-field-label>
-            <qui-textarea
-              name="aliases"
-              rows={3}
-              maxLength={MAX_EVENT_ALIASES_TEXT_LENGTH}
-              defaultValue={clone ? "" : (source?.aliases ?? []).join("\n")}
-            />
-            <qui-field-helper-text>{t("engineAdmin.aliasesHelp")}</qui-field-helper-text>
-          </qui-field>
-
-          <qui-field>
-            <qui-field-label>{t("engineAdmin.timezone")}</qui-field-label>
-            <qui-input
-              name="timezone"
-              defaultValue={source?.timezone ?? DEFAULT_TIMEZONE}
-              required
-            />
-          </qui-field>
-
-          <div class={layout.full}>
-            <qui-checkbox
-              name="registrationOpen"
-              defaultChecked={clone ? false : (source?.registrationOpen ?? false)}
-            >
-              {t("engineAdmin.registrationOpen")}
-            </qui-checkbox>
-          </div>
-        </div>
-      </Panel>
-
-      <Panel title={t("engineAdmin.localizedContent")}>
-        <div class={layout.halves}>
-          {LANGUAGES.map((language) => (
-            <qui-field key={`title-${language}`}>
-              <qui-field-label>
-                {t("engineAdmin.eventTitle")} · {language.toUpperCase()}
-              </qui-field-label>
-              <qui-input name={`title-${language}`} defaultValue={source?.title[language] ?? ""} />
-              {language === defaultEventLocale ? null : (
-                <qui-field-helper-text>
-                  {t("engineAdmin.optionalTranslation")}
-                </qui-field-helper-text>
-              )}
-            </qui-field>
-          ))}
-          {LANGUAGES.map((language) => (
-            <qui-field key={`summary-${language}`}>
-              <qui-field-label>
-                {t("engineAdmin.summary")} · {language.toUpperCase()}
-              </qui-field-label>
-              <qui-textarea
-                name={`summary-${language}`}
-                defaultValue={source?.summary[language] ?? ""}
-                rows={3}
-                maxLength={MAX_EVENT_SUMMARY_LENGTH}
-              />
-              {language === defaultEventLocale ? null : (
-                <qui-field-helper-text>
-                  {t("engineAdmin.optionalTranslation")}
-                </qui-field-helper-text>
-              )}
-            </qui-field>
-          ))}
-          <qui-field>
-            <qui-field-label>{t("engineAdmin.startsAt")}</qui-field-label>
-            <qui-input
-              name="startsAt"
-              defaultValue={toLocalDateTime(source?.startsAt ?? null)}
-              placeholder="YYYY-MM-DDTHH:mm"
-            />
-          </qui-field>
-          <qui-field>
-            <qui-field-label>{t("engineAdmin.endsAt")}</qui-field-label>
-            <qui-input
-              name="endsAt"
-              defaultValue={toLocalDateTime(source?.endsAt ?? null)}
-              placeholder="YYYY-MM-DDTHH:mm"
-            />
-          </qui-field>
-        </div>
-      </Panel>
-
-      <Panel title={t("shared.location")} description={t("engineAdmin.optionalUrl")}>
-        <div class={layout.halves}>
-          <qui-field>
-            <qui-field-label>{t("engineAdmin.locationName")}</qui-field-label>
-            <qui-input name="locationName" defaultValue={source?.location.name ?? ""} />
-          </qui-field>
-          <qui-field>
-            <qui-field-label>{t("engineAdmin.locationMapUrl")}</qui-field-label>
-            <qui-input
-              name="locationMapUrl"
-              inputModeHint="url"
-              defaultValue={source?.location.mapUrl ?? ""}
-            />
-            <qui-field-helper-text>{t("engineAdmin.optionalUrl")}</qui-field-helper-text>
-          </qui-field>
-          <qui-field class={layout.full}>
-            <qui-field-label>{t("engineAdmin.locationAddress")}</qui-field-label>
-            <qui-textarea
-              name="locationAddress"
-              rows={3}
-              maxLength={MAX_EVENT_LOCATION_ADDRESS_LENGTH}
-              defaultValue={source?.location.address ?? ""}
-            />
-          </qui-field>
-          <qui-field class={layout.full}>
-            <qui-field-label>{t("engineAdmin.locationMapEmbedUrl")}</qui-field-label>
-            <qui-input
-              name="locationMapEmbedUrl"
-              inputModeHint="url"
-              defaultValue={source?.location.mapEmbedUrl ?? ""}
-            />
-            <qui-field-helper-text>{t("engineAdmin.optionalUrl")}</qui-field-helper-text>
-          </qui-field>
-        </div>
-      </Panel>
-
-      <Panel title={t("engineAdmin.eventLimits")}>
-        <div class={layout.halves}>
-          <qui-field>
-            <qui-field-label>{t("engineAdmin.currency")}</qui-field-label>
-            <qui-input
-              name="currency"
-              maxLength={MAX_CURRENCY_CODE_LENGTH}
-              inputPattern="[A-Z]{3}"
-              defaultValue={source?.limits.currency ?? DEFAULT_CURRENCY}
-              required
-            />
-          </qui-field>
-          <qui-field>
-            <qui-field-label>{t("engineAdmin.maxTicketsPerRegistration")}</qui-field-label>
-            <qui-number-input
-              name="maxTicketsPerRegistration"
-              integer
-              min={0}
-              step={1}
-              defaultValue={
-                source?.limits.maxTicketsPerRegistration == null
-                  ? ""
-                  : String(source.limits.maxTicketsPerRegistration)
-              }
-            />
-            <qui-field-helper-text>{t("engineAdmin.noLimit")}</qui-field-helper-text>
-          </qui-field>
-          <qui-field>
-            <qui-field-label>{t("engineAdmin.maxTotalTickets")}</qui-field-label>
-            <qui-number-input
-              name="maxTotalTickets"
-              integer
-              min={0}
-              step={1}
-              defaultValue={
-                source?.limits.maxTotalTickets == null ? "" : String(source.limits.maxTotalTickets)
-              }
-            />
-            <qui-field-helper-text>{t("engineAdmin.noLimit")}</qui-field-helper-text>
-          </qui-field>
-        </div>
-      </Panel>
-
-      <Panel title={t("engineAdmin.paymentMethods")}>
-        <div class={layout.halves}>
-          <qui-field>
-            <qui-field-label>{t("engineAdmin.paymentHoldDays")}</qui-field-label>
-            <qui-number-input
-              name="paymentHoldDays"
-              integer
-              min={1}
-              max={MAX_PAYMENT_HOLD_DAYS}
-              step={1}
-              defaultValue={String(
-                source === null ? DEFAULT_PAYMENT_HOLD_DAYS : (source.paymentHoldDays ?? ""),
-              )}
-            />
-            <qui-field-helper-text>{t("engineAdmin.paymentHoldDaysHelp")}</qui-field-helper-text>
-          </qui-field>
-          <div class={layout.full}>
-            <qui-checkbox
-              name="etransferEnabled"
-              defaultChecked={source?.payments.etransfer.enabled ?? false}
-            >
-              {t("shared.eTransfer")}
-            </qui-checkbox>
-          </div>
-          <qui-field>
-            <qui-field-label>{t("engineAdmin.etransferEmail")}</qui-field-label>
-            <qui-input
-              name="etransferEmail"
-              inputType="text"
-              inputModeHint="email"
-              inputPattern={EMAIL_PATTERN}
-              autocomplete="email"
-              defaultValue={source?.payments.etransfer.email ?? ""}
-            />
-          </qui-field>
-          <div class={layout.full}>
-            <qui-checkbox
-              name="cashEnabled"
-              defaultChecked={source?.payments.cash.enabled ?? false}
-            >
-              {t("shared.cash")}
-            </qui-checkbox>
-          </div>
-          <qui-field class={layout.full}>
-            <qui-field-label>{t("engineAdmin.cashAddress")}</qui-field-label>
-            <qui-textarea
-              name="cashAddress"
-              rows={3}
-              maxLength={MAX_EVENT_CASH_ADDRESS_LENGTH}
-              defaultValue={source?.payments.cash.address ?? ""}
-            />
-          </qui-field>
-          <qui-field>
-            <qui-field-label>{t("engineAdmin.cashMapUrl")}</qui-field-label>
-            <qui-input
-              name="cashMapUrl"
-              inputModeHint="url"
-              defaultValue={source?.payments.cash.mapUrl ?? ""}
-            />
-            <qui-field-helper-text>{t("engineAdmin.optionalUrl")}</qui-field-helper-text>
-          </qui-field>
-          <qui-field>
-            <qui-field-label>{t("engineAdmin.cashMapEmbedUrl")}</qui-field-label>
-            <qui-input
-              name="cashMapEmbedUrl"
-              inputModeHint="url"
-              defaultValue={source?.payments.cash.mapEmbedUrl ?? ""}
-            />
-            <qui-field-helper-text>{t("engineAdmin.optionalUrl")}</qui-field-helper-text>
-          </qui-field>
-        </div>
-      </Panel>
-
-      <NotesPanel drafts={noteState} onChange={setNoteState} />
-
-      {mode === "edit" ? null : (
-        <Panel title={t("engineAdmin.initialTicketTypes")}>
-          <div class={layout.stack}>
-            {ticketStates.map((ticket, index) => (
-              <TicketTypeFields
-                key={ticket.id}
-                draft={ticket.draft}
-                removable={ticketStates.length > 1}
-                onChange={(next) => {
-                  updateTicket(index, next);
-                }}
-                onRemove={() => {
-                  setTicketStates((current) =>
-                    current.filter((_, itemIndex) => itemIndex !== index),
-                  );
-                }}
-              />
-            ))}
-          </div>
-          <div class={layout.row}>
-            <qui-button
-              variant="outlined"
-              size="sm"
-              onClick={() => {
-                setTicketStates((current) => [...current, newTicket(emptyTicketDraft())]);
-              }}
-            >
-              {t("engineAdmin.addTicketType")}
-            </qui-button>
-          </div>
-        </Panel>
-      )}
+      <IdentityPanel source={source} mode={mode} intro={words.intro} />
+      <ContentPanel source={source} />
+      <SchedulePanel source={source} />
+      <LocationPanel source={source} />
+      <LimitsPanel source={source} />
+      <PaymentPanel source={source} />
+      <NotesPanel drafts={notes} onChange={setNotes} />
+      {editing === null ? <TicketsPanel tickets={tickets} onChange={setTickets} /> : null}
 
       <div class={layout.row}>
         <qui-button type="submit" variant="filled" disabled={saving}>
-          {saving ? t("shared.saving") : submitLabel}
+          {saving ? t("shared.saving") : words.submit}
         </qui-button>
-        <qui-button href={detailHref} variant="outlined">
+        <qui-button
+          href={source === null ? eventsUrl(locale) : eventUrl(locale, source.id)}
+          variant="outlined"
+        >
           {t("shared.cancel")}
         </qui-button>
       </div>
@@ -641,19 +227,20 @@ function EventFormBody({
   );
 }
 
-interface Props {
+export default function EventForm({
+  eventId,
+  mode,
+}: {
   eventId: string;
-  mode: "create" | "edit" | "clone";
-}
-
-export default function EventForm({ eventId, mode }: Props): JSX.Element {
+  mode: EventFormMode;
+}): JSX.Element {
   const t = useT();
   const query = useQuery(mode === "create" ? null : staffQueries.event(eventId));
 
   if (mode === "create") {
     return (
       <Screen title={t("shared.newEvent")}>
-        <EventFormBody mode={mode} event={null} />
+        <EventFormBody mode={mode} source={null} />
       </Screen>
     );
   }
@@ -664,7 +251,7 @@ export default function EventForm({ eventId, mode }: Props): JSX.Element {
       title={mode === "edit" ? t("shared.editEvent") : t("shared.cloneEvent")}
     >
       <Loaded query={query} fresh>
-        {({ event }) => <EventFormBody mode={mode} event={event} />}
+        {({ event }) => <EventFormBody mode={mode} source={event} />}
       </Loaded>
     </Screen>
   );

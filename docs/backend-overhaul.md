@@ -439,10 +439,11 @@ Public pages stay static with small interactive parts. The staff area becomes on
 
 ### 4. Improve the screens
 
-- [ ] Date and time pickers for event start and end, which are typed as `YYYY-MM-DDTHH:mm` today, in the event's time zone instead of the browser's
-- [ ] `qui-otp-input` for sign-in and status codes
+- [x] Date and time pickers for event start and end, in the event's time zone instead of the browser's. `@internationalized/date` converts the times, because Safari only gained the built-in `Temporal` in December 2026
+- [x] `qui-otp-input` for sign-in and status codes. The code form is added after the email is sent, because the prerendered field has an inline style that our security policy blocks
+- [x] `required` and `readOnly` go on `qui-field`. Qui ignores them on a control inside a field, so several staff forms did not check required fields
 - [x] Shared confirmation dialog in place of browser confirmation boxes
-- [ ] Split `EventForm.tsx`. `AdminUsers.tsx` is done
+- [x] Split `EventForm.tsx` and `AdminUsers.tsx`. Cloning an event now uses the new address typed in the form
 
 ### 5. With the new backend
 

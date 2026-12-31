@@ -1,15 +1,10 @@
 ---
 import { useT } from "virtual:i18n-picker";
 
-import { vstack } from "styled-system/patterns";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
 import { layout, notice, panel, text } from "~/platform/ui/recipes";
 
 const t = useT(Astro.currentLocale);
-
-const styles = {
-  form: vstack({ alignItems: "stretch", gap: "4", "&[hidden]": { display: "none" } }),
-};
 ---
 
 <BaseLayout title={t("login.metaTitle")} description={t("login.metaDescription")} noindex>
@@ -24,13 +19,13 @@ const styles = {
 
       <form
         data-login-form
-        class={styles.form}
+        class={layout.stack}
         novalidate
         data-submitting-label={t("login.submitting")}
         data-unavailable-message={t("login.unavailable")}
         data-required-message={t("login.fieldsRequired")}
       >
-        <qui-field>
+        <qui-field required>
           <qui-field-label>{t("shared.email")}</qui-field-label>
           <qui-input
             id="login-email"
@@ -39,7 +34,6 @@ const styles = {
             input-mode-hint="email"
             input-pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
             autocomplete="email"
-            required
           />
         </qui-field>
         <qui-button type="submit" variant="filled">
@@ -47,32 +41,27 @@ const styles = {
         </qui-button>
       </form>
 
-      <form
-        data-login-code
-        class={styles.form}
-        novalidate
-        hidden
-        data-submitting-label={t("login.submitting")}
-        data-unavailable-message={t("login.unavailable")}
-        data-required-message={t("login.codeRequired")}
-      >
-        <h2 class={text.title}>{t("login.codeHeading")}</h2>
-        <p class={text.body}>{t("login.codeHintEmail")}</p>
-        <qui-field>
-          <qui-field-label>{t("login.codeLabel")}</qui-field-label>
-          <qui-input
-            id="login-code"
-            name="code"
-            input-type="text"
-            input-mode-hint="numeric"
-            autocomplete="one-time-code"
-            required
-          />
-        </qui-field>
-        <qui-button type="submit" variant="filled">
-          {t("login.verify")}
-        </qui-button>
-      </form>
+      {/* Added to the page once the email is sent. */}
+      <template data-login-code-template>
+        <form
+          data-login-code
+          class={layout.stack}
+          novalidate
+          data-submitting-label={t("login.submitting")}
+          data-unavailable-message={t("login.unavailable")}
+          data-required-message={t("login.codeRequired")}
+        >
+          <h2 class={text.title}>{t("login.codeHeading")}</h2>
+          <p class={text.body}>{t("login.codeHintEmail")}</p>
+          <qui-field required>
+            <qui-field-label>{t("login.codeLabel")}</qui-field-label>
+            <qui-otp-input id="login-code" name="code" />
+          </qui-field>
+          <qui-button type="submit" variant="filled">
+            {t("login.verify")}
+          </qui-button>
+        </form>
+      </template>
     </div>
   </section>
 </BaseLayout>
@@ -80,7 +69,7 @@ const styles = {
 <script>
   import { sendSignInCode, signInWithCode } from "~/features/auth/client/sign-in";
   import { apiErrorMessage } from "~/platform/client/api/client";
-  import { readFormValue } from "~/platform/client/form-controls";
+  import { focusControl, readFormValue } from "~/platform/client/form-controls";
   import { clientLogger } from "~/platform/client/logger";
   import { safeRedirect } from "~/platform/client/navigation";
 
@@ -117,8 +106,16 @@ const styles = {
     return form.dataset[key] ?? "";
   }
 
-  function codeForm(): HTMLFormElement | null {
-    return document.querySelector<HTMLFormElement>("[data-login-code]");
+  function showCodeForm(emailForm: HTMLFormElement): void {
+    const template = document.querySelector<HTMLTemplateElement>("[data-login-code-template]");
+
+    if (template === null) {
+      return;
+    }
+
+    emailForm.replaceWith(template.content);
+    listen("[data-login-code]", submitCode);
+    void focusControl(document.querySelector<HTMLElement>("#login-code"));
   }
 
   function redirect(): void {
@@ -151,13 +148,7 @@ const styles = {
       await sendSignInCode(email);
       hideNotice();
       pendingEmail = email;
-      form.hidden = true;
-      const code = codeForm();
-
-      if (code !== null) {
-        code.hidden = false;
-        code.querySelector<HTMLElement>("#login-code")?.focus();
-      }
+      showCodeForm(form);
     } catch (error) {
       clientLogger.error(error);
       showNotice(apiErrorMessage(error, formMessage(form, "unavailableMessage")));
@@ -204,32 +195,19 @@ const styles = {
     }
   }
 
-  async function guarded(form: HTMLFormElement, task: () => Promise<void>): Promise<void> {
-    try {
-      await task();
-    } catch (error) {
-      clientLogger.error(error);
-      showNotice(apiErrorMessage(error, formMessage(form, "unavailableMessage")));
-    }
-  }
-
-  document
-    .querySelector<HTMLFormElement>("[data-login-form]")
-    ?.addEventListener("submit", (event) => {
+  function listen(selector: string, submit: (form: HTMLFormElement) => Promise<void>): void {
+    document.querySelector<HTMLFormElement>(selector)?.addEventListener("submit", (event) => {
       event.preventDefault();
       const form = event.currentTarget;
 
       if (form instanceof HTMLFormElement) {
-        void guarded(form, () => submitEmail(form));
+        submit(form).catch((error: unknown) => {
+          clientLogger.error(error);
+          showNotice(apiErrorMessage(error, formMessage(form, "unavailableMessage")));
+        });
       }
     });
+  }
 
-  codeForm()?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-
-    if (form instanceof HTMLFormElement) {
-      void guarded(form, () => submitCode(form));
-    }
-  });
+  listen("[data-login-form]", submitEmail);
 </script>
