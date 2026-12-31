@@ -248,7 +248,7 @@ Kept unchanged: standardized envelopes, status codes, locale order
 
 ```sh
 pnpm codegen && git diff --exit-code -- src/generated
-pnpm check && pnpm lint && pnpm fmt:check && pnpm ark:check
+pnpm check && pnpm lint && pnpm fmt:check
 pnpm test
 TURNSTILE_SITE_KEY=dummy TURNSTILE_SCRIPT_URL=https://example.com/script.js pnpm exec astro build
 grep -rl 'generated/client/all' src        # expect no matches

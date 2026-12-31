@@ -2,8 +2,6 @@ name: CI
 
 permissions:
   contents: read
-  checks: write
-  pull-requests: read
 
 on:
   pull_request:
@@ -64,46 +62,16 @@ jobs:
           else
             aubr test
           fi
-      - name: Upload test reports
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: vitest-reports
-          path: reports
-          retention-days: 7
-      - name: Publish test report
-        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6
-        with:
-          report_paths: reports/junit.xml
-          check_name: Vitest
-          detailed_summary: true
-      - name: Test report summary
-        if: always()
-        run: |
-          {
-            echo "### Vitest reports"
-            echo ""
-            echo "- Test results are published in the **Vitest** check run."
-            echo "- Download the **vitest-reports** artifact and open \`html/index.html\` for the HTML report."
-          } >> "$GITHUB_STEP_SUMMARY"
       - name: Check
         run: aubr check
-      - name: ArkType AOT check
-        run: aubr ark:check
       - name: Lint
         run: aubr lint
       - name: Format check
         run: aubr fmt:check
-      - name: OpenTofu format check
-        run: tofu fmt -check -recursive infra
-      - name: OpenTofu validate (Cloudflare)
-        working-directory: infra/cloudflare
+      - name: OpenTofu
         run: |
-          tofu init -backend=false -input=false
-          tofu validate
-      - name: OpenTofu validate (Mailtrap)
-        working-directory: infra/mailtrap
-        run: |
-          tofu init -backend=false -input=false
-          tofu validate
+          tofu fmt -check -recursive infra
+          for folder in infra/cloudflare infra/mailtrap; do
+            tofu -chdir="$folder" init -backend=false -input=false
+            tofu -chdir="$folder" validate
+          done

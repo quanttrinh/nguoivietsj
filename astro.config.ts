@@ -6,7 +6,6 @@ import { defineConfig, envField, fontProviders } from "astro/config";
 
 import { i18nConfig } from "./i18n.config";
 import { i18nIntegration } from "./plugins/i18n";
-import { modulePreloads } from "./plugins/module-preloads";
 import { quiSsr } from "./plugins/qui-ssr";
 import { security } from "./plugins/security";
 
@@ -36,13 +35,6 @@ export default defineConfig({
     preact(),
     i18nIntegration(i18nConfig),
     quiSsr(),
-    modulePreloads({
-      global: {
-        preload: ["astro:transitions/client", "preact", "~/platform/client/api/client"],
-      },
-      routes: [{ match: /\/admin\/events\/view\/checkin\/$/u, prefetch: [{ package: "qr" }] }],
-      budget: 120_000,
-    }),
   ],
   markdown: {
     syntaxHighlight: false,

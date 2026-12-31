@@ -22,20 +22,8 @@ const preact = {
   oxc: { jsx: { runtime: "automatic" as const, importSource: "preact" } },
 };
 
-const isCi = process.env.CI === "true";
-
 export default defineConfig({
   test: {
-    reporters: isCi
-      ? [
-          "default",
-          // Native GitHub annotations on failing tests; the JUnit action below
-          // still publishes the full per-test check run.
-          ["github-actions", { jobSummary: { enabled: false } }],
-          ["junit", { outputFile: "reports/junit.xml" }],
-          ["html", { outputDir: "reports/html" }],
-        ]
-      : ["default"],
     restoreMocks: true,
     coverage: {
       provider: "v8",

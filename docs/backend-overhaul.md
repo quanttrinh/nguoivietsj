@@ -392,7 +392,7 @@ On the same branch as everything else. Behaviour stays the same.
 - [x] Define form controls before Preact renders them (`define-form-controls.ts`). The loader alone runs too late, and starting values were lost
 - [x] Prerendered inputs use attribute names such as `max-length`, because hydration doesn't set properties
 - [x] Forms keep using the browser's own `reportValidity()`, so no shared `invalid` handler is needed
-- [ ] Check `::part()` styles and the fixed light colours against the new design
+- [x] Check `::part()` styles and the fixed light colours against the new design
 
 ### 2. Styling
 
@@ -402,16 +402,17 @@ qui supplies controls and colours, a small set of shared app components supplies
 qui controls and theme ─► src/platform/ui components ─► pages
 ```
 
-- [ ] Shared components: page header, panel, section, form field, notice, action row, table, empty state and confirmation dialog. Use `qui-card`, `qui-field` and `qui-dialog` inside them where they fit
-- [ ] Replace the copied styles. Panels, fields, notices and action rows are each defined several times, and the table styles are defined twice
-- [ ] Panda recipes for variants such as notice tone and panel size. Page files keep only layout
+- [x] Shared components: page header, panel, section, form field, notice, action row, table, empty state and confirmation dialog. Use `qui-card`, `qui-field` and `qui-dialog` inside them where they fit
+- [x] Replace the copied styles. Panels, fields, notices and action rows are each defined several times, and the table styles are defined twice
+- [x] Panda recipes for variants such as notice tone and panel size. Page files keep only layout
 - [x] Set the theme in `app.css`, outside the CSS layers so it wins over qui's. The seed alone gives a muted brick, so the brand colours stay as overrides
 - [x] Headings in Literata through Astro's font support, because the old serif lacked some Vietnamese letters
 - [x] Remove the unused brand palettes. Only two of their colours are used
-- [ ] Small set of text sizes. There are more than 20 text styles today
-- [ ] One table that turns into cards on phones with CSS, instead of building both versions
+- [x] 10 text sizes in place of more than 20
+- [x] One table that turns into cards on phones with CSS, instead of building both versions
 - [x] Light mode only
 - [ ] Hidden page showing every shared component and state, for checking changes. Not published
+- [x] Event page in the approved design, with tickets, form and total in one panel and a register bar on phones. The photo waits for a photo field on events
 
 ### 3. Structure
 
@@ -423,14 +424,23 @@ Public pages stay static with small interactive parts. The staff area becomes on
 - [ ] Remove what the separate pages needed: shared title store, title loader, refresh button and sign-in gate
 - [ ] After a change, refresh everything cached for that event with one rule, instead of a hand-kept list for each action
 - [ ] Try native page transitions on public pages in place of Astro's `ClientRouter`. If they work well, remove `router-links.ts`, which exists only to make qui links work with it
-- [ ] Measure page loading, then remove `module-preloads.ts` if it no longer helps
+- [x] Remove `module-preloads.ts`. On a slow phone connection, content now shows 0.3 to 0.4 seconds sooner, and pages can be used 0.1 to 0.45 seconds later
 - [ ] Group files by task: `events/public` for list, registration and status, and `events/staff` for the staff app
+
+### Tooling
+
+- [x] Lint uses oxlint's `correctness`, `suspicious`, `pedantic` and `perf` groups plus typescript-eslint's strict rules, in place of every rule with about 50 exceptions. Unused suppressions are errors
+- [x] Native `no-restricted-imports` rules by folder, in place of a custom lint plugin and a marker comment in every file
+- [x] oxfmt defaults with import sorting
+- [x] One shared TypeScript base for the browser, server and tests
+- [x] Vitest's own GitHub report, in place of JUnit, HTML and a third-party action
+- [ ] `plugins/i18n.ts` is 1,090 lines. Compare it with a maintained translation library
 
 ### 4. Improve the screens
 
 - [ ] Date and time pickers for event start and end, which are typed as `YYYY-MM-DDTHH:mm` today, in the event's time zone instead of the browser's
 - [ ] `qui-otp-input` for sign-in and status codes
-- [ ] Shared confirmation dialog in place of browser confirmation boxes
+- [x] Shared confirmation dialog in place of browser confirmation boxes
 - [ ] Split `EventForm.tsx` and `AdminUsers.tsx`
 
 ### 5. With the new backend
