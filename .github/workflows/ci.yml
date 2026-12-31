@@ -17,49 +17,34 @@ env:
   DOPPLER_TOKEN: ${{ secrets.DOPPLER_READ_TOKEN }}
 
 jobs:
-  static:
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [check, test, build]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
       - run: mise run install
-      - run: mise run check
-
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
-      - run: mise run install
-      - run: playwright install --with-deps --only-shell chromium
-      - run: mise run test
-
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
-      - run: mise run install
-      - run: mise run build
+      - if: matrix.task == 'test'
+        run: playwright install --with-deps --only-shell chromium
+      - run: mise run "$TASK"
+        env:
+          TASK: ${{ matrix.task }}
 
   # The deploy workflow and the branch rules look for this name.
   checks:
-    needs: [static, test, build]
+    needs: verify
     if: always()
     runs-on: ubuntu-slim
     steps:
-      - run: test "$RESULTS" = "success success success"
+      - run: test "$RESULT" = "success"
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RESULT: ${{ needs.verify.result }}
 
   # Volunteers save blog posts straight to main, so nobody is there to deploy them.
   publish-posts:

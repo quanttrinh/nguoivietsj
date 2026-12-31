@@ -3,7 +3,7 @@ dist/
 .astro/
 styled-system/
 .cloudflare/
-src/types/worker-env.d.ts
+.wrangler/
 
 .dev.vars*
 .env
@@ -12,37 +12,23 @@ src/types/worker-env.d.ts
 .DS_Store
 
 *.tsbuildinfo
-__pycache__/
-*.pyc
 
 # OpenTofu / Terraform
 .terraform/
 *.tfstate
 *.tfstate.*
-crash.log
 *.tfvars
 *.tfvars.json
 !*.tfvars.example
 *.tfplan
-plan.log
-apply.log
-deploy.log
-backfill.log
-
-# Local project backups
-/backups/
 
 # Vitest artifacts and test reports
 .vitest/
-/reports/
 coverage/
-test-results/
-playwright-report/
 __screenshots__/
 __traces__/
 
 *.cpuprofile
-
 
 # APM dependencies
 apm_modules/

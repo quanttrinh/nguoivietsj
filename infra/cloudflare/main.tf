@@ -1,7 +1,7 @@
 locals {
-  environments      = jsondecode(file("${path.module}/../environments.json")).environments
-  zone_name         = local.environments.production.hostname
-  staging_hostname  = local.environments.staging.hostname
+  environments     = jsondecode(file("${path.module}/../environments.json")).environments
+  zone_name        = local.environments.production.hostname
+  staging_hostname = local.environments.staging.hostname
 
   # Keep in step with the routes in `src/app.ts`.
   rate_limited_paths = [
