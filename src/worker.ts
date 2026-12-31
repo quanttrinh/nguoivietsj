@@ -2,11 +2,14 @@ import { drizzle } from "drizzle-orm/d1";
 
 import { api } from "~/app";
 import { runAuthMaintenance } from "~/features/auth/server/maintenance";
+import { live } from "~/features/events/server/api/live";
 import { remindAttendees } from "~/features/events/server/emails/announcements";
 import { sendEventEmails } from "~/features/events/server/emails/messages";
+import { notifyChange } from "~/features/events/server/live/notify";
 import { runEventMaintenance } from "~/features/events/server/maintenance";
 import { eventPage } from "~/features/events/server/pages/event-page";
 import { cancelOverdue, remindUnpaid } from "~/features/events/server/registrations/holds";
+export { EventChannel } from "~/features/events/server/live/channel";
 import { runMaintenance, type MaintenanceTask } from "~/maintenance";
 
 /** Must match the daily schedule in cloudflare.config.ts. Any other schedule handles unpaid registrations and emails. */
@@ -19,7 +22,8 @@ async function settleUnpaid(env: Env, now: Date): Promise<void> {
     {
       name: "cancel overdue",
       run: async () => {
-        await cancelOverdue(db, now);
+        const cancelled = await cancelOverdue(db, now);
+        await Promise.all(cancelled.map(({ eventId, id }) => notifyChange(env, eventId, id)));
       },
     },
     { name: "remind unpaid", run: () => remindUnpaid(db, now) },
@@ -36,6 +40,10 @@ export default {
 
     if (url === null) {
       return new Response("Bad Request", { status: 400 });
+    }
+
+    if (request.headers.get("upgrade") === "websocket") {
+      return live.fetch(request, env, ctx);
     }
 
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {

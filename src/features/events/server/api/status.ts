@@ -2,12 +2,12 @@ import { sValidator } from "@hono/standard-validator";
 import { drizzle } from "drizzle-orm/d1";
 import { type Context, Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
-import { defineMiddleware } from "hono/handler";
 
 import { STATUS_SESSION_TTL_MS } from "~/features/events/domain/status";
 import { statusViewPath } from "~/features/events/domain/status-paths";
 import { brokenRule } from "~/features/events/server/db/errors";
 import { EVENT_EMAIL_FROM, sendEventEmails } from "~/features/events/server/emails/messages";
+import { notifyAttendeeChanges } from "~/features/events/server/live/notify";
 import { changeContact } from "~/features/events/server/registrations/contact";
 import { reportPayment } from "~/features/events/server/registrations/holds";
 import { cancelOwnRegistration } from "~/features/events/server/registrations/manage";
@@ -28,6 +28,7 @@ import {
   issueStatusCode,
   openStatusWithCode,
 } from "~/features/events/server/status/access";
+import { requireStatus, STATUS_SESSION_COOKIE } from "~/features/events/server/status/middleware";
 import { resolveRequestLocale } from "~/platform/i18n/resolve";
 import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";
 import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response";
@@ -48,8 +49,6 @@ import {
 import { normalizeEmail } from "~/platform/utils/email";
 
 import { registrationFailureResponse } from "./registration-errors";
-
-const STATUS_SESSION_COOKIE = "status_session";
 
 /** Browsers (and Hono's serializer) cap cookie lifetimes at 400 days. */
 const MAX_COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
@@ -74,10 +73,6 @@ const statusOtpIpRateLimit = {
   key: (request) => clientKey("status-otp", request),
   label: "Status OTP rate limiter",
 } satisfies RateLimitSettings;
-
-interface StatusVariables {
-  status: { registrationId: string; token: string };
-}
 
 const MAX_STATUS_BODY_BYTES = 2 * 1024;
 
@@ -140,22 +135,6 @@ async function deliverStatusCode(
     serverLogger.error(error, "Status code could not be sent");
   }
 }
-
-/** Open the registration behind the status cookie. */
-const requireStatus = defineMiddleware<HonoEnv & { Variables: StatusVariables }>(
-  async (ctx, next) => {
-    const token = getCookie(ctx, STATUS_SESSION_COOKIE);
-    const access = token === undefined ? null : await findStatusAccess(drizzle(ctx.env.DB), token);
-
-    if (token === undefined || access === null) {
-      return notFound(ctx);
-    }
-
-    ctx.set("status", { ...access, token });
-
-    return next();
-  },
-);
 
 export const eventStatus = new Hono<HonoEnv>()
   .post(
@@ -226,6 +205,7 @@ export const eventStatus = new Hono<HonoEnv>()
 
     return ctx.redirect(destination, 302);
   })
+  .use(notifyAttendeeChanges)
   .post("/payment-sent", requireStatus, async (ctx) => {
     const { registrationId } = ctx.get("status");
 

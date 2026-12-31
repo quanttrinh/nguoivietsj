@@ -33,6 +33,7 @@ import {
   updateTicketType,
 } from "~/features/events/server/events/ticket-types";
 import { createForm, findForm, listForms, updateDraft } from "~/features/events/server/forms/store";
+import { notifyStaffChanges } from "~/features/events/server/live/notify";
 import {
   confirmPayment,
   findPayments,
@@ -231,7 +232,7 @@ function mergeTicketType(
 }
 
 export const adminEvents = new Hono<HonoEnv>()
-  .use("*", requireAuth)
+  .use("*", requireAuth, notifyStaffChanges)
   .route("/", adminMessages)
   .get(
     "/",

@@ -318,4 +318,19 @@ describe("changing a registration", () => {
       data: { emails: [{ kind: "registration_received" }, { kind: "message", status: "sent" }] },
     });
   });
+
+  test("updates open pages after changes, and not after failures", async ({ api }) => {
+    const id = await add(api);
+    const headers = await openStatus(api);
+    const change = { eventId: EVENT, to: id };
+    api.changes.length = 0;
+
+    await send(api, `/${id}/restore`);
+    await find(api, id);
+    expect(api.changes).toEqual([]);
+    await send(api, `/${id}/extend`, { days: 1 });
+    await api.request("/api/events/status/payment-sent", { method: "POST", headers });
+    await api.settle();
+    expect(api.changes).toEqual([change, change]);
+  });
 });

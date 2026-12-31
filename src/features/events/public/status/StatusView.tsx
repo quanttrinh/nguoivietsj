@@ -12,6 +12,7 @@ import {
   RegistrationOverviewCard,
   RegistrationTicketsCard,
 } from "~/features/events/ui/RegistrationOverviewCards";
+import { useLive } from "~/features/events/ui/use-live";
 import { usePaymentText } from "~/features/events/ui/use-payment-text";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
@@ -54,8 +55,12 @@ const styles = {
   }),
 } as const;
 
+const refresh = () => {
+  statusQuery().revalidate();
+};
+
 /** Payment details, with a way to say the money was sent. */
-function PaymentPanel({ payload, onChange }: { payload: StatusPayload; onChange: () => void }) {
+function PaymentPanel({ payload }: { payload: StatusPayload }) {
   const t = useT();
   const locale = useLocale();
   const [pending, setPending] = useState(false);
@@ -71,7 +76,7 @@ function PaymentPanel({ payload, onChange }: { payload: StatusPayload; onChange:
     setError(null);
     try {
       await readApiJson(await reportPayment());
-      onChange();
+      refresh();
     } catch (error_) {
       clientLogger.error(error_);
       setError(apiErrorMessage(error_, t("engineRegistrationStatus.paymentSentFailed")));
@@ -130,7 +135,7 @@ function PaymentPanel({ payload, onChange }: { payload: StatusPayload; onChange:
 }
 
 /** Lets people give their tickets back before they pay. */
-function CancelButton({ onChange }: { onChange: () => void }) {
+function CancelButton() {
   const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [dialog, confirm] = useConfirm();
@@ -148,7 +153,7 @@ function CancelButton({ onChange }: { onChange: () => void }) {
     setError(null);
     try {
       await readApiJson(await cancelRegistration());
-      onChange();
+      refresh();
     } catch (error_) {
       clientLogger.error(error_);
       setError(apiErrorMessage(error_, t("engineRegistrationStatus.changeFailed")));
@@ -174,15 +179,7 @@ function CancelButton({ onChange }: { onChange: () => void }) {
   );
 }
 
-function NextStepPanel({
-  payload,
-  eventUrl,
-  onChange,
-}: {
-  payload: StatusPayload;
-  eventUrl: string;
-  onChange: () => void;
-}) {
+function NextStepPanel({ payload, eventUrl }: { payload: StatusPayload; eventUrl: string }) {
   const t = useT();
   const locale = useLocale();
   const { qrSvg } = payload;
@@ -209,10 +206,8 @@ function NextStepPanel({
           <p class={text.body}>{t("engineRegistrationStatus.qrHelp")}</p>
         </>
       )}
-      {isCancelled || qrSvg !== null ? null : (
-        <PaymentPanel payload={payload} onChange={onChange} />
-      )}
-      {canCancel ? <CancelButton onChange={onChange} /> : null}
+      {isCancelled || qrSvg !== null ? null : <PaymentPanel payload={payload} />}
+      {canCancel ? <CancelButton /> : null}
       <div class={layout.row}>
         <a class={text.link} href={eventUrl}>
           {t("shared.backToEvent")}
@@ -230,7 +225,9 @@ function StatusView(): JSX.Element | null {
   const locale = useLocale();
 
   const paymentText = usePaymentText();
-  const { data, error, loading, refresh } = useQuery(statusQuery());
+  const { data, error, loading } = useQuery(statusQuery());
+
+  useLive(data === null ? null : "/api/events/status/live", refresh);
 
   useEffect(() => {
     if (data === null) {
@@ -286,7 +283,7 @@ function StatusView(): JSX.Element | null {
           money={money}
           dateTime={dateTime}
         />
-        <NextStepPanel payload={data} eventUrl={eventUrl} onChange={refresh} />
+        <NextStepPanel payload={data} eventUrl={eventUrl} />
       </div>
       <div class={layout.halves}>
         <RegistrationContactCard

@@ -9,6 +9,7 @@ import { can } from "~/features/auth/permissions";
 import { MAX_REGISTRATION_SEARCH_QUERY_LENGTH } from "~/features/events/domain/limits";
 import { localized } from "~/features/events/domain/localized";
 import { refreshEvent, staffQueries } from "~/features/events/staff/shared/queries";
+import { useLiveEvent } from "~/features/events/staff/shared/use-live-event";
 import {
   ApiRequestError,
   apiClient,
@@ -92,6 +93,7 @@ function registrationIdIn(code: string): string | null {
 }
 
 export default function AdminCheckin({ eventId }: { eventId: string }): JSX.Element {
+  useLiveEvent(eventId);
   const t = useStaffT();
   const locale = useLocale();
   const canTakePayment = can(useSession().data?.user?.role, "eventPayment:write");

@@ -53,7 +53,10 @@ export async function remindUnpaid(db: DrizzleD1Database, now: Date): Promise<vo
 }
 
 /** Cancel overdue registrations with their email and audit entry, all or nothing. */
-export async function cancelOverdue(db: DrizzleD1Database, now: Date): Promise<number> {
+export async function cancelOverdue(
+  db: DrizzleD1Database,
+  now: Date,
+): Promise<{ id: string; eventId: string }[]> {
   const overdue = and(unpaid, lte(registrations.paymentDueAt, now));
   const canEmail = and(overdue, isNotNull(registrations.email));
   const results = await db.batch([
@@ -71,10 +74,10 @@ export async function cancelOverdue(db: DrizzleD1Database, now: Date): Promise<n
       .update(registrations)
       .set({ cancelledAt: now, cancelReason: "payment_overdue" })
       .where(overdue)
-      .returning({ id: registrations.id }),
+      .returning({ id: registrations.id, eventId: registrations.eventId }),
   ]);
 
-  return results[2].length;
+  return results[2];
 }
 
 /** Record that the attendee says they paid. Returns false when it no longer applies. */

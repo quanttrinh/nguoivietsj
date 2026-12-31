@@ -17,7 +17,7 @@ The first release replaces the old Google registration page. Anything not listed
 
 - [ ] Blog written by volunteers, as described in [Blog](#blog). It doesn't depend on the new backend
 - [ ] Visual form builder
-- [ ] Live updates
+- [x] Live updates
 - [x] Attendees fix their email or phone, or cancel until they pay. A new email address gets the registration link, and links sent to the old one stop working
 - [x] Messages to everyone, or only to people who have or haven't paid. Reminders go out a day before the event, or earlier when it has more than 80 attendees. Together they use at most 80 of the 110 daily emails, so registrations always have room
 - [x] Add to calendar link
@@ -69,12 +69,11 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
   - [x] Schedule reminders and cancellation, every 5 minutes
 - [x] Check-ins
 - [x] Status page
-- [ ] Live updates, after launch
-  - [ ] One Durable Object per event, with sockets tagged `staff` or by registration
-  - [ ] Check the origin and the staff or status session before connecting
-  - [ ] Send "changed" after check-ins, payments, cancellations and restores are saved
-  - [ ] Close the matching sockets on sign-out, and all of an event's sockets a day after it ends
-  - [ ] Client that connects only while the page is visible, reconnects with growing random delays, and reloads on connect and on "changed"
+- [x] Live updates
+  - [x] One Durable Object per event tells open staff and status pages that something changed. It stores nothing, and sleeps while connections are idle
+  - [x] Check the origin and the staff or status session before connecting
+  - [x] Pages connect only while visible, reconnect after growing random delays, and load again on "changed"
+  - [x] Sockets carry no data, so signing out or an event ending needs no extra step: loading again checks access
 - [ ] Event pages
   - [x] One link per event in each language, such as `/vi/events/tet-2027`, with old slugs redirecting
   - [x] Title, date and image in the HTML for link previews. The Worker fills in the static page with [HTMLRewriter](https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/)
@@ -371,7 +370,7 @@ The API tests change with the schema. Each step should end with the full suite p
 - **Passkeys for admins** would resist fake sign-in pages and avoid waiting for email.
 - **Cloudflare Email Sending** isn't an option for now, because emailing attendees needs the paid plan.
 - **Smart Placement** needs steady traffic from several locations.
-- **`@cloudflare/vitest-plugin`** for tests of the API and Durable Object inside the Workers runtime. Add it with the live updates.
+- **`@cloudflare/vitest-plugin`** for tests inside the Workers runtime. The Durable Object is about 20 lines, so the browser checks cover it for now.
 
 ## Frontend overhaul
 

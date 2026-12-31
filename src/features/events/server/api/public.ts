@@ -7,6 +7,7 @@ import { cache } from "hono/cache";
 import { publicForm } from "~/features/events/domain/forms/public-form";
 import { REGISTRATION_TURNSTILE_ACTION } from "~/features/events/domain/registration";
 import { findPublicEvent, listPublicEvents } from "~/features/events/server/events/store";
+import { notifyChange } from "~/features/events/server/live/notify";
 import {
   register,
   RegistrationFailureError,
@@ -183,6 +184,8 @@ export const publicEvents = new Hono<HonoEnv>()
 
         throw error;
       }
+
+      ctx.executionCtx.waitUntil(notifyChange(ctx.env, found.event.id));
 
       return registrationCreatedResponse(ctx, {
         hasEmail: email !== null,

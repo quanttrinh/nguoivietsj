@@ -15,6 +15,7 @@ import {
   type AdminSupportFilters,
 } from "~/features/events/staff/shared/queries";
 import { eventUrl } from "~/features/events/staff/shared/routes";
+import { useLiveEvent } from "~/features/events/staff/shared/use-live-event";
 import { usePaymentText } from "~/features/events/ui/use-payment-text";
 import type { apiClient } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
@@ -293,6 +294,7 @@ interface Props {
 }
 
 export default function AdminSupport({ eventId, query: search }: Props): JSX.Element {
+  useLiveEvent(eventId);
   const t = useStaffT();
   const locale = useLocale();
   const { route } = useLocation();

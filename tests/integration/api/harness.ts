@@ -41,6 +41,8 @@ export interface ApiHarness {
   settle: () => Promise<void>;
   /** Bodies of every email sent through the stubbed Mailtrap API. */
   sentEmails: string[];
+  /** Updates sent to open pages. */
+  changes: { eventId: string; to: string }[];
   /** Remove the email configuration for the current test. */
   disableEmail: () => void;
   clearSession: () => void;
@@ -77,9 +79,19 @@ export async function createApiHarness(): Promise<ApiHarness> {
     sendOtp: createLimiter(),
     verifyOtp: createLimiter(),
   };
+  const changes: ApiHarness["changes"] = [];
   const env = {
     DB: db,
     AUTH_SECRET,
+    EVENT_CHANNEL: {
+      getByName: (eventId: string) => ({
+        fetch: (url: URL) => {
+          changes.push({ eventId, to: url.pathname.slice(1) });
+
+          return Promise.resolve(new Response(null, { status: 204 }));
+        },
+      }),
+    },
     TURNSTILE_SECRET: "test-turnstile-secret",
     TURNSTILE_SITEVERIFY_URL: "https://turnstile.test/siteverify",
     TURNSTILE_SCRIPT_URL: "https://challenges.cloudflare.com/turnstile/v0/api.js",
@@ -172,6 +184,7 @@ export async function createApiHarness(): Promise<ApiHarness> {
     request,
     signIn,
     sentEmails,
+    changes,
     disableEmail: () => {
       const token = env.MAILTRAP_API_TOKEN;
       env.MAILTRAP_API_TOKEN = "";

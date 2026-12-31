@@ -1,4 +1,4 @@
-import { bindings, defineConfig, triggers } from "cf/config";
+import { bindings, defineConfig, exports, triggers } from "cf/config";
 
 import config from "./infra/environments.json" with { type: "json" };
 
@@ -35,7 +35,9 @@ export default defineConfig(({ mode }) => {
         logs: { enabled: true, headSamplingRate: 1 },
         traces: { enabled: true, headSamplingRate: staging ? 1 : 0.2, persist: true },
       },
+      exports: { EventChannel: exports.durableObject({ storage: "sqlite" }) },
       env: {
+        EVENT_CHANNEL: bindings.durableObject({ worker, exportName: "EventChannel" }),
         DB: bindings.d1({
           name: database,
           ...(databaseId === undefined ? {} : { id: databaseId }),

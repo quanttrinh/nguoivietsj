@@ -143,11 +143,11 @@ beforeEach(async () => {
 describe("payment holds", () => {
   it("cancels an overdue registration, frees its tickets and records why", async () => {
     await register("late", { quantity: 3 });
-    expect(await cancelOverdue(db, BEFORE_DUE)).toBe(0);
+    expect(await cancelOverdue(db, BEFORE_DUE)).toHaveLength(0);
     expect(await sold()).toBe(3);
 
-    expect(await cancelOverdue(db, DUE)).toBe(1);
-    expect(await cancelOverdue(db, DUE)).toBe(0);
+    expect(await cancelOverdue(db, DUE)).toHaveLength(1);
+    expect(await cancelOverdue(db, DUE)).toHaveLength(0);
     expect(await sold()).toBe(0);
     expect(await emailKinds()).toEqual(["cancelled"]);
     expect(await db.select().from(auditLog)).toMatchObject([
@@ -162,7 +162,7 @@ describe("payment holds", () => {
     await register("open", { paymentDueAt: null });
     expect(await reportPayment(db, "reported", day(6))).toBe(true);
 
-    expect(await cancelOverdue(db, day(30))).toBe(0);
+    expect(await cancelOverdue(db, day(30))).toHaveLength(0);
     expect(await sold()).toBe(3);
   });
 
@@ -179,7 +179,7 @@ describe("payment holds", () => {
     await register("deposit");
     await pay("deposit", { amountMinor: 500 });
 
-    expect(await cancelOverdue(db, DUE)).toBe(0);
+    expect(await cancelOverdue(db, DUE)).toHaveLength(0);
   });
 
   it("records a payment that arrives after cancellation", async () => {

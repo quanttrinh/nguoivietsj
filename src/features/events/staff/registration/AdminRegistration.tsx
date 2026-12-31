@@ -3,6 +3,7 @@ import type { JSX } from "preact";
 import { localized } from "~/features/events/domain/localized";
 import { staffQueries } from "~/features/events/staff/shared/queries";
 import { eventUrl } from "~/features/events/staff/shared/routes";
+import { useLiveEvent } from "~/features/events/staff/shared/use-live-event";
 import {
   RegistrationAnswersCard,
   RegistrationContactCard,
@@ -27,6 +28,7 @@ export default function AdminRegistration({
   eventId: string;
   registrationId: string;
 }): JSX.Element {
+  useLiveEvent(eventId);
   const t = useStaffT();
   const locale = useLocale();
   const query = useQuery(staffQueries.registration(eventId, registrationId));
