@@ -95,7 +95,7 @@ describe("public events API", () => {
 
     expect(response.status).toBe(200);
     expect(body.data?.form).toBeUndefined();
-    expect(response.headers.get("cache-control")).toContain("max-age=60");
+    expect(response.headers.get("cache-control")).toContain("s-maxage=30");
   });
 
   test("lists public events for a supported and unsupported locale", async ({ api }) => {

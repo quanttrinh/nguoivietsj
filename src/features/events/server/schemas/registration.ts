@@ -110,6 +110,8 @@ const manualRegistrationPayloadSchema = type({
   "metadata?": unknownRecordSchema,
 });
 
+export const attendeeListSchema = type({ "+": "reject", format: "'csv' | 'print'" });
+
 /**
  * Staff-assisted registration input.
  *

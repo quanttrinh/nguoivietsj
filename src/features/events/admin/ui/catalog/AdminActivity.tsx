@@ -30,6 +30,7 @@ export default function AdminActivity(): JSX.Element {
     [AUDIT_ACTION.registrationCancel, t("engineAdmin.registrationCancelAction")],
     [AUDIT_ACTION.registrationOverdue, t("engineAdmin.registrationOverdueAction")],
     [AUDIT_ACTION.registrationRestore, t("engineAdmin.registrationRestoreAction")],
+    [AUDIT_ACTION.attendeesExport, t("engineAdmin.attendeesExportAction")],
     [AUDIT_ACTION.checkIn, t("engineAdmin.checkInAction")],
     [AUDIT_ACTION.checkInUndo, t("engineAdmin.checkInUndoAction")],
   ]);

@@ -22,6 +22,9 @@ export function subpageLabel(subpage: string, t: Translator): string {
     case "activity": {
       return t("breadcrumb.activity");
     }
+    case "attendees": {
+      return t("engineAdmin.attendeeList");
+    }
     case "checkin": {
       return t("breadcrumb.checkin");
     }

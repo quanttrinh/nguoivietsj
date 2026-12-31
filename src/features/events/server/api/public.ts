@@ -64,6 +64,9 @@ function registrationEmailRateLimit(email: string): RateLimitSettings {
   };
 }
 
+/** Short, so edits and remaining tickets show quickly, but a busy page still rarely reaches D1. */
+const EVENT_CACHE_CONTROL = "public, max-age=10, s-maxage=30";
+
 /**
  * Cache on path plus a validated locale only.
  *
@@ -97,7 +100,6 @@ export const publicEvents = new Hono<HonoEnv>()
     "/",
     cache({
       cacheName: "event-list-v2",
-      cacheControl: "public, max-age=60, s-maxage=300",
       keyGenerator: (ctx) => eventCacheKey(ctx, "/api/events"),
       // Fire-and-forget: Hono passes cache.put() to ctx.waitUntil() when false,
       // so the write is still performed but no longer blocks the response.
@@ -106,13 +108,7 @@ export const publicEvents = new Hono<HonoEnv>()
     async (context) => {
       const events = await listPublicEvents(drizzle(context.env.DB), new Date());
 
-      return apiSuccess(
-        context,
-        { events },
-        {
-          headers: { "cache-control": "public, max-age=60, s-maxage=300" },
-        },
-      );
+      return apiSuccess(context, { events }, { headers: { "cache-control": EVENT_CACHE_CONTROL } });
     },
   )
   .get(
@@ -122,7 +118,6 @@ export const publicEvents = new Hono<HonoEnv>()
     sValidator("query", eventsQuerySchema, defaultValidationHandler),
     cache({
       cacheName: "event-detail-v3",
-      cacheControl: "public, max-age=60, s-maxage=300",
       keyGenerator: (ctx) =>
         eventCacheKey(ctx, `/api/events/${encodeURIComponent(ctx.req.param("slug") ?? "")}`),
       // Fire-and-forget: Hono passes cache.put() to ctx.waitUntil() when false,
@@ -145,11 +140,7 @@ export const publicEvents = new Hono<HonoEnv>()
       const onSale = event.ticketTypes.some((ticket) => ticket.active);
       const form = version !== null && onSale ? publicForm(event, version, locale) : null;
 
-      return apiSuccess(
-        ctx,
-        { form },
-        { headers: { "cache-control": "public, max-age=60, s-maxage=300" } },
-      );
+      return apiSuccess(ctx, { form }, { headers: { "cache-control": EVENT_CACHE_CONTROL } });
     },
   )
   .post(

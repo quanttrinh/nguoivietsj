@@ -1,6 +1,7 @@
 // @boundary shared
 import { CONTACT_KIND } from "~/features/events/domain/constants";
-import type { RegistrationContactRecord } from "~/features/events/domain/types";
+import { localized } from "~/features/events/domain/localized";
+import type { AnswerFieldView, RegistrationContactRecord } from "~/features/events/domain/types";
 
 /** Convert a schema default value to the text used by form controls. */
 export function defaultValueText(value: unknown): string {
@@ -13,6 +14,29 @@ export function defaultValueText(value: unknown): string {
   }
 
   return JSON.stringify(value);
+}
+
+/** An answer in words, using the labels of the choices. */
+export function answerText(
+  value: unknown,
+  field: AnswerFieldView | undefined,
+  { defaultLocale, locale, yes }: { defaultLocale: string; locale: string; yes: string },
+): string {
+  if (value === true) {
+    return yes;
+  }
+
+  const values: unknown[] = Array.isArray(value) ? value : [value];
+
+  return values
+    .map((item) => {
+      const option = field?.options.find((candidate) => candidate.value === item);
+
+      return option === undefined
+        ? defaultValueText(item)
+        : localized(option.label, locale, option.value, defaultLocale);
+    })
+    .join(", ");
 }
 
 export function contactDisplay(contact: RegistrationContactRecord): string {

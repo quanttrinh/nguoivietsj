@@ -9,6 +9,8 @@ const CASES: [role: string | null, permission: Permission, allowed: boolean][] =
   ["event_staff", "event:read", true],
   ["event_staff", "eventCheckin:write", true],
   ["event_staff", "eventPayment:write", true],
+  ["admin", "eventRegistration:export", true],
+  ["event_staff", "eventRegistration:export", false],
   ["event_staff", "event:create", false],
   ["event_staff", "eventTicket:read", false],
   ["event_staff", "user:manage", false],

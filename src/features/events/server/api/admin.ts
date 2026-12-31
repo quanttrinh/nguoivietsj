@@ -36,6 +36,7 @@ import {
   removePayments,
   refundPayments,
 } from "~/features/events/server/payments/store";
+import { listAttendees } from "~/features/events/server/registrations/attendees";
 import {
   cancelRegistration,
   extendPayment,
@@ -62,7 +63,10 @@ import {
   formVersionCreateSchema,
 } from "~/features/events/server/schemas/form";
 import { paymentExtensionSchema, paymentSchema } from "~/features/events/server/schemas/payment";
-import { manualRegistrationSchema } from "~/features/events/server/schemas/registration";
+import {
+  attendeeListSchema,
+  manualRegistrationSchema,
+} from "~/features/events/server/schemas/registration";
 import {
   ticketKeySchema,
   ticketTypeSchema,
@@ -862,6 +866,27 @@ export const adminEvents = new Hono<HonoEnv>()
         locale: registration.locale,
         registration,
       });
+    },
+  )
+  // A POST because each use is recorded.
+  .post(
+    "/:eventId/attendees",
+    requirePermission("eventRegistration:export"),
+    sValidator("param", eventParamSchema, defaultValidationHandler),
+    sValidator("json", attendeeListSchema, defaultValidationHandler),
+    async (ctx) => {
+      const { eventId } = ctx.req.valid("param");
+      const { format } = ctx.req.valid("json");
+      const db = drizzle(ctx.env.DB);
+      const event = await findEvent(db, eventId);
+
+      if (event === null) {
+        return eventNotFound(ctx);
+      }
+
+      const list = await listAttendees(db, { actorId: ctx.get("user").id, eventId, format });
+
+      return apiSuccess(ctx, { event, ...list });
     },
   )
   .get(

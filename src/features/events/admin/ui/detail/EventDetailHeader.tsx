@@ -37,6 +37,7 @@ export function EventDetailHeader({
   const canReadForm = can(role, "eventForm:read");
   const canReadCheckin = can(role, "eventCheckin:read");
   const canReadSupport = can(role, "eventSupport:read");
+  const canExport = can(role, "eventRegistration:export");
   const canReadActivity = can(role, "eventActivity:read");
 
   return (
@@ -136,6 +137,14 @@ export function EventDetailHeader({
               variant="outlined"
             >
               {t("engineAdmin.supportLink")}
+            </qui-button>
+          ) : null}
+          {canExport ? (
+            <qui-button
+              href={adminEventUrl(locale, { view: "attendees", eventId: current.id })}
+              variant="outlined"
+            >
+              {t("engineAdmin.attendeeList")}
             </qui-button>
           ) : null}
           {canReadActivity ? (

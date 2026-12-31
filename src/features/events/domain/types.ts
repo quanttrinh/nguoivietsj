@@ -98,6 +98,17 @@ export type PublicEventSummary = Pick<
   | "summary"
 >;
 
+/** Minimal field metadata needed to label a registration's custom answers. */
+export interface AnswerFieldView {
+  key: string;
+  label: LocalizedText;
+  /** Choices, so an answer can be shown by its label. */
+  options: readonly { value: string; label: LocalizedText }[];
+}
+
+/** A spreadsheet file, or a list to print for the door. */
+export type AttendeeListFormat = "csv" | "print";
+
 export interface FormVersionRecord {
   eventId: string;
   version: number;

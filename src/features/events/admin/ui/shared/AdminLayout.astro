@@ -24,6 +24,7 @@ const t = useT(Astro.currentLocale);
 
 const styles = {
   headerActions: css({ display: "flex", alignItems: "center", gap: "3" }),
+  screenOnly: css({ _print: { display: "none" } }),
   protectedContent: css({
     "&[hidden]": { display: "none !important" },
   }),
@@ -37,7 +38,7 @@ const styles = {
       <AdminLogout locale={locale} />
     </div>
   </Fragment>
-  <div data-admin-protected hidden class={styles.protectedContent}>
+  <div data-admin-protected hidden class={cx(styles.protectedContent, styles.screenOnly)}>
     <AdminBreadcrumbs client:load />
   </div>
   <div data-admin-protected hidden class={styles.protectedContent}>

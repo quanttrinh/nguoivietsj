@@ -1,0 +1,42 @@
+---
+// @boundary astro
+
+import { useT } from "virtual:i18n-picker";
+
+import { css } from "styled-system/css";
+import AdminAttendees from "~/features/events/admin/ui/attendees/AdminAttendees";
+import AdminLayout from "~/features/events/admin/ui/shared/AdminLayout.astro";
+import AdminPageHeader from "~/features/events/admin/ui/shared/AdminPageHeader.astro";
+import { adminPageStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
+import { locales, useLocale } from "~/platform/i18n";
+import Panel from "~/platform/ui/Panel.astro";
+
+export function getStaticPaths(): { params: { locale: string } }[] {
+  return locales.map((locale) => ({ params: { locale } }));
+}
+
+const { locale } = useLocale(Astro.url);
+const t = useT(Astro.currentLocale);
+---
+
+<AdminLayout
+  title={t("engineAdmin.attendeeList")}
+  description={t("engineAdmin.attendeeListIntro")}
+  noindex
+>
+  <section class={adminPageStyles.section}>
+    <div class={css({ _print: { display: "none" } })}>
+      <AdminPageHeader
+        locale={locale}
+        title=""
+        titleId="engine-attendees-title"
+        preserveTitle
+        intro={t("engineAdmin.attendeeListIntro")}
+      />
+    </div>
+
+    <Panel padding="lg">
+      <AdminAttendees client:load />
+    </Panel>
+  </section>
+</AdminLayout>

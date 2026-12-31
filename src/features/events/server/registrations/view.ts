@@ -3,6 +3,7 @@ import type { DrizzleD1Database } from "drizzle-orm/d1";
 
 import { FORM_VERSION_STATUS } from "~/features/events/domain/constants";
 import type {
+  AnswerFieldView,
   CheckinRecord,
   EventDetail,
   FormVersionRecord,
@@ -13,10 +14,7 @@ import type {
 import { findEvent } from "~/features/events/server/events/store";
 import { findForm } from "~/features/events/server/forms/store";
 import { findPayment } from "~/features/events/server/payments/store";
-import {
-  answerFieldsFromSchema,
-  type AnswerFieldView,
-} from "~/features/events/server/services/registration-answer-fields";
+import { answerFieldsFromSchema } from "~/features/events/server/services/registration-answer-fields";
 
 import { findRegistration, type RegistrationRow } from "./store";
 

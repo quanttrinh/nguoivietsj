@@ -124,6 +124,30 @@ describe("changing a registration", () => {
     });
   });
 
+  test("lists every attendee for an admin only, and records it", async ({ api }) => {
+    const id = await add(api);
+    const list = (format: string, headers?: Record<string, string>) =>
+      api.request(`/api/admin/events/${EVENT}/attendees`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: JSON.stringify({ format }),
+      });
+    const response = await list("csv");
+    const body = (await response.json()) as {
+      data: { attendees: { id: string; tickets: Record<string, number> }[] };
+    };
+    const found = body.data.attendees.find((attendee) => attendee.id === id);
+    expect(Object.values(found?.tickets ?? {})).toEqual([1]);
+
+    const entry = await api.db
+      .prepare("SELECT action, details FROM audit_log WHERE event_id = ? ORDER BY id DESC LIMIT 1")
+      .bind(EVENT)
+      .first();
+    expect(entry).toEqual({ action: "attendees.export", details: '{"format":"csv"}' });
+    expect(await list("pdf")).toMatchObject({ status: 400 });
+    expect(await list("csv", { cookie: "none=1" })).toMatchObject({ status: 401 });
+  });
+
   test("cancels with an email, then restores with a new date", async ({ api }) => {
     const id = await add(api);
     expect(await send(api, `/${id}/cancel`)).toMatchObject({ status: 200 });

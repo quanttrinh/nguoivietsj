@@ -1,16 +1,8 @@
 // @boundary server
 import { parseForm } from "~/features/events/domain/forms/check-form";
 import { isCustom, questionsOf } from "~/features/events/domain/forms/form";
-import type { LocalizedText } from "~/features/events/domain/types";
+import type { AnswerFieldView } from "~/features/events/domain/types";
 import { boundedCache } from "~/platform/utils/cache";
-
-/** Minimal field metadata needed to label a registration's custom answers. */
-export interface AnswerFieldView {
-  key: string;
-  label: LocalizedText;
-  /** Choices, so an answer can be shown by its label. */
-  options: readonly { value: string; label: LocalizedText }[];
-}
 
 /**
  * Published versions never change, so `eventId:version` is a stable cache key

@@ -234,6 +234,10 @@ export const adminRefresh = {
     revalidateKeys((key) => matchesPrefix(key, `admin:activity:${eventId}`));
   },
 
+  afterAttendeeExport(eventId: string): void {
+    revalidateKeys((key) => matchesPrefix(key, `admin:activity:${eventId}`));
+  },
+
   afterCheckinWrite(eventId: string): void {
     revalidateKeys((key) => matchesPrefix(key, `admin:overview:${eventId}`));
     revalidateKeys((key) => matchesPrefix(key, `admin:registration:${eventId}`));
