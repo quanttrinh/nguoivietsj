@@ -1,5 +1,5 @@
 ---
-import { useT } from "virtual:i18n-picker";
+import { publicI18n, useT } from "~/platform/i18n/catalogs";
 
 import PublicRegistration from "~/features/events/public/registration/PublicRegistration";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
@@ -27,5 +27,5 @@ const t = useT(Astro.currentLocale);
       <meta property="og:image:alt" content={t("site.brand")} />
       <meta name="twitter:card" content="summary_large_image" />
     </Fragment>
-  <PublicRegistration client:load />
+  <PublicRegistration client:load i18n={publicI18n(Astro.currentLocale)} />
 </BaseLayout>

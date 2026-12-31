@@ -2,7 +2,7 @@ import type { JSX } from "preact";
 
 import { USER_ROLE, type UserRole } from "~/features/auth/roles";
 import { readFormValue } from "~/platform/client/form-controls";
-import { useT } from "~/platform/i18n/preact";
+import { useStaffT } from "~/platform/i18n/preact";
 import { layout } from "~/platform/ui/recipes";
 import "~/platform/ui/define-form-controls";
 
@@ -26,7 +26,7 @@ export function UserForm({
   onSubmit: (draft: UserDraft) => void;
   onCancel: () => void;
 }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
 
   return (
     <form

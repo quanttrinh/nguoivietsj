@@ -10,7 +10,7 @@ import { statusSessions } from "~/features/events/server/db/status";
 import { findPayments } from "~/features/events/server/payments/store";
 import { createCheckinQrGif } from "~/features/events/server/services/checkin-qr";
 import { STATUS_LINK_POLICY } from "~/features/events/server/status/access";
-import { defaultLocale, isLocale, type Locale } from "~/generated/i18n/locales";
+import { defaultLocale, isLocale, type Locale } from "~/platform/i18n/locales";
 import { newSession } from "~/platform/server/access/sessions";
 import {
   isEmailConfigured,

@@ -1,71 +1,39 @@
-import { createContext, type ComponentChildren, type ComponentType, type JSX } from "preact";
+import { createContext, type ComponentType, type JSX } from "preact";
 import { useContext, useMemo } from "preact/hooks";
 
-import { defaultLocale, type Locale } from "~/generated/i18n/locales";
+import type { IslandI18n } from "./catalogs";
+import type { TranslationKey } from "./keys";
+import type { Locale } from "./locales";
+import { createT, type Translator } from "./translate";
 
-import { createT, type TranslationDictionary, type Translator } from "./translate";
+const I18nContext = createContext<{ locale: Locale; t: Translator<TranslationKey> } | null>(null);
 
-interface I18nProviderProps {
-  dictionary: TranslationDictionary;
-  locale: Locale;
-  children?: ComponentChildren | undefined;
-}
+function useI18n() {
+  const i18n = useContext(I18nContext);
 
-const I18nContext = createContext<Translator | null>(null);
-const LocaleContext = createContext<Locale | null>(null);
-
-export function I18nProvider({ dictionary, locale, children }: I18nProviderProps): JSX.Element {
-  const translate = useMemo(() => createT(dictionary), [dictionary]);
-
-  return (
-    <LocaleContext.Provider value={locale}>
-      <I18nContext.Provider value={translate}>{children}</I18nContext.Provider>
-    </LocaleContext.Provider>
-  );
-}
-
-export function useLocale(): Locale {
-  const locale = useContext(LocaleContext);
-
-  if (locale === null) {
-    throw new Error("useLocale must be used inside an I18nProvider");
+  if (i18n === null) {
+    throw new Error("Wrap the component Astro renders in withI18n");
   }
 
-  return locale;
+  return i18n;
 }
 
-export function useT(): Translator {
-  const translate = useContext(I18nContext);
+export const useLocale = (): Locale => useI18n().locale;
 
-  if (translate === null) {
-    throw new Error("useT must be used inside an I18nProvider");
-  }
+export const useT = (): Translator => useI18n().t;
 
-  return translate;
-}
+/** Can also read the staff translations, which public pages don't have. */
+export const useStaffT = (): Translator<TranslationKey> => useI18n().t;
 
-interface WithI18nProps {
-  __i18n?: TranslationDictionary | undefined;
-  __locale?: Locale | undefined;
-}
-
-export function withI18n<Props extends WithI18nProps>(
-  Component: ComponentType<Omit<Props, "__i18n" | "__locale">>,
-): ComponentType<Props> {
-  function I18nWrapped(props: Props): JSX.Element {
-    const { __i18n: dictionary, __locale: locale, ...rest } = props;
-
-    if (dictionary === undefined) {
-      return <Component {...rest} />;
-    }
+/** Give a component rendered by Astro its translations. Pass `publicI18n` or `staffI18n`. */
+export function withI18n(Component: ComponentType): ComponentType<{ i18n: IslandI18n }> {
+  return function WithI18n({ i18n: { locale, messages } }): JSX.Element {
+    const value = useMemo(() => ({ locale, t: createT(messages) }), [locale, messages]);
 
     return (
-      <I18nProvider dictionary={dictionary} locale={locale ?? defaultLocale}>
-        <Component {...rest} />
-      </I18nProvider>
+      <I18nContext.Provider value={value}>
+        <Component />
+      </I18nContext.Provider>
     );
-  }
-
-  I18nWrapped.displayName = `withI18n(${Component.displayName ?? Component.name})`;
-  return I18nWrapped;
+  };
 }

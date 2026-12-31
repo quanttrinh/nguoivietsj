@@ -1,7 +1,7 @@
 import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 
-import type { ApiCode } from "~/generated/i18n/apiMessages";
+import type { ApiCode } from "~/platform/server/api/messages";
 import { serverLogger } from "~/platform/server/logger";
 
 import { apiError } from "./helpers/responses/api-error-factory";

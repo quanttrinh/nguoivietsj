@@ -2,7 +2,7 @@ import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
 
 import type { apiClient } from "~/platform/client/api/client";
-import { useT } from "~/platform/i18n/preact";
+import { useStaffT } from "~/platform/i18n/preact";
 import { Detail, DetailList } from "~/platform/ui/DetailList";
 import { Panel } from "~/platform/ui/Panel";
 import { text } from "~/platform/ui/recipes";
@@ -19,7 +19,7 @@ export function RegistrationEmailsCard({
   emails: readonly Email[];
   dateTime: Intl.DateTimeFormat;
 }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const kinds: Record<Email["kind"], string> = {
     registration_received: t("engineAdmin.emailReceived"),
     payment_reminder: t("engineAdmin.emailReminder"),

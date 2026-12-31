@@ -10,7 +10,7 @@ import { localized } from "~/features/events/domain/localized";
 import { staffQueries } from "~/features/events/staff/shared/queries";
 import { eventUrl, newEventUrl } from "~/features/events/staff/shared/routes";
 import { useQuery } from "~/platform/client/query/use-query";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { Pager } from "~/platform/ui/Pager";
 import { badge, panel, text } from "~/platform/ui/recipes";
 import { dateFormatter } from "~/platform/utils/format";
@@ -30,7 +30,7 @@ const styles = {
 };
 
 export default function AdminCatalog(): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
 
   const role = useSession().data?.user?.role;

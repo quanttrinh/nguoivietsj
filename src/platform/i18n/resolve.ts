@@ -1,4 +1,4 @@
-import { defaultLocale, isLocale, type Locale } from "~/generated/i18n/locales";
+import { defaultLocale, isLocale, type Locale } from "~/platform/i18n/locales";
 
 function supportedLocale(value: string | null | undefined): Locale | null {
   if (value == null) {

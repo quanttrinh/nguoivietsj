@@ -8,7 +8,7 @@ import { eventUrl } from "~/features/events/staff/shared/routes";
 import { apiClient, apiResponseMessage, readApiJson } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { Notice, type Message } from "~/platform/ui/Notice";
 import { Panel } from "~/platform/ui/Panel";
 import { layout } from "~/platform/ui/recipes";
@@ -37,7 +37,7 @@ function TicketTypeFormBody({
   /** Null for a new ticket type. */
   ticket: TicketType | null;
 }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
   const { route } = useLocation();
   const [confirmDialog, confirm] = useConfirm();
@@ -199,7 +199,7 @@ interface Props {
 }
 
 export default function TicketTypeForm({ eventId, ticketKey, mode }: Props): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const query = useQuery(staffQueries.event(eventId));
 
   return (

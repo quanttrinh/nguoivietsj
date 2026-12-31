@@ -3,7 +3,7 @@ import type { JSX } from "preact";
 
 import { eventUrl } from "~/features/events/staff/shared/routes";
 import { apiClient } from "~/platform/client/api/client";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { DataTable } from "~/platform/ui/DataTable";
 import { Panel } from "~/platform/ui/Panel";
 import { badge, text } from "~/platform/ui/recipes";
@@ -15,7 +15,7 @@ type EventDetail = InferResponseType<typeof getOverview, 200>["data"]["event"];
 const orUnlimited = (value: number | null) => value ?? "∞";
 
 export function TicketTypesPanel({ current }: { current: EventDetail }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
   const editHref = (key: string): string =>
     eventUrl(locale, current.id, `ticket-types/${encodeURIComponent(key)}/edit`);

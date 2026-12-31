@@ -14,6 +14,8 @@ const screens = ["**/ui/**", "~/features/events/{public,staff}/**"];
 const sides = {
   "**": ["**/client/**", "**/server/**", ...screens],
   "**/{client,layouts,public,staff,ui}/**": ["**/server/**"],
+  // Holds every language, so only Astro files may use it.
+  "**/{client,layouts,public,staff,ui}/**/*.{ts,tsx}": ["**/server/**", "**/i18n/catalogs"],
   "**/server/**": ["**/client/**", ...screens],
 };
 
@@ -87,7 +89,7 @@ export default defineConfig({
     "typescript/prefer-readonly-parameter-types": "off",
     "eslint/eqeqeq": ["error", "smart"],
   },
-  ignorePatterns: [".*/", "src/generated/"],
+  ignorePatterns: [".*/"],
   overrides: [
     ...importRules,
     {

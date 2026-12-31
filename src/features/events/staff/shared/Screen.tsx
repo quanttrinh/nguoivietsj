@@ -5,7 +5,7 @@ import { wrap } from "styled-system/patterns";
 
 import { localized } from "~/features/events/domain/localized";
 import { useQuery } from "~/platform/client/query/use-query";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { PageHeader } from "~/platform/ui/PageHeader";
 import { layout, text } from "~/platform/ui/recipes";
 
@@ -44,7 +44,7 @@ export function Screen({
   actions,
   children,
 }: Props): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
   const { data } = useQuery(eventId === undefined ? null : staffQueries.eventTitle(eventId));
   const event = data?.event;

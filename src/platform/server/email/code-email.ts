@@ -1,4 +1,4 @@
-import type { Locale } from "~/generated/i18n/locales";
+import type { Locale } from "~/platform/i18n/locales";
 import { CODE_POLICY } from "~/platform/server/access/codes";
 
 import type { EmailContent } from "./index";

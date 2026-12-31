@@ -5,7 +5,7 @@ import { vstack } from "styled-system/patterns";
 import { staffQueries } from "~/features/events/staff/shared/queries";
 import { eventUrl } from "~/features/events/staff/shared/routes";
 import { useQuery } from "~/platform/client/query/use-query";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
 import { QrImage } from "~/platform/ui/QrImage";
 import { text } from "~/platform/ui/recipes";
@@ -34,7 +34,7 @@ export default function AdminQr({
   eventId: string;
   registrationId: string;
 }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
   const query = useQuery(staffQueries.registrationQr(eventId, registrationId));
 

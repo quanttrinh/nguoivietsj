@@ -11,7 +11,7 @@ import {
   RegistrationTicketsCard,
 } from "~/features/events/ui/RegistrationOverviewCards";
 import { useQuery } from "~/platform/client/query/use-query";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { layout } from "~/platform/ui/recipes";
 import { dateTimeFormatter, moneyFormatter } from "~/platform/utils/format";
 
@@ -27,7 +27,7 @@ export default function AdminRegistration({
   eventId: string;
   registrationId: string;
 }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
   const query = useQuery(staffQueries.registration(eventId, registrationId));
 

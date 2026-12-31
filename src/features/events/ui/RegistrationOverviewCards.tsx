@@ -61,13 +61,13 @@ export function RegistrationOverviewCard({
       <DetailList>
         <Detail term={t("shared.event")}>{eventTitle}</Detail>
         <Detail term={t("shared.name")}>{registration.fullName}</Detail>
-        <Detail term={t("engineAdmin.registrationId")}>
+        <Detail term={t("shared.registrationId")}>
           <code class={text.code}>{registration.id}</code>
         </Detail>
         <Detail term={t("shared.created")}>
           {dateTime.format(new Date(registration.createdAt))}
         </Detail>
-        <Detail term={t("engineAdmin.formVersion")}>
+        <Detail term={t("shared.formVersion")}>
           {registration.formVersion === null ? "—" : String(registration.formVersion)}
         </Detail>
         <Detail term={t("shared.amountDue")}>{money.format(amountDue / 100)}</Detail>
@@ -82,18 +82,18 @@ export function RegistrationOverviewCard({
         {payment === null ? null : (
           <>
             <Detail term={t("shared.amountPaid")}>{money.format(amountPaid / 100)}</Detail>
-            <Detail term={t("engineAdmin.paymentMethod")}>
+            <Detail term={t("shared.paymentMethod")}>
               {paymentMethodLabel(payment.method, {
                 cash: t("shared.cash"),
                 eTransfer: t("shared.eTransfer"),
                 other: t("shared.other"),
               })}
             </Detail>
-            <Detail term={t("engineAdmin.paymentConfirmedAt")}>
+            <Detail term={t("shared.paymentConfirmedAt")}>
               {dateTime.format(new Date(payment.updatedAt))}
             </Detail>
             {(payment.note ?? "") === "" ? null : (
-              <Detail term={t("engineAdmin.paymentNote")}>{payment.note}</Detail>
+              <Detail term={t("shared.paymentNote")}>{payment.note}</Detail>
             )}
           </>
         )}
@@ -111,19 +111,19 @@ export function RegistrationContactCard({
   const t = useT();
   const fields = [
     [t("shared.email"), email],
-    [t("engineAdmin.phone"), phone],
-    [t("engineAdmin.addressLine1"), address?.line1],
-    [t("engineAdmin.addressLine2"), address?.line2],
+    [t("shared.phone"), phone],
+    [t("shared.addressLine1"), address?.line1],
+    [t("shared.addressLine2"), address?.line2],
     [t("shared.city"), address?.city],
-    [t("engineAdmin.province"), address?.province],
-    [t("engineAdmin.postalCode"), address?.postalCode],
+    [t("shared.province"), address?.province],
+    [t("shared.postalCode"), address?.postalCode],
     [t("shared.country"), address?.country],
   ].filter(([, value]) => value != null);
 
   return (
-    <Panel title={t("engineAdmin.contacts")}>
+    <Panel title={t("shared.contacts")}>
       {fields.length === 0 ? (
-        <p class={text.muted}>{t("engineAdmin.noContacts")}</p>
+        <p class={text.muted}>{t("shared.noContacts")}</p>
       ) : (
         <DetailList>
           {fields.map(([term, value]) => (
@@ -180,9 +180,9 @@ export function RegistrationAnswersCard({
   const fields = new Map(answerFields.map((field) => [field.key, field]));
 
   return (
-    <Panel title={t("engineAdmin.customAnswers")} count={entries.length}>
+    <Panel title={t("shared.customAnswers")} count={entries.length}>
       {entries.length === 0 ? (
-        <p class={text.muted}>{t("engineAdmin.noAnswers")}</p>
+        <p class={text.muted}>{t("shared.noAnswers")}</p>
       ) : (
         <DetailList>
           {entries.map(([key, value]) => {
@@ -214,7 +214,7 @@ export function RegistrationMetadataCard({
   const entries = Object.entries(metadata);
 
   return (
-    <Panel title={t("engineAdmin.metadata")} count={entries.length}>
+    <Panel title={t("shared.metadata")} count={entries.length}>
       {entries.length === 0 ? (
         <p class={text.muted}>—</p>
       ) : (

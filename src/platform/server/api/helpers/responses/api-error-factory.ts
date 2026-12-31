@@ -1,9 +1,9 @@
 import type { Context } from "hono";
 
-import { type ApiCode, dictionaries } from "~/generated/i18n/apiMessages";
 import type { ApiIssue } from "~/platform/contracts/response";
 import { defaultLocale, isLocale, type Locale } from "~/platform/i18n";
 import { resolveRequestLocale } from "~/platform/i18n/resolve";
+import { type ApiCode, dictionaries } from "~/platform/server/api/messages";
 
 import {
   errorResponse as buildApiError,

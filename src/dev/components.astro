@@ -1,4 +1,5 @@
 ---
+import { publicI18n } from "~/platform/i18n/catalogs";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
 import { locales } from "~/platform/i18n";
 
@@ -10,5 +11,5 @@ export function getStaticPaths(): { params: { locale: string } }[] {
 ---
 
 <BaseLayout title="Components" description="Every shared component and state" noindex>
-  <Components client:only="preact" />
+  <Components client:only="preact" i18n={publicI18n(Astro.currentLocale)} />
 </BaseLayout>

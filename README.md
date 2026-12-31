@@ -22,8 +22,7 @@ Seeded local accounts: `admin@example.com`, `staff@example.com`. Sign in by
 requesting a one-time code sent to your email. Event list:
 `http://localhost:4321/en/events/`.
 
-`aube install` generates Panda CSS, Worker types, and the i18n modules from
-`plugins/i18n.ts`; `doppler run -- aube install` also supplies the GitHub Packages
+`aube install` generates Panda CSS and Worker types; `doppler run -- aube install` also supplies the GitHub Packages
 token for the private Qui packages.
 
 ## Agent setup

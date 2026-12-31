@@ -17,7 +17,7 @@ import {
 } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
 import { layout, text } from "~/platform/ui/recipes";
 import { moneyFormatter, timeFormatter } from "~/platform/utils/format";
@@ -92,7 +92,7 @@ function registrationIdIn(code: string): string | null {
 }
 
 export default function AdminCheckin({ eventId }: { eventId: string }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
   const canTakePayment = can(useSession().data?.user?.role, "eventPayment:write");
   const [search, setSearch] = useState("");
@@ -310,7 +310,7 @@ function OutcomeCard({
   onPaid: (id: string) => void;
   onSkip: () => void;
 }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
 
   if (outcome.kind === "refused") {
     return <Notice tone="error">{outcome.message}</Notice>;

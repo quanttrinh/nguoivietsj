@@ -12,7 +12,7 @@ import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/c
 import { readFormValue } from "~/platform/client/form-controls";
 import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { DataTable } from "~/platform/ui/DataTable";
 import { Dialog } from "~/platform/ui/Dialog";
 import { Notice, type Message } from "~/platform/ui/Notice";
@@ -36,7 +36,7 @@ type AdminUser = InferResponseType<typeof usersApi.$get, 200>["data"]["users"][n
 const EVERYONE: AdminUsersFilters = { query: "", field: "email", role: "", page: 1 };
 
 export default function AdminUsers(): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
   const [filters, setFilters] = useState(EVERYONE);
   const [cleared, setCleared] = useState(0);

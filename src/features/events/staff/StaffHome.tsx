@@ -2,14 +2,14 @@ import type { JSX } from "preact";
 
 import { useSession } from "~/features/auth/client/session";
 import { can } from "~/features/auth/permissions";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { layout, panel, text } from "~/platform/ui/recipes";
 
 import { eventsUrl, usersUrl } from "./shared/routes";
 import { Screen } from "./shared/Screen";
 
 export default function StaffHome(): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
   const role = useSession().data?.user?.role;
   const cards = [

@@ -16,7 +16,7 @@ import {
 import type { EventDetail } from "~/features/events/domain/types";
 import { EMAIL_PATTERN } from "~/features/events/ui/contact-patterns";
 import { defaultLocale, locales } from "~/platform/i18n";
-import { useT } from "~/platform/i18n/preact";
+import { useStaffT } from "~/platform/i18n/preact";
 import { Panel } from "~/platform/ui/Panel";
 import { layout, text } from "~/platform/ui/recipes";
 
@@ -36,7 +36,7 @@ export function IdentityPanel({
   mode,
   intro,
 }: Props & { mode: EventFormMode; intro: string }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const kept = mode === "clone" ? null : source;
 
   return (
@@ -97,7 +97,7 @@ export function IdentityPanel({
 }
 
 export function ContentPanel({ source }: Props): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const mainLocale = source?.defaultLocale ?? defaultLocale;
   const help = (language: string): string | undefined =>
     language === mainLocale ? undefined : t("engineAdmin.optionalTranslation");
@@ -144,7 +144,7 @@ function UrlField({
   value: string | null | undefined;
   full?: boolean;
 }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
 
   return (
     <Field label={label} help={t("engineAdmin.optionalUrl")} full={full}>
@@ -154,7 +154,7 @@ function UrlField({
 }
 
 export function LocationPanel({ source }: Props): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const location = source?.location;
 
   return (
@@ -188,7 +188,7 @@ export function LocationPanel({ source }: Props): JSX.Element {
 }
 
 export function LimitsPanel({ source }: Props): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const limits = source?.limits;
 
   return (
@@ -226,7 +226,7 @@ export function LimitsPanel({ source }: Props): JSX.Element {
 }
 
 export function PaymentPanel({ source }: Props): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const etransfer = source?.payments.etransfer;
   const cash = source?.payments.cash;
   const holdDays = source === null ? DEFAULT_PAYMENT_HOLD_DAYS : source.paymentHoldDays;

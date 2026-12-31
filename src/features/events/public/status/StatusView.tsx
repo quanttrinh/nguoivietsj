@@ -16,7 +16,7 @@ import { usePaymentText } from "~/features/events/ui/use-payment-text";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { useApiQuery } from "~/platform/client/api/use-api-query";
 import { clientLogger } from "~/platform/client/logger";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useT, withI18n } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
 import { Panel } from "~/platform/ui/Panel";
 import { QrImage } from "~/platform/ui/QrImage";
@@ -165,7 +165,7 @@ function NextStepPanel({
   );
 }
 
-export default function StatusView(): JSX.Element | null {
+function StatusView(): JSX.Element | null {
   const t = useT();
   const locale = useLocale();
 
@@ -264,3 +264,5 @@ export default function StatusView(): JSX.Element | null {
     </section>
   );
 }
+
+export default withI18n(StatusView);

@@ -7,7 +7,7 @@ import { useSession } from "~/features/auth/client/session";
 import { signOut } from "~/features/auth/client/sign-in";
 import { apiErrorMessage } from "~/platform/client/api/client";
 import { revalidateKeys } from "~/platform/client/query/client";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useStaffT, withI18n } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
 import { PageHeader } from "~/platform/ui/PageHeader";
 import { layout } from "~/platform/ui/recipes";
@@ -47,7 +47,7 @@ function focusHeading() {
 }
 
 function StaffActions() {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +87,7 @@ function StaffActions() {
 }
 
 function SignInNeeded() {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
   const { pathname, search } = globalThis.location;
   const params = new URLSearchParams({ redirect: `${pathname}${search}` });
@@ -104,7 +104,7 @@ function SignInNeeded() {
 }
 
 function NotFound() {
-  const t = useT();
+  const t = useStaffT();
 
   return <PageHeader title={t("site.notFound.title")} intro={t("site.notFound.message")} />;
 }
@@ -143,7 +143,7 @@ function Screens() {
 }
 
 /** The whole staff area. One page per language, with its own links. */
-export default function StaffApp(): JSX.Element {
+function StaffApp(): JSX.Element {
   const home = staffHomeUrl(useLocale());
   const session = useSession();
 
@@ -164,3 +164,5 @@ export default function StaffApp(): JSX.Element {
     </LocationProvider>
   );
 }
+
+export default withI18n(StaffApp);

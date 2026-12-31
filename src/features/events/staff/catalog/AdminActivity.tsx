@@ -3,7 +3,7 @@ import type { JSX } from "preact";
 import { AUDIT_ACTION } from "~/features/events/domain/constants";
 import { staffQueries } from "~/features/events/staff/shared/queries";
 import { useQuery } from "~/platform/client/query/use-query";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { DataTable } from "~/platform/ui/DataTable";
 import { text } from "~/platform/ui/recipes";
 import { dateTimeFormatter } from "~/platform/utils/format";
@@ -12,7 +12,7 @@ import { Loaded } from "../shared/Loaded";
 import { Screen } from "../shared/Screen";
 
 export default function AdminActivity({ eventId }: { eventId: string }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
 
   const actionLabels = new Map<string, string>([
@@ -65,7 +65,7 @@ export default function AdminActivity({ eventId }: { eventId: string }): JSX.Ele
                   render: ({ targetId }) => <code class={text.code}>{targetId ?? "—"}</code>,
                 },
                 {
-                  label: t("engineAdmin.metadata"),
+                  label: t("shared.metadata"),
                   render: ({ metadata }) => (
                     <code class={text.code}>
                       {metadata === null ? "—" : JSON.stringify(metadata)}

@@ -1,5 +1,5 @@
 ---
-import { useT } from "virtual:i18n-picker";
+import { staffI18n, useT } from "~/platform/i18n/catalogs";
 
 import StaffApp from "~/features/events/staff/StaffApp";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
@@ -13,5 +13,5 @@ const t = useT(Astro.currentLocale);
 ---
 
 <BaseLayout title={t("shared.administration")} description={t("engineAdmin.adminHomeIntro")} noindex>
-  <StaffApp client:only="preact" />
+  <StaffApp client:only="preact" i18n={staffI18n(Astro.currentLocale)} />
 </BaseLayout>

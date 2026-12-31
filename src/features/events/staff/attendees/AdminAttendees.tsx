@@ -8,7 +8,7 @@ import { refreshEvent } from "~/features/events/staff/shared/queries";
 import { usePaymentText } from "~/features/events/ui/use-payment-text";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { downloadText } from "~/platform/client/download";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { DataTable } from "~/platform/ui/DataTable";
 import { Notice } from "~/platform/ui/Notice";
 import { layout, text } from "~/platform/ui/recipes";
@@ -32,7 +32,7 @@ const styles = {
 
 /** Download everyone registered, or print a list for the door in case the internet fails. */
 export default function AdminAttendees({ eventId }: { eventId: string }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
   const paymentText = usePaymentText();
   const [list, setList] = useState<AttendeeList | null>(null);

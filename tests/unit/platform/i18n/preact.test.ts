@@ -2,51 +2,41 @@ import { h } from "preact";
 import { render } from "preact-render-to-string";
 import { describe, expect, test } from "vitest";
 
-import { I18nProvider, useLocale, withI18n, useT } from "~/platform/i18n/preact";
-import { createT, type TranslationDictionary } from "~/platform/i18n/translate";
+import { publicI18n, staffI18n, useT as useAstroT } from "~/platform/i18n/catalogs";
+import { useLocale, useStaffT, useT, withI18n } from "~/platform/i18n/preact";
+import { createT } from "~/platform/i18n/translate";
 
-interface Injected {
-  __i18n?: TranslationDictionary | undefined;
+function Label() {
+  return h("span", null, `${useLocale()}: ${useT()("shared.cancel")}`);
 }
 
-function Translated() {
-  const t = useT();
-  return h("span", null, t("engineAdmin.loading"));
+function StaffLabel() {
+  return h("span", null, useStaffT()("engineAdmin.loading"));
 }
 
-function LocaleLabel() {
-  return h("span", null, useLocale());
-}
+describe("translations", () => {
+  test("give components the page's language", () => {
+    const cancel = useAstroT("fr")("shared.cancel");
 
-function Label({ label }: { label: string }) {
-  return h("span", null, label);
-}
-
-describe("i18n runtime", () => {
-  test("createT returns the dictionary value for a known key", () => {
-    expect(createT({ "engineAdmin.loading": "Loading…" })("engineAdmin.loading")).toBe("Loading…");
-  });
-
-  test("createT fails fast for a missing key in development", () => {
-    if (import.meta.env.DEV) {
-      expect(() => createT({})("engineAdmin.loading")).toThrow(/Missing translation key/u);
-    }
-  });
-
-  test("withI18n wraps a provider around a translator consumer", () => {
-    const Wrapped = withI18n<Injected>(Translated);
-    expect(render(h(Wrapped, { __i18n: { "engineAdmin.loading": "Chargement…" } }))).toBe(
-      "<span>Chargement…</span>",
+    expect(render(h(withI18n(Label), { i18n: publicI18n("fr") }))).toBe(
+      `<span>fr: ${cancel}</span>`,
     );
   });
 
-  test("useLocale returns the locale supplied by I18nProvider", () => {
-    const provider = h(I18nProvider, { dictionary: {}, locale: "fr" }, h(LocaleLabel, null));
-    expect(render(provider)).toBe("<span>fr</span>");
+  test("use English for an unknown language", () => {
+    expect(publicI18n("de").locale).toBe("en");
   });
 
-  test("withI18n renders unwrapped when no dictionary is supplied", () => {
-    const Wrapped = withI18n<Injected & { label: string }>(Label);
-    expect(render(h(Wrapped, { label: "plain" }))).toBe("<span>plain</span>");
+  test("keep staff wording out of public pages", () => {
+    expect(publicI18n("en").messages).not.toHaveProperty("engineAdmin");
+    expect(render(h(withI18n(StaffLabel), { i18n: staffI18n("en") }))).toContain("Loading");
+  });
+
+  test("fail in development when a translation is missing", () => {
+    expect(() => createT({})("shared.cancel")).toThrow("Missing translation: shared.cancel");
+  });
+
+  test("read a sentence in parts", () => {
+    expect(useAstroT("en").list("shared.pageOfParts")).toHaveLength(3);
   });
 });

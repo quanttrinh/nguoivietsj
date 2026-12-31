@@ -11,7 +11,7 @@ import { eventUrl } from "~/features/events/staff/shared/routes";
 import { apiClient, apiErrorMessage, apiResponseMessage } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
 import { useQuery } from "~/platform/client/query/use-query";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
 import { Panel } from "~/platform/ui/Panel";
 import { badge, layout, text } from "~/platform/ui/recipes";
@@ -89,7 +89,7 @@ function FormEditorBody({
   /** The version to start from. Null for the first form of an event. */
   source: FormVersions["formVersions"][number] | null;
 }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
   const { route } = useLocation();
   const [schemaText, setSchemaText] = useState(() =>
@@ -318,7 +318,7 @@ interface Props {
 }
 
 export default function FormEditor({ eventId, query }: Props): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const versions = useQuery(staffQueries.formVersions(eventId));
 
   return (

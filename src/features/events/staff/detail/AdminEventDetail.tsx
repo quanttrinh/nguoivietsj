@@ -8,7 +8,7 @@ import { refreshEvent, staffQueries } from "~/features/events/staff/shared/queri
 import { eventsUrl } from "~/features/events/staff/shared/routes";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { useConfirm } from "~/platform/ui/use-confirm";
 
 import { Loaded } from "../shared/Loaded";
@@ -17,7 +17,7 @@ import { EventDetailHeader } from "./EventDetailHeader";
 import { TicketTypesPanel } from "./TicketTypesPanel";
 
 export default function AdminEventDetail({ eventId }: { eventId: string }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
   const { route } = useLocation();
   const [notice, setNotice] = useState<string | null>(null);

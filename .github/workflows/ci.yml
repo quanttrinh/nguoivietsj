@@ -38,11 +38,6 @@ jobs:
             playwright-${{ runner.os }}-
       - name: Install Playwright Chromium
         run: aube exec playwright install --with-deps chromium
-      - name: Generated drift
-        run: |
-          aubr codegen
-          git diff --exit-code -- src/generated
-          test -z "$(git status --porcelain --untracked-files=all -- src/generated)"
       - name: Build
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_READ_TOKEN }}

@@ -6,10 +6,9 @@ import type { AstroIntegration } from "astro";
 import { defineConfig, envField, fontProviders } from "astro/config";
 import type { Plugin } from "vite";
 
-import { i18nConfig } from "./i18n.config";
-import { i18nIntegration } from "./plugins/i18n";
 import { quiSsr } from "./plugins/qui-ssr";
 import { security } from "./plugins/security";
+import { defaultLocale, localeCodes } from "./src/platform/i18n/locales";
 
 /** Opens every staff address with the one staff page in development, as `_redirects` does once built. */
 const staffLinks: Plugin = {
@@ -45,8 +44,8 @@ export default defineConfig({
   adapter: cloudflare({ imageService: "compile" }),
   session: false,
   i18n: {
-    defaultLocale: i18nConfig.defaultLocale,
-    locales: Object.keys(i18nConfig.locales),
+    defaultLocale,
+    locales: [...localeCodes],
     routing: { prefixDefaultLocale: true },
   },
   env: {
@@ -60,13 +59,7 @@ export default defineConfig({
       }),
     },
   },
-  integrations: [
-    security({ headersFileName: "_headers" }),
-    preact(),
-    i18nIntegration(i18nConfig),
-    quiSsr(),
-    componentsPage,
-  ],
+  integrations: [security({ headersFileName: "_headers" }), preact(), quiSsr(), componentsPage],
   markdown: {
     syntaxHighlight: false,
   },

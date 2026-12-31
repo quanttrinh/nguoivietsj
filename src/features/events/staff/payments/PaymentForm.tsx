@@ -7,7 +7,7 @@ import { refreshEvent } from "~/features/events/staff/shared/queries";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
 import { clientLogger } from "~/platform/client/logger";
-import { useT } from "~/platform/i18n/preact";
+import { useStaffT } from "~/platform/i18n/preact";
 import { layout } from "~/platform/ui/recipes";
 import { useConfirm } from "~/platform/ui/use-confirm";
 import "~/platform/ui/define-form-controls";
@@ -36,7 +36,7 @@ export default function PaymentForm({
   payment: PaymentRecord | null;
   onResult?: (result: PaymentResult) => void;
 }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const [method, setMethod] = useState<"cash" | "etransfer" | "other">(payment?.method ?? "cash");
   const [pending, setPending] = useState(false);
   const [confirmDialog, confirm] = useConfirm();
@@ -131,7 +131,7 @@ export default function PaymentForm({
         }}
       >
         <qui-field>
-          <qui-field-label>{t("engineAdmin.paymentMethod")}</qui-field-label>
+          <qui-field-label>{t("shared.paymentMethod")}</qui-field-label>
           <qui-select
             name="method"
             defaultValue={[method]}
@@ -148,7 +148,7 @@ export default function PaymentForm({
           </qui-select>
         </qui-field>
         <qui-field required={method === "other"}>
-          <qui-field-label>{t("engineAdmin.paymentNote")}</qui-field-label>
+          <qui-field-label>{t("shared.paymentNote")}</qui-field-label>
           <qui-input
             name="note"
             maxLength={MAX_PAYMENT_NOTE_LENGTH}

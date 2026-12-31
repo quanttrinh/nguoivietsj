@@ -2,7 +2,7 @@ import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 
 import type { EventDetail } from "~/features/events/domain/types";
-import { useT } from "~/platform/i18n/preact";
+import { useStaffT } from "~/platform/i18n/preact";
 import { Panel } from "~/platform/ui/Panel";
 import { layout } from "~/platform/ui/recipes";
 
@@ -54,7 +54,7 @@ function DateTimeFields({
 }
 
 export function SchedulePanel({ source }: { source: EventDetail | null }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const [timezone] = useState(
     () => source?.timezone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone,
   );

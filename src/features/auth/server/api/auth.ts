@@ -9,7 +9,7 @@ import {
   saveSessionCookie,
   startStaffSession,
 } from "~/features/auth/server/session";
-import type { Locale } from "~/generated/i18n/locales";
+import type { Locale } from "~/platform/i18n/locales";
 import { resolveRequestLocale } from "~/platform/i18n/resolve";
 import { NO_STORE } from "~/platform/server/api/headers";
 import { apiError } from "~/platform/server/api/helpers/responses/api-error-factory";

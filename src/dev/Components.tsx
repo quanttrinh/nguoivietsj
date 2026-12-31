@@ -2,6 +2,7 @@ import { defineCustomElement as defineOtpInput } from "@quanttrinh/qui/qui-otp-i
 import type { ComponentChildren, JSX } from "preact";
 import { useState } from "preact/hooks";
 
+import { withI18n } from "~/platform/i18n/preact";
 import { DataTable } from "~/platform/ui/DataTable";
 import { Detail, DetailList } from "~/platform/ui/DetailList";
 import { Notice } from "~/platform/ui/Notice";
@@ -61,7 +62,7 @@ function Controls({ control }: { control: () => JSX.Element }): ComponentChildre
 }
 
 /** Every shared component and state, to check changes by eye. Only served in development. */
-export default function Components(): JSX.Element {
+function Components(): JSX.Element {
   const [dialog, confirm] = useConfirm();
   const [answer, setAnswer] = useState("");
   const [page, setPage] = useState(1);
@@ -169,3 +170,5 @@ export default function Components(): JSX.Element {
     </div>
   );
 }
+
+export default withI18n(Components);

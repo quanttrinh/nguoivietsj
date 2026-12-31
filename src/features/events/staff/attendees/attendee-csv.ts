@@ -3,6 +3,7 @@ import type { InferResponseType } from "hono/client";
 import { localized } from "~/features/events/domain/localized";
 import { answerText, paymentMethodLabel } from "~/features/events/domain/presentation";
 import type { apiClient } from "~/platform/client/api/client";
+import type { TranslationKey } from "~/platform/i18n/keys";
 import type { Translator } from "~/platform/i18n/translate";
 import { type CsvCell, toCsv } from "~/platform/utils/csv";
 
@@ -31,7 +32,7 @@ export function attendeeCsv(
   }: {
     locale: string;
     paymentText: (attendee: Attendee) => string;
-    t: Translator;
+    t: Translator<TranslationKey>;
   },
 ): string {
   const date = dateFormatter(event.timezone);
@@ -45,13 +46,13 @@ export function attendeeCsv(
   const header = [
     t("shared.name"),
     t("shared.email"),
-    t("engineAdmin.phone"),
-    t("engineAdmin.addressLine1"),
+    t("shared.phone"),
+    t("shared.addressLine1"),
     ...event.ticketTypes.map((ticket) => text(ticket.label, ticket.key)),
     t("shared.payment"),
     t("shared.amountDue"),
     t("shared.amountPaid"),
-    t("engineAdmin.paymentMethod"),
+    t("shared.paymentMethod"),
     t("shared.checkedIn"),
     t("shared.created"),
     ...answerFields.map((field) => text(field.label, field.key)),

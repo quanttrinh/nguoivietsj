@@ -19,7 +19,7 @@ import { usePaymentText } from "~/features/events/ui/use-payment-text";
 import type { apiClient } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
 import { useQuery } from "~/platform/client/query/use-query";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import "~/platform/ui/define-form-controls";
 import { DataTable } from "~/platform/ui/DataTable";
 import { Dialog } from "~/platform/ui/Dialog";
@@ -77,7 +77,7 @@ function filterParams(filters: AdminSupportFilters): URLSearchParams {
 }
 
 function SupportPager({ data, keyset }: { data: SupportData; keyset: SupportKeyset }) {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
   const base = filterParams({
     query: data.filters.query,
@@ -138,7 +138,7 @@ function RegistrationResults({
   dateTime: Intl.DateTimeFormat;
   eventId: string;
 }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
 
   const paymentText = usePaymentText();
@@ -293,7 +293,7 @@ interface Props {
 }
 
 export default function AdminSupport({ eventId, query: search }: Props): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
   const { route } = useLocation();
   const filters = parseFilters(search);

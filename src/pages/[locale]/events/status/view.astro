@@ -1,5 +1,5 @@
 ---
-import { useT } from "virtual:i18n-picker";
+import { publicI18n, useT } from "~/platform/i18n/catalogs";
 
 import StatusView from "~/features/events/public/status/StatusView";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
@@ -17,5 +17,5 @@ const t = useT(Astro.currentLocale);
   description={t("engineRegistrationStatus.metaDescription")}
   noindex
 >
-  <StatusView client:load />
+  <StatusView client:load i18n={publicI18n(Astro.currentLocale)} />
 </BaseLayout>

@@ -6,7 +6,7 @@ import { asPublicForm } from "~/features/events/ui/public-form";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { queryStore } from "~/platform/client/query/registry";
 import { useQuery } from "~/platform/client/query/use-query";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useT, withI18n } from "~/platform/i18n/preact";
 import { PageHeader } from "~/platform/ui/PageHeader";
 
 import { Page } from "./page/RegistrationPage";
@@ -20,7 +20,7 @@ function eventForm(slug: string, locale: string) {
   });
 }
 
-export default function PublicRegistration(): JSX.Element | null {
+function PublicRegistration(): JSX.Element | null {
   const t = useT();
   const locale = useLocale();
   // The server renders this page before it knows which event it is for.
@@ -39,3 +39,5 @@ export default function PublicRegistration(): JSX.Element | null {
     />
   );
 }
+
+export default withI18n(PublicRegistration);

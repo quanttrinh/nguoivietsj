@@ -1,35 +1,40 @@
-import type { TranslationKey, TranslationListKey } from "~/generated/i18n/keys";
+import type { PublicKey, TranslationKey, TranslationListKey } from "./keys";
 
-/** A dictionary containing only the keys a page or island actually uses. */
-export type TranslationDictionary = Readonly<
-  Partial<Record<TranslationKey, string>> & Partial<Record<TranslationListKey, readonly string[]>>
->;
+/** Translations grouped by name, as in `translations/*.json`. */
+export type Messages = Readonly<Record<string, unknown>>;
 
-type StringKey = Exclude<TranslationKey, TranslationListKey>;
-
-export interface Translator {
-  (key: StringKey): string;
-  /** Array-valued labels (e.g. "Page ", " of ", "") keep their exact type. */
+export interface Translator<Key extends TranslationKey = PublicKey> {
+  (key: Key): string;
+  /** For a sentence in parts, such as "Page ", " of " and "". */
   list: (key: TranslationListKey) => readonly string[];
 }
 
-/** Static dictionary lookup; DEV throws on missing keys. */
-export function createT(dict: TranslationDictionary): Translator {
-  function translate(key: StringKey): string {
-    if (import.meta.env.DEV && !(key in dict)) {
-      throw new Error(`Missing translation key: ${key}`);
-    }
+function find(messages: Messages, key: string): unknown {
+  let value: unknown = messages;
 
-    return dict[key] ?? key;
+  for (const name of key.split(".")) {
+    value = typeof value === "object" && value !== null ? Reflect.get(value, name) : undefined;
   }
 
-  return Object.assign(translate, {
-    list: (key: TranslationListKey): readonly string[] => {
-      if (import.meta.env.DEV && !(key in dict)) {
-        throw new Error(`Missing translation key: ${key}`);
-      }
+  if (import.meta.env.DEV && value === undefined) {
+    throw new Error(`Missing translation: ${key}`);
+  }
 
-      return dict[key] ?? [];
-    },
-  });
+  return value;
+}
+
+export function createT(messages: Messages): Translator<TranslationKey> {
+  function translate(key: TranslationKey): string {
+    const value = find(messages, key);
+
+    return typeof value === "string" ? value : key;
+  }
+
+  function list(key: TranslationListKey): readonly string[] {
+    const value = find(messages, key);
+
+    return Array.isArray(value) ? value.map(String) : [];
+  }
+
+  return Object.assign(translate, { list });
 }

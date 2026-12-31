@@ -1,5 +1,5 @@
 ---
-import { useT } from "virtual:i18n-picker";
+import { publicI18n, useT } from "~/platform/i18n/catalogs";
 
 import StatusRequest from "~/features/events/public/status/StatusRequest";
 import BaseLayout from "~/features/shell/layouts/BaseLayout.astro";
@@ -27,7 +27,7 @@ const t = useT(Astro.currentLocale);
     </a>
 
     <div class={panel({ size: "lg", width: "narrow" })}>
-      <StatusRequest client:load />
+      <StatusRequest client:load i18n={publicI18n(Astro.currentLocale)} />
     </div>
   </section>
 </BaseLayout>

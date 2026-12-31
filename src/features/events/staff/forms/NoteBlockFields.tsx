@@ -5,7 +5,7 @@ import {
   MAX_NOTE_PARAGRAPH_LENGTH,
 } from "~/features/events/domain/limits";
 import type { EventNoteBlock } from "~/features/events/domain/types";
-import { useT } from "~/platform/i18n/preact";
+import { useStaffT } from "~/platform/i18n/preact";
 import { layout, panel, text } from "~/platform/ui/recipes";
 import "~/platform/ui/define-form-controls";
 
@@ -22,7 +22,7 @@ export function NoteBlockFields({
   onMoveDown: () => void;
   onRemove: () => void;
 }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
 
   function typeLabel(noteBlock: EventNoteBlock) {
     if (noteBlock.type === "paragraph") {

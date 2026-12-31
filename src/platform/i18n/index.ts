@@ -1,17 +1,6 @@
-import {
-  defaultLocale,
-  isLocale,
-  localeCodes,
-  locales,
-  type Locale,
-} from "~/generated/i18n/locales";
+import { defaultLocale, isLocale, localeCodes, locales, type Locale } from "./locales";
 
-export {
-  defaultLocale,
-  isLocale,
-  localeCodes as locales,
-  type Locale,
-} from "~/generated/i18n/locales";
+export { defaultLocale, isLocale, localeCodes as locales, type Locale } from "./locales";
 
 /** Extract the locale prefix from a pathname, falling back to the default locale. */
 export function getLocaleFromPath(pathname: string): Locale {

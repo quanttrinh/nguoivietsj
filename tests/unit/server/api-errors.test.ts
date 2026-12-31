@@ -1,12 +1,12 @@
 import { Hono } from "hono";
 import { describe, expect, test } from "vitest";
 
-import type { ApiCode } from "~/generated/i18n/apiMessages";
 import {
   apiError,
   messageFor,
   type LocalizedApiErrorOptions,
 } from "~/platform/server/api/helpers/responses/api-error-factory";
+import type { ApiCode } from "~/platform/server/api/messages";
 
 function app(code: ApiCode, status: 400 | 404, options: LocalizedApiErrorOptions = {}) {
   return new Hono().get("/x", (ctx) => apiError(ctx, code, status, options));

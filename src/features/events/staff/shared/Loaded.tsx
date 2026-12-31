@@ -3,7 +3,7 @@ import { useState } from "preact/hooks";
 
 import { apiErrorMessage } from "~/platform/client/api/client";
 import type { QueryState } from "~/platform/client/query/use-query";
-import { useT } from "~/platform/i18n/preact";
+import { useStaffT } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
 import { text } from "~/platform/ui/recipes";
 
@@ -16,7 +16,7 @@ interface Props<TData> {
 
 /** Shows data once it arrives, and the loading and error messages until then. */
 export function Loaded<TData>({ query, fresh = false, children }: Props<TData>): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const { data, error, loading } = query;
   const [answered, setAnswered] = useState(!fresh);
 

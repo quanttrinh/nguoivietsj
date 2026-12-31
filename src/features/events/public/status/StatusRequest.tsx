@@ -7,11 +7,11 @@ import { EMAIL_PATTERN } from "~/features/events/ui/contact-patterns";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { focusControl, readControlValue } from "~/platform/client/form-controls";
 import { clientLogger } from "~/platform/client/logger";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useT, withI18n } from "~/platform/i18n/preact";
 import { Notice, type Message } from "~/platform/ui/Notice";
 import { layout } from "~/platform/ui/recipes";
 
-export default function StatusRequest(): JSX.Element {
+function StatusRequest(): JSX.Element {
   const t = useT();
   const locale = useLocale();
   const registrationInput = useRef<HTMLQuiInputElement>(null);
@@ -148,3 +148,5 @@ export default function StatusRequest(): JSX.Element {
     </div>
   );
 }
+
+export default withI18n(StatusRequest);

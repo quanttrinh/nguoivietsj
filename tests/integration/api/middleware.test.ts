@@ -492,7 +492,7 @@ describe("API message catalog", () => {
       vi.resetModules();
       // One flat server catalog: localized code -> English code ->
       // localized generic -> English generic -> the code itself.
-      vi.doMock("~/generated/i18n/apiMessages", () => ({
+      vi.doMock("~/platform/server/api/messages", () => ({
         dictionaries: { en: { ...en }, fr: { ...fr }, vi: {} },
       }));
 
@@ -501,7 +501,7 @@ describe("API message catalog", () => {
 
         expect(module.messageFor(code, "fr")).toBe(expected);
       } finally {
-        vi.doUnmock("~/generated/i18n/apiMessages");
+        vi.doUnmock("~/platform/server/api/messages");
       }
     }
 

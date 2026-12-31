@@ -25,9 +25,8 @@ Browser tests need `aube exec playwright install chromium` once.
 ## Before opening a pull request
 
 ```sh
-aubr codegen
 aubr db:migrations
-git diff --exit-code -- drizzle src/generated
+git diff --exit-code -- drizzle
 aubr fmt:check
 aubr lint
 aubr check

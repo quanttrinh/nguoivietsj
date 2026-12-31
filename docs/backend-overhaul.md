@@ -435,7 +435,7 @@ Public pages stay static with small interactive parts. The staff area becomes on
 - [x] oxfmt defaults with import sorting
 - [x] One shared TypeScript base for the browser, server and tests
 - [x] Vitest's own GitHub report, in place of JUnit, HTML and a third-party action
-- [ ] `plugins/i18n.ts` is 1,090 lines. Compare it with a maintained translation library
+- [x] Remove the 1,090-line translation plugin and its generated files. TypeScript now reads the keys from `translations/*.json`, and a missing translation is a type error. Paraglide, the best-maintained library, still [sends every language to the browser with Astro](https://github.com/opral/paraglide-js/issues/88)
 
 ### 4. Improve the screens
 
@@ -460,10 +460,10 @@ Public pages stay static with small interactive parts. The staff area becomes on
 
 ### Checks for each step
 
-- [ ] Types, lint, tests and build pass
-- [ ] No console errors, rendering warnings or unstyled flash on a hard reload
-- [ ] Forms submit, reset and validate. Dialogs and selects work by mouse and keyboard
-- [ ] Focus, disabled and error states look right, on phone and desktop, in all three languages
+- [x] Types, lint, tests and build pass
+- [x] No console errors, rendering warnings or unstyled flash on a hard reload
+- [x] Forms submit, reset and validate. Dialogs and selects work by mouse and keyboard
+- [x] Focus, disabled and error states look right, on phone and desktop, in all three languages
 
 ## References
 

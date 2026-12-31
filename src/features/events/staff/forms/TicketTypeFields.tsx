@@ -2,7 +2,7 @@ import type { JSX } from "preact";
 
 import type { TicketTypeInput, TicketTypeRecord } from "~/features/events/domain/types";
 import { locales, defaultLocale } from "~/platform/i18n";
-import { useT } from "~/platform/i18n/preact";
+import { useStaffT } from "~/platform/i18n/preact";
 import { layout, panel, text } from "~/platform/ui/recipes";
 import "~/platform/ui/define-form-controls";
 
@@ -119,7 +119,7 @@ export function TicketTypeFields({
   onChange: (next: TicketTypeDraft) => void;
   onRemove?: () => void;
 }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const update = (patch: Partial<TicketTypeDraft>): void => {
     onChange({ ...draft, ...patch });
   };

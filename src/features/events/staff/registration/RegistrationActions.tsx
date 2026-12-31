@@ -7,7 +7,7 @@ import { refreshEvent } from "~/features/events/staff/shared/queries";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
 import { clientLogger } from "~/platform/client/logger";
-import { useT } from "~/platform/i18n/preact";
+import { useStaffT } from "~/platform/i18n/preact";
 import { Dialog } from "~/platform/ui/Dialog";
 import { Notice } from "~/platform/ui/Notice";
 import { layout } from "~/platform/ui/recipes";
@@ -28,7 +28,7 @@ export default function RegistrationActions({
   >;
   money: Intl.NumberFormat;
 }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const [action, setAction] = useState<Action | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);

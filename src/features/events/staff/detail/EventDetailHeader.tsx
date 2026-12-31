@@ -7,7 +7,7 @@ import { eventPath } from "~/features/events/domain/event-paths";
 import { eventStatusLabel } from "~/features/events/domain/event-status-label";
 import { eventUrl } from "~/features/events/staff/shared/routes";
 import { apiClient } from "~/platform/client/api/client";
-import { useLocale, useT } from "~/platform/i18n/preact";
+import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { Detail, DetailList } from "~/platform/ui/DetailList";
 import { Notice } from "~/platform/ui/Notice";
 import { Panel } from "~/platform/ui/Panel";
@@ -34,7 +34,7 @@ export function EventDetailHeader({
   notice: string | null;
   onArchive: () => void;
 }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
   const locale = useLocale();
 
   const canCreateEvent = can(role, "event:create");

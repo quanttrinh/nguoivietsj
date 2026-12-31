@@ -1,7 +1,7 @@
 # Agent guide: conventions, verified anti-patterns, and verification
 
 This file records rules learned the hard way on this repo. Read it before changing code in
-`plugins/`, `src/platform/i18n/`, generated files, or any Preact component.
+`plugins/`, `src/platform/i18n/`, or any Preact component.
 
 ## 0. Non-negotiable repo conventions
 
@@ -9,13 +9,6 @@ This file records rules learned the hard way on this repo. Read it before changi
 - **No synchronous Node fs APIs** in build tooling (`readFileSync`, `existsSync`, `mkdirSync`,
   `readdirSync`, `writeFileSync`, `rmSync`). Use `node:fs/promises` and `await`/`Promise.all`.
   `oxlint` also enforces `no-await-in-loop`: parallelize independent fs work.
-- **Config is the single source of truth.** Build-time constants, locale data, module ids and
-  output paths belong in `i18n.config.ts` / `I18nOptions`, not as module-scope literals in the
-  generator. Derive dependent values (e.g. `\0${virtualModuleId}`, locale codes) rather than
-  duplicating them.
-- **Generated files live only in `src/generated/i18n/`** (`keys.ts`, `apiMessages.ts`,
-  `locales.ts`). All are emitted by `plugins/i18n.ts`; do not hand-edit them. Regenerate with
-  `node scripts/i18n-cli.ts i18n.config.ts` (or `pnpm codegen`).
 - **Never use `!` non-null assertions or unsafe `as` casts.** Narrow with type guards
   (`isObject`, `isNode`, `isLeaf`, `isArray`, `Map.get()` checks, optional chaining + `undefined`
   checks). Index signatures should be `Record<string, unknown>`, not fake precise interfaces.
@@ -26,8 +19,7 @@ This file records rules learned the hard way on this repo. Read it before changi
   `vitest run --project unit`, and `astro build` (with dummy `TURNSTILE_SITE_KEY` /
   `TURNSTILE_SCRIPT_URL` if env is missing).
 - If the tool reports `TS6307` ("file is not listed within the file list of project"), rebuild
-  with `tsc -b tsconfig.json --force` before investigating — a stale `.tsbuildinfo` after adding
-  a generated file is the common cause.
+  with `tsc -b tsconfig.json --force` before investigating. A stale `.tsbuildinfo` is the common cause.
 
 ## 0.1 Agent skills and MCP
 
@@ -52,7 +44,7 @@ https://github.com/preactjs/preact/blob/main/src/create-context.js).
 - **DO** keep the provider's `value` reference stable. Preact compares provider values with loose
   `!=` and force-updates **every** consumer when it changes. An inline `value={{...}}` or a fresh
   function each render re-renders all `useT()` consumers.
-- **DO** keep `useMemo(() => createT(dictionary), [dictionary])` in `I18nProvider`. It is about
+- **DO** keep the `useMemo` around the context value in `withI18n`. It is about
   reference identity, not expensive computation: it prevents context broadcasts and stops
   `[t]` effects from re-running on every provider render. Do **not** flag it as premature
   optimization (decision D19; the "no memoization" D12 rule applies only to the API `dict[code]`
@@ -65,17 +57,8 @@ https://github.com/preactjs/preact/blob/main/src/create-context.js).
 
 ### `withI18n(Component)` HOC
 
-- **DO** call `withI18n` once at module scope (`export default withI18n(X)`). Calling it inside a
-  render creates a new component type each render and remounts the subtree (loses state).
-- **DO** strip the injected `__i18n` / `__locale` props with object-rest before spreading into the
-  wrapped component (see `withI18n`). With `ComponentType<Omit<Props, "__i18n" | "__locale">>`
-  the rest type is exact and no cast is needed; this prevents the dictionary from being serialized
-  as a DOM attribute if a wrapped island ever spreads props onto an element.
-- **DO** set `displayName` (`withI18n(X)`) for Preact DevTools; this is a convention, not a bug.
-- Conditional wrapping on a static, per-island `__i18n` prop is **fine** (no hook is called
-  conditionally in the wrapper; `useMemo` lives in the child `I18nProvider`). It becomes a bug
-  only if `__i18n` presence toggles across renders of the same wrapper instance — that changes
-  subtree shape and remounts children.
+- **DO** call `withI18n` once at module scope (`export default withI18n(X)`), and only on a component
+  that an `.astro` file renders. Calling it inside a render remounts the subtree and loses its state.
 - Preact core has **no `forwardRef`**; `ref` for function components stays in props. Don't import
   `forwardRef` from `react` unless `preact({ compat: true })` is enabled and aliased. `key` is a
   vnode property, never a prop — it cannot be forwarded via `{...props}`.
@@ -87,9 +70,7 @@ https://github.com/preactjs/preact/blob/main/src/create-context.js).
 - **DO** call `useT()` (and every hook) unconditionally at the top level. Preact hooks are
   positional (`currentIndex++`); conditional calls desync hook state.
 - **DO** use `useLocale()` from `~/platform/i18n/preact` for locale-dependent formatting instead
-  of threading a `locale` prop through components. `I18nProvider` carries both translator and
-  locale; the Vite transform injects `__locale={Astro.currentLocale}` beside `__i18n`, so the
-  value is serialized with each island and stays correct during SSR/prerender.
+  of threading a `locale` prop through components.
 - **DO** keep effects dependent on **stable** values (`t` from context) or primitives. Avoid
   re-creating objects in render and depending on them; use functional `setState` updates or
   Preact v11 `useEffectEvent` (`preact/compat`) for callbacks that read latest values.
@@ -100,12 +81,11 @@ https://github.com/preactjs/preact/blob/main/src/create-context.js).
 
 - **DO** keep the provider **inside each island root**. Astro context wrappers cannot share state
   across separately hydrated islands.
-- **DO** pass the dictionary as a plain serializable object prop (`__i18n`). Astro supports plain
+- **DO** pass translations as a plain serializable object prop (`i18n`). Astro supports plain
   objects, arrays, `Map`, `Set`, `Date`, `URL`, typed arrays, but **not functions, class instances,
   symbols or render props**. Never serialize secrets into island props — they are embedded in the
   prerendered HTML.
-- **DO** inject `__i18n` for SSR-only `.tsx` components too (no `client:*` directive): they still
-  execute `useT()` during prerender and will throw without a provider.
+- **DO** pass `i18n` to every component an `.astro` file renders, with or without `client:*`.
 - **DO** verify `client:only="preact"` islands: SSR is skipped but props are still serialized, and
   the transform must wrap the same export shape in both client and server builds. A mismatch
   between SSR and client trees breaks hydration.
@@ -134,7 +114,7 @@ https://docs.astro.build/en/reference/integrations-reference/, https://rolldown.
   before Vite core transforms; set `transform.order: 'pre'` deliberately. Don't rely on array
   insertion order alone.
 - **`resolveId` returns an id, never code.** Return `null` for ids you don't own. Virtual modules
-  use the `\0` prefix (`\0virtual:i18n-picker`); hooks see the decoded id, dev URLs show
+  use the `\0` prefix (`\0virtual:example`); hooks see the decoded id, dev URLs show
   `/@id/__x00__virtual:...`. Sub-modules of real files (e.g. `.astro` script blocks) must **not**
   use `\0` — it breaks sourcemap mapping.
 - **SSR guards:** `options.ssr` is deprecated in Vite 8. Use `this.environment` /
@@ -160,37 +140,28 @@ https://docs.astro.build/en/reference/integrations-reference/, https://rolldown.
   TS/JSX transform runs _after_ plugin `transform`, so the plugin must handle TS/JSX itself.
   Use `build.rolldownOptions`, not the deprecated `build.rollupOptions`.
 
-## 3. i18n pipeline specifics for this repo
+## 3. Translations
 
-- `I18nOptions` (in `plugins/i18n.ts`) is the contract; `i18n.config.ts` supplies all values.
-  Dependent values (`\0` virtual id, locale codes) are derived internally — don't add duplicate
-  fields.
-- `plugins/i18n.ts` emits exactly three files into `generatedDir`: `keys.ts`, `apiMessages.ts`,
-  `locales.ts`. `prune()` removes stale `.ts` files there; keep the keep-list in sync when adding
-  a generated file.
-- `locales.ts` exports `locales` (code → display name object), `Locale = keyof typeof locales`,
-  `localeCodes` (derived array), `defaultLocale`, `isLocale`. `~/platform/i18n` re-exports
-  `localeCodes as locales` so consumers keep using an array — don't reintroduce a second array.
+- Add a key to all three `translations/*.json` files. TypeScript reads the keys from `en.json`, and a
+  key missing from another language is a type error. There is no plugin and nothing to generate.
+- `.astro` files use `useT(Astro.currentLocale)` from `~/platform/i18n/catalogs`. That module holds
+  every language, so browser code can't import it.
+- `.astro` files pass `i18n={publicI18n(Astro.currentLocale)}` or `staffI18n(...)` to components
+  wrapped in `withI18n`. Inside them, `useT()` reads the public groups and `useStaffT()` all of them.
+- `~/platform/i18n` re-exports `localeCodes as locales`, so consumers use an array.
 - **ArkType AOT trap:** do **not** define `type("string").narrow(isLocale)` in a shared module
   imported by `.astro` files (e.g. `src/platform/i18n/index.ts`). `astro build` fails with
   `styles.message reads message, which a standalone validator lacks`. Keep such schemas in the
-  server schema file that uses them (`src/features/events/server/schemas/event.ts`) or use a
-  literal union type.
-- CLI entry point is `scripts/i18n-cli.ts <config.ts>`; it dynamically imports the config,
-  validates the `i18nConfig` export, and calls `generateI18n`. Don't resurrect inline
-  `node --input-type=module -e '...'` invocations in `package.json`.
+  server schema file that uses them.
 
 ## 4. Verification checklist before reporting done
 
 1. `oxlint` (whole repo) — 0 errors.
-2. `tsc -b tsconfig.json` (use `--force` after adding generated files) — clean.
+2. `tsc -b tsconfig.json` — clean.
 3. `astro check` — 0 errors/warnings/hints.
 4. `vitest run --project unit` — all pass.
 5. `astro build` with dummy Turnstile env vars — completes; then assert:
    - `grep -c 'No upcoming events right now' .cloudflare/output/v1/workers/default/bundle/entry.mjs` → `0` (no UI strings in Worker)
-   - no `virtual:i18n-picker` / `__pickI18n` in `.cloudflare/output/v1/workers/default/assets/_astro/*.js` (server-only module)
-   - prerendered islands contain only the used dictionary in their serialized `__i18n` props.
-6. Re-run codegen and confirm no generated-file drift.
 
 ## 5. Coding style for readable, maintainable code
 
@@ -303,7 +274,7 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
   (no lint rule bans them).
 - Request-time Astro features (`Astro.request`, server islands, sessions) don't apply to
   `output: "static"`, `session: false`.
-- `useMemo` in `I18nProvider` is required for reference identity (D19), not premature
+- `useMemo` in `withI18n` is required for reference identity (D19), not premature
   optimization.
 - The deliberate `~/platform/i18n` re-export `localeCodes as locales` is not a barrel smell to
   "fix" by reintroducing a second array.

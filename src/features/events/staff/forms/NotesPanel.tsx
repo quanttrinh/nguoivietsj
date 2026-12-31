@@ -2,7 +2,7 @@ import type { JSX } from "preact";
 
 import type { EventNoteBlock, EventNotes } from "~/features/events/domain/types";
 import { locales } from "~/platform/i18n";
-import { useT } from "~/platform/i18n/preact";
+import { useStaffT } from "~/platform/i18n/preact";
 import { Panel } from "~/platform/ui/Panel";
 import { layout } from "~/platform/ui/recipes";
 
@@ -66,7 +66,7 @@ function LanguageNotes({
   notes: NoteDraft[];
   onChange: (notes: NoteDraft[]) => void;
 }) {
-  const t = useT();
+  const t = useStaffT();
   const kinds: { label: string; empty: EventNoteBlock }[] = [
     { label: t("engineAdmin.addParagraph"), empty: { type: "paragraph", text: "" } },
     { label: t("engineAdmin.addBulletList"), empty: { type: "bullets", items: [""] } },
@@ -125,7 +125,7 @@ export function NotesPanel({
   drafts: NoteDrafts;
   onChange: (drafts: NoteDrafts) => void;
 }): JSX.Element {
-  const t = useT();
+  const t = useStaffT();
 
   return (
     <Panel title={t("engineAdmin.notesSection")} description={t("engineAdmin.notesHelp")}>
