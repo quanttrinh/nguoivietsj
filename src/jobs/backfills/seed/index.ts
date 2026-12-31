@@ -10,7 +10,7 @@ import { toSqlStatement } from "#tooling/d1/sql";
 import { defineBackfill } from "#tooling/manage/backfill";
 import { USER_ROLE } from "~/features/auth/roles";
 import { AUDIT_ACTION, type EventStatus } from "~/features/events/domain/constants";
-import { type Form, FORM_FORMAT, type Question } from "~/features/events/domain/forms/form";
+import type { Form, Question } from "~/features/events/domain/forms/form";
 import type { EventNotes, LocalizedText, PaymentMethod } from "~/features/events/domain/types";
 import { events, eventSlugs, formVersions, ticketTypes } from "~/features/events/server/db/events";
 import {
@@ -136,7 +136,7 @@ export function seedForm(questions: Question[], details: boolean): Form {
   ];
 
   return {
-    version: FORM_FORMAT,
+    version: 5,
     sections: [
       { title: { en: "Registration", fr: "Inscription", vi: "Đăng ký" }, questions: asked },
       ...(details

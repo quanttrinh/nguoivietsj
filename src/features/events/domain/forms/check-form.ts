@@ -1,6 +1,7 @@
 import { type } from "arktype";
 
-import { type Form, formSchema, isCustom, type Question, type ShowRule } from "./form";
+import { type Form, isCustom, type Question, type ShowRule } from "./form";
+import { formSchema } from "./form-schema";
 
 export interface FormProblem {
   path: string;

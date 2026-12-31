@@ -8,6 +8,7 @@ import { layout } from "~/platform/ui/recipes";
 
 import { toEventLocal } from "./event-date-time";
 import { Field } from "./Field";
+import "~/platform/ui/define-date-controls";
 
 /** A date and a time, which are only valid together. */
 function DateTimeFields({

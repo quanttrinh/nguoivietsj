@@ -11,6 +11,7 @@ import { Pager } from "~/platform/ui/Pager";
 import { Panel } from "~/platform/ui/Panel";
 import { badge, layout, panel, text } from "~/platform/ui/recipes";
 import { useConfirm } from "~/platform/ui/use-confirm";
+import "~/platform/ui/define-date-controls";
 import "~/platform/ui/define-form-controls";
 
 defineOtpInput();

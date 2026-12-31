@@ -76,10 +76,7 @@ export default defineConfig({
     "eslint/require-await": "off",
     // `consistent-return` asks for the opposite.
     "unicorn/no-useless-undefined": "off",
-    "import/no-unassigned-import": [
-      "error",
-      { allow: ["**/define-form-controls", "@quanttrinh/**"] },
-    ],
+    "import/no-unassigned-import": ["error", { allow: ["**/define-*-controls", "@quanttrinh/**"] }],
 
     // Don't fit Preact, or only count lines.
     "react/react-in-jsx-scope": "off",
