@@ -38,8 +38,7 @@ export default defineConfig({
     "reports/",
     "test-results/",
     "playwright-report/",
-    "worker-configuration.d.ts",
-    "wrangler.json",
+    ".cloudflare/",
     "pnpm-lock.yaml",
     // Drizzle Kit generates these files; formatting them causes churn.
     "drizzle/**",

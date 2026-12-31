@@ -113,7 +113,7 @@ variable "turnstile_clearance_level" {
 }
 
 variable "dns_records" {
-  description = "Additional DNS records not owned by Wrangler, keyed by a stable name."
+  description = "Additional DNS records not owned by the Worker, keyed by a stable name."
   type = map(object({
     name     = string
     type     = string

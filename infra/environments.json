@@ -1,0 +1,15 @@
+{
+  "localDatabaseId": "00000000-0000-4000-8000-000000000000",
+  "environments": {
+    "production": {
+      "worker": "nguoivietsj",
+      "hostname": "nguoivietsj.ca",
+      "database": "nguoivietsj"
+    },
+    "staging": {
+      "worker": "nguoivietsj-staging",
+      "hostname": "staging.nguoivietsj.ca",
+      "database": "nguoivietsj-staging"
+    }
+  }
+}

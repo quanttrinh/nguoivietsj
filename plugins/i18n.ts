@@ -1053,7 +1053,7 @@ export function createI18nVitePlugin(options: I18nOptions): Plugin {
       order: "pre",
       async handler(code, id, transformOptions) {
         if (id === resolvedVirtualId) {
-          if (isClientEnvironment(this, transformOptions?.ssr)) {
+          if (isClientEnvironment(this, transformOptions.ssr)) {
             throw new Error(`i18n: ${virtualModuleId} cannot be bundled into client code (${id})`);
           }
           return null;

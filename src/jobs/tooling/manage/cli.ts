@@ -2,7 +2,6 @@
 import { parseArgs } from "node:util";
 
 import { backfillName, loadBackfills, type BackfillContext, type LoadedBackfill } from "./backfill";
-import { CommandError } from "./errors";
 
 class CliError extends Error {
   readonly exitCode: number;
@@ -154,7 +153,7 @@ export async function main(argv: string[]): Promise<number> {
     await backfill.run(context, backfillArgs);
     return 0;
   } catch (error) {
-    if (error instanceof CommandError || error instanceof CliError) {
+    if (error instanceof CliError) {
       console.error(`manage: ${error.message}`);
       return error.exitCode;
     }

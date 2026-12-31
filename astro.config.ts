@@ -10,12 +10,10 @@ import { modulePreloads } from "./plugins/module-preloads";
 import { quiSsr } from "./plugins/qui-ssr";
 import { security } from "./plugins/security";
 
-const wranglerConfigName = process.env.WRANGLER_CONFIG ?? "wrangler.json";
-
 export default defineConfig({
   prefetch: { prefetchAll: true, defaultStrategy: "hover" },
   output: "static",
-  adapter: cloudflare({ imageService: "compile", configPath: wranglerConfigName }),
+  adapter: cloudflare({ imageService: "compile" }),
   session: false,
   i18n: {
     defaultLocale: i18nConfig.defaultLocale,

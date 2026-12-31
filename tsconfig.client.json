@@ -15,6 +15,9 @@
   "include": [
     ".astro/types.d.ts",
     ".astro/env.d.ts",
+    ".cloudflare/types/**/*.d.ts",
+    "cloudflare.config.ts",
+    "infra/environments.json",
     "src/types/raw.d.ts",
     "package.json",
     "src/**/*.ts",

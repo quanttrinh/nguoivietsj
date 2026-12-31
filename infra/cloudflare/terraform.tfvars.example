@@ -1,5 +1,5 @@
-# Zone, hostnames, zone/account IDs, and D1/KV bindings come from wrangler.json
-# and the Cloudflare API. This file only holds values that are specific to the
+# Zone, hostnames, zone/account IDs, and database names come from
+# infra/environments.json and the Cloudflare API. This file only holds values that are specific to the
 # account or policy.
 
 # Challenged path patterns.
@@ -29,7 +29,7 @@ hsts_preload            = false
 turnstile_widget_name     = "Event registration"
 turnstile_widget_mode     = "managed"
 turnstile_clearance_level = "managed"
-# Additional DNS records not owned by Wrangler custom domains.
+# Additional DNS records not owned by the Worker's custom domains.
 # These are the Mailtrap sending-domain records for nguoivietsj.ca.
 dns_records = {
   mailtrap_verification = {

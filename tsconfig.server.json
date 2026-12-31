@@ -13,6 +13,9 @@
   "include": [
     ".astro/types.d.ts",
     ".astro/env.d.ts",
+    ".cloudflare/types/**/*.d.ts",
+    "cloudflare.config.ts",
+    "infra/environments.json",
     "src/types/**/*.d.ts",
     "i18n.config.ts",
     "manage.ts",

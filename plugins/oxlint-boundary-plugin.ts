@@ -7,8 +7,6 @@ type Scope = "astro" | "client" | "server" | "shared";
 interface RuleOptions {
   /** Repo root used to resolve import specifiers. Defaults to the lint cwd. */
   root?: string;
-  /** Files with no boundary rules at all, repo-relative. */
-  exempt?: string[];
   /** Files whose marker is checked but whose imports are not, repo-relative. */
   importExempt?: string[];
   /** Repo-relative path prefixes client code may import from server scope. */
@@ -48,7 +46,6 @@ interface Rule {
 
 interface Settings {
   root: string;
-  exempt: ReadonlySet<string>;
   importExempt: ReadonlySet<string>;
   allowedServerTypes: readonly string[];
   featureImports: ReadonlyMap<string, readonly string[]>;
@@ -68,7 +65,6 @@ function settingsOf(context: RuleContext): Settings {
 
   return {
     root: path.resolve(context.cwd, options.root ?? "."),
-    exempt: new Set(options.exempt),
     importExempt: new Set(options.importExempt),
     allowedServerTypes: options.allowedServerTypes ?? [],
     featureImports: new Map(Object.entries(options.featureImports ?? {})),
@@ -241,7 +237,6 @@ const boundaryRule: Rule = {
         type: "object",
         properties: {
           root: { type: "string" },
-          exempt: { type: "array", items: { type: "string" } },
           importExempt: { type: "array", items: { type: "string" } },
           allowedServerTypes: { type: "array", items: { type: "string" } },
           featureImports: {
@@ -258,7 +253,7 @@ const boundaryRule: Rule = {
     const settings = settingsOf(context);
     const file = sourceFile(context.filename, settings.root);
 
-    if (file === null || settings.exempt.has(file)) {
+    if (file === null) {
       return {};
     }
 

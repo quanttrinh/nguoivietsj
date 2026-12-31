@@ -655,7 +655,7 @@ describe("virtual module and integration", () => {
 
     const clientEnvironment = { environment: { config: { consumer: "client" } } };
     await expect(
-      transform.call(clientEnvironment, "", "\0virtual:i18n-picker", undefined),
+      transform.call(clientEnvironment, "", "\0virtual:i18n-picker", {}),
     ).rejects.toThrow(/client code/u);
     const load = plugin.load as (id: string) => unknown;
     await expect(load.call(clientEnvironment, "\0virtual:i18n-picker")).rejects.toThrow(

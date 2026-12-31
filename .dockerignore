@@ -10,9 +10,8 @@
 
 # Installed dependencies and generated build output
 node_modules/
-dist/
 .astro/
-.wrangler/
+.cloudflare/
 styled-system/
 *.tsbuildinfo
 
@@ -29,7 +28,6 @@ __traces__/
 .env
 .env.*
 .dev.vars*
-wrangler.deploy.json
 
 # Infrastructure state and local backups
 .terraform/

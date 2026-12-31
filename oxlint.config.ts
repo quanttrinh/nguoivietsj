@@ -173,11 +173,10 @@ export default defineConfig({
   },
   globals: { HTMLRewriter: "readonly" },
   ignorePatterns: [
-    "worker-configuration.d.ts",
     "dist/",
     "styled-system/",
     ".astro/",
-    ".wrangler/",
+    ".cloudflare/",
     "node_modules/",
     "src/generated/",
     ".vitest/",
@@ -196,7 +195,6 @@ export default defineConfig({
         "boundary/scopes": [
           "error",
           {
-            exempt: ["src/types/worker-configuration.d.ts"],
             importExempt: ["src/types/api.d.ts"],
             allowedServerTypes: ["src/types/api"],
             featureImports: { events: ["auth", "shell"], shell: ["auth"] },

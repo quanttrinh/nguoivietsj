@@ -9,7 +9,7 @@ import { eventPage } from "~/features/events/server/pages/event-page";
 import { cancelOverdue, remindUnpaid } from "~/features/events/server/registrations/holds";
 import { runMaintenance, type MaintenanceTask } from "~/maintenance";
 
-/** Must match the daily schedule in wrangler.json. Any other schedule handles unpaid registrations and emails. */
+/** Must match the daily schedule in cloudflare.config.ts. Any other schedule handles unpaid registrations and emails. */
 const DAILY_CRON = "0 3 * * *";
 
 /** Handle unpaid registrations first, so their emails go out in the same run. */

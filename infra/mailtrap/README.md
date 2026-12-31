@@ -15,8 +15,8 @@ The wording lives in the app, in every language:
 - `src/features/events/server/emails/text.ts` for registrations and payments
 - `src/platform/server/email/code-email.ts` for sign-in and status codes
 
-The template UUID flows through the `mailtrap_templates` output into
-`MAILTRAP_TEMPLATE` in the generated Wrangler config. Apply this root before
+The deploy workflow passes the `mailtrap_template` output to the Worker as
+`MAILTRAP_TEMPLATE`. Apply this root before
 deploying a version that needs a changed template.
 
 The first apply forgets the six older templates but leaves them in Mailtrap.

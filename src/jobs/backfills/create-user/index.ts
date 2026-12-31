@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sqlite-proxy";
 
-import { createD1Context } from "#tooling/d1/d1";
+import { openDatabase } from "#tooling/d1/d1";
 import { toSqlStatement } from "#tooling/d1/sql";
 import { defineBackfill } from "#tooling/manage/backfill";
 import { USER_ROLE, type UserRole } from "~/features/auth/roles";
@@ -64,10 +64,10 @@ export default defineBackfill({
         set: { role: sql`excluded.role`, updatedAt: sql`excluded.updated_at` },
       })
       .getSQL();
-    const d1 = await createD1Context(context.target, context.dryRun, context.log);
+    const d1 = await openDatabase(context);
 
-    d1.log(`Creating ${role} ${email} on ${d1.target}.`);
-    await d1.database.execute("DB", toSqlStatement(query));
-    d1.log(`${role} ${email} created — sign in with an emailed code.`);
+    context.log(`Creating ${role} ${email} on ${d1.target}.`);
+    await d1.execute(toSqlStatement(query));
+    context.log(`${role} ${email} created — sign in with an emailed code.`);
   },
 });

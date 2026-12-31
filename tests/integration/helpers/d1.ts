@@ -60,10 +60,20 @@ async function runScript(db: D1, sql: string): Promise<void> {
 /** Start an empty database with every migration applied. */
 export async function startDatabase(): Promise<{ db: D1; dispose: () => Promise<void> }> {
   const mf = new Miniflare({
-    modules: true,
-    script: "export default {}",
-    compatibilityDate: "2026-08-06",
-    d1Databases: ["DB"],
+    workers: [
+      {
+        config: {
+          name: "test",
+          compatibilityDate: "2026-10-01",
+          manifest: {
+            mainModule: "worker.mjs",
+            modulesRoot: "/",
+            modules: { "worker.mjs": { type: "esm", contents: "export default {}" } },
+          },
+          env: { DB: { type: "d1", id: "test" } },
+        },
+      },
+    ],
   });
   const db = await mf.getD1Database("DB");
   await applyMigrations(db, MIGRATIONS);

@@ -9,7 +9,6 @@ const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 
 const options = {
   root: ROOT,
-  exempt: ["src/types/worker-configuration.d.ts"],
   importExempt: ["src/types/api.d.ts"],
   allowedServerTypes: ["src/types/api"],
   featureImports: { events: ["auth"] },
@@ -105,10 +104,6 @@ describe("boundary/scopes", () => {
           '// @boundary client\nimport type { Api } from "~/types/api";\n',
         ),
       ).toEqual([]);
-    });
-
-    test("exempt file needs no marker", () => {
-      expect(messagesFor("src/types/worker-configuration.d.ts", "export {};\n")).toEqual([]);
     });
 
     test("import-exempt file keeps its marker but skips imports", () => {

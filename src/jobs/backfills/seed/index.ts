@@ -6,7 +6,7 @@ import { eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import { drizzle } from "drizzle-orm/sqlite-proxy";
 
-import { createD1Context } from "#tooling/d1/d1";
+import { openDatabase } from "#tooling/d1/d1";
 import { toSqlStatement } from "#tooling/d1/sql";
 import { defineBackfill } from "#tooling/manage/backfill";
 import { USER_ROLE } from "~/features/auth/roles";
@@ -453,23 +453,23 @@ export default defineBackfill({
       throw new Error("seed does not accept arguments.");
     }
 
-    const d1 = await createD1Context(context.target, context.dryRun, context.log);
+    const d1 = await openDatabase(context);
 
     if (d1.target !== "local") {
       throw new Error("Seed data is local-only.");
     }
 
     const { sql: seedSql, tokens } = seedEventSql();
-    d1.log("Seeding local staff accounts.");
-    await d1.database.executeFile("DB", "seed-users.sql", await seedUsersSql());
-    d1.log("Seeding local events and registrations.");
-    await d1.database.executeFile("DB", "seed-events.sql", seedSql);
-    d1.log("Seed complete. Test status links:");
+    context.log("Seeding local staff accounts.");
+    await d1.execute(await seedUsersSql());
+    context.log("Seeding local events and registrations.");
+    await d1.execute(seedSql);
+    context.log("Seed complete. Test status links:");
     for (const [name, token] of tokens) {
-      d1.log(
+      context.log(
         `  ${name.padEnd(22)} http://localhost:4321/api/events/status/link?token=${encodeURIComponent(token)}&locale=en`,
       );
     }
-    d1.log("Local users: admin@example.com / staff@example.com (email OTP sign-in)");
+    context.log("Local users: admin@example.com / staff@example.com (email OTP sign-in)");
   },
 });

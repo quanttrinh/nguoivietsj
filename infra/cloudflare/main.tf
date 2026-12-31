@@ -1,57 +1,8 @@
 locals {
-  wrangler = jsondecode(file("${path.module}/../../wrangler.json"))
-
-  production_routes = [
-    for route in local.wrangler.routes : route.pattern
-    if route.custom_domain == true && !strcontains(route.pattern, "*")
-  ]
-  staging_routes = [
-    for route in local.wrangler.env.staging.routes : route.pattern
-    if route.custom_domain == true && !strcontains(route.pattern, "*")
-  ]
-  zone_name         = one(local.production_routes)
-  staging_hostname  = one(local.staging_routes)
+  environments      = jsondecode(file("${path.module}/../environments.json")).environments
+  zone_name         = local.environments.production.hostname
+  staging_hostname  = local.environments.staging.hostname
   turnstile_domains = distinct([local.zone_name, local.staging_hostname])
-
-  wrangler_environments = merge(
-    { production = local.wrangler },
-    try(local.wrangler.env, {}),
-  )
-
-  d1_bindings = merge([
-    for environment, config in local.wrangler_environments : {
-      for database in try(config.d1_databases, []) :
-      "${environment}/${database.binding}" => merge(database, { environment = environment })
-    }
-  ]...)
-
-  kv_bindings = merge([
-    for environment, config in local.wrangler_environments : {
-      for namespace in try(config.kv_namespaces, []) :
-      "${environment}/${namespace.binding}" => merge(namespace, {
-        environment = environment
-        title       = "${config.name}-${lower(replace(namespace.binding, "_", "-"))}"
-      })
-    }
-  ]...)
-
-  queue_bindings = merge([
-    for environment, config in local.wrangler_environments : {
-      for name in distinct(flatten([
-        [for producer in try(config.queues.producers, []) : producer.queue],
-        [for consumer in try(config.queues.consumers, []) : consumer.queue],
-        [
-          for consumer in try(config.queues.consumers, []) :
-          consumer.dead_letter_queue
-          if try(consumer.dead_letter_queue, null) != null
-        ],
-      ])) :
-      "${environment}/${name}" => {
-        environment = environment
-        name        = name
-      }
-    }
-  ]...)
 
   # `security_header` is separate because its value is an object.
   zone_settings = {
@@ -67,7 +18,7 @@ locals {
   }
 }
 
-# Zone and account IDs come from the wrangler.json route.
+# Zone and account IDs come from the production hostname.
 data "cloudflare_zones" "this" {
   name = local.zone_name
 }
@@ -96,37 +47,42 @@ resource "cloudflare_zone_setting" "this" {
   value      = each.value
 }
 
-# prevent_destroy stops a removed binding or destroy plan from deleting data.
-resource "cloudflare_d1_database" "this" {
-  for_each = local.d1_bindings
+# prevent_destroy stops a removed environment or destroy plan from deleting data.
+resource "cloudflare_d1_database" "main" {
+  for_each = local.environments
 
-  account_id = local.account_id
-  name       = each.value.database_name
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-resource "cloudflare_workers_kv_namespace" "this" {
-  for_each = local.kv_bindings
-
-  account_id = local.account_id
-  title      = each.value.title
+  account_id            = local.account_id
+  name                  = each.value.database
+  primary_location_hint = "enam"
 
   lifecycle {
     prevent_destroy = true
   }
 }
 
-resource "cloudflare_queue" "this" {
-  for_each = local.queue_bindings
-
-  account_id = local.account_id
-  queue_name = each.value.name
+# Forget the old databases, stores and queues without deleting them. Delete them
+# by hand once the new version is live and nobody needs their data.
+removed {
+  from = cloudflare_d1_database.this
 
   lifecycle {
-    prevent_destroy = true
+    destroy = false
+  }
+}
+
+removed {
+  from = cloudflare_workers_kv_namespace.this
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = cloudflare_queue.this
+
+  lifecycle {
+    destroy = false
   }
 }
 
@@ -238,7 +194,7 @@ resource "cloudflare_ruleset" "rate_limit" {
 
 resource "cloudflare_zero_trust_access_application" "staging" {
   account_id = local.account_id
-  name       = "${local.wrangler.name} staging"
+  name       = "${local.environments.production.worker} staging"
   domain     = local.staging_hostname
   type       = "self_hosted"
 
