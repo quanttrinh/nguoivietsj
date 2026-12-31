@@ -1,9 +1,8 @@
 // @boundary client
-import { REGISTRATION_VALIDATION_CODE } from "~/features/events/domain/form-schema/constants";
-import type {
-  RegistrationFormIssue,
-  RegistrationValidationCode,
-} from "~/features/events/domain/form-schema/types";
+import {
+  ANSWER_PROBLEMS,
+  type AnswerIssue,
+} from "~/features/events/domain/forms/check-registration";
 import { apiClient, apiResponseMessage } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
 import type { ApiIssue } from "~/platform/contracts/response";
@@ -18,7 +17,7 @@ export type RegistrationSubmissionResult =
   | {
       status: "issues";
       errors: Record<string, string>;
-      first: RegistrationFormIssue;
+      first: AnswerIssue;
       message: string;
       issues: ApiIssue[];
     }
@@ -27,78 +26,31 @@ export type RegistrationSubmissionResult =
 const register = apiClient.api.events[":slug"].registrations.$post;
 const registerManual = apiClient.api.admin.events[":eventId"].registrations.manual.$post;
 
-export function issueMessage(code: RegistrationValidationCode, t: Translator): string {
-  switch (code) {
-    case REGISTRATION_VALIDATION_CODE.required: {
-      return t("engineRegistration.errors.required");
-    }
-    case REGISTRATION_VALIDATION_CODE.invalidEmail: {
-      return t("engineRegistration.errors.email");
-    }
-    case REGISTRATION_VALIDATION_CODE.invalidPhone: {
-      return t("engineRegistration.errors.phone");
-    }
-    case REGISTRATION_VALIDATION_CODE.invalidPostalCode: {
-      return t("engineRegistration.errors.postalCode");
-    }
-    case REGISTRATION_VALIDATION_CODE.invalidNumber: {
-      return t("engineRegistration.errors.invalidNumber");
-    }
-    case REGISTRATION_VALIDATION_CODE.invalidOption: {
-      return t("engineRegistration.errors.invalidOption");
-    }
-    case REGISTRATION_VALIDATION_CODE.atLeastOneContact: {
-      return t("engineRegistration.errors.atLeastOneContact");
-    }
-    case REGISTRATION_VALIDATION_CODE.confirmationRequired: {
-      return t("engineRegistration.errors.confirmationRequired");
-    }
-    case REGISTRATION_VALIDATION_CODE.confirmationContact: {
-      return t("engineRegistration.errors.confirmationContact");
-    }
-    case REGISTRATION_VALIDATION_CODE.confirmationMultiple: {
-      return t("engineRegistration.errors.confirmationMultiple");
-    }
-    case REGISTRATION_VALIDATION_CODE.confirmationNotAllowed: {
-      return t("engineRegistration.errors.confirmationNotAllowed");
-    }
-    case REGISTRATION_VALIDATION_CODE.duplicateContact: {
-      return t("engineRegistration.errors.duplicateContact");
-    }
-    case REGISTRATION_VALIDATION_CODE.groupOneOf: {
-      return t("engineRegistration.errors.groupOneOf");
-    }
-    case REGISTRATION_VALIDATION_CODE.groupAtLeastOne: {
-      return t("engineRegistration.errors.groupAtLeastOne");
-    }
-    case REGISTRATION_VALIDATION_CODE.groupAllOf: {
-      return t("engineRegistration.errors.groupAllOf");
-    }
-    case REGISTRATION_VALIDATION_CODE.ticketUnavailable: {
-      return t("engineRegistration.errors.ticketUnavailable");
-    }
-    case REGISTRATION_VALIDATION_CODE.unknownAnswer:
-    case REGISTRATION_VALIDATION_CODE.invalidValue: {
-      return t("engineRegistration.errors.invalidValue");
-    }
-    default: {
-      return t("engineRegistration.errors.invalidValue");
-    }
-  }
+export function issueMessage(code: AnswerIssue["code"], t: Translator): string {
+  const messages: Record<AnswerIssue["code"], string> = {
+    required: t("engineRegistration.errors.required"),
+    invalid_postal_code: t("engineRegistration.errors.postalCode"),
+    invalid_number: t("engineRegistration.errors.invalidNumber"),
+    invalid_option: t("engineRegistration.errors.invalidOption"),
+    invalid_value: t("engineRegistration.errors.invalidValue"),
+    duplicate_contact: t("engineRegistration.errors.duplicateContact"),
+  };
+
+  return messages[code];
 }
 
-function isFormIssue(value: unknown): value is RegistrationFormIssue {
+function isFormIssue(value: unknown): value is AnswerIssue {
   return (
     typeof value === "object" &&
     value !== null &&
     "ref" in value &&
     typeof value.ref === "string" &&
     "code" in value &&
-    typeof value.code === "string"
+    ANSWER_PROBLEMS.some((code) => code === value.code)
   );
 }
 
-export function issuesFromError(data: unknown): RegistrationFormIssue[] {
+export function issuesFromError(data: unknown): AnswerIssue[] {
   if (!isRecord(data) || !isRecord(data.error)) {
     return [];
   }
@@ -111,16 +63,16 @@ export function issuesFromError(data: unknown): RegistrationFormIssue[] {
     ...issues,
     ...fields
       .filter((ref): ref is string => typeof ref === "string" && ref.length > 0 && !known.has(ref))
-      .map((ref) => ({ ref, code: REGISTRATION_VALIDATION_CODE.invalidValue })),
+      .map((ref) => ({ ref, code: "invalid_value" as const })),
   ];
 }
 
 export function mapIssues(
-  issues: readonly RegistrationFormIssue[],
+  issues: readonly AnswerIssue[],
   t: Translator,
 ): {
   errors: Record<string, string>;
-  first: RegistrationFormIssue;
+  first: AnswerIssue;
   message: string;
   issues: ApiIssue[];
 } | null {

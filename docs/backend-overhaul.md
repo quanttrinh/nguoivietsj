@@ -52,11 +52,11 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
   - [ ] Turn on two-step verification for staff email accounts
 - [x] Events, slugs and ticket types
   - [ ] Still to do: cache public event pages for about 30 seconds instead of up to 5 minutes
-- [ ] Forms, as described in [Form engine](#form-engine)
-  - [ ] One format and one set of checks for the builder, JSON editor, public form and server
-  - [ ] Show rules, limited to earlier questions and tickets
-  - [ ] Edit drafts in place, and never change a published version
-  - [ ] Convert the sample forms, then remove groups, nested conditions and placement
+- [x] Forms, as described in [Form engine](#form-engine)
+  - [x] One format and one set of checks for the JSON editor, public form and server. The builder comes after launch
+  - [x] Show rules, limited to earlier questions and tickets
+  - [x] Edit drafts in place, and never change a published version
+  - [x] Convert the sample forms, then remove groups, nested conditions and placement
 - [x] Registrations and search
   - [x] Register in two database trips: load the event, tickets and form, then save. The unique indexes replace the duplicate check
 - [x] Payments
@@ -433,7 +433,7 @@ Public pages stay static with small interactive parts. The staff area becomes on
 
 - [x] Email-only sign-in, and no password field in the staff list
 - [ ] New API fields: event status, single contacts, payments and pay-by date
-- [ ] Public form on the new form format
+- [x] Public form on the new form format
 - [ ] Update Preact, Panda and TypeScript 7
 - [ ] Form builder with a JSON tab and live preview, after launch
   - [ ] Add, edit, copy, remove and move questions and sections, by mouse and keyboard

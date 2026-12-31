@@ -256,21 +256,11 @@ export const styles = {
     border: "0",
     p: "0",
   }),
+  choices: vstack({ alignItems: "flex-start", gap: "2" }),
   legend: css({
     textStyle: "body-md-strong",
     p: "0",
     color: "onSurface",
-  }),
-  groupOptions: css({
-    paddingBlockStart: "4",
-  }),
-  panels: vstack({
-    alignItems: "stretch",
-    gap: "4",
-    paddingBlockStart: "4",
-  }),
-  panelItem: css({
-    minW: "0",
   }),
   error: css({
     paddingBlockStart: "3",

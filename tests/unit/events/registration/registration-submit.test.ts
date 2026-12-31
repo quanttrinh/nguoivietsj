@@ -1,7 +1,7 @@
 // @boundary shared
 import { describe, expect, test } from "vitest";
 
-import { REGISTRATION_VALIDATION_CODE } from "~/features/events/domain/form-schema/constants";
+import { ANSWER_PROBLEMS } from "~/features/events/domain/forms/check-registration";
 import {
   issueMessage,
   issuesFromError,
@@ -17,26 +17,14 @@ describe("registration submission helpers", () => {
   test("maps every known validation code to its exact error key", () => {
     const keys: Record<string, string> = {
       required: "engineRegistration.errors.required",
-      invalid_email: "engineRegistration.errors.email",
-      invalid_phone: "engineRegistration.errors.phone",
       invalid_postal_code: "engineRegistration.errors.postalCode",
       invalid_number: "engineRegistration.errors.invalidNumber",
       invalid_option: "engineRegistration.errors.invalidOption",
-      at_least_one_contact: "engineRegistration.errors.atLeastOneContact",
-      confirmation_required: "engineRegistration.errors.confirmationRequired",
-      confirmation_contact: "engineRegistration.errors.confirmationContact",
-      confirmation_multiple: "engineRegistration.errors.confirmationMultiple",
-      confirmation_not_allowed: "engineRegistration.errors.confirmationNotAllowed",
       duplicate_contact: "engineRegistration.errors.duplicateContact",
-      group_one_of: "engineRegistration.errors.groupOneOf",
-      group_at_least_one: "engineRegistration.errors.groupAtLeastOne",
-      group_all_of: "engineRegistration.errors.groupAllOf",
-      ticket_unavailable: "engineRegistration.errors.ticketUnavailable",
-      unknown_answer: "engineRegistration.errors.invalidValue",
       invalid_value: "engineRegistration.errors.invalidValue",
     };
 
-    for (const code of Object.values(REGISTRATION_VALIDATION_CODE)) {
+    for (const code of ANSWER_PROBLEMS) {
       expect(issueMessage(code, t)).toBe(keys[code]);
     }
   });
@@ -45,16 +33,16 @@ describe("registration submission helpers", () => {
     const issues = issuesFromError({
       error: {
         issues: [
-          { ref: "contact.email", code: "invalid_email" },
+          { ref: "email", code: "invalid_option" },
           { ref: 42, code: "required" },
         ],
-        fields: ["contact.phone", "contact.email", ""],
+        fields: ["phone", "email", ""],
       },
     });
 
     expect(issues).toEqual([
-      { ref: "contact.email", code: "invalid_email" },
-      { ref: "contact.phone", code: "invalid_value" },
+      { ref: "email", code: "invalid_option" },
+      { ref: "phone", code: "invalid_value" },
     ]);
   });
 
@@ -66,17 +54,17 @@ describe("registration submission helpers", () => {
   test("localizes issues and reports the first message", () => {
     const mapped = mapIssues(
       [
-        { ref: "contact.email", code: "invalid_email" },
+        { ref: "email", code: "invalid_option" },
         { ref: "custom.company", code: "required" },
       ],
       t,
     );
 
     expect(mapped).not.toBeNull();
-    expect(mapped?.first).toEqual({ ref: "contact.email", code: "invalid_email" });
-    expect(mapped?.message).toBe("engineRegistration.errors.email");
+    expect(mapped?.first).toEqual({ ref: "email", code: "invalid_option" });
+    expect(mapped?.message).toBe("engineRegistration.errors.invalidOption");
     expect(mapped?.errors).toEqual({
-      "contact.email": "engineRegistration.errors.email",
+      email: "engineRegistration.errors.invalidOption",
       "custom.company": "engineRegistration.errors.required",
     });
     expect(mapped?.issues).toHaveLength(2);

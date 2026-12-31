@@ -82,13 +82,6 @@ function patchTicketType(api: ApiHarness, input: PatchTicketTypeInput): Promise<
   });
 }
 
-async function setPublishedFormSchema(api: ApiHarness, eventId: string, fields: unknown) {
-  await api.db
-    .prepare("UPDATE form_versions SET schema = ?, status = 'published' WHERE event_id = ?")
-    .bind(JSON.stringify({ fields }), eventId)
-    .run();
-}
-
 test.beforeAll(async ({ api }) => {
   await api.signIn("admin@example.com");
 });
@@ -248,24 +241,6 @@ describe("admin ticket type updates", () => {
     expect(body.error.fields).toEqual(["capacity"]);
   });
 
-  test("rejects activating a ticket type missing from the published form", async ({ api }) => {
-    const eventId = await seededEventId(api);
-    const created = await postTicketType(api, eventId, ticketPayload("form_missing"));
-
-    expect(created.status).toBe(201);
-
-    const response = await patchTicketType(api, {
-      eventId,
-      key: "form_missing",
-      payload: { active: true },
-    });
-    const body = (await response.json()) as ErrorEnvelope;
-
-    expect(response.status).toBe(409);
-    expect(body.error.code).toBe("event_form_update_required");
-    expect(body.error.fields).toEqual(["active"]);
-  });
-
   test("activates a ticket type after it was deactivated", async ({ api }) => {
     const eventId = await seededEventId(api);
     const deactivated = await patchTicketType(api, {
@@ -339,38 +314,6 @@ describe("admin ticket type updates", () => {
 
     expect(response.status).toBe(500);
     expect(body.error.code).toBe("event_ticket_type_update_failed");
-  });
-
-  test("ignores a published form whose field list is not an array", async ({ api }) => {
-    const eventId = await seededEventId(api, 1);
-    await setPublishedFormSchema(api, eventId, "not-an-array");
-    const created = await postTicketType(api, eventId, ticketPayload("bad_fields_shape"));
-
-    expect(created.status).toBe(201);
-
-    const response = await patchTicketType(api, {
-      eventId,
-      key: "bad_fields_shape",
-      payload: { active: true },
-    });
-
-    expect(response.status).toBe(409);
-  });
-
-  test("ignores published form fields that are not records", async ({ api }) => {
-    const eventId = await seededEventId(api, 1);
-    await setPublishedFormSchema(api, eventId, ["not-a-record"]);
-    const created = await postTicketType(api, eventId, ticketPayload("bad_field_record"));
-
-    expect(created.status).toBe(201);
-
-    const response = await patchTicketType(api, {
-      eventId,
-      key: "bad_field_record",
-      payload: { active: true },
-    });
-
-    expect(response.status).toBe(409);
   });
 
   test("activates a ticket type when the event has no published form", async ({ api }) => {

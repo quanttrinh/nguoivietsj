@@ -2,7 +2,7 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
-import type { ResolvedRegistrationForm } from "~/features/events/domain/form-schema";
+import type { PublicForm } from "~/features/events/domain/forms/public-form";
 import { apiClient, apiErrorMessage, readApiJson } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
 import { useLocale, useT } from "~/platform/i18n/preact";
@@ -23,18 +23,16 @@ type RegistrationRequest = NonNullable<ReturnType<typeof registrationRequest>>;
 
 /**
  * Hono serializes responses through `JSONParsed<T>`, which TypeScript treats as
- * a distinct type from the server's `ResolvedRegistrationForm`. Keep the one
+ * a distinct type from the server's `PublicForm`. Keep the one
  * unavoidable assertion at this API boundary instead of spreading it into UI.
  */
-function asResolvedRegistrationForm(value: unknown): ResolvedRegistrationForm | null {
+function asPublicForm(value: unknown): PublicForm | null {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Hono's JSONParsed transport type is structurally equivalent but not identical.
-  return value as ResolvedRegistrationForm | null;
+  return value as PublicForm | null;
 }
 
 /** Load the same resolved form shape from either the public or preview endpoint. */
-async function loadRegistrationForm(
-  request: RegistrationRequest,
-): Promise<ResolvedRegistrationForm | null> {
+async function loadRegistrationForm(request: RegistrationRequest): Promise<PublicForm | null> {
   if (request.kind === "public") {
     const payload = await readApiJson(
       await getPublicEvent({
@@ -43,7 +41,7 @@ async function loadRegistrationForm(
       }),
     );
 
-    return asResolvedRegistrationForm(payload.data.form);
+    return asPublicForm(payload.data.form);
   }
 
   const payload = await readApiJson(
@@ -56,13 +54,13 @@ async function loadRegistrationForm(
     }),
   );
 
-  return asResolvedRegistrationForm(payload.data.form);
+  return asPublicForm(payload.data.form);
 }
 
 export default function PublicRegistration({ preview, staff }: Props): JSX.Element | null {
   const t = useT();
   const locale = useLocale();
-  const [form, setForm] = useState<ResolvedRegistrationForm | null>(null);
+  const [form, setForm] = useState<PublicForm | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {

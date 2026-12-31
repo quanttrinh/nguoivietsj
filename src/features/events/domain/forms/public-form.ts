@@ -1,0 +1,57 @@
+// @boundary shared
+import { localized, nullableLocalized } from "~/features/events/domain/localized";
+import type { EventDetail, FormVersionRecord } from "~/features/events/domain/types";
+
+import { parseForm } from "./check-form";
+
+/** An event with its form and tickets, in one language, as the registration page needs it. */
+export function publicForm(event: EventDetail, version: FormVersionRecord, locale: string) {
+  const parsed = parseForm(version.schema);
+
+  if ("problems" in parsed) {
+    return null;
+  }
+
+  const { defaultLocale, limits } = event;
+
+  return {
+    event: {
+      id: event.id,
+      slug: event.slug,
+      defaultLocale,
+      title: localized(event.title, locale, event.slug, defaultLocale),
+      summary: localized(event.summary, locale, "", defaultLocale),
+      startsAt: event.startsAt,
+      endsAt: event.endsAt,
+      timezone: event.timezone,
+      location: event.location,
+      payments: event.payments,
+      notes:
+        event.notes[locale] ?? event.notes[defaultLocale] ?? Object.values(event.notes)[0] ?? [],
+      registrationOpen: event.registrationOpen,
+    },
+    formVersion: version.version,
+    locale,
+    form: parsed.form,
+    tickets: event.ticketTypes
+      .filter((ticket) => ticket.active)
+      .toSorted(
+        (left, right) => left.sortOrder - right.sortOrder || left.key.localeCompare(right.key),
+      )
+      .map((ticket) => ({
+        key: ticket.key,
+        label: localized(ticket.label, locale, ticket.key, defaultLocale),
+        description: nullableLocalized(ticket.description ?? undefined, locale, defaultLocale),
+        priceMinor: ticket.priceMinor,
+        currency: limits.currency,
+        minPerRegistration: ticket.minPerRegistration,
+        maxPerRegistration: ticket.maxPerRegistration,
+        defaultQuantity: ticket.defaultQuantity,
+        remaining:
+          ticket.capacity === null ? null : Math.max(ticket.capacity - ticket.ticketsSold, 0),
+      })),
+  };
+}
+
+export type PublicForm = NonNullable<ReturnType<typeof publicForm>>;
+export type PublicTicket = PublicForm["tickets"][number];

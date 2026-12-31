@@ -19,6 +19,7 @@ import { usePaymentText } from "./use-payment-text";
 interface AnswerFieldView {
   key: string;
   label: LocalizedText;
+  options: readonly { value: string; label: LocalizedText }[];
 }
 
 function Card({
@@ -281,6 +282,24 @@ export function RegistrationAnswersCard({
   const entries = Object.entries(answers);
   const fields = new Map(answerFields.map((field) => [field.key, field]));
 
+  function answerText(value: unknown, field: AnswerFieldView | undefined): string {
+    if (value === true) {
+      return t("shared.yes");
+    }
+
+    const values: unknown[] = Array.isArray(value) ? value : [value];
+
+    return values
+      .map((item) => {
+        const option = field?.options.find((candidate) => candidate.value === item);
+
+        return option === undefined
+          ? defaultValueText(item)
+          : localized(option.label, locale, option.value, defaultLocale);
+      })
+      .join(", ");
+  }
+
   return (
     <Card title={t("engineAdmin.customAnswers")} count={entries.length}>
       {entries.length === 0 ? (
@@ -309,7 +328,7 @@ export function RegistrationAnswersCard({
                       </p>
                     )}
                   </td>
-                  <td class={styles.td}>{defaultValueText(value)}</td>
+                  <td class={styles.td}>{answerText(value, field)}</td>
                 </tr>
               );
             })}

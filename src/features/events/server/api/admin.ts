@@ -7,13 +7,9 @@ import { type Context, Hono } from "hono";
 
 import { can } from "~/features/auth/permissions";
 import { requireAuth, requirePermission } from "~/features/auth/server/middleware";
-import {
-  CONTACT_KIND,
-  FORM_VERSION_STATUS,
-  PAYMENT_FILTERS,
-} from "~/features/events/domain/constants";
-import { resolvePublishedForm } from "~/features/events/domain/form-schema";
-import { validateFormSchema } from "~/features/events/domain/form-schema/validation/validate";
+import { CONTACT_KIND, PAYMENT_FILTERS } from "~/features/events/domain/constants";
+import { checkForm, type FormProblem, parseForm } from "~/features/events/domain/forms/check-form";
+import { publicForm } from "~/features/events/domain/forms/public-form";
 import { LIMITS } from "~/features/events/domain/limits";
 import type { EventDetail, StaffEvent, TicketTypeInput } from "~/features/events/domain/types";
 import { checkIn, undoCheckIn } from "~/features/events/server/check-ins/store";
@@ -32,7 +28,7 @@ import {
   findTicketType,
   updateTicketType,
 } from "~/features/events/server/events/ticket-types";
-import { createForm, findForm, listForms } from "~/features/events/server/forms/store";
+import { createForm, findForm, listForms, updateDraft } from "~/features/events/server/forms/store";
 import {
   confirmPayment,
   findPayments,
@@ -60,7 +56,10 @@ import {
   toCheckin,
 } from "~/features/events/server/registrations/view";
 import { eventCreateSchema, eventUpdateSchema } from "~/features/events/server/schemas/event";
-import { formVersionCreateSchema } from "~/features/events/server/schemas/form";
+import {
+  formDraftUpdateSchema,
+  formVersionCreateSchema,
+} from "~/features/events/server/schemas/form";
 import { paymentExtensionSchema, paymentSchema } from "~/features/events/server/schemas/payment";
 import { manualRegistrationSchema } from "~/features/events/server/schemas/registration";
 import {
@@ -86,7 +85,6 @@ import { apiSuccess } from "~/platform/server/api/helpers/responses/api-response
 import { defaultValidationHandler } from "~/platform/server/api/helpers/validation/validation-handler";
 import { serverLogger } from "~/platform/server/logger";
 import { clientKey, rateLimit } from "~/platform/server/middleware/rate-limit";
-import { isRecord } from "~/platform/utils/records";
 
 import { registrationFailureResponse } from "./registration-errors";
 
@@ -129,6 +127,28 @@ const previewQuerySchema = type({
   "locale?": "string",
 });
 
+const formVersionParamSchema = eventParamSchema.merge({ version: previewVersionSchema });
+
+/** Drafts may have problems, as long as the document can be read. */
+function checkFormInput(event: EventDetail, input: unknown) {
+  const parsed = parseForm(input);
+  const active = event.ticketTypes.filter((ticket) => ticket.active).map((ticket) => ticket.key);
+
+  return "problems" in parsed
+    ? { unreadable: true, problems: parsed.problems }
+    : { unreadable: false, problems: checkForm(parsed.form, active) };
+}
+
+const formWarnings = (problems: readonly FormProblem[]) =>
+  problems.map((problem) => ({ code: "form_problem", ...problem }));
+
+function invalidForm(ctx: Context, problems: readonly FormProblem[]) {
+  return apiError(ctx, "event_invalid_form_schema", 400, {
+    fields: invalidFields(problems.map((problem) => problem.path)),
+    issues: formWarnings(problems),
+  });
+}
+
 function eventNotFound(ctx: Context) {
   return apiError(ctx, "event_not_found", 404);
 }
@@ -164,16 +184,6 @@ function formNotFound(ctx: Context) {
 
 function invalidFormSchema(ctx: Context) {
   return apiError(ctx, "event_invalid_form_schema", 400);
-}
-
-function placesTicketType(schema: Record<string, unknown>, key: string) {
-  const fields = schema.fields;
-
-  if (!Array.isArray(fields)) {
-    return false;
-  }
-
-  return fields.some((field) => isRecord(field) && field.ref === `system.tickets.${key}`);
 }
 
 function mergeTicketType(
@@ -422,7 +432,11 @@ export const adminEvents = new Hono<HonoEnv>()
 
       return apiSuccess(ctx, {
         event,
-        formVersions: formVersions.map(({ version, schema }) => ({ version, schema })),
+        formVersions: formVersions.map(({ version, schema, status }) => ({
+          version,
+          schema,
+          status,
+        })),
       });
     },
   )
@@ -441,18 +455,10 @@ export const adminEvents = new Hono<HonoEnv>()
         return eventNotFound(ctx);
       }
 
-      const validation = validateFormSchema(body.schema, {
-        mode: body.status === FORM_VERSION_STATUS.published ? "publish" : "draft",
-        activeTicketTypeKeys: event.ticketTypes
-          .filter((ticketType) => ticketType.active)
-          .map((ticketType) => ticketType.key),
-      });
+      const checked = checkFormInput(event, body.schema);
 
-      if (validation.errors.length > 0) {
-        return apiError(ctx, "event_invalid_form_schema", 400, {
-          fields: invalidFields(validation.errors.map((issue) => issue.path)),
-          issues: validation.errors,
-        });
+      if (checked.unreadable || (body.status === "published" && checked.problems.length > 0)) {
+        return invalidForm(ctx, checked.problems);
       }
 
       try {
@@ -461,7 +467,7 @@ export const adminEvents = new Hono<HonoEnv>()
         return apiSuccess(
           ctx,
           { formVersion },
-          { status: 201, meta: { warnings: validation.warnings } },
+          { status: 201, meta: { warnings: formWarnings(checked.problems) } },
         );
       } catch (error) {
         if (brokenRule(error) === "unique") {
@@ -471,6 +477,35 @@ export const adminEvents = new Hono<HonoEnv>()
         serverLogger.error(error, "Failed to create form version");
         return apiError(ctx, "event_form_version_create_failed", 500);
       }
+    },
+  )
+  .put(
+    "/:eventId/form-versions/:version",
+    requirePermission("eventForm:write"),
+    sValidator("param", formVersionParamSchema, defaultValidationHandler),
+    sValidator("json", formDraftUpdateSchema, defaultValidationHandler),
+    async (ctx) => {
+      const { eventId, version } = ctx.req.valid("param");
+      const body = ctx.req.valid("json");
+      const db = drizzle(ctx.env.DB);
+      const event = await findEvent(db, eventId);
+
+      if (event === null) {
+        return eventNotFound(ctx);
+      }
+
+      const checked = checkFormInput(event, body.schema);
+
+      if (checked.unreadable || (body.status === "published" && checked.problems.length > 0)) {
+        return invalidForm(ctx, checked.problems);
+      }
+
+      const actorId = ctx.get("user").id;
+      const formVersion = await updateDraft(db, eventId, { ...body, version }, actorId);
+
+      return formVersion === null
+        ? apiError(ctx, "event_form_version_locked", 409)
+        : apiSuccess(ctx, { formVersion }, { meta: { warnings: formWarnings(checked.problems) } });
     },
   )
   .get(
@@ -498,7 +533,7 @@ export const adminEvents = new Hono<HonoEnv>()
       const locale =
         localeParam !== undefined && isLocale(localeParam) ? localeParam : event.defaultLocale;
 
-      const form = resolvePublishedForm(event, formVersion, locale);
+      const form = publicForm(event, formVersion, locale);
 
       if (form === null) {
         return invalidFormSchema(ctx);
@@ -931,14 +966,6 @@ export const adminEvents = new Hono<HonoEnv>()
 
       if (input.capacity !== null && current.ticketsSold > input.capacity) {
         return invalidPayload(ctx, ["capacity"]);
-      }
-
-      if (input.active && !current.active) {
-        const publishedForm = await findForm(db, eventId, null);
-
-        if (publishedForm !== null && !placesTicketType(publishedForm.schema, key)) {
-          return apiError(ctx, "event_form_update_required", 409, { fields: ["active"] });
-        }
       }
 
       const fields = validateTicketTypes([input]);

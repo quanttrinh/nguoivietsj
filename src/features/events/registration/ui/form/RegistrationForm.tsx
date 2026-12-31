@@ -5,7 +5,8 @@ import { TURNSTILE_SITE_KEY } from "astro:env/client";
 import type { JSX } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
-import type { ResolvedRegistrationForm } from "~/features/events/domain/form-schema/resolve/resolve";
+import type { PublicForm } from "~/features/events/domain/forms/public-form";
+import { visibleQuestions } from "~/features/events/domain/forms/visibility";
 import { REGISTRATION_TURNSTILE_ACTION } from "~/features/events/domain/registration";
 import type { ApiIssue } from "~/platform/contracts/response";
 import { useT } from "~/platform/i18n/preact";
@@ -14,11 +15,10 @@ import { styles } from "../shared/registration-styles";
 import { Section } from "./fields/Section";
 import {
   buildPayload,
-  computeState,
   focusRegistrationField,
-  readRegistrationValues,
+  initialAnswers,
+  readAnswers,
   type RegistrationPayload,
-  type RegistrationValues,
 } from "./registration-form-state";
 import { useTurnstileWidget } from "./registration-hooks";
 import { postRegistration, postStaffRegistration } from "./registration-submit";
@@ -42,7 +42,7 @@ export function RegistrationForm({
   initialSuccess,
   onSuccess,
 }: {
-  form: ResolvedRegistrationForm;
+  form: PublicForm;
   preview: boolean;
   staff: boolean;
   initialSuccess?: RegistrationSuccess | null | undefined;
@@ -53,29 +53,13 @@ export function RegistrationForm({
   const noticeRef = useRef<HTMLDivElement | null>(null);
   const successRef = useRef<HTMLDivElement | null>(null);
   const turnstileRef = useRef<HTMLDivElement | null>(null);
-  const [values, setValues] = useState<RegistrationValues>({
-    get: () => "",
-    checked: () => false,
-  });
-  const [initialized, setInitialized] = useState(false);
+  const [answers, setAnswers] = useState(() => initialAnswers(form));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<Notice | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState<RegistrationSuccess | null>(initialSuccess ?? null);
-  const client = form.client;
   const showTurnstile = !preview && !staff && TURNSTILE_SITE_KEY.length > 0;
-  const state = useMemo(() => computeState(values, client), [values, client]);
-
-  useEffect((): void => {
-    const formElement = formRef.current;
-
-    if (formElement === null) {
-      return;
-    }
-
-    setValues(readRegistrationValues(formElement));
-    setInitialized(true);
-  }, []);
+  const visible = useMemo(() => visibleQuestions(form.form, answers), [form, answers]);
 
   useEffect((): (() => void) | undefined => {
     const formElement = formRef.current;
@@ -93,7 +77,7 @@ export function RegistrationForm({
 
       frame = requestAnimationFrame(() => {
         frame = null;
-        setValues(readRegistrationValues(formElement));
+        setAnswers(readAnswers(form, new FormData(formElement)));
         setErrors((current) => (Object.keys(current).length === 0 ? current : {}));
       });
     };
@@ -113,7 +97,7 @@ export function RegistrationForm({
       formElement.removeEventListener("valuechange", sync);
       formElement.removeEventListener("checkedchange", sync);
     };
-  }, []);
+  }, [form]);
 
   useTurnstileWidget(turnstileRef);
 
@@ -175,9 +159,7 @@ export function RegistrationForm({
       return;
     }
 
-    const current = readRegistrationValues(formElement);
-    const currentState = computeState(current, client);
-    setValues(current);
+    const payload = buildPayload(form, new FormData(formElement));
     setErrors({});
     setNotice(null);
 
@@ -191,24 +173,15 @@ export function RegistrationForm({
         return;
       }
 
-      if (turnstileRef.current !== null && current.get("turnstileToken").length === 0) {
+      if (turnstileRef.current !== null && payload.turnstileToken === "") {
         setNotice({ message: t("engineRegistration.errors.turnstile"), tone: "error" });
         return;
       }
     }
 
-    const payload = buildPayload(current, client, currentState);
-
-    if (!staff) {
-      if (payload.contacts.length === 0) {
-        setNotice({ message: t("engineRegistration.errors.atLeastOneContact"), tone: "error" });
-        return;
-      }
-
-      if (!payload.tickets.some((ticket) => ticket.quantity > 0)) {
-        setNotice({ message: t("engineRegistration.errors.atLeastOneTicket"), tone: "error" });
-        return;
-      }
+    if (!staff && !payload.tickets.some((ticket) => ticket.quantity > 0)) {
+      setNotice({ message: t("engineRegistration.errors.atLeastOneTicket"), tone: "error" });
+      return;
     }
 
     void submit(formElement, payload);
@@ -221,7 +194,7 @@ export function RegistrationForm({
       const formElement = formRef.current;
 
       if (formElement !== null) {
-        setValues(readRegistrationValues(formElement));
+        setAnswers(readAnswers(form, new FormData(formElement)));
       }
     });
   };
@@ -258,7 +231,6 @@ export function RegistrationForm({
         id="engine-registration-form"
         ref={formRef}
         class={styles.form}
-        action={form.submit.action}
         method="post"
         aria-labelledby="engine-registration-heading"
         data-form-version={form.formVersion}
@@ -290,15 +262,13 @@ export function RegistrationForm({
           <p class={styles.text}>{t("engineRegistration.form.noscript")}</p>
         </noscript>
 
-        {form.sections.map((section) => (
+        {form.form.sections.map((section) => (
           <Section
-            key={section.key}
+            key={JSON.stringify(section)}
             section={section}
-            client={client}
-            values={values}
-            state={state}
+            publicForm={form}
+            visible={visible}
             errors={errors}
-            initialized={initialized}
           />
         ))}
 

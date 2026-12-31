@@ -2,7 +2,7 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 
-import type { ResolvedRegistrationForm } from "~/features/events/domain/form-schema/resolve/resolve";
+import type { PublicForm } from "~/features/events/domain/forms/public-form";
 import { useT } from "~/platform/i18n/preact";
 
 import { readRegistrationSuccess } from "../form/registration-success-storage";
@@ -15,7 +15,7 @@ export function Page({
   preview,
   staff: staffProp,
 }: {
-  form: ResolvedRegistrationForm;
+  form: PublicForm;
   preview?: boolean | undefined;
   staff?: boolean | undefined;
 }): JSX.Element {

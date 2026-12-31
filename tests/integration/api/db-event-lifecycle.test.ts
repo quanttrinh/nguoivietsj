@@ -1,7 +1,7 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion -- API response bodies and raw D1 JSON columns are asserted in tests. */
 import { describe, expect, onTestFinished } from "vitest";
 
-import { seedFormSchema } from "~/platform/jobs/backfills/seed";
+import { seedForm } from "~/platform/jobs/backfills/seed";
 
 import { eventIdBySlug } from "../helpers/events";
 import { test, type ApiHarness } from "./harness";
@@ -14,16 +14,11 @@ const TITLE = { en: "DB Flow Event 2031", fr: "Événement DB Flow 2031" };
 const SUMMARY = { en: "A full lifecycle test event." };
 const LIMITS = { currency: "CAD", maxTicketsPerRegistration: 6, maxTotalTickets: 500 };
 
-const PUBLISHED_SCHEMA = seedFormSchema(
-  ["general", "vip"],
-  [{ key: "company", type: "text", required: false, label: { en: "Company" } }],
+const PUBLISHED_SCHEMA = seedForm(
+  [{ type: "text", key: "company", label: { en: "Company" } }],
   false,
 );
-const REVISED_SCHEMA = seedFormSchema(
-  ["general", "vip"],
-  [{ key: "team", type: "text", required: false, label: { en: "Team" } }],
-  false,
-);
+const REVISED_SCHEMA = seedForm([{ type: "text", key: "team", label: { en: "Team" } }], false);
 
 interface TicketTypePayload {
   key: string;
@@ -124,13 +119,11 @@ interface PublicDetailBody {
     form?: {
       event?: { id?: string; slug?: string; title?: string; status?: string };
       formVersion?: number;
-      customFields?: { key: string }[];
-      client?: { remainingTotal?: number | null };
+      form?: { sections: { questions: { key?: string }[] }[] };
       tickets?: {
         key: string;
         label: string;
         priceMinor: number;
-        capacity: number | null;
         remaining: number | null;
       }[];
     } | null;
@@ -147,6 +140,9 @@ async function publicDetail(api: ApiHarness, slug: string): Promise<PublicDetail
 test.beforeAll(async ({ api }) => {
   await api.signIn("admin@example.com");
 });
+
+const questionKeys = (body: PublicDetailBody) =>
+  body.data?.form?.form?.sections.flatMap(({ questions }) => questions.map(({ key }) => key));
 
 describe("admin create writes every child row to D1", () => {
   test("commits a new event with its addresses, limits and ticket types", async ({ api }) => {
@@ -298,9 +294,8 @@ describe("public endpoints read the committed D1 state", () => {
     expect(body.data?.form?.event?.title).toEqual(
       (JSON.parse(row.title) as Record<string, string>).en,
     );
-    expect(body.data?.form?.client?.remainingTotal).toBe(500);
     expect(body.data?.form?.formVersion).toBe(formRow.version);
-    expect(body.data?.form?.customFields?.map((field) => field.key)).toContain("company");
+    expect(questionKeys(body)).toContain("company");
   });
 
   test.for(["general", "vip"])(
@@ -328,7 +323,6 @@ describe("public endpoints read the committed D1 state", () => {
         key,
         label: expected.label.en,
         priceMinor: row.price_minor,
-        capacity: row.capacity,
         remaining: row.capacity,
       });
       expect(publicTicket?.priceMinor).toBe(expected.priceMinor);
@@ -398,7 +392,7 @@ describe("form version changes are committed and immediately published", () => {
 
     const detail = await publicDetail(api, NEW_SLUG);
     expect(detail.data?.form?.formVersion).toBe(1);
-    expect(detail.data?.form?.customFields?.map((field) => field.key)).toContain("company");
+    expect(questionKeys(detail)).toContain("company");
   });
 
   test("publishing a new version archives the old one and serves the new schema", async ({
@@ -434,7 +428,7 @@ describe("form version changes are committed and immediately published", () => {
 
     const detail = await publicDetail(api, NEW_SLUG);
     expect(detail.data?.form?.formVersion).toBe(3);
-    const customFieldKeys = detail.data?.form?.customFields?.map((field) => field.key) ?? [];
+    const customFieldKeys = questionKeys(detail);
     expect(customFieldKeys).toContain("team");
     expect(customFieldKeys).not.toContain("company");
   });
@@ -470,7 +464,6 @@ describe("ticket capacity updates are committed and reflected publicly", () => {
 
     const detail = await publicDetail(api, NEW_SLUG);
     expect(detail.data?.form?.tickets?.find((type) => type.key === "general")).toMatchObject({
-      capacity: 70,
       remaining: 70,
     });
   });

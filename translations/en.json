@@ -69,6 +69,7 @@
     "dueSoon": "Due within 2 days",
     "editEventIntro": "Update the event details, registration window, limits, and catalog settings.",
     "editUser": "Edit user",
+    "editingDraft": "Editing draft",
     "endsAt": "Ends at",
     "etransferEmail": "e-Transfer email",
     "eventCreateAction": "Event created",
@@ -84,22 +85,20 @@
     "extendPaymentHelp": "The days are added to the current date to pay by. No email is sent.",
     "forbidden": "You do not have access to this area.",
     "formEditor": "Form editor",
-    "formEditorCopyNotice": "Saving creates a new form version. Existing versions are never modified.",
-    "formEditorIntro": "Edit the JSON schema, save it as a draft, or publish a new immutable version.",
+    "formEditorCopyNotice": "A draft can be edited until it is published. A published version never changes; saving makes a new version from it.",
+    "formEditorIntro": "Edit the form, save it as a draft, or publish it.",
     "formPublishAction": "Form published",
     "formSaveAction": "Form draft saved",
     "formSavedDraft": "Draft form version saved.",
     "formSavedPublished": "Form version published.",
     "formSchema": "Form schema (JSON)",
-    "formSchemaHelp": "Schema version 4. The server validates the schema when saving. Drafts may be incomplete; publishing requires every active ticket and contact to be placed.",
-    "formSchemaInstructionsConditions": "Custom fields can use visibleWhen and requiredWhen with condition objects: { \"field\": \"custom.<key>\", \"op\": \"equals\", \"value\": \"...\" }, or combine conditions with { \"all\": [...] }, { \"any\": [...] }, or { \"not\": ... }. Supported operators are equals, notEquals, in, notIn, exists, notExists, gt, gte, lt, and lte.",
+    "formSchemaHelp": "Format version 5. A draft can be incomplete; publishing checks everything.",
+    "formSchemaInstructionsConditions": "Use showWhen to show a question only when every rule matches. A rule checks a ticket, {\"ticket\": \"general\"}, or an answer, {\"question\": \"volunteer\", \"is\": [true]}. It can only use questions above it.",
     "formSchemaInstructionsExample": "Example",
-    "formSchemaInstructionsIntro": "The editor accepts a JSON object. The version must be 4. Every label, help text, and option label is an object keyed by locale, for example {\"en\": \"Email\", \"fr\": \"Courriel\", \"vi\": \"Email\"}.",
-    "formSchemaInstructionsKeys": "Top-level keys: contacts (email, phone, mail, and confirmation settings), sections (ordered field groups), fields (ordered placements of system, ticket, custom, and group references), customFields (your own inputs), groups (related choices), and overrides (optional text for system.fullName and system.consent).",
-    "formSchemaInstructionsLocalized": "Localized text must use the supported locale codes en, fr, and vi. Missing locale values fall back to another available translation.",
-    "formSchemaInstructionsRefs": "A field ref is one of system.fullName, system.consent, system.confirmation, system.contacts.email, system.contacts.phone, system.contacts.mail, system.tickets.<ticketKey>, custom.<key>, or group.<key>. Each placement also needs section, order, and width (full or half). Keys must start with a lowercase letter and use only letters, digits, and underscores.",
+    "formSchemaInstructionsIntro": "A form is a list of sections, each with a list of questions. They appear in the order you write them. Text is written per language, for example {\"en\": \"Email\", \"vi\": \"Email\"}; a missing language uses another one.",
+    "formSchemaInstructionsKeys": "Use name, email, tickets and consent once each. You can add phone and address once each. The tickets question lists every active ticket type.",
+    "formSchemaInstructionsRefs": "Your own questions can be text, textarea, number, select, radio, checkbox or checkboxes (choose several). Each needs a key, such as tshirtSize, and a label. Don't change a key after people have registered. Use info for a paragraph with no answer.",
     "formSchemaInstructionsTitle": "How to write the form JSON",
-    "formSchemaInstructionsValidation": "Saving validates the JSON. Drafts may be incomplete. Publishing requires every active ticket and contact field to be placed exactly once, and custom fields must respect the options and bounds allowed by their type.",
     "formValidationFailed": "The form schema could not be saved.",
     "formVersion": "Form version",
     "formVersions": "Form versions",
@@ -276,9 +275,9 @@
     "event_duplicate_registration": "You are already registered for this event.",
     "event_exists": "An event with that slug or edition already exists.",
     "event_form_not_found": "Form not found for this event.",
-    "event_form_update_required": "Update the published form before activating this ticket type.",
     "event_form_version_create_failed": "Could not create the form version.",
     "event_form_version_exists": "That form version already exists.",
+    "event_form_version_locked": "This version is already published. Reload the page to make a new version from it.",
     "event_invalid_form_schema": "The form schema is invalid.",
     "event_invalid_form_version": "The registration form version is invalid.",
     "event_invalid_payload": "Some fields are invalid.",
@@ -344,21 +343,13 @@
   },
   "engineRegistration": {
     "errors": {
-      "atLeastOneContact": "Provide at least one contact method.",
       "atLeastOneTicket": "Select at least one ticket.",
-      "confirmationContact": "Provide the contact details for the selected confirmation method.",
-      "confirmationMultiple": "Choose only one confirmation method.",
-      "confirmationNotAllowed": "Confirmation is not available for this event.",
-      "confirmationRequired": "Choose a confirmation method.",
       "duplicate": "A registration with these details already exists.",
       "duplicateContact": "Provide only one contact of each type.",
       "email": "Enter a valid email address.",
       "errorTitle": "Registration could not be completed",
       "eventCapacity": "The event is sold out.",
       "fullName": "Enter your full name.",
-      "groupAllOf": "Complete all options.",
-      "groupAtLeastOne": "Choose at least one option.",
-      "groupOneOf": "Choose exactly one option.",
       "invalidNumber": "Enter a valid number.",
       "invalidOption": "Choose a valid option.",
       "invalidPayload": "Some information is invalid. Review the form and try again.",
@@ -371,47 +362,38 @@
       "staffWarning": "Staff mode: submitting bypasses all registration checks, including the registration window, event status, duplicate detection, form validation, ticket limits, and capacity.",
       "submit": "Registration failed. Please try again.",
       "ticketLimit": "The selected tickets exceed the registration limit.",
-      "ticketUnavailable": "This ticket type is not available.",
       "turnstile": "Complete the security check and try again.",
       "warningTitle": "Registration warning"
     },
     "event": {
       "free": "Free",
+      "maxParts": ["up to ", " per registration"],
       "registrationClosed": "Registration is closed",
       "registrationClosedBody": "This event is no longer accepting registrations.",
+      "remainingParts": ["", " remaining"],
       "soldOut": "Sold out",
       "unavailable": "Registration is unavailable",
       "unavailableBody": "The registration form is not available right now. Please try again later.",
-      "when": "When",
-      "remainingParts": ["", " remaining"]
+      "when": "When"
     },
     "fields": {
-      "confirmation": {
-        "help": "Choose how we should confirm your registration.",
-        "label": "Confirmation method",
-        "none": "No confirmation"
-      },
       "consent": {
         "help": "You must agree before registering.",
         "label": "I agree to the event terms."
       },
       "email": {
-        "help": "We send confirmations here.",
-        "placeholder": "you@example.com"
+        "help": "We send confirmations here."
       },
       "fullName": {
         "help": "As it should appear on your ticket.",
-        "label": "Full name",
-        "placeholder": "Full name"
+        "label": "Full name"
       },
       "mail": {
-        "help": "We send your ticket and invitation here.",
         "label": "Mailing address"
       },
       "phone": {
         "help": "We only use this to contact you about the event.",
-        "label": "Phone",
-        "placeholder": "(514) 555-0123"
+        "label": "Phone"
       },
       "tickets": {
         "help": "Select at least one ticket."
@@ -423,9 +405,6 @@
       "staffDescription": "Staff-assisted registration for an attendee.",
       "staffTitle": "Create registration",
       "submitting": "Registering…"
-    },
-    "groups": {
-      "none": "No preference"
     },
     "info": {
       "details": "Date & location",
@@ -607,6 +586,7 @@
     "saving": "Saving…",
     "tickets": "Tickets",
     "userManagement": "User management",
+    "yes": "Yes",
     "yourRegistration": "Your registration"
   },
   "sharedApiMessages": {

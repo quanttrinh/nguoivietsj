@@ -159,7 +159,7 @@ describe("admin manual registration API", () => {
   test.for([
     {
       label: "oversized answers",
-      overrides: { formVersion: 1, answers: { company: "x".repeat(5 * 1024) } },
+      overrides: { formVersion: 1, answers: { company: "x".repeat(9 * 1024) } },
       field: "answers",
     },
   ])("rejects a manual registration with $label", async ({ overrides, field }, { api }) => {

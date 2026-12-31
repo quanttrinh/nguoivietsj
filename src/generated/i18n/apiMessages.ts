@@ -14,9 +14,9 @@ export type ApiCode =
   | "event_duplicate_registration"
   | "event_exists"
   | "event_form_not_found"
-  | "event_form_update_required"
   | "event_form_version_create_failed"
   | "event_form_version_exists"
+  | "event_form_version_locked"
   | "event_invalid_form_schema"
   | "event_invalid_form_version"
   | "event_invalid_payload"
@@ -72,9 +72,9 @@ export const dictionaries: Record<Locale, ApiDictionary> = {
     "event_duplicate_registration": "You are already registered for this event.",
     "event_exists": "An event with that slug or edition already exists.",
     "event_form_not_found": "Form not found for this event.",
-    "event_form_update_required": "Update the published form before activating this ticket type.",
     "event_form_version_create_failed": "Could not create the form version.",
     "event_form_version_exists": "That form version already exists.",
+    "event_form_version_locked": "This version is already published. Reload the page to make a new version from it.",
     "event_invalid_form_schema": "The form schema is invalid.",
     "event_invalid_form_version": "The registration form version is invalid.",
     "event_invalid_payload": "Some fields are invalid.",
@@ -127,9 +127,9 @@ export const dictionaries: Record<Locale, ApiDictionary> = {
     "event_duplicate_registration": "Vous êtes déjà inscrit à cet événement.",
     "event_exists": "Un événement avec cette édition ou cet identifiant existe déjà.",
     "event_form_not_found": "Formulaire introuvable pour cet événement.",
-    "event_form_update_required": "Mettez à jour le formulaire publié avant d'activer ce type de billet.",
     "event_form_version_create_failed": "Impossible de créer la version du formulaire.",
     "event_form_version_exists": "Cette version du formulaire existe déjà.",
+    "event_form_version_locked": "Cette version est déjà publiée. Actualisez la page pour en créer une nouvelle.",
     "event_invalid_form_schema": "Le schéma du formulaire est invalide.",
     "event_invalid_form_version": "La version du formulaire d'inscription est invalide.",
     "event_invalid_payload": "Certains champs sont invalides.",
@@ -182,9 +182,9 @@ export const dictionaries: Record<Locale, ApiDictionary> = {
     "event_duplicate_registration": "Bạn đã đăng ký sự kiện này.",
     "event_exists": "Sự kiện với đường dẫn hoặc phiên bản này đã tồn tại.",
     "event_form_not_found": "Không tìm thấy biểu mẫu cho sự kiện này.",
-    "event_form_update_required": "Hãy cập nhật biểu mẫu đã xuất bản trước khi kích hoạt loại vé này.",
     "event_form_version_create_failed": "Không thể tạo phiên bản biểu mẫu.",
     "event_form_version_exists": "Phiên bản biểu mẫu này đã tồn tại.",
+    "event_form_version_locked": "Phiên bản này đã được xuất bản. Hãy tải lại trang để tạo phiên bản mới.",
     "event_invalid_form_schema": "Lược đồ biểu mẫu không hợp lệ.",
     "event_invalid_form_version": "Phiên bản biểu mẫu đăng ký không hợp lệ.",
     "event_invalid_payload": "Một số trường không hợp lệ.",

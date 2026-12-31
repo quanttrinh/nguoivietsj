@@ -8,8 +8,8 @@ import { adminQueries, adminRefresh } from "~/features/events/admin/ui/shared/qu
 import { adminCatalogUrl, adminEventUrl } from "~/features/events/admin/ui/shared/routes";
 import { adminStyles as styles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import { FORM_VERSION_STATUS } from "~/features/events/domain/constants";
-import { MAX_FORM_SCHEMA_BYTES } from "~/features/events/domain/form-schema/limits";
-import { createStarterFormSchema } from "~/features/events/domain/form-schema/schema/starter";
+import { EXAMPLE_FORM, STARTER_FORM } from "~/features/events/domain/forms/starter";
+import { MAX_FORM_SCHEMA_BYTES } from "~/features/events/domain/limits";
 import { localized } from "~/features/events/domain/localized";
 import { apiClient, apiErrorMessage, apiResponseMessage } from "~/platform/client/api/client";
 import { clientLogger } from "~/platform/client/logger";
@@ -18,42 +18,13 @@ import { useLocale, useT } from "~/platform/i18n/preact";
 import { isRecord } from "~/platform/utils/records";
 import "~/platform/ui/define-form-controls";
 
-const createFormVersion = apiClient.api.admin.events[":eventId"]["form-versions"].$post;
+const formVersionsApi = apiClient.api.admin.events[":eventId"]["form-versions"];
+const createFormVersion = formVersionsApi.$post;
+const updateFormDraft = formVersionsApi[":version"].$put;
 
 type JsonRecord = Record<string, unknown>;
 
-const FORM_SCHEMA_EXAMPLE = `{
-  "version": 4,
-  "contacts": {
-    "email": { "required": true, "width": "full", "label": { "en": "Email", "fr": "Courriel", "vi": "Email" } },
-    "phone": { "required": false, "width": "full", "label": { "en": "Phone", "fr": "Téléphone", "vi": "Số điện thoại" } },
-    "mail": { "required": false, "width": "full", "label": { "en": "Mailing address", "fr": "Adresse postale", "vi": "Địa chỉ thư" } },
-    "confirmation": { "mode": "optional", "methods": ["email"] }
-  },
-  "sections": [
-    { "key": "registration", "order": 10, "label": { "en": "Registration", "fr": "Inscription", "vi": "Đăng ký" } }
-  ],
-  "fields": [
-    { "ref": "system.fullName", "section": "registration", "order": 10, "width": "full" },
-    { "ref": "system.contacts.email", "section": "registration", "order": 20, "width": "full" },
-    { "ref": "custom.diet", "section": "registration", "order": 30, "width": "half" },
-    { "ref": "system.consent", "section": "registration", "order": 40, "width": "full" }
-  ],
-  "customFields": [
-    {
-      "key": "diet",
-      "type": "select",
-      "label": { "en": "Diet", "fr": "Régime", "vi": "Chế độ ăn" },
-      "options": [
-        { "value": "none", "label": { "en": "No restrictions", "fr": "Aucune restriction", "vi": "Không hạn chế" } },
-        { "value": "vegetarian", "label": { "en": "Vegetarian", "fr": "Végétarien", "vi": "Ăn chay" } }
-      ]
-    }
-  ],
-  "overrides": {
-    "fullName": { "label": { "en": "Full name", "fr": "Nom complet", "vi": "Họ và tên" } }
-  }
-}`;
+const FORM_EXAMPLE = JSON.stringify(EXAMPLE_FORM, null, 2);
 
 interface FormIssue {
   path: string;
@@ -96,6 +67,7 @@ export function FormEditor(): JSX.Element | null {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState<"draft" | "published" | null>(null);
+  const [editsDraft, setEditsDraft] = useState(false);
   const [nextVersion, setNextVersion] = useState(1);
   const [sourceVersion, setSourceVersion] = useState<number | null>(null);
   const noticeRef = useRef<HTMLDivElement | null>(null);
@@ -128,7 +100,7 @@ export function FormEditor(): JSX.Element | null {
     const requestedVersion = query.version === null ? null : Number(query.version);
     const source =
       requestedVersion === null
-        ? null
+        ? (payload.formVersions[0] ?? null)
         : (payload.formVersions.find((version) => version.version === requestedVersion) ?? null);
 
     if (requestedVersion !== null && source === null) {
@@ -139,13 +111,11 @@ export function FormEditor(): JSX.Element | null {
 
     setLoadFailed(false);
 
-    const schema =
-      source?.schema ??
-      createStarterFormSchema(
-        payload.event.ticketTypes.filter((ticket) => ticket.active).map((ticket) => ticket.key),
-      );
+    const schema = source?.schema ?? STARTER_FORM;
+    const isDraft = source?.status === FORM_VERSION_STATUS.draft;
 
-    setNextVersion(latestVersion + 1);
+    setEditsDraft(isDraft);
+    setNextVersion(isDraft ? source.version : latestVersion + 1);
     setSourceVersion(source?.version ?? null);
     setSchemaText(JSON.stringify(schema, null, 2));
 
@@ -213,10 +183,16 @@ export function FormEditor(): JSX.Element | null {
 
     void (async (): Promise<void> => {
       try {
-        const response = await createFormVersion({
-          param: { eventId: query.eventId ?? "" },
-          json: { version: nextVersion, schema: parsed, status },
-        });
+        const param = { eventId: query.eventId ?? "" };
+        const response = editsDraft
+          ? await updateFormDraft({
+              param: { ...param, version: String(nextVersion) },
+              json: { schema: parsed, status },
+            })
+          : await createFormVersion({
+              param,
+              json: { version: nextVersion, schema: parsed, status },
+            });
         if (!response.ok) {
           const body = await response.json();
           const errorBody = "error" in body && typeof body.error === "object" ? body.error : null;
@@ -317,7 +293,8 @@ export function FormEditor(): JSX.Element | null {
             <span>{sourceVersion === null ? "—" : sourceVersion}</span>
           </span>
           <span class={styles.badge}>
-            {t("engineAdmin.newVersion")}: <span>{nextVersion}</span>
+            {editsDraft ? t("engineAdmin.editingDraft") : t("engineAdmin.newVersion")}:{" "}
+            <span>{nextVersion}</span>
           </span>
           <span class={styles.badge}>
             {t("shared.active")}: <span>{activeTickets}</span>
@@ -342,18 +319,12 @@ export function FormEditor(): JSX.Element | null {
                 <p class={styles.instructionsText}>{t("engineAdmin.formSchemaInstructionsKeys")}</p>
                 <p class={styles.instructionsText}>{t("engineAdmin.formSchemaInstructionsRefs")}</p>
                 <p class={styles.instructionsText}>
-                  {t("engineAdmin.formSchemaInstructionsLocalized")}
-                </p>
-                <p class={styles.instructionsText}>
                   {t("engineAdmin.formSchemaInstructionsConditions")}
-                </p>
-                <p class={styles.instructionsText}>
-                  {t("engineAdmin.formSchemaInstructionsValidation")}
                 </p>
                 <div>
                   <p class={styles.label}>{t("engineAdmin.formSchemaInstructionsExample")}</p>
                   <pre class={styles.instructionsCode}>
-                    <code>{FORM_SCHEMA_EXAMPLE}</code>
+                    <code>{FORM_EXAMPLE}</code>
                   </pre>
                 </div>
               </div>

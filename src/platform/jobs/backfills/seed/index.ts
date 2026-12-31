@@ -1,5 +1,4 @@
 // @boundary server
-/* oxlint-disable eslint/max-lines -- Seed fixture assembly is intentionally linear. */
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
@@ -12,6 +11,8 @@ import { toSqlStatement } from "#tooling/d1/sql";
 import { defineBackfill } from "#tooling/manage/backfill";
 import { USER_ROLE } from "~/features/auth/roles";
 import { AUDIT_ACTION, type EventStatus } from "~/features/events/domain/constants";
+/* oxlint-disable eslint/max-lines -- Seed fixture assembly is intentionally linear. */
+import { type Form, FORM_FORMAT, type Question } from "~/features/events/domain/forms/form";
 import type { EventNotes, LocalizedText, PaymentMethod } from "~/features/events/domain/types";
 import { events, eventSlugs, formVersions, ticketTypes } from "~/features/events/server/db/events";
 import {
@@ -70,7 +71,7 @@ interface SeedEvent {
   };
   tickets: SeedTicket[];
   formDetails: boolean;
-  customFields: Record<string, unknown>[];
+  questions: Question[];
 }
 
 /** JSON values accepted by the custom-answer column. */
@@ -125,101 +126,42 @@ function eventId(event: SeedEvent) {
   return seededId(event.id[0], event.id[1]);
 }
 
-export function seedFormSchema(
-  activeKeys: string[],
-  customFields: Record<string, unknown>[],
-  details: boolean,
-): Record<string, unknown> {
-  const registration = "registration";
-  const detailsKey = "details";
-  const sections = [
-    {
-      key: registration,
-      order: 10,
-      label: { en: "Registration", fr: "Inscription", vi: "Đăng ký" },
-    },
+export function seedForm(questions: Question[], details: boolean): Form {
+  const asked: Question[] = [
+    { type: "name" },
+    { type: "email" },
+    { type: "phone" },
+    { type: "address" },
+    { type: "tickets" },
+    ...(details ? [] : questions),
+    { type: "consent" },
   ];
-
-  if (details) {
-    sections.push({
-      key: detailsKey,
-      order: 20,
-      label: {
-        en: "Additional details",
-        fr: "Détails supplémentaires",
-        vi: "Thông tin bổ sung",
-      },
-    });
-  }
-
-  const fields: Record<string, unknown>[] = [
-    { ref: "system.fullName", section: registration, order: 10, width: "full" },
-    { ref: "system.contacts.email", section: registration, order: 20, width: "full" },
-    { ref: "system.contacts.phone", section: registration, order: 30, width: "full" },
-    { ref: "system.contacts.mail", section: registration, order: 40, width: "full" },
-    { ref: "system.confirmation", section: registration, order: 50, width: "full" },
-  ];
-
-  for (const [index, key] of activeKeys.entries()) {
-    fields.push({
-      ref: `system.tickets.${key}`,
-      section: registration,
-      order: 60 + index,
-      width: "full",
-    });
-  }
-
-  for (const [index, field] of customFields.entries()) {
-    fields.push({
-      ref: `custom.${String(field.key)}`,
-      section: details ? detailsKey : registration,
-      order: 10 + index * 10,
-      width: "full",
-    });
-  }
-
-  fields.push({
-    ref: "system.consent",
-    section: registration,
-    order: 140,
-    width: "full",
-  });
 
   return {
-    version: 4,
-    contacts: {
-      email: {
-        required: true,
-        width: "full",
-        label: { en: "Email", fr: "Courriel", vi: "Email" },
-      },
-      phone: {
-        required: false,
-        width: "full",
-        label: { en: "Phone", fr: "Téléphone", vi: "Số điện thoại" },
-      },
-      mail: {
-        required: false,
-        width: "full",
-        label: { en: "Mailing address", fr: "Adresse postale", vi: "Địa chỉ thư" },
-      },
-      confirmation: { mode: "optional", methods: ["email"] },
-    },
-    sections,
-    fields,
-    customFields,
+    version: FORM_FORMAT,
+    sections: [
+      { title: { en: "Registration", fr: "Inscription", vi: "Đăng ký" }, questions: asked },
+      ...(details
+        ? [
+            {
+              title: {
+                en: "Additional details",
+                fr: "Détails supplémentaires",
+                vi: "Thông tin bổ sung",
+              },
+              questions,
+            },
+          ]
+        : []),
+    ],
   };
 }
 
 /** Every fixture event's persisted form schema, exposed for schema-drift tests. */
-export function seedFormSchemas(): { slug: string; schema: Record<string, unknown> }[] {
+export function seedForms(): { slug: string; schema: Form }[] {
   return fixture.events.map((event) => ({
     slug: event.slug,
-    schema: seedFormSchema(
-      event.tickets.map((ticket) => ticket.key),
-      event.customFields,
-      event.formDetails,
-    ),
+    schema: seedForm(event.questions, event.formDetails),
   }));
 }
 
@@ -272,11 +214,7 @@ function eventRows(event: SeedEvent, createdAt: Date) {
     form: {
       eventId: id,
       version: 1,
-      schema: seedFormSchema(
-        event.tickets.map((ticket) => ticket.key),
-        event.customFields,
-        event.formDetails,
-      ),
+      schema: seedForm(event.questions, event.formDetails),
       status: "published",
       createdBy: SEED_ADMIN,
       publishedAt: createdAt,

@@ -69,6 +69,7 @@
     "dueSoon": "Đến hạn trong 2 ngày",
     "editEventIntro": "Cập nhật thông tin sự kiện, thời gian đăng ký, giới hạn và danh mục.",
     "editUser": "Sửa người dùng",
+    "editingDraft": "Đang sửa bản nháp",
     "endsAt": "Kết thúc",
     "etransferEmail": "Email chuyển khoản",
     "eventCreateAction": "Đã tạo sự kiện",
@@ -84,22 +85,20 @@
     "extendPaymentHelp": "Số ngày được cộng vào hạn thanh toán hiện tại. Không gửi email.",
     "forbidden": "Bạn không có quyền truy cập khu vực này.",
     "formEditor": "Trình sửa biểu mẫu",
-    "formEditorCopyNotice": "Khi lưu, một phiên bản mới sẽ được tạo. Các phiên bản cũ không bị thay đổi.",
-    "formEditorIntro": "Sửa lược đồ JSON, lưu bản nháp hoặc xuất bản phiên bản bất biến mới.",
+    "formEditorCopyNotice": "Bản nháp có thể sửa cho đến khi xuất bản. Phiên bản đã xuất bản không bao giờ thay đổi; khi lưu sẽ tạo phiên bản mới.",
+    "formEditorIntro": "Sửa biểu mẫu, lưu bản nháp hoặc xuất bản.",
     "formPublishAction": "Đã xuất bản biểu mẫu",
     "formSaveAction": "Đã lưu bản nháp biểu mẫu",
     "formSavedDraft": "Đã lưu phiên bản nháp.",
     "formSavedPublished": "Đã xuất bản phiên bản biểu mẫu.",
     "formSchema": "Lược đồ biểu mẫu (JSON)",
-    "formSchemaHelp": "Lược đồ phiên bản 4. Máy chủ kiểm tra khi lưu. Bản nháp có thể chưa đầy đủ; xuất bản yêu cầu đặt tất cả vé hoạt động và liên hệ.",
-    "formSchemaInstructionsConditions": "Trường tùy chỉnh có thể dùng visibleWhen và requiredWhen với đối tượng điều kiện: { \"field\": \"custom.<khóa>\", \"op\": \"equals\", \"value\": \"...\" }, hoặc kết hợp bằng { \"all\": [...] }, { \"any\": [...] } hoặc { \"not\": ... }. Các toán tử hỗ trợ là equals, notEquals, in, notIn, exists, notExists, gt, gte, lt và lte.",
+    "formSchemaHelp": "Định dạng phiên bản 5. Bản nháp có thể chưa hoàn chỉnh; khi xuất bản sẽ kiểm tra tất cả.",
+    "formSchemaInstructionsConditions": "Dùng showWhen để chỉ hiện câu hỏi khi mọi điều kiện đều đúng. Điều kiện kiểm tra vé, {\"ticket\": \"general\"}, hoặc câu trả lời, {\"question\": \"volunteer\", \"is\": [true]}. Chỉ dùng được các câu hỏi ở trên.",
     "formSchemaInstructionsExample": "Ví dụ",
-    "formSchemaInstructionsIntro": "Trình sửa chấp nhận một đối tượng JSON. Phiên bản phải là 4. Mỗi nhãn, văn bản trợ giúp và nhãn tùy chọn là một đối tượng theo ngôn ngữ, ví dụ {\"en\": \"Email\", \"fr\": \"Courriel\", \"vi\": \"Email\"}.",
-    "formSchemaInstructionsKeys": "Các khóa cấp cao nhất: contacts (email, điện thoại, địa chỉ thư và xác nhận), sections (nhóm trường có thứ tự), fields (vị trí có thứ tự của tham chiếu hệ thống, vé, trường tùy chỉnh và nhóm), customFields (trường của bạn), groups (lựa chọn liên quan) và overrides (văn bản tùy chọn cho system.fullName và system.consent).",
-    "formSchemaInstructionsLocalized": "Văn bản theo ngôn ngữ phải dùng mã en, fr và vi được hỗ trợ. Ngôn ngữ bị thiếu sẽ dùng bản dịch khác có sẵn.",
-    "formSchemaInstructionsRefs": "Tham chiếu trường là một trong system.fullName, system.consent, system.confirmation, system.contacts.email, system.contacts.phone, system.contacts.mail, system.tickets.<khóaVé>, custom.<khóa> hoặc group.<khóa>. Mỗi vị trí cũng cần section, order và width (full hoặc half). Khóa phải bắt đầu bằng chữ thường và chỉ dùng chữ cái, chữ số và dấu gạch dưới.",
+    "formSchemaInstructionsIntro": "Biểu mẫu gồm các phần, mỗi phần có các câu hỏi, hiển thị theo thứ tự bạn viết. Văn bản được viết theo ngôn ngữ, ví dụ {\"en\": \"Email\", \"vi\": \"Email\"}; nếu thiếu sẽ dùng ngôn ngữ khác.",
+    "formSchemaInstructionsKeys": "Dùng name, email, tickets và consent mỗi loại một lần. Có thể thêm phone và address mỗi loại một lần. Câu hỏi tickets hiển thị mọi loại vé đang bán.",
+    "formSchemaInstructionsRefs": "Câu hỏi riêng có thể là text, textarea, number, select, radio, checkbox hoặc checkboxes (chọn nhiều). Mỗi câu cần key, như tshirtSize, và label. Đừng đổi key sau khi đã có người đăng ký. Dùng info cho đoạn văn không cần trả lời.",
     "formSchemaInstructionsTitle": "Cách viết JSON biểu mẫu",
-    "formSchemaInstructionsValidation": "Khi lưu, JSON được kiểm tra. Bản nháp có thể chưa đầy đủ. Khi xuất bản, mỗi vé đang hoạt động và mỗi trường liên hệ phải được đặt đúng một lần, và trường tùy chỉnh phải dùng đúng tùy chọn và giới hạn của loại đó.",
     "formValidationFailed": "Không thể lưu lược đồ biểu mẫu.",
     "formVersion": "Phiên bản biểu mẫu",
     "formVersions": "Phiên bản biểu mẫu",
@@ -276,9 +275,9 @@
     "event_duplicate_registration": "Bạn đã đăng ký sự kiện này.",
     "event_exists": "Sự kiện với đường dẫn hoặc phiên bản này đã tồn tại.",
     "event_form_not_found": "Không tìm thấy biểu mẫu cho sự kiện này.",
-    "event_form_update_required": "Hãy cập nhật biểu mẫu đã xuất bản trước khi kích hoạt loại vé này.",
     "event_form_version_create_failed": "Không thể tạo phiên bản biểu mẫu.",
     "event_form_version_exists": "Phiên bản biểu mẫu này đã tồn tại.",
+    "event_form_version_locked": "Phiên bản này đã được xuất bản. Hãy tải lại trang để tạo phiên bản mới.",
     "event_invalid_form_schema": "Lược đồ biểu mẫu không hợp lệ.",
     "event_invalid_form_version": "Phiên bản biểu mẫu đăng ký không hợp lệ.",
     "event_invalid_payload": "Một số trường không hợp lệ.",
@@ -344,21 +343,13 @@
   },
   "engineRegistration": {
     "errors": {
-      "atLeastOneContact": "Cung cấp ít nhất một cách liên hệ.",
       "atLeastOneTicket": "Chọn ít nhất một vé.",
-      "confirmationContact": "Cung cấp thông tin liên hệ cho cách xác nhận đã chọn.",
-      "confirmationMultiple": "Chỉ chọn một cách xác nhận.",
-      "confirmationNotAllowed": "Sự kiện này không hỗ trợ xác nhận.",
-      "confirmationRequired": "Chọn cách xác nhận.",
       "duplicate": "Đã có đăng ký với thông tin này.",
       "duplicateContact": "Chỉ cung cấp một liên hệ cho mỗi loại.",
       "email": "Nhập địa chỉ email hợp lệ.",
       "errorTitle": "Không thể hoàn tất đăng ký",
       "eventCapacity": "Sự kiện đã hết vé.",
       "fullName": "Vui lòng nhập họ và tên.",
-      "groupAllOf": "Hoàn thành tất cả tùy chọn.",
-      "groupAtLeastOne": "Chọn ít nhất một tùy chọn.",
-      "groupOneOf": "Chọn chính xác một tùy chọn.",
       "invalidNumber": "Nhập một số hợp lệ.",
       "invalidOption": "Chọn một tùy chọn hợp lệ.",
       "invalidPayload": "Một số thông tin không hợp lệ. Vui lòng kiểm tra và thử lại.",
@@ -371,47 +362,38 @@
       "staffWarning": "Chế độ nhân viên: khi gửi sẽ bỏ qua mọi kiểm tra, bao gồm thời gian đăng ký, trạng thái sự kiện, trùng lặp, kiểm tra biểu mẫu, giới hạn vé và sức chứa.",
       "submit": "Đăng ký thất bại. Vui lòng thử lại.",
       "ticketLimit": "Số vé đã chọn vượt quá giới hạn đăng ký.",
-      "ticketUnavailable": "Loại vé này không khả dụng.",
       "turnstile": "Hoàn thành bước xác minh bảo mật và thử lại.",
       "warningTitle": "Cảnh báo đăng ký"
     },
     "event": {
       "free": "Miễn phí",
+      "maxParts": ["tối đa ", " vé mỗi đăng ký"],
       "registrationClosed": "Đăng ký đã đóng",
       "registrationClosedBody": "Sự kiện này không còn nhận đăng ký.",
+      "remainingParts": ["Còn ", ""],
       "soldOut": "Đã hết",
       "unavailable": "Đăng ký không khả dụng",
       "unavailableBody": "Biểu mẫu đăng ký hiện không khả dụng. Vui lòng thử lại sau.",
-      "when": "Thời gian",
-      "remainingParts": ["Còn ", ""]
+      "when": "Thời gian"
     },
     "fields": {
-      "confirmation": {
-        "help": "Chọn cách chúng tôi xác nhận đăng ký của bạn.",
-        "label": "Cách xác nhận",
-        "none": "Không xác nhận"
-      },
       "consent": {
         "help": "Bạn phải đồng ý trước khi đăng ký.",
         "label": "Tôi đồng ý với điều khoản của sự kiện."
       },
       "email": {
-        "help": "Chúng tôi gửi xác nhận đến đây.",
-        "placeholder": "ban@vidu.com"
+        "help": "Chúng tôi gửi xác nhận đến đây."
       },
       "fullName": {
         "help": "Ghi đúng như trên vé của bạn.",
-        "label": "Họ và tên",
-        "placeholder": "Họ và tên"
+        "label": "Họ và tên"
       },
       "mail": {
-        "help": "Chúng tôi gửi vé và thiệp mời đến đây.",
         "label": "Địa chỉ nhận thư"
       },
       "phone": {
         "help": "Chúng tôi chỉ dùng số này để liên hệ về sự kiện.",
-        "label": "Số điện thoại",
-        "placeholder": "(514) 555-0123"
+        "label": "Số điện thoại"
       },
       "tickets": {
         "help": "Chọn ít nhất một vé."
@@ -423,9 +405,6 @@
       "staffDescription": "Đăng ký do nhân viên hỗ trợ cho người tham dự.",
       "staffTitle": "Tạo đăng ký",
       "submitting": "Đang đăng ký…"
-    },
-    "groups": {
-      "none": "Không có lựa chọn"
     },
     "info": {
       "details": "Ngày giờ và địa điểm",
@@ -607,6 +586,7 @@
     "saving": "Đang lưu…",
     "tickets": "Vé",
     "userManagement": "Quản lý người dùng",
+    "yes": "Có",
     "yourRegistration": "Đăng ký của bạn"
   },
   "sharedApiMessages": {

@@ -13,7 +13,7 @@ const SUMMER_SLUG = "summer-picnic-2027";
 const TEST_EVENT_SLUG = "test-event-2027";
 const CREATED_SLUG = "admin-created-metadata-2030";
 
-function jsonRequest(method: "POST" | "PATCH", body: unknown): RequestInit {
+function jsonRequest(method: "POST" | "PATCH" | "PUT", body: unknown): RequestInit {
   return {
     method,
     headers: { "content-type": "application/json" },
@@ -37,18 +37,8 @@ async function formSchemaByVersion(
   return parsed;
 }
 
-/** A minimal schema that is structurally valid but not fully placed (warnings in draft mode). */
-const INCOMPLETE_FORM_SCHEMA = {
-  version: 4,
-  contacts: {
-    email: { required: true, width: "full", label: { en: "Email" } },
-    phone: { required: false, width: "full", label: { en: "Phone" } },
-    mail: { required: false, width: "full", label: { en: "Mail" } },
-    confirmation: { mode: "optional", methods: ["email"] },
-  },
-  sections: [],
-  fields: [],
-};
+/** A minimal schema that is readable but not ready to publish. */
+const INCOMPLETE_FORM_SCHEMA = { version: 5, sections: [{ questions: [{ type: "name" }] }] };
 
 interface TicketTypePayload {
   key: string;
@@ -450,7 +440,7 @@ describe("admin event form versions", () => {
 
     expect(response.status).toBe(400);
     expect(body.error?.code).toBe("event_invalid_form_schema");
-    expect(body.error?.fields).toEqual(expect.arrayContaining(["contacts", "fields"]));
+    expect(body.error?.fields).toEqual(expect.arrayContaining(["sections"]));
     expect(body.error?.issues?.length).toBeGreaterThan(0);
   });
 
@@ -486,6 +476,38 @@ describe("admin event form versions", () => {
     expect(body.data?.formVersion).toMatchObject({ version: 2, status: "published" });
     expect(body.data?.formVersion?.publishedAt).not.toBeNull();
     expect(body.meta?.warnings).toEqual([]);
+  });
+
+  test("changes a draft, then publishes it and never changes it again", async ({ api }) => {
+    const eventId = await eventIdBySlug(api.db, TEST_EVENT_SLUG);
+    const save = async (schema: unknown, status: string) => {
+      const response = await api.request(
+        `/api/admin/events/${eventId}/form-versions/2`,
+        jsonRequest("PUT", { schema, status }),
+      );
+      const body = (await response.json()) as { error?: { code?: string } | null };
+
+      return [response.status, body.error?.code];
+    };
+    const schema = await formSchemaByVersion(api, eventId, 1);
+
+    expect(await save(INCOMPLETE_FORM_SCHEMA, "draft")).toEqual([200, undefined]);
+    expect(await save(INCOMPLETE_FORM_SCHEMA, "published")).toEqual([
+      400,
+      "event_invalid_form_schema",
+    ]);
+    expect(await save(schema, "published")).toEqual([200, undefined]);
+    expect(await save(INCOMPLETE_FORM_SCHEMA, "draft")).toEqual([409, "event_form_version_locked"]);
+    expect(await formSchemaByVersion(api, eventId, 2)).toEqual(schema);
+
+    const { results } = await api.db
+      .prepare("SELECT version, status FROM form_versions WHERE event_id = ? ORDER BY version")
+      .bind(eventId)
+      .all();
+    expect(results).toEqual([
+      { version: 1, status: "archived" },
+      { version: 2, status: "published" },
+    ]);
   });
 
   test("maps a duplicate version number to event_form_version_exists", async ({ api }) => {

@@ -7,7 +7,7 @@ import { type Context, Hono } from "hono";
 import { cache } from "hono/cache";
 
 import { CONTACT_KIND } from "~/features/events/domain/constants";
-import { resolvePublishedForm } from "~/features/events/domain/form-schema";
+import { publicForm } from "~/features/events/domain/forms/public-form";
 import { REGISTRATION_TURNSTILE_ACTION } from "~/features/events/domain/registration";
 import { findPublicEvent, listPublicEvents } from "~/features/events/server/events/store";
 import {
@@ -121,7 +121,7 @@ export const publicEvents = new Hono<HonoEnv>()
     sValidator("param", eventsParamSchema, defaultValidationHandler),
     sValidator("query", eventsQuerySchema, defaultValidationHandler),
     cache({
-      cacheName: "event-detail-v2",
+      cacheName: "event-detail-v3",
       cacheControl: "public, max-age=60, s-maxage=300",
       keyGenerator: (ctx) =>
         eventCacheKey(ctx, `/api/events/${encodeURIComponent(ctx.req.param("slug") ?? "")}`),
@@ -143,7 +143,7 @@ export const publicEvents = new Hono<HonoEnv>()
       const locale =
         requested !== undefined && isLocale(requested) ? requested : event.defaultLocale;
       const onSale = event.ticketTypes.some((ticket) => ticket.active);
-      const form = version !== null && onSale ? resolvePublishedForm(event, version, locale) : null;
+      const form = version !== null && onSale ? publicForm(event, version, locale) : null;
 
       return apiSuccess(
         ctx,

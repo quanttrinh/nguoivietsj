@@ -32,7 +32,7 @@ export const LIMITS = {
   registration: {
     ticketsPerRegistration: 100,
     contacts: 5,
-    answerBytes: 4 * 1024,
+    answerBytes: 8 * 1024,
     maxFormVersion: 1_000_000,
   },
   event: {
@@ -61,21 +61,13 @@ export const LIMITS = {
   form: {
     schemaBytes: 64 * 1024,
     sections: 12,
-    fields: 200,
-    groups: 4,
-    groupMembers: 10,
-    customFields: 10,
+    questions: 50,
+    showRules: 5,
     options: 20,
-    conditions: 50,
-    conditionsPerField: 5,
-    conditionDepth: 3,
     text: 500,
-    locales: 10,
     optionValue: 100,
-    customText: 10_000,
-    textareaRows: 20,
-    order: 1_000_000,
-    groupCount: 10,
+    shortText: 200,
+    answerText: 2000,
   },
 } as const;
 
@@ -106,6 +98,3 @@ export const MAX_NOTE_BULLETS_TEXT_LENGTH = NOTE_BULLETS_TEXT_LENGTH;
 
 // Form-schema limits.
 export const MAX_FORM_SCHEMA_BYTES = LIMITS.form.schemaBytes;
-export const MAX_FORM_SCHEMA_CONDITIONS = LIMITS.form.conditions;
-export const MAX_FORM_SCHEMA_CONDITIONS_PER_FIELD = LIMITS.form.conditionsPerField;
-export const MAX_FORM_SCHEMA_CONDITION_DEPTH = LIMITS.form.conditionDepth;

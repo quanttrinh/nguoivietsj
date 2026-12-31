@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 
 import { answerFieldsFromSchema } from "~/features/events/server/services/registration-answer-fields";
-import { seedFormSchemas } from "~/platform/jobs/backfills/seed";
+import { seedForms } from "~/platform/jobs/backfills/seed";
 
-const schema = seedFormSchemas()[0]?.schema;
+const schema = seedForms()[0]?.schema;
 
 describe("answerFieldsFromSchema", () => {
   test("shares a single frozen array across equal-schema cache hits", () => {

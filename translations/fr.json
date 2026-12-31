@@ -69,6 +69,7 @@
     "dueSoon": "À payer d'ici 2 jours",
     "editEventIntro": "Mettez à jour les détails, la période d'inscription, les limites et le catalogue.",
     "editUser": "Modifier l'utilisateur",
+    "editingDraft": "Brouillon modifié",
     "endsAt": "Fin",
     "etransferEmail": "Courriel du virement",
     "eventCreateAction": "Événement créé",
@@ -84,22 +85,20 @@
     "extendPaymentHelp": "Les jours s'ajoutent à la date limite actuelle. Aucun courriel n'est envoyé.",
     "forbidden": "Vous n'avez pas accès à cette zone.",
     "formEditor": "Éditeur de formulaire",
-    "formEditorCopyNotice": "L'enregistrement crée une nouvelle version. Les versions existantes ne sont jamais modifiées.",
-    "formEditorIntro": "Modifiez le schéma JSON, enregistrez un brouillon ou publiez une nouvelle version immuable.",
+    "formEditorCopyNotice": "Un brouillon peut être modifié jusqu'à sa publication. Une version publiée ne change jamais; l'enregistrer crée une nouvelle version.",
+    "formEditorIntro": "Modifiez le formulaire, enregistrez-le comme brouillon ou publiez-le.",
     "formPublishAction": "Formulaire publié",
     "formSaveAction": "Brouillon du formulaire enregistré",
     "formSavedDraft": "Version brouillon enregistrée.",
     "formSavedPublished": "Version du formulaire publiée.",
     "formSchema": "Schéma du formulaire (JSON)",
-    "formSchemaHelp": "Version 4 du schéma. Le serveur valide le schéma à l'enregistrement. Les brouillons peuvent être incomplets; la publication exige tous les billets actifs et contacts.",
-    "formSchemaInstructionsConditions": "Les champs personnalisés peuvent utiliser visibleWhen et requiredWhen avec des objets de condition : { \"field\": \"custom.<clé>\", \"op\": \"equals\", \"value\": \"...\" }, ou combiner des conditions avec { \"all\": [...] }, { \"any\": [...] } ou { \"not\": ... }. Les opérateurs pris en charge sont equals, notEquals, in, notIn, exists, notExists, gt, gte, lt et lte.",
+    "formSchemaHelp": "Format version 5. Un brouillon peut être incomplet; tout est vérifié à la publication.",
+    "formSchemaInstructionsConditions": "Utilisez showWhen pour afficher une question seulement si toutes les règles sont remplies. Une règle vérifie un billet, {\"ticket\": \"general\"}, ou une réponse, {\"question\": \"volunteer\", \"is\": [true]}. Elle ne peut utiliser que les questions précédentes.",
     "formSchemaInstructionsExample": "Exemple",
-    "formSchemaInstructionsIntro": "L'éditeur accepte un objet JSON. La version doit être 4. Chaque libellé, texte d'aide et libellé d'option est un objet indexé par langue, par exemple {\"en\": \"Email\", \"fr\": \"Courriel\", \"vi\": \"Email\"}.",
-    "formSchemaInstructionsKeys": "Clés de premier niveau : contacts (courriel, téléphone, adresse postale et confirmation), sections (groupes ordonnés de champs), fields (placement ordonné des références système, billet, champ personnalisé et groupe), customFields (vos propres champs), groups (choix liés) et overrides (textes facultatifs pour system.fullName et system.consent).",
-    "formSchemaInstructionsLocalized": "Les textes localisés doivent utiliser les codes de langue pris en charge en, fr et vi. Une langue absente utilise une autre traduction disponible.",
-    "formSchemaInstructionsRefs": "Une référence de champ est l'une de system.fullName, system.consent, system.confirmation, system.contacts.email, system.contacts.phone, system.contacts.mail, system.tickets.<cléBillet>, custom.<clé> ou group.<clé>. Chaque placement exige aussi section, order et width (full ou half). Les clés doivent commencer par une lettre minuscule et ne contenir que des lettres, chiffres et traits de soulignement.",
+    "formSchemaInstructionsIntro": "Un formulaire est une liste de sections, chacune avec une liste de questions, affichées dans l'ordre. Le texte s'écrit par langue, par exemple {\"en\": \"Email\", \"fr\": \"Courriel\"}; une langue absente utilise une autre.",
+    "formSchemaInstructionsKeys": "Utilisez name, email, tickets et consent une fois chacun. Vous pouvez ajouter phone et address une fois chacun. La question tickets affiche tous les billets actifs.",
+    "formSchemaInstructionsRefs": "Vos questions peuvent être text, textarea, number, select, radio, checkbox ou checkboxes (plusieurs choix). Chacune a besoin d'une key, comme tshirtSize, et d'un label. Ne changez pas une key après des inscriptions. Utilisez info pour un paragraphe sans réponse.",
     "formSchemaInstructionsTitle": "Comment écrire le JSON du formulaire",
-    "formSchemaInstructionsValidation": "L'enregistrement valide le JSON. Les brouillons peuvent être incomplets. La publication exige que chaque billet actif et chaque champ de contact soit placé exactement une fois, et que les champs personnalisés respectent les options et limites de leur type.",
     "formValidationFailed": "Le schéma du formulaire n'a pas pu être enregistré.",
     "formVersion": "Version du formulaire",
     "formVersions": "Versions du formulaire",
@@ -276,9 +275,9 @@
     "event_duplicate_registration": "Vous êtes déjà inscrit à cet événement.",
     "event_exists": "Un événement avec cette édition ou cet identifiant existe déjà.",
     "event_form_not_found": "Formulaire introuvable pour cet événement.",
-    "event_form_update_required": "Mettez à jour le formulaire publié avant d'activer ce type de billet.",
     "event_form_version_create_failed": "Impossible de créer la version du formulaire.",
     "event_form_version_exists": "Cette version du formulaire existe déjà.",
+    "event_form_version_locked": "Cette version est déjà publiée. Actualisez la page pour en créer une nouvelle.",
     "event_invalid_form_schema": "Le schéma du formulaire est invalide.",
     "event_invalid_form_version": "La version du formulaire d'inscription est invalide.",
     "event_invalid_payload": "Certains champs sont invalides.",
@@ -344,21 +343,13 @@
   },
   "engineRegistration": {
     "errors": {
-      "atLeastOneContact": "Fournissez au moins un moyen de contact.",
       "atLeastOneTicket": "Sélectionnez au moins un billet.",
-      "confirmationContact": "Fournissez les coordonnées correspondant à la méthode de confirmation choisie.",
-      "confirmationMultiple": "Choisissez une seule méthode de confirmation.",
-      "confirmationNotAllowed": "La confirmation n'est pas disponible pour cet événement.",
-      "confirmationRequired": "Choisissez une méthode de confirmation.",
       "duplicate": "Une inscription avec ces informations existe déjà.",
       "duplicateContact": "Fournissez un seul contact de chaque type.",
       "email": "Entrez une adresse courriel valide.",
       "errorTitle": "L'inscription n'a pas pu être terminée",
       "eventCapacity": "L'événement est complet.",
       "fullName": "Entrez votre nom complet.",
-      "groupAllOf": "Remplissez toutes les options.",
-      "groupAtLeastOne": "Choisissez au moins une option.",
-      "groupOneOf": "Choisissez exactement une option.",
       "invalidNumber": "Entrez un nombre valide.",
       "invalidOption": "Choisissez une option valide.",
       "invalidPayload": "Certaines informations sont invalides. Vérifiez le formulaire et réessayez.",
@@ -371,47 +362,38 @@
       "staffWarning": "Mode personnel : l'envoi contourne toutes les vérifications, y compris la période d'inscription, le statut de l'événement, les doublons, la validation du formulaire, les limites de billets et la capacité.",
       "submit": "L'inscription a échoué. Veuillez réessayer.",
       "ticketLimit": "Les billets sélectionnés dépassent la limite d'inscription.",
-      "ticketUnavailable": "Ce type de billet n'est pas disponible.",
       "turnstile": "Complétez la vérification de sécurité et réessayez.",
       "warningTitle": "Avertissement d'inscription"
     },
     "event": {
       "free": "Gratuit",
+      "maxParts": ["jusqu'à ", " par inscription"],
       "registrationClosed": "Les inscriptions sont fermées",
       "registrationClosedBody": "Cet événement n'accepte plus d'inscriptions.",
+      "remainingParts": ["", " restants"],
       "soldOut": "Épuisé",
       "unavailable": "L'inscription n'est pas disponible",
       "unavailableBody": "Le formulaire d'inscription n'est pas disponible pour le moment. Veuillez réessayer plus tard.",
-      "when": "Quand",
-      "remainingParts": ["", " restants"]
+      "when": "Quand"
     },
     "fields": {
-      "confirmation": {
-        "help": "Choisissez comment nous devons confirmer votre inscription.",
-        "label": "Méthode de confirmation",
-        "none": "Aucune confirmation"
-      },
       "consent": {
         "help": "Vous devez accepter avant de vous inscrire.",
         "label": "J'accepte les conditions de l'événement."
       },
       "email": {
-        "help": "Nous envoyons les confirmations ici.",
-        "placeholder": "vous@exemple.com"
+        "help": "Nous envoyons les confirmations ici."
       },
       "fullName": {
         "help": "Tel qu'il doit apparaître sur votre billet.",
-        "label": "Nom complet",
-        "placeholder": "Nom complet"
+        "label": "Nom complet"
       },
       "mail": {
-        "help": "Nous envoyons votre billet et votre invitation ici.",
         "label": "Adresse postale"
       },
       "phone": {
         "help": "Nous l'utilisons uniquement pour vous contacter au sujet de l'événement.",
-        "label": "Téléphone",
-        "placeholder": "(514) 555-0123"
+        "label": "Téléphone"
       },
       "tickets": {
         "help": "Sélectionnez au moins un billet."
@@ -423,9 +405,6 @@
       "staffDescription": "Inscription assistée par le personnel pour un participant.",
       "staffTitle": "Créer une inscription",
       "submitting": "Inscription…"
-    },
-    "groups": {
-      "none": "Aucune préférence"
     },
     "info": {
       "details": "Date et lieu",
@@ -607,6 +586,7 @@
     "saving": "Enregistrement…",
     "tickets": "Billets",
     "userManagement": "Gestion des utilisateurs",
+    "yes": "Oui",
     "yourRegistration": "Votre inscription"
   },
   "sharedApiMessages": {

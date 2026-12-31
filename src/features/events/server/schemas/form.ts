@@ -10,3 +10,8 @@ export const formVersionCreateSchema = type({
   status: type("'draft' | 'published'"),
 });
 export type FormVersionInput = typeof formVersionCreateSchema.infer;
+
+export const formDraftUpdateSchema = type({
+  schema: unknownRecordSchema,
+  status: "'draft' | 'published'",
+});

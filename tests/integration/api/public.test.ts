@@ -65,7 +65,6 @@ interface PublicResponseBody {
   data?: {
     form?: {
       event?: { slug?: string };
-      client?: { remainingTotal?: number | null };
       tickets?: { key: string; remaining?: number | null }[];
     } | null;
     registration?: { statusUrl?: string };
@@ -141,9 +140,7 @@ describe("public events API", () => {
     expect(response.status).toBe(404);
   });
 
-  test("reports null remaining values when capacity and total limits are unset", async ({
-    api,
-  }) => {
+  test("reports no remaining count for a ticket without a limit", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, REGISTRATION_SLUG);
     const ticket = await api.db
       .prepare("SELECT capacity FROM ticket_types WHERE event_id = ? AND key = 'general' LIMIT 1")
@@ -165,7 +162,6 @@ describe("public events API", () => {
       const body = await responseBody(response);
 
       expect(response.status).toBe(200);
-      expect(body.data?.form?.client?.remainingTotal).toBeNull();
       expect(
         body.data?.form?.tickets?.find((entry) => entry.key === "general")?.remaining,
       ).toBeNull();
@@ -323,31 +319,20 @@ describe("public events API", () => {
     expect(body.error?.issues?.length).toBeGreaterThan(0);
   });
 
-  // The route validator runs registrationSchema once; the service keeps only
-  // the narrower D1 byte-length checks below and must still map them to the
-  // same invalid-payload code and field.
-  test.for([
-    {
-      label: "answer",
-      email: "oversized-answer@example.com",
-      overrides: { answers: { company: "x".repeat(5 * 1024) } },
-      field: "answers",
-    },
-  ])(
-    "rejects an oversized $label with the D1 byte-limit error",
-    async ({ email, overrides, field }, { api }) => {
-      const response = await postRegistration(
-        api,
-        REGISTRATION_SLUG,
-        registrationBody(email, overrides),
-      );
-      const body = await responseBody(response);
+  test("points at an answer that is too long", async ({ api }) => {
+    const response = await postRegistration(
+      api,
+      REGISTRATION_SLUG,
+      registrationBody("long-answer@example.com", { answers: { company: "x".repeat(5 * 1024) } }),
+    );
+    const body = await responseBody(response);
 
-      expect(response.status).toBe(400);
-      expect(body.error?.code).toBe("event_invalid_payload");
-      expect(body.error?.fields).toEqual([field]);
-    },
-  );
+    expect(response.status).toBe(400);
+    expect(body.error).toMatchObject({
+      code: "event_invalid_payload",
+      issues: [{ ref: "answers.company", code: "invalid_value" }],
+    });
+  });
 
   test("rate limits a registration email separately from the IP", async ({ api }) => {
     const original = api.env.EVENT_ENGINE_REGISTRATION_RATE_LIMITER;

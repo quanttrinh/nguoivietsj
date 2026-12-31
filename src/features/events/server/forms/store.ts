@@ -4,7 +4,7 @@ import type { DrizzleD1Database } from "drizzle-orm/d1";
 
 import { AUDIT_ACTION, FORM_VERSION_STATUS } from "~/features/events/domain/constants";
 import type { FormVersionInput, FormVersionRecord } from "~/features/events/domain/types";
-import { auditEntry } from "~/features/events/server/db/audit";
+import { auditEntry, auditFormWhen } from "~/features/events/server/db/audit";
 import { formVersions } from "~/features/events/server/db/events";
 
 export function toFormVersion(row: typeof formVersions.$inferSelect): FormVersionRecord {
@@ -86,4 +86,43 @@ export async function createForm(
   }
 
   return toFormVersion(row);
+}
+
+/** Change a draft, and publish it if asked. A version already published never changes. */
+export async function updateDraft(
+  db: DrizzleD1Database,
+  eventId: string,
+  { schema, status, version }: FormVersionInput,
+  actorId: string,
+): Promise<FormVersionRecord | null> {
+  const published = status === FORM_VERSION_STATUS.published;
+  const draft = and(
+    eq(formVersions.eventId, eventId),
+    eq(formVersions.version, version),
+    eq(formVersions.status, FORM_VERSION_STATUS.draft),
+  );
+  const isDraft = sql`EXISTS (SELECT 1 FROM ${formVersions} AS f WHERE f.event_id = ${eventId} AND f.version = ${version} AND f.status = 'draft')`;
+  const replaced = and(publishedForm(eventId), sql`${published}`, isDraft);
+  const results = await db.batch([
+    auditFormWhen(
+      db,
+      {
+        eventId,
+        actorId,
+        action: published ? AUDIT_ACTION.formPublish : AUDIT_ACTION.formSave,
+        details: { version },
+      },
+      isDraft,
+    ),
+    db.update(formVersions).set({ status: FORM_VERSION_STATUS.archived }).where(replaced),
+    db
+      .update(formVersions)
+      .set({ schema, status, publishedAt: published ? new Date() : null })
+      .where(draft)
+      .returning(),
+  ]);
+
+  const [row] = results[2];
+
+  return row === undefined ? null : toFormVersion(row);
 }

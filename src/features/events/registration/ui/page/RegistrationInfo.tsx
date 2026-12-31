@@ -1,7 +1,7 @@
 // @boundary client
 import type { ComponentChildren, JSX } from "preact";
 
-import type { ResolvedRegistrationForm } from "~/features/events/domain/form-schema/resolve/resolve";
+import type { PublicForm } from "~/features/events/domain/forms/public-form";
 import { safeExternalUrl } from "~/features/events/domain/url";
 import { useLocale, useT } from "~/platform/i18n/preact";
 import { dateTimeFormatter, formatMoney } from "~/platform/utils/format";
@@ -22,7 +22,7 @@ export function InfoRow({
     </div>
   );
 }
-export function InfoBlock({ form }: { form: ResolvedRegistrationForm }): JSX.Element {
+export function InfoBlock({ form }: { form: PublicForm }): JSX.Element {
   const t = useT();
   const locale = useLocale();
   const [remainingBefore = "", remainingAfter = ""] = t.list(

@@ -2,74 +2,61 @@
 import type { JSX } from "preact";
 
 import { vstack } from "styled-system/patterns";
-import type { ResolvedSection } from "~/features/events/domain/form-schema/resolve/resolve";
-import type { FormStateVisibility } from "~/features/events/domain/form-schema/state";
-import type { EngineClientConfig } from "~/features/events/domain/form-schema/types";
+import type { Form, Question } from "~/features/events/domain/forms/form";
+import type { PublicForm } from "~/features/events/domain/forms/public-form";
+import { localized } from "~/features/events/domain/localized";
+import type { LocalizedText } from "~/features/events/domain/types";
 
 import { styles } from "../../shared/registration-styles";
-import {
-  fieldRequired,
-  fieldVisible,
-  type RegistrationFieldContext,
-  type RegistrationValues,
-} from "../registration-form-state";
-import type { FieldErrors } from "./field-types";
-import { RegistrationField } from "./RegistrationField";
+import type { FieldErrors } from "./question-props";
+import { QuestionField } from "./QuestionField";
 
 interface SectionProps {
-  section: ResolvedSection;
-  client: EngineClientConfig;
-  values: RegistrationValues;
-  state: FormStateVisibility;
+  section: Form["sections"][number];
+  publicForm: PublicForm;
+  visible: ReadonlySet<Question>;
   errors: FieldErrors;
-  initialized: boolean;
 }
 
+/** One section, with only the questions that apply. */
 export function Section({
   section,
-  client,
-  values,
-  state,
+  publicForm,
+  visible,
   errors,
-  initialized,
-}: SectionProps): JSX.Element {
-  const context: RegistrationFieldContext = {
-    values,
-    config: client,
-    state,
-  };
-  const fields = section.fields.map((field) => ({
-    field,
-    visible: fieldVisible(field.ref, context),
-    required: fieldRequired(field.ref, context),
-  }));
-  const visible = fields.some((entry) => entry.visible);
+}: SectionProps): JSX.Element | null {
+  const { event, locale, tickets } = publicForm;
+  const text = (value: LocalizedText | undefined) =>
+    localized(value, locale, "", event.defaultLocale) || undefined;
+  const title = text(section.title);
+  const description = text(section.description);
+  const shown = section.questions.some((question) => visible.has(question));
+
+  if (!shown) {
+    return null;
+  }
 
   return (
-    <section class={styles.formSection} data-section={section.key} hidden={!visible}>
-      <div
-        class={vstack({
-          alignItems: "stretch",
-          gap: "1",
-        })}
-      >
-        <h3 class={styles.sectionTitle}>{section.label}</h3>
-        {section.description && <p class={styles.sectionDescription}>{section.description}</p>}
+    <section class={styles.formSection}>
+      <div class={vstack({ alignItems: "stretch", gap: "1" })}>
+        {title === undefined ? null : <h3 class={styles.sectionTitle}>{title}</h3>}
+        {description === undefined ? null : <p class={styles.sectionDescription}>{description}</p>}
       </div>
-      <div class={styles.fields} data-fields>
-        {fields.map((entry) => (
-          <RegistrationField
-            key={entry.field.ref}
-            field={entry.field}
-            client={client}
-            values={values}
-            state={state}
-            errors={errors}
-            initialized={initialized}
-            visible={entry.visible}
-            required={entry.required}
-          />
-        ))}
+      <div class={styles.fields}>
+        {section.questions.map((question, index) =>
+          visible.has(question) ? (
+            <div
+              key={"key" in question ? question.key : `${question.type}-${index}`}
+              class={
+                "width" in question && question.width === "half"
+                  ? styles.field
+                  : `${styles.field} ${styles.full}`
+              }
+            >
+              <QuestionField question={question} errors={errors} text={text} tickets={tickets} />
+            </div>
+          ) : null,
+        )}
       </div>
     </section>
   );

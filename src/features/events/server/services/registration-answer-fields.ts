@@ -1,7 +1,6 @@
 // @boundary server
-import { type } from "arktype";
-
-import { formSchemaSchema } from "~/features/events/domain/form-schema/schema/schema";
+import { parseForm } from "~/features/events/domain/forms/check-form";
+import { isCustom, questionsOf } from "~/features/events/domain/forms/form";
 import type { LocalizedText } from "~/features/events/domain/types";
 import { boundedCache } from "~/platform/utils/cache";
 
@@ -9,11 +8,13 @@ import { boundedCache } from "~/platform/utils/cache";
 export interface AnswerFieldView {
   key: string;
   label: LocalizedText;
+  /** Choices, so an answer can be shown by its label. */
+  options: readonly { value: string; label: LocalizedText }[];
 }
 
 /**
- * Form versions are immutable (only status changes), so `eventId:version` is a
- * stable cache key. The cap bounds memory to the small set of recent versions.
+ * Published versions never change, so `eventId:version` is a stable cache key
+ * for them. The cap bounds memory to the small set of recent versions.
  */
 const ANSWER_FIELDS_CACHE_LIMIT = 128;
 const answerFieldsCache = boundedCache<string, readonly AnswerFieldView[]>(
@@ -42,16 +43,15 @@ export function answerFieldsFromSchema(
     return cached;
   }
 
-  const result = formSchemaSchema(schema);
-
-  if (result instanceof type.errors) {
-    return remember(cacheKey, []);
-  }
-
-  const fields: AnswerFieldView[] = (result.customFields ?? []).map((field) => ({
-    key: field.key,
-    label: field.label,
-  }));
+  const parsed = parseForm(schema);
+  const questions = "form" in parsed ? questionsOf(parsed.form) : [];
+  const fields = questions
+    .filter((question) => isCustom(question))
+    .map((question) => ({
+      key: question.key,
+      label: question.label,
+      options: "options" in question ? question.options : [],
+    }));
 
   return remember(cacheKey, fields);
 }

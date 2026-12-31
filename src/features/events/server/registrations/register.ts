@@ -4,9 +4,11 @@ import { type as ark } from "arktype";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
 import { CONTACT_KIND } from "~/features/events/domain/constants";
-import { validateRegistrationForm } from "~/features/events/domain/form-schema";
-import { formSchemaSchema } from "~/features/events/domain/form-schema/schema/schema";
-import type { RegistrationFormIssue } from "~/features/events/domain/form-schema/types";
+import { parseForm } from "~/features/events/domain/forms/check-form";
+import {
+  type AnswerIssue,
+  checkRegistration,
+} from "~/features/events/domain/forms/check-registration";
 import { LIMITS } from "~/features/events/domain/limits";
 import type {
   ContactInput,
@@ -57,11 +59,11 @@ export type RegistrationFailureCode =
 export class RegistrationFailureError extends Error {
   readonly code: RegistrationFailureCode;
   readonly fields: string[] | undefined;
-  readonly issues: RegistrationFormIssue[] | undefined;
+  readonly issues: AnswerIssue[] | undefined;
 
   constructor(
     code: RegistrationFailureCode,
-    options: { fields?: string[]; issues?: RegistrationFormIssue[] } = {},
+    options: { fields?: string[]; issues?: AnswerIssue[] } = {},
   ) {
     super(code);
     this.name = "RegistrationFailureError";
@@ -364,18 +366,14 @@ export async function register(
   }
 
   const name = prepareName(input.fullName);
-  const contacts = prepareContacts(input.contacts);
   const tickets = prepareTickets(event, input);
-  const schema = formSchemaSchema(form.schema);
+  const parsed = parseForm(form.schema);
 
-  if (
-    schema instanceof ark.errors ||
-    (input.formVersion !== null && input.formVersion !== form.version)
-  ) {
+  if ("problems" in parsed || (input.formVersion !== null && input.formVersion !== form.version)) {
     throw new RegistrationFailureError(REGISTRATION_FAILURE.invalidFormVersion);
   }
 
-  const { answers, issues } = validateRegistrationForm(schema, input);
+  const { answers, contacts, issues } = checkRegistration(parsed.form, input);
 
   if (issues.length > 0) {
     throw new RegistrationFailureError(REGISTRATION_FAILURE.invalidPayload, {
@@ -389,7 +387,7 @@ export async function register(
     event,
     {
       ...name,
-      ...contacts,
+      ...prepareContacts(contacts),
       source: "public",
       locale: registrationLocale(input.metadata, event.defaultLocale),
       formVersion: form.version,

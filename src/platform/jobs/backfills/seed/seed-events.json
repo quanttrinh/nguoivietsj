@@ -113,11 +113,10 @@
         }
       ],
       "formDetails": true,
-      "customFields": [
+      "questions": [
         {
-          "key": "volunteer",
           "type": "checkbox",
-          "required": false,
+          "key": "volunteer",
           "label": {
             "en": "I can volunteer",
             "fr": "Je peux être bénévole",
@@ -125,9 +124,8 @@
           }
         },
         {
-          "key": "dietaryRestrictions",
           "type": "text",
-          "required": false,
+          "key": "dietaryRestrictions",
           "label": {
             "en": "Dietary restrictions",
             "fr": "Restrictions alimentaires",
@@ -140,9 +138,8 @@
           }
         },
         {
-          "key": "tshirtSize",
           "type": "select",
-          "required": false,
+          "key": "tshirtSize",
           "label": {
             "en": "T-shirt size",
             "fr": "Taille de t-shirt",
@@ -174,27 +171,26 @@
               }
             }
           ],
-          "visibleWhen": {
-            "field": "ticket.general",
-            "op": "gt",
-            "value": 0
-          }
+          "showWhen": [
+            {
+              "ticket": "general"
+            }
+          ]
         },
         {
-          "key": "accessibility",
           "type": "textarea",
-          "required": false,
+          "key": "accessibility",
           "label": {
             "en": "Accessibility needs",
             "fr": "Besoins d'accessibilité",
             "vi": "Nhu cầu hỗ trợ"
           },
-          "rows": 3,
-          "visibleWhen": {
-            "field": "custom.volunteer",
-            "op": "equals",
-            "value": true
-          }
+          "showWhen": [
+            {
+              "question": "volunteer",
+              "is": [true]
+            }
+          ]
         }
       ]
     },
@@ -281,11 +277,10 @@
         }
       ],
       "formDetails": false,
-      "customFields": [
+      "questions": [
         {
-          "key": "company",
           "type": "text",
-          "required": false,
+          "key": "company",
           "label": {
             "en": "Company or group",
             "fr": "Entreprise ou groupe",
