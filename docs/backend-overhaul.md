@@ -59,14 +59,14 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
   - [ ] Convert the sample forms, then remove groups, nested conditions and placement
 - [x] Registrations and search
   - [x] Register in two database trips: load the event, tickets and form, then save. The unique indexes replace the duplicate check
-- [ ] Payments
+- [x] Payments
   - [x] Reminder, automatic cancellation and "I've sent payment" as database functions
-  - [ ] Set the pay-by date at registration, and show it in emails and on the status page
+  - [x] Set the pay-by date at registration, and show it in emails and on the status page
   - [x] Record, change and remove payments
-  - [ ] Refund payments
-  - [ ] Staff actions: extend, cancel and restore
-  - [ ] Staff lists: due soon, to confirm, partly paid and refund due
-  - [ ] Schedule reminders and cancellation, only after the screens above are live
+  - [x] Refund payments
+  - [x] Staff actions: extend, cancel and restore
+  - [x] Staff lists: due soon, to confirm, partly paid and refund due
+  - [x] Schedule reminders and cancellation, every 5 minutes
 - [x] Check-ins
 - [x] Status page
 - [ ] Live updates, after launch
@@ -90,7 +90,7 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [x] Send it right after responding, with the status link created when sending
 - [x] Job every 5 minutes that retries unsent emails, up to 20 per request to Mailtrap's batch API
 - [x] Claim emails before sending by setting their next retry time, and stop after five attempts
-- [ ] Skip a payment reminder if the registration was paid or cancelled in the meantime
+- [x] Skip a payment reminder if the registration was paid or cancelled in the meantime
 - [x] Send sign-in codes directly, with "resend" as the retry
 - [x] Daily limit: at most 110 registration emails in any 24 hours, leaving 40 of Mailtrap's 150 for codes, with 10 of those for staff
 - [x] Over the limit, emails wait without using up a retry. Confirmations go before reminders
@@ -353,7 +353,7 @@ The API tests change with the schema. Each step should end with the full suite p
 
 - [x] Update `pnpm-lock.yaml` for the private qui package. A frozen install with the project's `aube` version passes
 - [ ] Before deploying: rename `BETTER_AUTH_SECRET` to `AUTH_SECRET` in Doppler, and remove `AUTH_PASSWORD_CONFIG`
-- [ ] Before deploying: publish the corrected Mailtrap template for registrations
+- [ ] Before deploying: publish the corrected registration template and the two new Mailtrap templates, payment reminder and cancellation. Event emails wait until all four template IDs are set
 - [ ] Before deploying: run `tofu state rm` for the old `APP_DB`, `EVENT_ENGINE_DB`, `AUTH_SESSION_KV` and email queue resources, because OpenTofu refuses to delete them. Delete them by hand only after the owner confirms
 - [ ] Decide whether attendees should see staff payment notes. The status page shows them today
 - [ ] Decide on `libphonenumber-js` for phone numbers

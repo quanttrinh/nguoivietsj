@@ -33,6 +33,20 @@ locals {
       html     = "${path.module}/templates/payment-confirmed.html"
       text     = "${path.module}/templates/payment-confirmed.txt"
     }
+    MAILTRAP_TEMPLATE_PAYMENT_REMINDER = {
+      name     = "Payment reminder"
+      category = "Events"
+      subject  = "Payment reminder: {{event_title}}"
+      html     = "${path.module}/templates/payment-reminder.html"
+      text     = "${path.module}/templates/payment-reminder.txt"
+    }
+    MAILTRAP_TEMPLATE_REGISTRATION_CANCELLED = {
+      name     = "Registration cancelled"
+      category = "Events"
+      subject  = "Registration cancelled: {{event_title}}"
+      html     = "${path.module}/templates/registration-cancelled.html"
+      text     = "${path.module}/templates/registration-cancelled.txt"
+    }
     MAILTRAP_TEMPLATE_STATUS_OTP = {
       name     = "Status verification code"
       category = "Events"

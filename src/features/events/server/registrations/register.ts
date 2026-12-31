@@ -33,6 +33,7 @@ import { serverLogger } from "~/platform/server/logger";
 import { normalizeEmail } from "~/platform/utils/email";
 import { TEXT_ENCODER } from "~/platform/utils/text-coding";
 
+import { holdUntil } from "./holds";
 import { saveRegistration } from "./store";
 
 const RESERVED_FIELD_KEYS = new Set(["__proto__", "constructor", "prototype"]);
@@ -86,7 +87,7 @@ const answerValuesSchema = ark.Record(
   ark("unknown").narrow((value) => jsonByteLength(value) <= LIMITS.registration.answerBytes),
 );
 
-const FAILURE_BY_RULE: Record<DatabaseRule, RegistrationFailureCode> = {
+export const FAILURE_BY_RULE: Record<DatabaseRule, RegistrationFailureCode> = {
   duplicate_registration: REGISTRATION_FAILURE.duplicate,
   event_capacity_reached: REGISTRATION_FAILURE.eventCapacity,
   ticket_type_capacity_reached: REGISTRATION_FAILURE.ticketTypeCapacity,
@@ -305,21 +306,31 @@ function registrationLocale(metadata: Record<string, unknown>, fallback: string)
 
 async function save(
   db: DrizzleD1Database,
-  values: Omit<RegistrationValues, "id" | "amountDueMinor">,
+  event: EventDetail,
+  values: Omit<
+    RegistrationValues,
+    "id" | "eventId" | "amountDueMinor" | "currency" | "paymentDueAt"
+  >,
   { amountMinor, tickets, total }: TicketPreparation,
 ): Promise<RegistrationResult> {
   const { session, tokenHash } = await newSession(STATUS_LINK_POLICY);
 
   try {
     const id = await saveRegistration(db, {
-      values: { ...values, amountDueMinor: amountMinor },
+      values: {
+        ...values,
+        eventId: event.id,
+        amountDueMinor: amountMinor,
+        currency: event.limits.currency,
+        paymentDueAt: holdUntil(event, amountMinor, new Date()),
+      },
       tickets,
       statusSession: { tokenHash, expiresAt: session.expiresAt },
     });
 
     return {
       id,
-      eventId: values.eventId,
+      eventId: event.id,
       amountMinor,
       ticketsTotal: total,
       statusToken: session.token,
@@ -375,15 +386,14 @@ export async function register(
 
   return save(
     db,
+    event,
     {
       ...name,
       ...contacts,
-      eventId: event.id,
       source: "public",
       locale: registrationLocale(input.metadata, event.defaultLocale),
       formVersion: form.version,
       answers: checkAnswers(answers, form.version),
-      currency: event.limits.currency,
       consentAt: new Date(),
     },
     tickets,
@@ -398,15 +408,14 @@ export async function registerByStaff(
 ): Promise<RegistrationResult> {
   return save(
     db,
+    event,
     {
       ...prepareName(input.fullName),
       ...prepareContacts(input.contacts),
-      eventId: event.id,
       source: "staff",
       locale: registrationLocale(input.metadata, event.defaultLocale),
       formVersion: input.formVersion,
       answers: checkAnswers(input.answers, input.formVersion),
-      currency: event.limits.currency,
       consentAt: input.consent === true ? new Date() : null,
     },
     prepareManualTickets(event, input),

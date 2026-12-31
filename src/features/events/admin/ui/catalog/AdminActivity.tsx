@@ -25,6 +25,11 @@ export default function AdminActivity(): JSX.Element {
     [AUDIT_ACTION.paymentConfirm, t("engineAdmin.paymentConfirmAction")],
     [AUDIT_ACTION.paymentUpdate, t("engineAdmin.paymentUpdateAction")],
     [AUDIT_ACTION.paymentUnconfirm, t("engineAdmin.paymentUnconfirmAction")],
+    [AUDIT_ACTION.paymentRefund, t("engineAdmin.paymentRefundAction")],
+    [AUDIT_ACTION.paymentExtend, t("engineAdmin.paymentExtendAction")],
+    [AUDIT_ACTION.registrationCancel, t("engineAdmin.registrationCancelAction")],
+    [AUDIT_ACTION.registrationOverdue, t("engineAdmin.registrationOverdueAction")],
+    [AUDIT_ACTION.registrationRestore, t("engineAdmin.registrationRestoreAction")],
     [AUDIT_ACTION.checkIn, t("engineAdmin.checkInAction")],
     [AUDIT_ACTION.checkInUndo, t("engineAdmin.checkInUndoAction")],
   ]);

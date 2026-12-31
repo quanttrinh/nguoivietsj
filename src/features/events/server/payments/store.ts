@@ -163,3 +163,35 @@ export async function removePayments(
 
   return removed.length > 0;
 }
+
+/** Record that staff gave back all the money due, newest payment first. */
+export async function refundPayments(
+  db: DrizzleD1Database,
+  {
+    actorId,
+    eventId,
+    registrationId,
+  }: Pick<PaymentInput, "actorId" | "eventId" | "registrationId">,
+): Promise<boolean> {
+  const refundDue = sql`${registrations.paidMinor} - iif(${registrations.cancelledAt} IS NULL, ${registrations.amountDueMinor}, 0)`;
+  const allowed = and(inEvent(eventId, registrationId), sql`${refundDue} > 0`);
+  const [, refunded] = await db.batch([
+    auditRegistrationWhen(db, { actorId, action: AUDIT_ACTION.paymentRefund }, allowed),
+    db.all(sql`
+      UPDATE payments SET
+        refunded_minor = refunded_minor + min(amount_minor - refunded_minor, owed.remaining),
+        updated_at = ${Date.now()}
+      FROM (
+        SELECT p.id, ${refundDue} - coalesce(sum(p.amount_minor - p.refunded_minor) OVER (
+          ORDER BY p.created_at DESC, p.id DESC ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+        ), 0) AS remaining
+        FROM payments p JOIN registrations ON registrations.id = p.registration_id
+        WHERE ${allowed} AND p.status = 'completed'
+      ) AS owed
+      WHERE payments.id = owed.id AND owed.remaining > 0 AND payments.amount_minor > payments.refunded_minor
+      RETURNING payments.id
+    `),
+  ]);
+
+  return refunded.length > 0;
+}

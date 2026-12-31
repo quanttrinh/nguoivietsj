@@ -1,9 +1,24 @@
 // @boundary server
-import { and, asc, desc, eq, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
-import { CONTACT_KIND } from "~/features/events/domain/constants";
+import { CONTACT_KIND, type PaymentFilter } from "~/features/events/domain/constants";
+import { refundDueMinor, registrationState } from "~/features/events/domain/registration-state";
 import type {
   ContactKind,
   RegistrationContactRecord,
@@ -106,6 +121,11 @@ function toSummary(row: RegistrationRow, tickets: readonly TicketRow[]): Registr
     formVersion: row.formVersion,
     fullName: row.fullName,
     createdAt: row.createdAt.toISOString(),
+    state: registrationState(row),
+    paymentDueAt: row.paymentDueAt?.toISOString() ?? null,
+    amountDue: row.amountDueMinor,
+    amountPaid: row.paidMinor,
+    refundDue: refundDueMinor(row),
     metadata: { locale: row.locale, source: row.source },
     contacts: toContacts(row),
     tickets: toTickets(tickets, row.currency),
@@ -179,7 +199,7 @@ export async function saveRegistration(
 
 export interface RegistrationSearch {
   query: string;
-  payment?: "paid" | "unpaid" | undefined;
+  payment?: PaymentFilter | undefined;
   checkin?: "checked_in" | "not_checked_in" | undefined;
   limit: number;
   /** Newer than this position. */
@@ -215,10 +235,26 @@ function matchesQuery(query: string): SQL | undefined {
 const toCursor = (row: RegistrationRow | undefined): RegistrationCursor | null =>
   row === undefined ? null : { createdAt: row.createdAt.toISOString(), id: row.id };
 
-const PAYMENT_FILTER = {
-  paid: sql`${registrations.paidMinor} >= ${registrations.amountDueMinor}`,
-  unpaid: sql`${registrations.paidMinor} < ${registrations.amountDueMinor}`,
-} as const;
+const DUE_SOON_MS = 2 * 24 * 60 * 60_000;
+const active = isNull(registrations.cancelledAt);
+const owes = and(active, lt(registrations.paidMinor, registrations.amountDueMinor));
+const nothingPaid = and(owes, eq(registrations.paidMinor, 0));
+
+const PAYMENT_FILTER: Record<PaymentFilter, (now: number) => SQL | undefined> = {
+  paid: () => and(active, gte(registrations.paidMinor, registrations.amountDueMinor)),
+  unpaid: () => owes,
+  due_soon: (now) =>
+    and(
+      nothingPaid,
+      isNull(registrations.paymentReportedAt),
+      lte(registrations.paymentDueAt, new Date(now + DUE_SOON_MS)),
+    ),
+  to_confirm: () => and(nothingPaid, isNotNull(registrations.paymentReportedAt)),
+  partly_paid: () => and(owes, gt(registrations.paidMinor, 0)),
+  refund_due: () =>
+    sql`${registrations.paidMinor} > iif(${registrations.cancelledAt} IS NULL, ${registrations.amountDueMinor}, 0)`,
+  cancelled: () => isNotNull(registrations.cancelledAt),
+};
 
 const CHECKIN_FILTER = {
   checked_in: isNotNull(registrations.checkedInAt),
@@ -236,7 +272,7 @@ export async function searchRegistrations(
   const conditions = [
     eq(registrations.eventId, eventId),
     options.query === "" ? undefined : matchesQuery(options.query),
-    options.payment === undefined ? undefined : PAYMENT_FILTER[options.payment],
+    options.payment === undefined ? undefined : PAYMENT_FILTER[options.payment](Date.now()),
     options.checkin === undefined ? undefined : CHECKIN_FILTER[options.checkin],
   ];
 

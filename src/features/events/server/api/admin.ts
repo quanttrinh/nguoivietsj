@@ -7,7 +7,11 @@ import { type Context, Hono } from "hono";
 
 import { can } from "~/features/auth/permissions";
 import { requireAuth, requirePermission } from "~/features/auth/server/middleware";
-import { CONTACT_KIND, FORM_VERSION_STATUS } from "~/features/events/domain/constants";
+import {
+  CONTACT_KIND,
+  FORM_VERSION_STATUS,
+  PAYMENT_FILTERS,
+} from "~/features/events/domain/constants";
 import { resolvePublishedForm } from "~/features/events/domain/form-schema";
 import { validateFormSchema } from "~/features/events/domain/form-schema/validation/validate";
 import { LIMITS } from "~/features/events/domain/limits";
@@ -33,10 +37,17 @@ import {
   confirmPayment,
   findPayments,
   removePayments,
+  refundPayments,
 } from "~/features/events/server/payments/store";
+import {
+  cancelRegistration,
+  extendPayment,
+  restoreRegistration,
+} from "~/features/events/server/registrations/manage";
 import {
   registerByStaff,
   RegistrationFailureError,
+  FAILURE_BY_RULE,
 } from "~/features/events/server/registrations/register";
 import {
   findRegistration,
@@ -44,12 +55,13 @@ import {
 } from "~/features/events/server/registrations/store";
 import {
   isPaid,
+  canCheckIn,
   loadRegistrationView,
   toCheckin,
 } from "~/features/events/server/registrations/view";
 import { eventCreateSchema, eventUpdateSchema } from "~/features/events/server/schemas/event";
 import { formVersionCreateSchema } from "~/features/events/server/schemas/form";
-import { paymentSchema } from "~/features/events/server/schemas/payment";
+import { paymentExtensionSchema, paymentSchema } from "~/features/events/server/schemas/payment";
 import { manualRegistrationSchema } from "~/features/events/server/schemas/registration";
 import {
   ticketKeySchema,
@@ -107,7 +119,7 @@ const eventsQuerySchema = type({
 
 const supportQuerySchema = type({
   "q?": "string",
-  "payment?": type.enumerated("paid", "unpaid"),
+  "payment?": type.enumerated(...PAYMENT_FILTERS),
   "checkin?": type.enumerated("checked_in", "not_checked_in"),
   ...keysetQueryFields,
 });
@@ -584,6 +596,10 @@ export const adminEvents = new Hono<HonoEnv>()
       const { registration, row } = found;
       const checkin = toCheckin(row);
 
+      if (registration.state === "cancelled") {
+        return apiError(ctx, "event_registration_cancelled", 409);
+      }
+
       if (checkin === null) {
         return isPaid(row)
           ? apiError(ctx, "event_checkin_failed", 409)
@@ -686,6 +702,95 @@ export const adminEvents = new Hono<HonoEnv>()
     },
   )
   .post(
+    "/:eventId/registrations/:registrationId/cancel",
+    requirePermission("eventPayment:write"),
+    sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
+    async (ctx) => {
+      const { eventId, registrationId } = ctx.req.valid("param");
+      const db = drizzle(ctx.env.DB);
+      const actorId = ctx.get("user").id;
+
+      if (!(await cancelRegistration(db, { eventId, registrationId, actorId }, new Date()))) {
+        return apiError(ctx, "event_registration_change_refused", 409);
+      }
+
+      ctx.executionCtx.waitUntil(
+        sendEventEmails(ctx.env, db, new URL(ctx.req.url).origin, { registrationId }),
+      );
+
+      return apiSuccess(ctx, { cancelled: true });
+    },
+  )
+  .post(
+    "/:eventId/registrations/:registrationId/restore",
+    requirePermission("eventPayment:write"),
+    sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
+    async (ctx) => {
+      const { eventId, registrationId } = ctx.req.valid("param");
+      const db = drizzle(ctx.env.DB);
+      const [event, found] = await Promise.all([
+        findEvent(db, eventId),
+        findRegistration(db, eventId, registrationId),
+      ]);
+
+      if (event === null || found === null) {
+        return event === null ? eventNotFound(ctx) : registrationNotFound(ctx);
+      }
+
+      try {
+        const actorId = ctx.get("user").id;
+        const restored = await restoreRegistration(
+          db,
+          { actorId, event, row: found.row },
+          new Date(),
+        );
+
+        return restored
+          ? apiSuccess(ctx, { restored: true })
+          : apiError(ctx, "event_registration_change_refused", 409);
+      } catch (error) {
+        const rule = brokenRule(error);
+
+        if (rule === null || rule === "foreign_key") {
+          throw error;
+        }
+
+        return registrationFailureResponse(
+          ctx,
+          new RegistrationFailureError(FAILURE_BY_RULE[rule]),
+        );
+      }
+    },
+  )
+  .post(
+    "/:eventId/registrations/:registrationId/refund",
+    requirePermission("eventPayment:write"),
+    sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
+    async (ctx) => {
+      const { eventId, registrationId } = ctx.req.valid("param");
+      const input = { eventId, registrationId, actorId: ctx.get("user").id };
+
+      return (await refundPayments(drizzle(ctx.env.DB), input))
+        ? apiSuccess(ctx, { refunded: true })
+        : apiError(ctx, "event_registration_change_refused", 409);
+    },
+  )
+  .post(
+    "/:eventId/registrations/:registrationId/extend",
+    requirePermission("eventPayment:write"),
+    sValidator("param", eventAndRegistrationParamSchema, defaultValidationHandler),
+    sValidator("json", paymentExtensionSchema, defaultValidationHandler),
+    async (ctx) => {
+      const { eventId, registrationId } = ctx.req.valid("param");
+      const { days } = ctx.req.valid("json");
+      const input = { eventId, registrationId, days, actorId: ctx.get("user").id };
+
+      return (await extendPayment(drizzle(ctx.env.DB), input, new Date()))
+        ? apiSuccess(ctx, { extended: true })
+        : apiError(ctx, "event_registration_change_refused", 409);
+    },
+  )
+  .post(
     "/:eventId/registrations/manual",
     requirePermission("eventRegistration:manual"),
     sValidator("param", eventParamSchema, defaultValidationHandler),
@@ -746,7 +851,8 @@ export const adminEvents = new Hono<HonoEnv>()
         return view === "event_not_found" ? eventNotFound(ctx) : registrationNotFound(ctx);
       }
 
-      const { event, registration, paid } = view;
+      const { event, registration } = view;
+      const qrAvailable = canCheckIn(view);
 
       return apiSuccess(ctx, {
         event: {
@@ -756,8 +862,8 @@ export const adminEvents = new Hono<HonoEnv>()
           defaultLocale: event.defaultLocale,
         },
         registration: { id: registration.id, fullName: registration.fullName },
-        qrAvailable: paid,
-        qrSvg: paid ? createCheckinQrSvg(registrationId) : null,
+        qrAvailable,
+        qrSvg: qrAvailable ? createCheckinQrSvg(registrationId) : null,
       });
     },
   )

@@ -6,7 +6,6 @@ import { css } from "styled-system/css";
 import { adminQueries } from "~/features/events/admin/ui/shared/queries";
 import { adminEventUrl } from "~/features/events/admin/ui/shared/routes";
 import { localized } from "~/features/events/domain/localized";
-import { registrationPaymentStatusText } from "~/features/events/domain/presentation";
 import { registrationViewStyles as styles } from "~/features/events/registration/ui/shared/registration-overview-styles";
 import {
   RegistrationAnswersCard,
@@ -21,6 +20,7 @@ import { useLocale, useT } from "~/platform/i18n/preact";
 import { dateTimeFormatter, moneyFormatter } from "~/platform/utils/format";
 
 import EventTitle from "../shared/EventTitle";
+import RegistrationActions from "./RegistrationActions";
 
 export default function AdminRegistration(): JSX.Element {
   const t = useT();
@@ -82,12 +82,6 @@ export default function AdminRegistration(): JSX.Element {
         eventTitle={eventTitle}
         registration={registration}
         payment={payment}
-        amountDue={payload.amountDue}
-        paymentStatusText={registrationPaymentStatusText(payment, payload.amountDue, {
-          paid: t("engineAdmin.paid"),
-          unpaid: t("engineAdmin.unpaid"),
-          noPaymentRequired: t("shared.noPaymentRequired"),
-        })}
         checkinStatusText={
           checkin === null
             ? t("shared.notCheckedIn")
@@ -119,6 +113,7 @@ export default function AdminRegistration(): JSX.Element {
           </>
         }
       />
+      <RegistrationActions registration={registration} money={money} />
       <div class={styles.grid}>
         <RegistrationContactsCard contacts={registration.contacts} />
         <RegistrationTicketsCard

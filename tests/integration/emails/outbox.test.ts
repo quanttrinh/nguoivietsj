@@ -82,6 +82,20 @@ beforeEach(async () => {
 });
 
 describe("pending emails", () => {
+  it("drops a reminder once the person has settled it", async () => {
+    await db.insert(emails).values([
+      { id: "paid", registrationId: "other", kind: "payment_reminder", createdAt: START },
+      { id: "owing", registrationId: "person", kind: "payment_reminder", createdAt: START },
+    ]);
+    await db
+      .update(registrations)
+      .set({ paymentReportedAt: START })
+      .where(eq(registrations.id, "other"));
+
+    expect(await countSent(db, acceptAll, START)).toBe(1);
+    expect(await find("paid")).toBeUndefined();
+  });
+
   it("sends each email once, even when two runs overlap", async () => {
     await owe("one");
     await owe("two");

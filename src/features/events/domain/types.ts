@@ -2,6 +2,7 @@
 /* oxlint-disable unicorn/prefer-export-from -- schema types are also used by record interfaces in this module. */
 /** Shared event-engine record types plus schema-derived input types. */
 
+import type { RegistrationState } from "~/features/events/domain/registration-state";
 import type { LocalizedText } from "~/features/events/domain/schemas/common";
 import type {
   EventPayments,
@@ -80,6 +81,8 @@ export interface EventWithLimits extends EventRecord {
 }
 
 export interface EventDetail extends EventWithLimits {
+  /** Days an unpaid registration is held, or null for no limit. */
+  paymentHoldDays: number | null;
   ticketTypes: TicketTypeRecord[];
 }
 
@@ -165,6 +168,13 @@ export interface RegistrationTicketRecord {
 }
 
 export interface RegistrationRecord {
+  state: RegistrationState;
+  paymentDueAt: string | null;
+  amountDue: number;
+  /** Money received, less refunds. */
+  amountPaid: number;
+  /** Money to give back after a cancellation or overpayment. */
+  refundDue: number;
   id: string;
   eventId: string;
   formVersion: number | null;

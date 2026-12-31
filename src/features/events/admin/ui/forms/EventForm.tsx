@@ -14,6 +14,8 @@ import { toIsoDateTime, toLocalDateTime } from "~/features/events/domain/datetim
 import { DEFAULT_CURRENCY, DEFAULT_TIMEZONE } from "~/features/events/domain/defaults";
 import { eventStatusLabel } from "~/features/events/domain/event-status-label";
 import {
+  DEFAULT_PAYMENT_HOLD_DAYS,
+  MAX_PAYMENT_HOLD_DAYS,
   MAX_CURRENCY_CODE_LENGTH,
   MAX_EVENT_ALIASES_TEXT_LENGTH,
   MAX_EVENT_CASH_ADDRESS_LENGTH,
@@ -332,6 +334,7 @@ function EventFormBody({
         maxTicketsPerRegistration: nullableInteger(value("maxTicketsPerRegistration")),
         maxTotalTickets: nullableInteger(value("maxTotalTickets")),
       },
+      paymentHoldDays: nullableInteger(value("paymentHoldDays")),
       location: {
         name: value("locationName"),
         address: value("locationAddress"),
@@ -654,6 +657,20 @@ function EventFormBody({
       <div class={styles.panel}>
         <h2 class={styles.sectionTitle}>{t("engineAdmin.paymentMethods")}</h2>
         <div class={styles.fieldGrid}>
+          <qui-field class={styles.field}>
+            <qui-field-label>{t("engineAdmin.paymentHoldDays")}</qui-field-label>
+            <qui-number-input
+              name="paymentHoldDays"
+              integer
+              min={1}
+              max={MAX_PAYMENT_HOLD_DAYS}
+              step={1}
+              defaultValue={String(
+                source === null ? DEFAULT_PAYMENT_HOLD_DAYS : (source.paymentHoldDays ?? ""),
+              )}
+            />
+            <qui-field-helper-text>{t("engineAdmin.paymentHoldDaysHelp")}</qui-field-helper-text>
+          </qui-field>
           <div class={styles.fieldWide}>
             <qui-checkbox
               name="etransferEnabled"

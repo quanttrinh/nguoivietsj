@@ -88,6 +88,8 @@ export async function createApiHarness(): Promise<ApiHarness> {
     MAILTRAP_FROM_DOMAIN: "example.com",
     MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED: "test-registration-template",
     MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED: "test-payment-template",
+    MAILTRAP_TEMPLATE_PAYMENT_REMINDER: "test-reminder-template",
+    MAILTRAP_TEMPLATE_REGISTRATION_CANCELLED: "test-cancelled-template",
     MAILTRAP_TEMPLATE_STATUS_OTP: "test-status-otp-template",
     MAILTRAP_TEMPLATE_SIGN_IN_CODE: "test-sign-in-template",
     EVENT_ENGINE_REGISTRATION_RATE_LIMITER: limiters.registration.binding(),
@@ -147,7 +149,7 @@ export async function createApiHarness(): Promise<ApiHarness> {
       headers.set("origin", BASE_URL);
     }
 
-    if (cookie.length > 0) {
+    if (cookie.length > 0 && !headers.has("cookie")) {
       headers.set("cookie", cookie);
     }
 

@@ -3,7 +3,11 @@ import { type } from "arktype";
 
 import { EVENT_STATUS } from "~/features/events/domain/constants";
 import { DEFAULT_TIMEZONE } from "~/features/events/domain/defaults";
-import { LIMITS } from "~/features/events/domain/limits";
+import {
+  DEFAULT_PAYMENT_HOLD_DAYS,
+  LIMITS,
+  MAX_PAYMENT_HOLD_DAYS,
+} from "~/features/events/domain/limits";
 import {
   localizedTextSchema,
   nullableTimestampSchema,
@@ -69,6 +73,8 @@ export const limitsSchema = type({
 });
 export type EventTicketLimits = typeof limitsSchema.infer;
 
+const paymentHoldDaysSchema = type(`1 <= number.integer <= ${MAX_PAYMENT_HOLD_DAYS} | null`);
+
 const eventCreatePayloadSchema = type({
   slug: eventSlugSchema,
   "defaultLocale?": localeSchema,
@@ -81,6 +87,7 @@ const eventCreatePayloadSchema = type({
   "status?": type.valueOf(EVENT_STATUS),
   "registrationOpen?": type("boolean"),
   limits: limitsSchema,
+  "paymentHoldDays?": paymentHoldDaysSchema,
   "location?": locationSchema,
   "payments?": paymentsSchema,
   "notes?": eventNotesSchema,
@@ -108,6 +115,8 @@ export const eventCreateSchema = eventCreatePayloadSchema.pipe((value) => ({
     cash: { enabled: false, address: null, mapUrl: null, mapEmbedUrl: null },
   },
   notes: value.notes ?? {},
+  paymentHoldDays:
+    value.paymentHoldDays === undefined ? DEFAULT_PAYMENT_HOLD_DAYS : value.paymentHoldDays,
 }));
 export type EventCreateInput = typeof eventCreateSchema.infer;
 
@@ -122,6 +131,7 @@ export const eventUpdateSchema = type({
   "status?": type.valueOf(EVENT_STATUS),
   "registrationOpen?": type("boolean"),
   "limits?": limitsSchema,
+  "paymentHoldDays?": paymentHoldDaysSchema,
   "location?": locationSchema,
   "payments?": paymentsSchema,
   "notes?": eventNotesSchema,

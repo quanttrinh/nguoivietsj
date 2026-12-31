@@ -50,6 +50,7 @@ function register(id: string, { quantity = 1, ...values }: RegistrationInput = {
       amountDueMinor: 2000,
       currency: "CAD",
       consentAt: START,
+      createdAt: START,
       paymentDueAt: DUE,
       ...values,
     }),
@@ -197,6 +198,13 @@ describe("payment holds", () => {
     await remindUnpaid(db, day(5));
     await remindUnpaid(db, day(6));
     expect(await emailKinds()).toEqual(["payment_reminder"]);
+  });
+
+  it("doesn't remind someone who registered in the last day", async () => {
+    await register("new", { createdAt: day(5), paymentDueAt: day(6) });
+    await remindUnpaid(db, day(5));
+
+    expect(await emailKinds()).toEqual([]);
   });
 
   it("allows the same person to register again after cancellation", async () => {

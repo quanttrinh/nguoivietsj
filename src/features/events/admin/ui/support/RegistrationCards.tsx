@@ -6,10 +6,10 @@ import { tableStyles } from "~/features/events/admin/ui/shared/styles/table";
 import {
   contactDisplay,
   indexByRegistrationId,
-  registrationAmountDue,
   ticketSummary,
 } from "~/features/events/domain/presentation";
 import type { CheckinRecord, PaymentRecord } from "~/features/events/domain/types";
+import { usePaymentText } from "~/features/events/registration/ui/shared/use-payment-text";
 import { useLocale, useT } from "~/platform/i18n/preact";
 
 import type { SupportData } from "./AdminSupport";
@@ -19,25 +19,24 @@ export default function RegistrationCards({
   money,
   dateTime,
   eventId,
-  paymentText,
   onEdit,
 }: {
   data: SupportData;
   money: Intl.NumberFormat;
   dateTime: Intl.DateTimeFormat;
   eventId: string;
-  paymentText: (payment: PaymentRecord | null, due: number) => string;
   onEdit: (registrationId: string) => void;
 }): JSX.Element {
   const t = useT();
   const locale = useLocale();
+  const paymentText = usePaymentText();
   const paymentsById = indexByRegistrationId<PaymentRecord>(data.payments);
   const checkinsById = indexByRegistrationId<CheckinRecord>(data.checkins);
 
   return (
     <div class={tableStyles.mobileCards}>
       {data.registrations.map((registration) => {
-        const due = registrationAmountDue(registration);
+        const due = registration.amountDue;
         const payment = paymentsById.get(registration.id) ?? null;
         const checkin = checkinsById.get(registration.id) ?? null;
 
@@ -87,7 +86,7 @@ export default function RegistrationCards({
               </div>
               <div>
                 <span class={tableStyles.mobileCardLabel}>{t("shared.payment")}</span>
-                <span class={tableStyles.mobileCardValue}>{paymentText(payment, due)}</span>
+                <span class={tableStyles.mobileCardValue}>{paymentText(registration)}</span>
               </div>
               <div>
                 <span class={tableStyles.mobileCardLabel}>{t("engineAdmin.checkinFilter")}</span>

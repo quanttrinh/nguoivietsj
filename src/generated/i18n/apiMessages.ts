@@ -24,6 +24,8 @@ export type ApiCode =
   | "event_payment_not_found"
   | "event_payment_required"
   | "event_payment_update_failed"
+  | "event_registration_cancelled"
+  | "event_registration_change_refused"
   | "event_registration_closed"
   | "event_registration_email_not_queued"
   | "event_registration_failed"
@@ -80,6 +82,8 @@ export const dictionaries: Record<Locale, ApiDictionary> = {
     "event_payment_not_found": "Payment not found.",
     "event_payment_required": "Payment is required before check-in.",
     "event_payment_update_failed": "Could not update the payment.",
+    "event_registration_cancelled": "This registration was cancelled.",
+    "event_registration_change_refused": "That can't be done for this registration any more. Reload the page to see its current state.",
     "event_registration_closed": "Registration is closed.",
     "event_registration_email_not_queued": "The registration was created, but the confirmation email could not be sent.",
     "event_registration_failed": "Registration failed.",
@@ -133,6 +137,8 @@ export const dictionaries: Record<Locale, ApiDictionary> = {
     "event_payment_not_found": "Paiement introuvable.",
     "event_payment_required": "Le paiement est requis avant le pointage.",
     "event_payment_update_failed": "Impossible de mettre à jour le paiement.",
+    "event_registration_cancelled": "Cette inscription a été annulée.",
+    "event_registration_change_refused": "Cette action n'est plus possible pour cette inscription. Actualisez la page pour voir son état actuel.",
     "event_registration_closed": "Les inscriptions sont fermées.",
     "event_registration_email_not_queued": "L'inscription a été créée, mais l'e-mail de confirmation n'a pas pu être envoyé.",
     "event_registration_failed": "L'inscription a échoué.",
@@ -186,6 +192,8 @@ export const dictionaries: Record<Locale, ApiDictionary> = {
     "event_payment_not_found": "Không tìm thấy thanh toán.",
     "event_payment_required": "Cần thanh toán trước khi điểm danh.",
     "event_payment_update_failed": "Không thể cập nhật thanh toán.",
+    "event_registration_cancelled": "Đăng ký này đã bị hủy.",
+    "event_registration_change_refused": "Không thể làm việc này với đăng ký này nữa. Hãy tải lại trang để xem tình trạng hiện tại.",
     "event_registration_closed": "Đăng ký đã đóng.",
     "event_registration_email_not_queued": "Đăng ký đã được tạo, nhưng không thể gửi email xác nhận.",
     "event_registration_failed": "Đăng ký không thành công.",

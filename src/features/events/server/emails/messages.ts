@@ -15,7 +15,7 @@ import { STATUS_LINK_POLICY } from "~/features/events/server/status/access";
 import { newSession } from "~/platform/server/access/sessions";
 import { isEmailConfigured, sendEmails, type EmailMessage } from "~/platform/server/email";
 import { serverLogger } from "~/platform/server/logger";
-import { formatMoney } from "~/platform/utils/format";
+import { dateTimeFormatter, formatMoney } from "~/platform/utils/format";
 
 import { sendPendingEmails, type PendingEmail, type SendPendingOptions } from "./outbox";
 
@@ -26,7 +26,9 @@ export function isEventEmailConfigured(env: Env): boolean {
   return (
     isEmailConfigured(env) &&
     env.MAILTRAP_TEMPLATE_REGISTRATION_RECEIVED.length > 0 &&
-    env.MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED.length > 0
+    env.MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED.length > 0 &&
+    env.MAILTRAP_TEMPLATE_PAYMENT_REMINDER.length > 0 &&
+    env.MAILTRAP_TEMPLATE_REGISTRATION_CANCELLED.length > 0
   );
 }
 
@@ -44,7 +46,7 @@ function paymentInstructions({ cash, etransfer }: EventPayments): string {
     ...(cash.enabled && cash.address !== null ? [`Cash in person at ${cash.address}`] : []),
   ];
 
-  return items.length === 0 ? "No payment is required for this registration." : items.join("\n");
+  return items.length === 0 ? "Please contact the organizers to pay." : items.join("\n");
 }
 
 const METHOD_NAMES = {
@@ -71,6 +73,12 @@ function toMessage(env: Env, kind: PendingEmail["kind"], facts: EmailFacts): Ema
     locale,
   };
 
+  const amountDue = formatMoney(registration.amountDueMinor, locale, currency);
+  const payBy =
+    registration.paymentDueAt === null
+      ? ""
+      : dateTimeFormatter(locale, event.timezone).format(registration.paymentDueAt);
+
   if (kind === "registration_received") {
     return {
       ...shared,
@@ -83,13 +91,44 @@ function toMessage(env: Env, kind: PendingEmail["kind"], facts: EmailFacts): Ema
               `${ticket.quantity} × ${localized(ticket.label, locale, ticket.ticketTypeKey, event.defaultLocale)}`,
           )
           .join("\n"),
-        amount_due: formatMoney(registration.amountDueMinor, locale, currency),
-        payment_instructions: paymentInstructions(event.paymentOptions),
+        amount_due: amountDue,
+        payment_instructions:
+          registration.amountDueMinor === 0
+            ? "No payment is required for this registration."
+            : paymentInstructions(event.paymentOptions),
+        pay_by: payBy,
       },
     };
   }
 
-  if (kind === "payment_confirmed" && payment !== undefined) {
+  if (kind === "payment_reminder") {
+    return {
+      ...shared,
+      templateId: env.MAILTRAP_TEMPLATE_PAYMENT_REMINDER,
+      variables: {
+        ...variables,
+        amount_due: amountDue,
+        payment_instructions: paymentInstructions(event.paymentOptions),
+        pay_by: payBy,
+      },
+    };
+  }
+
+  if (kind === "cancelled") {
+    return {
+      ...shared,
+      templateId: env.MAILTRAP_TEMPLATE_REGISTRATION_CANCELLED,
+      variables: {
+        ...variables,
+        reason:
+          registration.cancelReason === "payment_overdue"
+            ? "We did not receive payment in time."
+            : "The organizers cancelled it.",
+      },
+    };
+  }
+
+  if (payment !== undefined) {
     return {
       ...shared,
       templateId: env.MAILTRAP_TEMPLATE_PAYMENT_CONFIRMED,

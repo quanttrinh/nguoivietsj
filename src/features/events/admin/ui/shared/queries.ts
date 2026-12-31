@@ -2,6 +2,7 @@
 import type { FetcherStore } from "@nanostores/query";
 
 import type { UserRole } from "~/features/auth/roles";
+import type { PaymentFilter } from "~/features/events/domain/constants";
 import { apiClient, readApiJson, requirePagination } from "~/platform/client/api/client";
 import { mutateCache, revalidateKeys } from "~/platform/client/query/client";
 import { queryStore } from "~/platform/client/query/registry";
@@ -9,7 +10,7 @@ import { resolveBrowserLocale } from "~/platform/i18n";
 
 import { rememberEventTitle, rememberEventTitles } from "./event-titles";
 
-export type AdminPaymentFilter = "" | "paid" | "unpaid";
+export type AdminPaymentFilter = "" | PaymentFilter;
 export type AdminCheckinFilter = "" | "checked_in" | "not_checked_in";
 
 export interface AdminSupportFilters {

@@ -20,6 +20,10 @@ import { findRegistration, type RegistrationRow } from "./store";
 
 export const isPaid = (row: RegistrationRow) => row.paidMinor >= row.amountDueMinor;
 
+/** Only a paid registration that still stands gets a check-in code. */
+export const canCheckIn = ({ paid, registration }: RegistrationView) =>
+  paid && registration.state !== "cancelled";
+
 export const toCheckin = (row: RegistrationRow): CheckinRecord | null =>
   row.checkedInAt === null
     ? null

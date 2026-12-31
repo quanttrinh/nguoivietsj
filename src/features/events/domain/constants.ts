@@ -33,6 +33,18 @@ export const PAYMENT_METHOD = {
 
 export type PaymentMethod = (typeof PAYMENT_METHOD)[keyof typeof PAYMENT_METHOD];
 
+/** Payment lists staff can filter registrations by. */
+export const PAYMENT_FILTERS = [
+  "paid",
+  "unpaid",
+  "due_soon",
+  "to_confirm",
+  "partly_paid",
+  "refund_due",
+  "cancelled",
+] as const;
+export type PaymentFilter = (typeof PAYMENT_FILTERS)[number];
+
 export const AUDIT_ACTION = {
   eventCreate: "event.create",
   eventUpdate: "event.update",
@@ -43,6 +55,11 @@ export const AUDIT_ACTION = {
   paymentConfirm: "payment.confirm",
   paymentUpdate: "payment.update",
   paymentUnconfirm: "payment.unconfirm",
+  paymentRefund: "payment.refund",
+  paymentExtend: "payment.extend",
+  registrationCancel: "registration.cancel",
+  registrationOverdue: "registration.payment_overdue",
+  registrationRestore: "registration.restore",
   checkIn: "checkin.create",
   checkInUndo: "checkin.remove",
 } as const;

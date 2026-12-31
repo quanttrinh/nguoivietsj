@@ -6,6 +6,10 @@
  * dozens of unrelated top-level constants. Named aliases are re-exported below
  * for UI controls that only need one value.
  */
+/** Days an unpaid registration is held unless the event says otherwise. */
+export const DEFAULT_PAYMENT_HOLD_DAYS = 7;
+export const MAX_PAYMENT_HOLD_DAYS = 90;
+
 export const LIMITS = {
   list: {
     events: 25,

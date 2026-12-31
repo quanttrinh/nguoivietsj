@@ -1,8 +1,8 @@
 // @boundary server
-import { and, asc, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
-import { emails } from "~/features/events/server/db/registrations";
+import { emails, registrations } from "~/features/events/server/db/registrations";
 
 /** Small enough to build within the free plan's 10 ms of CPU. */
 const BATCH_SIZE = 20;
@@ -49,7 +49,21 @@ export async function sendPendingEmails(
     .orderBy(eq(emails.kind, "payment_reminder"), asc(emails.createdAt))
     .limit(BATCH_SIZE);
 
-  const [failed, claimed] = await db.batch([
+  const isSettled = or(
+    isNotNull(registrations.cancelledAt),
+    isNotNull(registrations.paymentReportedAt),
+    gt(registrations.paidMinor, 0),
+  );
+  const settled = db.select({ id: registrations.id }).from(registrations).where(isSettled);
+  const pointless = and(
+    due,
+    eq(emails.kind, "payment_reminder"),
+    inArray(emails.registrationId, settled),
+  );
+
+  const [, failed, claimed] = await db.batch([
+    // A reminder is pointless once someone paid, said so or was cancelled.
+    db.delete(emails).where(pointless),
     db
       .update(emails)
       .set({ status: "failed" })

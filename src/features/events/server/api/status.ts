@@ -7,7 +7,8 @@ import { getCookie, setCookie } from "hono/cookie";
 import { STATUS_SESSION_TTL_MS } from "~/features/events/domain/status";
 import { statusViewPath } from "~/features/events/domain/status-paths";
 import { EVENT_EMAIL_FROM } from "~/features/events/server/emails/messages";
-import { loadRegistrationView } from "~/features/events/server/registrations/view";
+import { reportPayment } from "~/features/events/server/registrations/holds";
+import { canCheckIn, loadRegistrationView } from "~/features/events/server/registrations/view";
 import {
   statusRequestBodySchema,
   statusVerifyBodySchema,
@@ -198,6 +199,19 @@ export const eventStatus = new Hono<HonoEnv>()
 
     return ctx.redirect(destination, 302);
   })
+  .post("/payment-sent", async (ctx) => {
+    const token = getCookie(ctx, STATUS_SESSION_COOKIE);
+    const db = drizzle(ctx.env.DB);
+    const access = token === undefined ? null : await findStatusAccess(db, token);
+
+    if (access === null) {
+      return notFound(ctx);
+    }
+
+    return (await reportPayment(db, access.registrationId, new Date()))
+      ? apiSuccess(ctx, { ok: true })
+      : apiError(ctx, "event_registration_change_refused", 409);
+  })
   .get("/", async (ctx) => {
     // Read the HttpOnly session cookie first. The header remains as a fallback
     // for API clients and tests that cannot carry browser cookies.
@@ -239,7 +253,7 @@ export const eventStatus = new Hono<HonoEnv>()
         amountDue,
         currency,
         paid,
-        qrSvg: paid ? createCheckinQrSvg(registration.id) : null,
+        qrSvg: canCheckIn(view) ? createCheckinQrSvg(registration.id) : null,
       },
       { headers: { "x-content-type-options": "nosniff" } },
     );

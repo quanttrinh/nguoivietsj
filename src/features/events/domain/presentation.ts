@@ -1,7 +1,6 @@
 // @boundary shared
 import { CONTACT_KIND } from "~/features/events/domain/constants";
-import { isRegistrationPaid } from "~/features/events/domain/payment";
-import type { RegistrationContactRecord, RegistrationRecord } from "~/features/events/domain/types";
+import type { RegistrationContactRecord } from "~/features/events/domain/types";
 
 /** Convert a schema default value to the text used by form controls. */
 export function defaultValueText(value: unknown): string {
@@ -14,13 +13,6 @@ export function defaultValueText(value: unknown): string {
   }
 
   return JSON.stringify(value);
-}
-
-export function registrationAmountDue(registration: Pick<RegistrationRecord, "tickets">): number {
-  return registration.tickets.reduce(
-    (total, ticket) => total + ticket.quantity * ticket.unitPriceMinor,
-    0,
-  );
 }
 
 export function contactDisplay(contact: RegistrationContactRecord): string {
@@ -59,23 +51,4 @@ export function indexByRegistrationId<TItem extends { registrationId: string }>(
   records: readonly TItem[],
 ): Map<string, TItem> {
   return new Map(records.map((record) => [record.registrationId, record]));
-}
-
-export interface PaymentStatusLabels {
-  paid: string;
-  unpaid: string;
-  noPaymentRequired: string;
-}
-
-/** Localized payment label shared by staff support and payment views. */
-export function registrationPaymentStatusText(
-  payment: { amountMinor: number } | null,
-  amountDue: number,
-  labels: PaymentStatusLabels,
-): string {
-  if (amountDue === 0) {
-    return labels.noPaymentRequired;
-  }
-
-  return isRegistrationPaid(payment, amountDue) ? labels.paid : labels.unpaid;
 }

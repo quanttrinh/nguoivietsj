@@ -6,7 +6,8 @@ Registration ID: {{registration_id}}
 Tickets:
 {{ticket_summary}}
 Amount due: {{amount_due}}
-
+{{#if pay_by}}Pay by: {{pay_by}}
+{{/if}}
 Payment:
 {{payment_instructions}}
 

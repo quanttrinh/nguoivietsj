@@ -14,6 +14,7 @@ import type {
 import { useLocale, useT } from "~/platform/i18n/preact";
 
 import { registrationViewStyles as styles } from "./registration-overview-styles";
+import { usePaymentText } from "./use-payment-text";
 
 interface AnswerFieldView {
   key: string;
@@ -53,8 +54,6 @@ export function RegistrationOverviewCard({
   eventTitle,
   registration,
   payment,
-  amountDue,
-  paymentStatusText,
   checkinStatusText,
   money,
   dateTime,
@@ -62,10 +61,19 @@ export function RegistrationOverviewCard({
   actions,
 }: {
   eventTitle: string;
-  registration: Pick<RegistrationRecord, "id" | "fullName" | "formVersion" | "createdAt">;
+  registration: Pick<
+    RegistrationRecord,
+    | "id"
+    | "fullName"
+    | "formVersion"
+    | "createdAt"
+    | "state"
+    | "paymentDueAt"
+    | "amountDue"
+    | "amountPaid"
+    | "refundDue"
+  >;
   payment: PaymentRecord | null;
-  amountDue: number;
-  paymentStatusText: string;
   checkinStatusText: string;
   money: Intl.NumberFormat;
   dateTime: Intl.DateTimeFormat;
@@ -73,6 +81,10 @@ export function RegistrationOverviewCard({
   actions?: ComponentChildren;
 }): JSX.Element {
   const t = useT();
+  const paymentText = usePaymentText();
+  const { amountDue, amountPaid, paymentDueAt, refundDue, state } = registration;
+  const showsPayBy = state === "awaiting_payment" || state === "partly_paid";
+
   return (
     <Card title={title ?? t("shared.name")}>
       <dl class={styles.details}>
@@ -88,13 +100,17 @@ export function RegistrationOverviewCard({
           {registration.formVersion === null ? "—" : String(registration.formVersion)}
         </DetailRow>
         <DetailRow term={t("shared.amountDue")}>{money.format(amountDue / 100)}</DetailRow>
-        <DetailRow term={t("shared.payment")}>{paymentStatusText}</DetailRow>
+        <DetailRow term={t("shared.payment")}>{paymentText(registration)}</DetailRow>
+        {showsPayBy && paymentDueAt !== null ? (
+          <DetailRow term={t("shared.payBy")}>{dateTime.format(new Date(paymentDueAt))}</DetailRow>
+        ) : null}
+        {refundDue === 0 ? null : (
+          <DetailRow term={t("shared.refundDue")}>{money.format(refundDue / 100)}</DetailRow>
+        )}
         <DetailRow term={t("shared.checkedIn")}>{checkinStatusText}</DetailRow>
         {payment === null ? null : (
           <>
-            <DetailRow term={t("shared.amountPaid")}>
-              {money.format(payment.amountMinor / 100)}
-            </DetailRow>
+            <DetailRow term={t("shared.amountPaid")}>{money.format(amountPaid / 100)}</DetailRow>
             <DetailRow term={t("engineAdmin.paymentMethod")}>
               {paymentMethodLabel(payment.method, {
                 cash: t("shared.cash"),

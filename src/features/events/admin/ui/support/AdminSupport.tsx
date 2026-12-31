@@ -15,16 +15,16 @@ import {
 import { adminEventUrl } from "~/features/events/admin/ui/shared/routes";
 import { adminStyles } from "~/features/events/admin/ui/shared/styles/admin-styles";
 import { tableStyles } from "~/features/events/admin/ui/shared/styles/table";
+import { PAYMENT_FILTERS } from "~/features/events/domain/constants";
 import { MAX_REGISTRATION_SEARCH_QUERY_LENGTH } from "~/features/events/domain/limits";
 import { localized } from "~/features/events/domain/localized";
 import {
   contactDisplay,
   indexByRegistrationId,
-  paymentMethodLabel,
-  registrationAmountDue,
   ticketSummary,
 } from "~/features/events/domain/presentation";
 import type { CheckinRecord, PaymentRecord } from "~/features/events/domain/types";
+import { usePaymentText } from "~/features/events/registration/ui/shared/use-payment-text";
 import { apiClient, apiErrorMessage } from "~/platform/client/api/client";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useT } from "~/platform/i18n/preact";
@@ -41,7 +41,7 @@ export type SupportData = SupportResponse["data"];
 type SupportKeyset = NonNullable<SupportResponse["meta"]["keyset"]>;
 
 function paymentFilter(value: string | null): AdminPaymentFilter {
-  return value === "paid" || value === "unpaid" ? value : "";
+  return PAYMENT_FILTERS.find((filter) => filter === value) ?? "";
 }
 
 function checkinFilter(value: string | null): AdminCheckinFilter {
@@ -174,17 +174,7 @@ function RegistrationResults({
   const t = useT();
   const locale = useLocale();
 
-  function paymentDisplay(payment: PaymentRecord | null, due: number): string {
-    if (payment !== null) {
-      return paymentMethodLabel(payment.method, {
-        cash: t("shared.cash"),
-        eTransfer: t("shared.eTransfer"),
-        other: t("shared.other"),
-      });
-    }
-
-    return due === 0 ? t("engineAdmin.notAvailable") : t("engineAdmin.unpaid");
-  }
+  const paymentText = usePaymentText();
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<PaymentResult | null>(null);
@@ -233,7 +223,7 @@ function RegistrationResults({
         </thead>
         <tbody>
           {data.registrations.map((registration) => {
-            const due = registrationAmountDue(registration);
+            const due = registration.amountDue;
             const payment = paymentsById.get(registration.id) ?? null;
             const checkin = checkinsById.get(registration.id) ?? null;
             const qr = adminEventUrl(locale, {
@@ -268,7 +258,12 @@ function RegistrationResults({
                 <td class={tableStyles.td}>{ticketSummary(registration.tickets)}</td>
                 <td class={tableStyles.td}>{money.format(due / 100)}</td>
                 <td class={tableStyles.td}>
-                  {paymentDisplay(payment, due)}
+                  {paymentText(registration)}
+                  {registration.refundDue === 0 ? null : (
+                    <p class={tableStyles.note}>
+                      {t("shared.refundDue")}: {money.format(registration.refundDue / 100)}
+                    </p>
+                  )}
                   {due === 0 && payment === null ? null : (
                     <p class={tableStyles.note}>
                       <button
@@ -307,7 +302,6 @@ function RegistrationResults({
         money={money}
         dateTime={dateTime}
         eventId={eventId}
-        paymentText={(payment, due) => paymentDisplay(payment, due)}
         onEdit={(id) => {
           setEditingId(id);
         }}
@@ -467,6 +461,11 @@ export default function AdminSupport(): JSX.Element {
             <qui-option value="">{t("engineAdmin.all")}</qui-option>
             <qui-option value="paid">{t("engineAdmin.paid")}</qui-option>
             <qui-option value="unpaid">{t("engineAdmin.unpaid")}</qui-option>
+            <qui-option value="due_soon">{t("engineAdmin.dueSoon")}</qui-option>
+            <qui-option value="to_confirm">{t("engineAdmin.toConfirm")}</qui-option>
+            <qui-option value="partly_paid">{t("shared.partlyPaid")}</qui-option>
+            <qui-option value="refund_due">{t("shared.refundDue")}</qui-option>
+            <qui-option value="cancelled">{t("shared.registrationCancelled")}</qui-option>
           </qui-select>
         </qui-field>
         <qui-field class={adminStyles.field}>

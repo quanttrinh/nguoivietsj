@@ -146,6 +146,7 @@ function toEventDetail(
       maxTicketsPerRegistration: row.maxTicketsPerRegistration,
       maxTotalTickets: row.capacity,
     },
+    paymentHoldDays: row.paymentHoldDays,
     ticketTypes: types.map((ticket) => toTicketType(ticket)),
   };
 }
@@ -218,6 +219,7 @@ export async function createEvent(
       currency: input.limits.currency,
       maxTicketsPerRegistration: input.limits.maxTicketsPerRegistration,
       capacity: input.limits.maxTotalTickets,
+      paymentHoldDays: input.paymentHoldDays,
     }),
     db
       .insert(eventSlugs)
@@ -263,6 +265,7 @@ export async function updateEvent(
         currency: input.limits?.currency,
         maxTicketsPerRegistration: input.limits?.maxTicketsPerRegistration,
         capacity: input.limits?.maxTotalTickets,
+        paymentHoldDays: input.paymentHoldDays,
         updatedAt: new Date(),
       })
       .where(eq(events.id, id)),
