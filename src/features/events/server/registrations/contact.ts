@@ -4,7 +4,7 @@ import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { AUDIT_ACTION } from "~/features/events/domain/constants";
 import { auditRegistrationWhen } from "~/features/events/server/db/audit";
 import { auditLog, emails, registrations } from "~/features/events/server/db/registrations";
-import { statusSessions } from "~/features/events/server/db/status";
+import { statusCodes, statusSessions } from "~/features/events/server/db/status";
 import { hashToken } from "~/platform/server/access/sessions";
 import { newId } from "~/platform/utils/uuid";
 
@@ -14,7 +14,7 @@ const MAX_CHANGES = 5;
 /**
  * Let an attendee fix their email or phone. A phone number can be changed but not added or removed.
  *
- * A new address gets the registration email, and links sent to the old one stop working.
+ * A new address gets the registration email, and links and codes sent to the old one stop working.
  */
 export async function changeContact(
   db: DrizzleD1Database,
@@ -44,6 +44,11 @@ export async function changeContact(
   const isNewEmail = and(allowed, sql`${registrations.email} IS NOT ${email}`);
   const moved = db.select({ id: registrations.id }).from(registrations).where(isNewEmail);
   const results = await db.batch([
+    // Kept but expired, because the daily limit counts them.
+    db
+      .update(statusCodes)
+      .set({ expiresAt: now })
+      .where(sql`${statusCodes.subjectId} IN ${moved}`),
     db
       .delete(statusSessions)
       .where(
@@ -72,5 +77,5 @@ export async function changeContact(
     auditRegistrationWhen(db, { actorId: null, action: AUDIT_ACTION.registrationContact }, allowed),
   ]);
 
-  return results[2].length === 1;
+  return results[3].length === 1;
 }

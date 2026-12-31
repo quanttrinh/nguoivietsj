@@ -6,7 +6,7 @@ This file records rules learned the hard way on this repo. Read it before changi
 ## 0. Non-negotiable repo conventions
 
 - Tools are pinned in `mise.toml` and `mise.lock`; run its tasks with `mise run <task>` (`mise tasks` lists
-  them). After changing a tool's version, run `mise lock --platform linux-x64,linux-arm64,macos-arm64`.
+  them). After changing a tool's version, run `mise lock --platform linux-x64,linux-arm64,macos-arm64,macos-x64`.
 - **No synchronous Node fs APIs** in build tooling (`readFileSync`, `existsSync`, `mkdirSync`,
   `readdirSync`, `writeFileSync`, `rmSync`). Use `node:fs/promises` and `await`/`Promise.all`.
   `oxlint` also enforces `no-await-in-loop`: parallelize independent fs work.
@@ -217,6 +217,10 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
   What a permission includes is in `auth/server/ability.ts`. Screens use `useCan()`; CASL stays on the server.
 - **[P1] DO** answer with the helpers in `~/platform/server/api/responses`, and limit routes with `rateLimit(policy)`.
   New public routes that cost something also go in `rate_limited_paths` in `infra/cloudflare/main.tf`.
+- **[P0] DO** write only the fields a request changed. Saving a whole record puts back what someone else just removed.
+- **[P0] DON'T** return staff-only or payment details from public routes. `publicForm` picks what attendees see.
+- **[P1] DO** find a session and its owner in one query, by joining on `isSession()`.
+- **[P1] DO** register routes that only read before `notifyAttendeeChanges`, or each read makes every open page reload.
 - **[P1] DO** put rules between event fields in `validateEvent`, so creating and updating share them.
 - **[P1] DO** split large `app.ts` files into route modules composed with `app.route('/x', xRoutes)`
   and export `type AppType = typeof routes` for RPC.
@@ -262,6 +266,7 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
 - **[P1] DON'T** import ArkType schemas from code that attendees download. Schemas live in
   `form-schema.ts` and `server/schemas`; `form.ts` only has types.
 - **[P1] DO** import `define-date-controls` only on screens with date or time pickers.
+- **[P0] DO** send people to an address from a link only through `safeRedirect()`. A path such as `//example.com` leaves the site.
 - **[P2] DO** import from `preact` / `preact/hooks`, use `class`, `onInput`, `Fragment key`;
   React-only APIs (`forwardRef`, `memo`, `StrictMode`, `useTransition`) are unavailable (compat off).
 
@@ -275,8 +280,7 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
   focused fixture factories with defaults and per-test overrides.
 - **[P1] DO** prefer real integration tests with Hono `app.request()` for route behavior; reserve
   unit tests for pure logic. `restoreMocks: true` is already configured.
-- **[P2] DON'T** chase 100% coverage with trivial assertions; cover meaningful branches in the
-  configured include set.
+- **[P2] DON'T** chase 100% coverage with trivial assertions; cover meaningful branches.
 
 ### Advice that does NOT apply here
 

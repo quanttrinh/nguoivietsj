@@ -58,7 +58,7 @@ from `infra/mailtrap/templates/`; do not edit it in the Mailtrap UI.
 - [Restoring the database](./docs/database-restore.md) — undoing a bad migration
 - [Creating an event](./docs/event-creation.md) — event creation payload and validation rules
 - [Writing for the blog](./docs/blog-guide.md) — guide for volunteers
-- [Testing](./docs/testing.md) — test projects, coverage, CI
+- [Testing](./docs/testing.md) — test projects, security tests, CI
 
 ## License
 

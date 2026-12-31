@@ -17,11 +17,12 @@ locals {
     automatic_https_rewrites = "on"
     browser_check            = "on"
     brotli                   = "on"
-    email_obfuscation        = "on"
-    hotlink_protection       = "on"
-    min_tls_version          = "1.2"
-    ssl                      = "strict"
-    tls_1_3                  = "on"
+    # Its script is blocked by our content policy, so addresses in blog posts would stay hidden.
+    email_obfuscation  = "off"
+    hotlink_protection = "on"
+    min_tls_version    = "1.2"
+    ssl                = "strict"
+    tls_1_3            = "on"
   }
 }
 

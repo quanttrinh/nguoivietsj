@@ -124,8 +124,8 @@ function Payment({
   const { cash, etransfer } = event.payments;
   const [before = "", after = ""] = t.list("engineRegistration.info.payWithinParts");
   const methods = [
-    ...(etransfer.enabled ? [t("shared.eTransfer")] : []),
-    ...(cash.enabled ? [t("shared.cash")] : []),
+    ...(etransfer ? [t("shared.eTransfer")] : []),
+    ...(cash ? [t("shared.cash")] : []),
   ];
 
   if (tickets.every(({ priceMinor }) => priceMinor === 0)) {

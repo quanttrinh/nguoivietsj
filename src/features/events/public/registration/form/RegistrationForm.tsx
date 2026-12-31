@@ -24,11 +24,7 @@ import {
   type RegistrationPayload,
 } from "./registration-form-state";
 import { postRegistration, postStaffRegistration } from "./registration-submit";
-import {
-  markRegistrationCompleteUrl,
-  type RegistrationSuccess,
-  writeRegistrationSuccess,
-} from "./registration-success-storage";
+import { type RegistrationSuccess, saveRegistrationSuccess } from "./registration-success-storage";
 import { RegistrationSuccess as RegistrationSuccessPanel } from "./RegistrationSuccess";
 
 const styles = {
@@ -126,8 +122,7 @@ export function RegistrationForm({
       : await postRegistration(form.event.slug, payload, t);
 
     if (result.status === "success") {
-      writeRegistrationSuccess(staff, form.event.id, result.success);
-      markRegistrationCompleteUrl();
+      saveRegistrationSuccess(staff, form.event.id, result.success);
       setSuccess(result.success);
       onSuccess?.();
     } else {

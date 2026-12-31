@@ -79,7 +79,6 @@ describe("registration submission helpers", () => {
         registration: { id: "reg_1", statusUrl: "/status" },
         emailQueued: true,
       },
-      meta: { warnings: [{ code: "warning", ref: "x", message: "m" }] },
     });
 
     expect(result).toEqual({
@@ -88,7 +87,6 @@ describe("registration submission helpers", () => {
         id: "reg_1",
         statusUrl: "/status",
         emailQueued: true,
-        warnings: [{ code: "warning", ref: "x", message: "m" }],
       },
     });
   });

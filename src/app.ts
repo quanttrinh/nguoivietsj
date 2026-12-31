@@ -29,14 +29,8 @@ api.use(
       formAction: ["'none'"],
       frameAncestors: [isDev ? "*" : "'none'"],
     },
-    xContentTypeOptions: "nosniff",
     xFrameOptions: isDev ? false : "DENY",
     referrerPolicy: "no-referrer",
-    permissionsPolicy: {
-      camera: ["self"],
-      microphone: ["none"],
-      geolocation: ["none"],
-    },
   }),
 );
 api.use(apiBodyLimit());

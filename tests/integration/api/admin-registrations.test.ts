@@ -97,7 +97,6 @@ describe("admin manual registration API", () => {
       statusUrl: expect.stringContaining("/api/events/status/link") as string,
     });
     expect(body.data.emailQueued).toBe(false);
-    expect(body.meta.warnings?.[0]?.code).toBe("event_registration_email_not_queued");
 
     const stored = await api.db
       .prepare("SELECT source FROM registrations WHERE id = ?")
@@ -122,7 +121,6 @@ describe("admin manual registration API", () => {
 
     expect(response.status).toBe(201);
     expect(body.data.emailQueued).toBe(true);
-    expect(body.meta.warnings).toBeUndefined();
   });
 
   test.for([

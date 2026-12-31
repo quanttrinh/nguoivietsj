@@ -66,10 +66,10 @@ interface PublicResponseBody {
       event?: { slug?: string };
       tickets?: { key: string; remaining?: number | null }[];
     } | null;
+    emailQueued?: boolean;
     registration?: { statusUrl?: string };
   };
   error?: { code?: string; fields?: string[]; issues?: unknown[] };
-  meta?: { warnings?: { code: string }[] };
 }
 
 function responseBody(response: Response): Promise<PublicResponseBody> {
@@ -275,32 +275,30 @@ describe("public events API", () => {
     const response = await postRegistration(
       api,
       REGISTRATION_SLUG,
-      registrationBody("new-registration@example.com", { metadata: { locale: "fr" } }),
+      registrationBody("new-registration@example.com", { locale: "fr" }),
     );
     const body = await responseBody(response);
 
     expect(response.status).toBe(201);
     expect(body.data?.registration?.statusUrl).toContain("/api/events/status/link");
     expect(body.data?.registration?.statusUrl).toContain("locale=fr");
-    expect(body.meta?.warnings?.[0]?.code).toBe("event_registration_email_not_queued");
+    expect(body.data?.emailQueued).toBe(false);
   });
 
   test("reports emailQueued when the email transport is configured", async ({ api }) => {
     const response = await postRegistration(
       api,
       REGISTRATION_SLUG,
-      registrationBody("queued-email@example.com", { metadata: { locale: 42 } }),
+      registrationBody("queued-email@example.com", {}),
     );
     const body = await response.json<{
       data?: { emailQueued?: boolean; registration?: { statusUrl?: string } };
-      meta?: { warnings?: unknown[] };
     }>();
 
     expect(response.status).toBe(201);
     expect(body.data?.emailQueued).toBe(true);
     expect(body.data?.registration?.statusUrl).toContain("/api/events/status/link");
     expect(body.data?.registration?.statusUrl).toContain("locale=en");
-    expect(body.meta?.warnings).toBeUndefined();
   });
 
   test("accepts a phone-only payload and reports form issues", async ({ api }) => {

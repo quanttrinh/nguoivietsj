@@ -60,71 +60,47 @@ const styles = {
 </qui-card>
 
 <script>
-  (() => {
-    const FACEBOOK_IN_APP = /FBAN|FBAV|FB_IAB|FBIOS|FB4A/iu;
-    const STORAGE_KEY = "in-app-browser-notice";
-    const DISMISSED = "dismissed";
+  const FACEBOOK_IN_APP = /FBAN|FBAV|FB_IAB|FBIOS|FB4A/iu;
+  const STORAGE_KEY = "in-app-browser-notice";
 
-    function isDismissed(): boolean {
-      try {
-        return globalThis.sessionStorage.getItem(STORAGE_KEY) === DISMISSED;
-      } catch {
-        return false;
-      }
+  // Storage and the clipboard can both be blocked inside another app.
+  function isDismissed(): boolean {
+    try {
+      return sessionStorage.getItem(STORAGE_KEY) !== null;
+    } catch {
+      return false;
     }
+  }
 
-    function rememberDismissed(): void {
-      try {
-        globalThis.sessionStorage.setItem(STORAGE_KEY, DISMISSED);
-      } catch {
-        // Storage can be unavailable in private or restricted browsing contexts.
-      }
+  function dismiss(notice: HTMLElement): void {
+    notice.hidden = true;
+
+    try {
+      sessionStorage.setItem(STORAGE_KEY, "dismissed");
+    } catch (error) {
+      console.warn("The notice will show again", error);
     }
+  }
 
-    function showNotice(): void {
-      const notice = document.querySelector<HTMLElement>("[data-in-app-browser]");
-
-      if (notice === null || !FACEBOOK_IN_APP.test(globalThis.navigator.userAgent) || isDismissed()) {
-        return;
-      }
-
-      notice.hidden = false;
+  async function copyLink(notice: HTMLElement, button: HTMLElement): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      button.textContent = notice.dataset.copiedLabel ?? "";
+      button.setAttribute("disabled", "");
+    } catch (error) {
+      console.warn("The link could not be copied", error);
     }
+  }
 
-    async function copyLink(notice: HTMLElement, button: HTMLElement): Promise<void> {
-      try {
-        await globalThis.navigator.clipboard.writeText(globalThis.location.href);
-        button.textContent = notice.dataset.copiedLabel ?? button.textContent;
-        button.setAttribute("disabled", "");
-      } catch {
-        // Clipboard access can be denied inside an in-app browser.
-      }
-    }
+  const notice = document.querySelector<HTMLElement>("[data-in-app-browser]");
 
-    document.addEventListener("click", (event) => {
-      if (!(event.target instanceof Element)) {
-        return;
-      }
+  if (notice !== null && FACEBOOK_IN_APP.test(navigator.userAgent) && !isDismissed()) {
+    const copy = notice.querySelector<HTMLElement>("[data-copy]");
 
-      const notice = event.target.closest<HTMLElement>("[data-in-app-browser]");
-
-      if (notice === null) {
-        return;
-      }
-
-      if (event.target.closest("[data-dismiss]") !== null) {
-        notice.hidden = true;
-        rememberDismissed();
-        return;
-      }
-
-      const copy = event.target.closest("[data-copy]");
-
-      if (copy instanceof HTMLElement && !copy.hasAttribute("disabled")) {
-        void copyLink(notice, copy);
-      }
+    copy?.addEventListener("click", () => void copyLink(notice, copy));
+    notice.querySelector("[data-dismiss]")?.addEventListener("click", () => {
+      dismiss(notice);
     });
-
-    showNotice();
-  })();
+    notice.hidden = false;
+  }
 </script>

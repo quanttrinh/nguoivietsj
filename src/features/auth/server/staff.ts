@@ -83,15 +83,16 @@ export async function updateStaff(
   changes: Partial<StaffDetails>,
 ): Promise<"updated" | "email_taken"> {
   const db = drizzle(database);
-  const next = { ...current, ...changes };
+  const { email = current.email } = changes;
   const other = alias(user, "other");
   const taken = db
     .select({ id: other.id })
     .from(other)
-    .where(and(eq(other.email, next.email), ne(other.id, current.id)));
+    .where(and(eq(other.email, email), ne(other.id, current.id)));
+  // Only what was changed, so two people editing one account don't undo each other.
   const updated = await db
     .update(user)
-    .set({ name: next.name, email: next.email, permissions: next.permissions })
+    .set({ ...changes, updatedAt: new Date() })
     .where(and(eq(user.id, current.id), notExists(taken)))
     .returning({ id: user.id });
 
@@ -99,7 +100,7 @@ export async function updateStaff(
     return "email_taken";
   }
 
-  if (next.email !== current.email) {
+  if (email !== current.email) {
     await signOutEverywhere(db, current.id);
   }
 

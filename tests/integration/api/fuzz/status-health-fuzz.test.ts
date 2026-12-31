@@ -122,7 +122,7 @@ fcTest.prop([statusTokenHeader], FUZZ_PARAMS)(
   "GET /api/events/status returns safe envelopes for arbitrary status tokens",
   async (rawToken) => {
     const response = await api.request("/api/events/status", {
-      headers: { "x-status-token": rawToken },
+      headers: { cookie: `status_session=${encodeURIComponent(rawToken)}` },
     });
 
     await expectApiResponse(response);

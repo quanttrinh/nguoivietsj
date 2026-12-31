@@ -438,7 +438,6 @@ export const adminRegistrations = new Hono<HonoEnv>()
 
       return registrationCreatedResponse(ctx, {
         hasEmail: body.email != null,
-        locale: registration.locale,
         registration,
       });
     },
@@ -474,7 +473,11 @@ export const adminRegistrations = new Hono<HonoEnv>()
         return view === "event_not_found" ? eventNotFound(ctx) : registrationNotFound(ctx);
       }
 
-      return apiSuccess(ctx, { ...view, emails: await findEmails(db, registrationId) });
+      return apiSuccess(ctx, {
+        ...view,
+        event: visibleEvent(view.event, ctx.get("ability")),
+        emails: await findEmails(db, registrationId),
+      });
     },
   )
   .get(

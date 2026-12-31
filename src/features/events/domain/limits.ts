@@ -1,8 +1,3 @@
-/**
- * Single source of truth for event-engine limits.
- *
- * Grouped by the thing they protect.
- */
 /** Days an unpaid registration is held unless the event says otherwise. */
 export const DEFAULT_PAYMENT_HOLD_DAYS = 7;
 export const MAX_PAYMENT_HOLD_DAYS = 90;
@@ -75,7 +70,3 @@ export const LIMITS = {
 export const MAX_EVENT_ALIASES_TEXT_LENGTH = LIMITS.event.aliases * (LIMITS.event.alias + 1) - 1;
 export const MAX_NOTE_BULLETS_TEXT_LENGTH =
   LIMITS.event.noteBlocks * (LIMITS.event.noteBullet + 1) - 1;
-
-// Derived admin textarea limits.
-
-// Form-schema limits.

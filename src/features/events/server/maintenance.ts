@@ -41,7 +41,8 @@ export async function runEventMaintenance(database: D1Database, now: Date): Prom
     .from(events)
     .where(
       and(
-        lte(events.endsAt, cutoff),
+        // Events don't need an end time, but their registrations still expire.
+        sql`coalesce(${events.endsAt}, ${events.startsAt}) <= ${cutoff.getTime()}`,
         sql`EXISTS (SELECT 1 FROM ${registrations} WHERE ${registrations.eventId} = ${events.id})`,
       ),
     );

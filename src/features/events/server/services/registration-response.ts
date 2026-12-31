@@ -4,7 +4,7 @@ import type { Context } from "hono";
 import { statusPageUrl } from "~/features/events/domain/status-paths";
 import type { RegistrationResult } from "~/features/events/domain/types";
 import { sendEventEmails } from "~/features/events/server/emails/messages";
-import { LOCALE_VARY, messageFor, apiSuccess } from "~/platform/server/api/responses";
+import { apiSuccess } from "~/platform/server/api/responses";
 import { isEmailConfigured } from "~/platform/server/email";
 
 /** Shared 201 response for every registration-creation route. */
@@ -13,12 +13,15 @@ export function registrationCreatedResponse<TEnv extends HonoEnv>(
   input: {
     /** Whether there is an address to send the confirmation to. */
     hasEmail: boolean;
-    locale: string;
     registration: RegistrationResult;
   },
 ) {
   const { origin } = new URL(ctx.req.url);
-  const statusUrl = statusPageUrl(origin, input.locale, input.registration.statusToken);
+  const statusUrl = statusPageUrl(
+    origin,
+    input.registration.locale,
+    input.registration.statusToken,
+  );
   const emailQueued = input.hasEmail && isEmailConfigured(ctx.env);
 
   if (emailQueued) {
@@ -32,21 +35,6 @@ export function registrationCreatedResponse<TEnv extends HonoEnv>(
   return apiSuccess(
     ctx,
     { registration: { id: input.registration.id, statusUrl }, emailQueued },
-    {
-      status: 201,
-      ...(emailQueued
-        ? {}
-        : {
-            meta: {
-              warnings: [
-                {
-                  code: "event_registration_email_not_queued",
-                  message: messageFor("event_registration_email_not_queued", input.locale),
-                },
-              ],
-            },
-            headers: LOCALE_VARY,
-          }),
-    },
+    { status: 201 },
   );
 }

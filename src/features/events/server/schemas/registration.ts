@@ -2,9 +2,13 @@ import { type } from "arktype";
 
 import { LIMITS } from "~/features/events/domain/limits";
 import { unknownRecordSchema } from "~/features/events/domain/schemas/common";
+import { isLocale } from "~/platform/i18n";
 import { emailSchema } from "~/platform/utils/email";
 
 import { ticketKeySchema } from "./tickets";
+
+/** The language someone registers in, for their emails and status page. */
+const localeSchema = type("string").narrow((locale): boolean => isLocale(locale));
 
 const addressSchema = type({
   line1: type(`1 <= string <= ${LIMITS.text.addressLine}`),
@@ -35,14 +39,13 @@ const registrationPayloadSchema = type({
   consent: type("true"),
   "formVersion?": type(`1 <= number.integer <= ${LIMITS.registration.maxFormVersion} | null`),
   "answers?": unknownRecordSchema,
-  "metadata?": unknownRecordSchema,
+  "locale?": localeSchema,
 });
 
 export const registrationSchema = registrationPayloadSchema.pipe((value) => ({
   ...value,
   formVersion: value.formVersion ?? null,
   answers: value.answers ?? {},
-  metadata: value.metadata ?? {},
 }));
 export type RegistrationInput = typeof registrationSchema.infer;
 
@@ -53,7 +56,7 @@ const manualRegistrationPayloadSchema = type({
   "consent?": type("boolean"),
   "formVersion?": type(`1 <= number.integer <= ${LIMITS.registration.maxFormVersion} | null`),
   "answers?": unknownRecordSchema,
-  "metadata?": unknownRecordSchema,
+  "locale?": localeSchema,
 });
 
 export const attendeeListSchema = type({ "+": "reject", format: "'csv' | 'print'" });
@@ -69,6 +72,5 @@ export const manualRegistrationSchema = manualRegistrationPayloadSchema.pipe((va
   tickets: value.tickets ?? [],
   formVersion: value.formVersion ?? null,
   answers: value.answers ?? {},
-  metadata: value.metadata ?? {},
 }));
 export type ManualRegistrationInput = typeof manualRegistrationSchema.infer;

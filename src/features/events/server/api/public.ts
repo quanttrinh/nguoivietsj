@@ -40,10 +40,6 @@ const eventsQuerySchema = type({
   "+": "reject",
 });
 
-const registrationParamSchema = type({
-  slug: eventSlugSchema,
-});
-
 const CLIENT_LIMIT: RateLimitPolicy = {
   limiter: (env) => env.EVENT_ENGINE_REGISTRATION_RATE_LIMITER,
   scope: "registration",
@@ -53,28 +49,12 @@ const EMAIL_LIMIT: RateLimitPolicy = { ...CLIENT_LIMIT, scope: "registration-ema
 /** Short, so edits and remaining tickets show quickly, but a busy page still rarely reaches D1. */
 const EVENT_CACHE_CONTROL = "public, max-age=10, s-maxage=30";
 
-/**
- * Cache on path plus a validated locale only.
- *
- * Hono's default key is the full URL, so `?x=<random>` always missed the cache
- * and reached D1. Unknown query keys are rejected by the validator above.
- */
-function eventCacheKey(ctx: Context, path: string) {
-  const requestUrl = URL.parse(ctx.req.url);
+/** Only what changes the answer, because extra parameters would always miss the cache. */
+function eventCacheKey(ctx: Context, path: string): string {
+  const key = new URL(path, ctx.req.url);
+  const locale = ctx.req.query("locale") ?? "";
 
-  if (requestUrl === null) {
-    throw new Error("eventCacheKey: invalid request URL");
-  }
-
-  const key = URL.parse(path, requestUrl.origin);
-
-  if (key === null) {
-    throw new Error("eventCacheKey: invalid cache URL");
-  }
-
-  const locale = requestUrl.searchParams.get("locale");
-
-  if (locale !== null && isLocale(locale)) {
+  if (isLocale(locale)) {
     key.searchParams.set("locale", locale);
   }
 
@@ -87,8 +67,6 @@ export const publicEvents = new Hono<HonoEnv>()
     cache({
       cacheName: "event-list-v2",
       keyGenerator: (ctx) => eventCacheKey(ctx, "/api/events"),
-      // Fire-and-forget: Hono passes cache.put() to ctx.waitUntil() when false,
-      // so the write is still performed but no longer blocks the response.
       wait: false,
     }),
     async (context) => {
@@ -103,11 +81,8 @@ export const publicEvents = new Hono<HonoEnv>()
     sValidator("param", eventsParamSchema, onInvalid),
     sValidator("query", eventsQuerySchema, onInvalid),
     cache({
-      cacheName: "event-detail-v3",
-      keyGenerator: (ctx) =>
-        eventCacheKey(ctx, `/api/events/${encodeURIComponent(ctx.req.param("slug") ?? "")}`),
-      // Fire-and-forget: Hono passes cache.put() to ctx.waitUntil() when false,
-      // so the write is still performed but no longer blocks the response.
+      cacheName: "event-detail-v4",
+      keyGenerator: (ctx) => eventCacheKey(ctx, `/api/events/${ctx.req.param("slug") ?? ""}`),
       wait: false,
     }),
     async (ctx) => {
@@ -134,7 +109,7 @@ export const publicEvents = new Hono<HonoEnv>()
     rateLimit(CLIENT_LIMIT),
     requireTurnstile(REGISTRATION_TURNSTILE_ACTION),
     apiBodyLimit(MAX_PUBLIC_REGISTRATION_BODY_BYTES),
-    sValidator("param", registrationParamSchema, onInvalid),
+    sValidator("param", eventsParamSchema, onInvalid),
     sValidator("json", registrationSchema, onInvalid),
     async (ctx) => {
       const { slug } = ctx.req.valid("param");
@@ -169,7 +144,6 @@ export const publicEvents = new Hono<HonoEnv>()
 
       return registrationCreatedResponse(ctx, {
         hasEmail: email !== null,
-        locale: registration.locale,
         registration,
       });
     },

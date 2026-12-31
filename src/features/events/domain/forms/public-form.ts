@@ -28,7 +28,11 @@ export function publicForm(
       endsAt: event.endsAt,
       timezone: event.timezone,
       location: event.location,
-      payments: event.payments,
+      // Where to pay is only shown to people who registered.
+      payments: {
+        cash: event.payments.cash.enabled,
+        etransfer: event.payments.etransfer.enabled,
+      },
       paymentHoldDays: event.paymentHoldDays,
       notes:
         event.notes[locale] ?? event.notes[defaultLocale] ?? Object.values(event.notes)[0] ?? [],

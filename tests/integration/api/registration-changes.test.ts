@@ -244,20 +244,20 @@ describe("changing a registration", () => {
     expect(await cancel()).toMatchObject({ status: 409 });
   });
 
-  test("lets the attendee fix their email, and stops links sent to the old one", async ({
+  test("lets the attendee fix their email, and stops links and codes sent to the old one", async ({
     api,
   }) => {
     const id = await add(api);
     const old = await openStatus(api);
-    const code = await requestStatusCode(api, {
-      registrationId: id,
-      email: `payer-${people}@example.com`,
-    });
-    const opened = await api.request("/api/events/status/verify", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ registrationId: id, code }),
-    });
+    const asked = { registrationId: id, email: `payer-${people}@example.com` };
+    const verify = (code: string) =>
+      api.request("/api/events/status/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ registrationId: id, code }),
+      });
+    const opened = await verify(await requestStatusCode(api, asked));
+    const oldCode = await requestStatusCode(api, asked);
     const headers = { cookie: statusSessionCookie(opened), "content-type": "application/json" };
     const save = (json: Record<string, unknown>) =>
       api.request("/api/events/status/contact", {
@@ -272,6 +272,7 @@ describe("changing a registration", () => {
     });
     await api.settle();
     expect(api.sentEmails.at(-1)).toContain("fixed@example.com");
+    expect(await verify(oldCode)).toMatchObject({ status: 400 });
     // A phone number can't be added where the form had none.
     expect(await find(api, id)).toMatchObject({ email: "fixed@example.com", phone: null });
     expect(await api.request("/api/events/status", { headers: old })).toMatchObject({

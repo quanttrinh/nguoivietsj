@@ -4,6 +4,7 @@
 
 - A Doppler account with access to the `web` project
 - [mise](https://mise.jdx.dev/), which installs Node.js, aube, Doppler, OpenTofu and the rest at the versions in `mise.toml`
+- On a Mac with an Intel processor, [Rust](https://rustup.rs/) too, because aube has no build for it and mise compiles it
 
 ## Local setup
 

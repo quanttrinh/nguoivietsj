@@ -11,7 +11,7 @@ import { type ApiCode, dictionaries } from "./messages";
 
 export const NO_STORE = { "cache-control": "no-store" };
 /** For answers with words in them, which depend on the reader's language. */
-export const LOCALE_VARY = { vary: "Accept-Language, X-Locale" };
+const LOCALE_VARY = { vary: "Accept-Language, X-Locale" };
 
 interface SuccessBody<TData, TMeta extends ApiMeta> {
   status: "success";
@@ -62,7 +62,7 @@ interface ErrorOptions {
 }
 
 /** The words for a code, in the reader's language. */
-export const messageFor = (code: ApiCode, locale: string): string =>
+const messageFor = (code: ApiCode, locale: string): string =>
   dictionaries[isLocale(locale) ? locale : defaultLocale][code];
 
 export function apiError<TStatus extends ErrorStatus>(

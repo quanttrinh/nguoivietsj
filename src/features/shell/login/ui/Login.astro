@@ -39,8 +39,8 @@ const t = getT(Astro.currentLocale);
         </qui-button>
       </form>
 
-        <form
-          data-login-code
+      <form
+        data-login-code
           hidden
           class={layout.stack}
           data-submitting-label={t("login.submitting")}
@@ -64,134 +64,66 @@ const t = getT(Astro.currentLocale);
   import { sendSignInCode, signInWithCode } from "~/features/auth/client/sign-in";
   import { apiErrorMessage } from "~/platform/client/api/client";
   import { focusControl, readFormValue } from "~/platform/client/form-controls";
-    import { safeRedirect } from "~/platform/client/navigation";
+  import { safeRedirect } from "~/platform/client/navigation";
 
-  let pendingEmail = "";
-  let codeSubmitting = false;
+  const notice = document.querySelector<HTMLElement>("[data-login-notice]");
+  const emailForm = document.querySelector<HTMLFormElement>("[data-login-form]");
+  const codeForm = document.querySelector<HTMLFormElement>("[data-login-code]");
+  let email = "";
 
   function showNotice(message: string): void {
-    const shell = document.querySelector<HTMLElement>("[data-login-notice]");
-    const box = shell?.querySelector<HTMLElement>("[role='alert']");
+    const box = notice?.querySelector<HTMLElement>("[role='alert']");
 
-    if (shell == null || box == null || message.length === 0) {
-      return;
-    }
-
-    box.textContent = message;
-    shell.hidden = false;
-    box.focus();
-  }
-
-  function hideNotice(): void {
-    const shell = document.querySelector<HTMLElement>("[data-login-notice]");
-    const box = shell?.querySelector<HTMLElement>("[role='alert']");
-
-    if (shell != null) {
-      shell.hidden = true;
-    }
-
-    if (box != null) {
-      box.textContent = "";
+    if (notice !== null && box != null) {
+      box.textContent = message;
+      notice.hidden = message === "";
+      box.focus();
     }
   }
 
-  function formMessage(form: HTMLFormElement, key: string): string {
-    return form.dataset[key] ?? "";
-  }
-
-  function showCodeForm(emailForm: HTMLFormElement): void {
-    const codeForm = document.querySelector<HTMLFormElement>("[data-login-code]");
-
-    if (codeForm === null) {
-      return;
-    }
-
-    emailForm.hidden = true;
-    codeForm.hidden = false;
-    void focusControl(document.querySelector<HTMLElement>("#login-code"));
-  }
-
-  function redirect(): void {
-    globalThis.location.assign(
-      safeRedirect(globalThis.location.search, { origin: globalThis.location.origin }),
-    );
-  }
-
-  async function submitEmail(form: HTMLFormElement): Promise<void> {
+  async function submit(form: HTMLFormElement, send: () => Promise<void>): Promise<void> {
     const button = form.querySelector<HTMLQuiButtonElement>("qui-button[type='submit']");
-    const email = readFormValue(form, "email").trim();
 
-    if (button?.disabled === true) {
+    if (button === null || button.disabled) {
       return;
     }
 
-    hideNotice();
-
-    if (button != null) {
-      button.disabled = true;
-      button.accessibleLabel = formMessage(form, "submittingLabel");
-    }
+    showNotice("");
+    button.disabled = true;
+    button.accessibleLabel = form.dataset.submittingLabel ?? "";
 
     try {
-      await sendSignInCode(email);
-      hideNotice();
-      pendingEmail = email;
-      showCodeForm(form);
+      await send();
     } catch (error) {
       console.error(error);
-      showNotice(apiErrorMessage(error, formMessage(form, "unavailableMessage")));
+      showNotice(apiErrorMessage(error, form.dataset.unavailableMessage ?? ""));
     } finally {
-      if (button != null) {
-        button.disabled = false;
-        button.removeAttribute("accessible-label");
-      }
+      button.disabled = false;
+      button.removeAttribute("accessible-label");
     }
   }
 
-  async function submitCode(form: HTMLFormElement): Promise<void> {
-    const code = readFormValue(form, "code").trim();
+  emailForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void submit(emailForm, async () => {
+      email = readFormValue(emailForm, "email").trim();
+      await sendSignInCode(email);
+      emailForm.hidden = true;
 
-    if (codeSubmitting) {
-      return;
-    }
-
-    const button = form.querySelector<HTMLQuiButtonElement>("qui-button[type='submit']");
-
-    codeSubmitting = true;
-    hideNotice();
-
-    if (button != null) {
-      button.disabled = true;
-      button.accessibleLabel = formMessage(form, "submittingLabel");
-    }
-
-    try {
-      await signInWithCode(pendingEmail, code);
-      redirect();
-    } finally {
-      codeSubmitting = false;
-
-      if (button != null) {
-        button.disabled = false;
-        button.removeAttribute("accessible-label");
-      }
-    }
-  }
-
-  function listen(selector: string, submit: (form: HTMLFormElement) => Promise<void>): void {
-    document.querySelector<HTMLFormElement>(selector)?.addEventListener("submit", (event) => {
-      event.preventDefault();
-      const form = event.currentTarget;
-
-      if (form instanceof HTMLFormElement) {
-        submit(form).catch((error: unknown) => {
-          console.error(error);
-          showNotice(apiErrorMessage(error, formMessage(form, "unavailableMessage")));
-        });
+      if (codeForm !== null) {
+        codeForm.hidden = false;
+        await focusControl(codeForm.querySelector<HTMLElement>("#login-code"));
       }
     });
-  }
+  });
 
-  listen("[data-login-form]", submitEmail);
-  listen("[data-login-code]", submitCode);
+  codeForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void submit(codeForm, async () => {
+      await signInWithCode(email, readFormValue(codeForm, "code").trim());
+      const { origin, search } = globalThis.location;
+      const fallback = `/${document.documentElement.lang}/admin`;
+      globalThis.location.assign(safeRedirect(search, { origin, fallback }));
+    });
+  });
 </script>

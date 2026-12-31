@@ -18,21 +18,6 @@ const preact = {
 export default defineConfig({
   test: {
     restoreMocks: true,
-    coverage: {
-      provider: "v8",
-      // Every API and server-side module is in scope. Paths are relative to
-      // the project root (Vitest 5 matching), so each file must be covered.
-      include: [
-        "src/features/auth/server/**/*.ts",
-        "src/app.ts",
-        "src/platform/server/api/helpers/**/*.ts",
-        "src/features/*/server/api/**/*.ts",
-        "src/platform/i18n/**/*.ts",
-        "src/platform/server/middleware/**/*.ts",
-        "src/platform/server/email/**/*.ts",
-      ],
-      reporter: ["text"],
-    },
     projects: [
       {
         ...shared,

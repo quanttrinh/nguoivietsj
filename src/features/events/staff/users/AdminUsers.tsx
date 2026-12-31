@@ -86,7 +86,11 @@ export default function AdminUsers(): JSX.Element {
       });
     } else {
       const param = { userId: editing.id };
-      await change(async () => readApiJson(await userApi.$patch({ param, json })), {
+      const { permissions, ...details } = json;
+      // Sent only when changed, so an old page can't give back what someone else just removed.
+      const changed = new Set(permissions).symmetricDifference(new Set(editing.permissions));
+      const changes = changed.size === 0 ? details : json;
+      await change(async () => readApiJson(await userApi.$patch({ param, json: changes })), {
         done: t("engineAdmin.userUpdated"),
         failed,
       });

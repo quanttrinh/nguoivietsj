@@ -346,7 +346,6 @@
     "event_registration_cancelled": "Cette inscription a été annulée.",
     "event_registration_change_refused": "Cette action n'est plus possible pour cette inscription. Actualisez la page pour voir son état actuel.",
     "event_registration_closed": "Les inscriptions sont fermées.",
-    "event_registration_email_not_queued": "L'inscription a été créée, mais l'e-mail de confirmation n'a pas pu être envoyé.",
     "event_registration_failed": "L'inscription a échoué.",
     "event_registration_not_found": "Inscription introuvable.",
     "event_ticket_limit_reached": "La limite de billets a été atteinte.",
@@ -409,8 +408,7 @@
       "staffConfirm": "Créer cette inscription et contourner toutes les vérifications ?",
       "staffWarning": "Mode personnel : l'envoi contourne toutes les vérifications, y compris la période d'inscription, le statut de l'événement, les doublons, la validation du formulaire, les limites de billets et la capacité.",
       "submit": "L'inscription a échoué. Veuillez réessayer.",
-      "turnstile": "Complétez la vérification de sécurité et réessayez.",
-      "warningTitle": "Avertissement d'inscription"
+      "turnstile": "Complétez la vérification de sécurité et réessayez."
     },
     "event": {
       "free": "Gratuit",

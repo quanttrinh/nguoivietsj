@@ -9,7 +9,8 @@ import { staffSessions } from "~/features/auth/server/db/access";
 import { user } from "~/features/auth/server/db/user";
 import {
   createSession,
-  findSession,
+  isSession,
+  renewSession,
   revokeSession,
   type NewSession,
   type SessionPolicy,
@@ -73,26 +74,31 @@ export async function currentStaff<TEnv extends HonoEnv>(
   }
 
   const db = drizzle(ctx.env.DB);
-  const session = await findSession(db, staffSessions, STAFF_SESSION_POLICY, token);
-
-  if (session === null) {
-    return null;
-  }
-
   const [account] = await db
-    .select({ id: user.id, name: user.name, email: user.email, permissions: user.permissions })
-    .from(user)
-    .where(eq(user.id, session.subjectId));
+    .select({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      permissions: user.permissions,
+      expiresAt: staffSessions.expiresAt,
+    })
+    .from(staffSessions)
+    .innerJoin(user, eq(user.id, staffSessions.subjectId))
+    .where(await isSession(staffSessions, token));
 
   if (account === undefined) {
     return null;
   }
 
-  const { permissions, ...staff } = account;
+  const { expiresAt, permissions, ...staff } = account;
+  const session = { token, expiresAt };
 
   return {
     staff,
     ability: abilityFor(permissions),
-    session: { token, expiresAt: session.expiresAt },
+    session: {
+      token,
+      expiresAt: await renewSession(db, staffSessions, STAFF_SESSION_POLICY, session),
+    },
   };
 }

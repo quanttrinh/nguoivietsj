@@ -1,4 +1,4 @@
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, type SQL } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
 import { TEXT_ENCODER } from "~/platform/utils/text-coding";
@@ -15,11 +15,6 @@ export interface SessionPolicy {
 
 export interface NewSession {
   token: string;
-  expiresAt: Date;
-}
-
-export interface Session {
-  subjectId: string;
   expiresAt: Date;
 }
 
@@ -54,37 +49,30 @@ export async function createSession(
   return session;
 }
 
-/** Return the session for a token, extending it when the policy allows. */
-export async function findSession(
+/** Matches the unexpired session for a token. Join it with whoever the session belongs to. */
+export async function isSession(sessions: SessionsTable, token: string): Promise<SQL | undefined> {
+  return and(eq(sessions.tokenHash, await hashToken(token)), gt(sessions.expiresAt, new Date()));
+}
+
+/** Extend a session in use when the policy says it is time. Returns when it now ends. */
+export async function renewSession(
   db: DrizzleD1Database,
   sessions: SessionsTable,
-  policy: SessionPolicy,
-  token: string,
-): Promise<Session | null> {
-  const now = Date.now();
-  const active = and(
-    eq(sessions.tokenHash, await hashToken(token)),
-    gt(sessions.expiresAt, new Date(now)),
-  );
-  const [session] = await db
-    .select({ subjectId: sessions.subjectId, expiresAt: sessions.expiresAt })
-    .from(sessions)
-    .where(active);
+  { renewEveryMs = Infinity, ttlMs }: SessionPolicy,
+  { expiresAt, token }: NewSession,
+): Promise<Date> {
+  const renewed = new Date(Date.now() + ttlMs);
 
-  if (session === undefined) {
-    return null;
+  if (renewed.getTime() - expiresAt.getTime() < renewEveryMs) {
+    return expiresAt;
   }
 
-  const renewed = new Date(now + policy.ttlMs);
-  const elapsed = renewed.getTime() - session.expiresAt.getTime();
+  await db
+    .update(sessions)
+    .set({ expiresAt: renewed })
+    .where(await isSession(sessions, token));
 
-  if (policy.renewEveryMs === undefined || elapsed < policy.renewEveryMs) {
-    return session;
-  }
-
-  await db.update(sessions).set({ expiresAt: renewed }).where(active);
-
-  return { ...session, expiresAt: renewed };
+  return renewed;
 }
 
 export async function revokeSession(
@@ -93,13 +81,4 @@ export async function revokeSession(
   token: string,
 ): Promise<void> {
   await db.delete(sessions).where(eq(sessions.tokenHash, await hashToken(token)));
-}
-
-/** Sign one subject out everywhere. */
-export async function revokeSessions(
-  db: DrizzleD1Database,
-  sessions: SessionsTable,
-  subjectId: string,
-): Promise<void> {
-  await db.delete(sessions).where(eq(sessions.subjectId, subjectId));
 }

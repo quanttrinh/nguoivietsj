@@ -346,7 +346,6 @@
     "event_registration_cancelled": "Đăng ký này đã bị hủy.",
     "event_registration_change_refused": "Không thể làm việc này với đăng ký này nữa. Hãy tải lại trang để xem tình trạng hiện tại.",
     "event_registration_closed": "Đăng ký đã đóng.",
-    "event_registration_email_not_queued": "Đăng ký đã được tạo, nhưng không thể gửi email xác nhận.",
     "event_registration_failed": "Đăng ký không thành công.",
     "event_registration_not_found": "Không tìm thấy đăng ký.",
     "event_ticket_limit_reached": "Đã đạt giới hạn số vé.",
@@ -409,8 +408,7 @@
       "staffConfirm": "Tạo đăng ký này và bỏ qua mọi kiểm tra?",
       "staffWarning": "Chế độ nhân viên: khi gửi sẽ bỏ qua mọi kiểm tra, bao gồm thời gian đăng ký, trạng thái sự kiện, trùng lặp, kiểm tra biểu mẫu, giới hạn vé và sức chứa.",
       "submit": "Đăng ký thất bại. Vui lòng thử lại.",
-      "turnstile": "Hoàn thành bước xác minh bảo mật và thử lại.",
-      "warningTitle": "Cảnh báo đăng ký"
+      "turnstile": "Hoàn thành bước xác minh bảo mật và thử lại."
     },
     "event": {
       "free": "Miễn phí",

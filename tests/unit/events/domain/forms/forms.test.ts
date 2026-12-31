@@ -27,7 +27,6 @@ function check(form: Form, answers: Record<string, unknown>, changes?: Partial<R
     consent: true,
     formVersion: 1,
     answers,
-    metadata: {},
     ...changes,
   });
 }

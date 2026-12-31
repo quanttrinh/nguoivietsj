@@ -27,7 +27,6 @@ import {
 } from "~/features/events/server/normalize";
 import type { ManualRegistrationInput } from "~/features/events/server/schemas/registration";
 import { STATUS_LINK_POLICY } from "~/features/events/server/status/access";
-import { isLocale } from "~/platform/i18n";
 import { newSession } from "~/platform/server/access/sessions";
 import { normalizeEmail } from "~/platform/utils/email";
 import { TEXT_ENCODER } from "~/platform/utils/text-coding";
@@ -76,7 +75,7 @@ function jsonByteLength(value: unknown) {
 }
 
 const fullNameSchema = ark(`1 <= string <= ${LIMITS.text.fullName}`).matching(
-  /^\p{L}[\p{L}\p{M}]*(?:[ '’-]+\p{L}[\p{L}\p{M}]*)*$/u,
+  /^\p{L}[\p{L}\p{M}]*(?:[ .'’-]+\p{L}[\p{L}\p{M}]*)*\.?$/u,
 );
 const answerKeySchema = ark(`1 <= string <= ${LIMITS.text.jsonKey}`)
   .matching(/^[a-z][a-zA-Z0-9_]{0,63}$/u)
@@ -117,7 +116,7 @@ export function prepareContact({
   phone,
 }: Pick<ManualRegistrationInput, "address" | "email" | "phone">): Contact {
   return {
-    email: email == null ? null : normalizeEmail(email.trim()),
+    email: email == null ? null : normalizeEmail(email),
     phone: phone == null ? null : preparePhone(phone),
     address:
       address == null
@@ -233,13 +232,6 @@ function checkAnswers(
   return answers;
 }
 
-/** The language the attendee used, for their emails and status page. */
-function registrationLocale(metadata: Record<string, unknown>, fallback: string): string {
-  const { locale } = metadata;
-
-  return typeof locale === "string" && isLocale(locale) ? locale : fallback;
-}
-
 async function save(
   db: DrizzleD1Database,
   event: EventDetail,
@@ -323,9 +315,9 @@ export async function register(
       ...name,
       ...prepareContact(contact),
       source: "public",
-      locale: registrationLocale(input.metadata, event.defaultLocale),
+      locale: input.locale ?? event.defaultLocale,
       formVersion: form.version,
-      answers: checkAnswers(answers, form.version),
+      answers,
       consentAt: new Date(),
     },
     tickets,
@@ -345,7 +337,7 @@ export async function registerByStaff(
       ...prepareName(input.fullName),
       ...prepareContact(input),
       source: "staff",
-      locale: registrationLocale(input.metadata, event.defaultLocale),
+      locale: input.locale ?? event.defaultLocale,
       formVersion: input.formVersion,
       answers: checkAnswers(input.answers, input.formVersion),
       consentAt: input.consent === true ? new Date() : null,

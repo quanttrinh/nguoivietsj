@@ -7,9 +7,9 @@ import { user } from "~/features/auth/server/db/user";
 import { CODE_POLICY, issueCode, verifyCode } from "~/platform/server/access/codes";
 import {
   createSession,
-  findSession,
+  isSession,
+  renewSession,
   revokeSession,
-  revokeSessions,
 } from "~/platform/server/access/sessions";
 
 import { startDatabase } from "../helpers/d1";
@@ -149,50 +149,54 @@ describe("emailed codes", () => {
   });
 });
 
+async function findSession(token: string) {
+  const [row] = await db
+    .select()
+    .from(staffSessions)
+    .where(await isSession(staffSessions, token));
+
+  return row ?? null;
+}
+
 describe("sessions", () => {
   it("finds a session by its token and stores only the hash", async () => {
     const { token } = await createSession(db, staffSessions, POLICY, STAFF);
     const [row] = await db.select().from(staffSessions);
 
     expect(row?.tokenHash).not.toBe(token);
-    expect(await findSession(db, staffSessions, POLICY, token)).toMatchObject({ subjectId: STAFF });
-    expect(await findSession(db, staffSessions, POLICY, `${token}x`)).toBeNull();
+    expect(await findSession(token)).toMatchObject({ subjectId: STAFF });
+    expect(await findSession(`${token}x`)).toBeNull();
   });
 
   it("extends a session in use, at most once a day", async () => {
     const { token, expiresAt } = await createSession(db, staffSessions, POLICY, STAFF);
     wait(DAY_MS - 1);
-    const early = await findSession(db, staffSessions, POLICY, token);
-    expect(early?.expiresAt).toEqual(expiresAt);
+    expect(await renewSession(db, staffSessions, POLICY, { token, expiresAt })).toEqual(expiresAt);
 
     wait(1);
-    await findSession(db, staffSessions, POLICY, token);
+    await renewSession(db, staffSessions, POLICY, { token, expiresAt });
     wait(POLICY.ttlMs - 1);
-    expect(await findSession(db, staffSessions, POLICY, token)).not.toBeNull();
+    expect(await findSession(token)).not.toBeNull();
   });
 
   it("expires a session with a fixed lifetime", async () => {
     const fixed = { ttlMs: DAY_MS };
     const { token } = await createSession(db, staffSessions, fixed, STAFF);
     wait(DAY_MS - 1);
-    expect(await findSession(db, staffSessions, fixed, token)).not.toBeNull();
+    expect(await findSession(token)).not.toBeNull();
 
     wait(1);
-    expect(await findSession(db, staffSessions, fixed, token)).toBeNull();
+    expect(await findSession(token)).toBeNull();
   });
 
-  it("signs out one device or all of them", async () => {
-    const [first, second, third] = await Promise.all([
-      createSession(db, staffSessions, POLICY, STAFF),
+  it("signs out one device", async () => {
+    const [first, second] = await Promise.all([
       createSession(db, staffSessions, POLICY, STAFF),
       createSession(db, staffSessions, POLICY, STAFF),
     ]);
     await revokeSession(db, staffSessions, first.token);
-    expect(await findSession(db, staffSessions, POLICY, first.token)).toBeNull();
-    expect(await findSession(db, staffSessions, POLICY, second.token)).not.toBeNull();
-
-    await revokeSessions(db, staffSessions, STAFF);
-    expect(await findSession(db, staffSessions, POLICY, third.token)).toBeNull();
+    expect(await findSession(first.token)).toBeNull();
+    expect(await findSession(second.token)).not.toBeNull();
   });
 
   it("ends with the account", async () => {
@@ -200,7 +204,7 @@ describe("sessions", () => {
     await issue();
     await db.delete(user).where(eq(user.id, STAFF));
 
-    expect(await findSession(db, staffSessions, POLICY, token)).toBeNull();
+    expect(await findSession(token)).toBeNull();
     expect(await db.select().from(staffCodes)).toEqual([]);
   });
 });

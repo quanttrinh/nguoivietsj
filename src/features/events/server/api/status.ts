@@ -1,7 +1,7 @@
 import { sValidator } from "@hono/standard-validator";
 import { drizzle } from "drizzle-orm/d1";
 import { type Context, Hono } from "hono";
-import { getCookie, setCookie } from "hono/cookie";
+import { setCookie } from "hono/cookie";
 
 import { STATUS_SESSION_TTL_MS } from "~/features/events/domain/status";
 import { statusViewPath } from "~/features/events/domain/status-paths";
@@ -180,6 +180,39 @@ export const eventStatus = new Hono<HonoEnv>()
 
     return ctx.redirect(destination, 302);
   })
+  .get("/", requireStatus, async (ctx) => {
+    const { eventId, registrationId } = ctx.get("status");
+    const view = await loadRegistrationView(drizzle(ctx.env.DB), eventId, registrationId);
+
+    if (typeof view === "string") {
+      return notFound(ctx);
+    }
+
+    const { event, registration, payment, checkin, answerFields, amountDue, currency, paid } = view;
+
+    // Only staff need these.
+    const { formVersion: _, metadata: __, ...ownRegistration } = registration;
+
+    return apiSuccess(ctx, {
+      event: {
+        slug: event.slug,
+        defaultLocale: event.defaultLocale,
+        timezone: event.timezone,
+        title: event.title,
+        payments: event.payments,
+      },
+      registration: ownRegistration,
+      // Notes and staff accounts stay private.
+      payment: payment && { method: payment.method, updatedAt: payment.updatedAt },
+      checkin,
+      answerFields,
+      amountDue,
+      currency,
+      paid,
+      qrSvg: canCheckIn(view) ? createCheckinQrSvg(registration.id) : null,
+    });
+  })
+  // Only what follows changes something.
   .use(notifyAttendeeChanges)
   .post("/payment-sent", requireStatus, async (ctx) => {
     const { registrationId } = ctx.get("status");
@@ -241,54 +274,4 @@ export const eventStatus = new Hono<HonoEnv>()
 
       return apiSuccess(ctx, { ok: true });
     },
-  )
-  .get("/", async (ctx) => {
-    // Read the HttpOnly session cookie first. The header remains as a fallback
-    // for API clients and tests that cannot carry browser cookies.
-    const token = getCookie(ctx, STATUS_SESSION_COOKIE) ?? ctx.req.header("x-status-token");
-
-    if (token === undefined || token.length === 0) {
-      return notFound(ctx);
-    }
-
-    const db = drizzle(ctx.env.DB);
-    const access = await findStatusAccess(db, token);
-
-    if (access === null) {
-      return notFound(ctx);
-    }
-
-    const view = await loadRegistrationView(db, access.eventId, access.registrationId);
-
-    if (typeof view === "string") {
-      return notFound(ctx);
-    }
-
-    const { event, registration, payment, checkin, answerFields, amountDue, currency, paid } = view;
-
-    // Only staff need these.
-    const { formVersion: _, metadata: __, ...ownRegistration } = registration;
-
-    return apiSuccess(
-      ctx,
-      {
-        event: {
-          slug: event.slug,
-          defaultLocale: event.defaultLocale,
-          timezone: event.timezone,
-          title: event.title,
-          payments: event.payments,
-        },
-        registration: ownRegistration,
-        // Notes and staff accounts stay private.
-        payment: payment && { method: payment.method, updatedAt: payment.updatedAt },
-        checkin,
-        answerFields,
-        amountDue,
-        currency,
-        paid,
-        qrSvg: canCheckIn(view) ? createCheckinQrSvg(registration.id) : null,
-      },
-      { headers: { "x-content-type-options": "nosniff" } },
-    );
-  });
+  );

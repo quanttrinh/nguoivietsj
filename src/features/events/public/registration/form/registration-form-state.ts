@@ -7,7 +7,6 @@ import {
 import { type CustomQuestion, isCustom, questionsOf } from "~/features/events/domain/forms/form";
 import type { PublicForm } from "~/features/events/domain/forms/public-form";
 import { type FormAnswers, visibleQuestions } from "~/features/events/domain/forms/visibility";
-import { REGISTRATION_SOURCE } from "~/features/events/domain/registration";
 import type { AddressInput } from "~/features/events/domain/types";
 import { focusControl } from "~/platform/client/form-controls";
 
@@ -21,7 +20,7 @@ export interface RegistrationPayload {
   formVersion: number;
   turnstileToken: string;
   answers: Record<string, unknown>;
-  metadata: { locale: string; source: string };
+  locale: string;
 }
 
 /** Each choice of a "choose several" question is its own checkbox. */
@@ -103,7 +102,7 @@ export function buildPayload(publicForm: PublicForm, data: FormData): Registrati
     formVersion: publicForm.formVersion,
     turnstileToken: readText(data, "turnstileToken"),
     answers: Object.fromEntries(answers),
-    metadata: { locale: publicForm.locale, source: REGISTRATION_SOURCE },
+    locale: publicForm.locale,
   };
 }
 

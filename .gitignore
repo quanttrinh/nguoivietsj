@@ -24,7 +24,6 @@ styled-system/
 
 # Vitest artifacts and test reports
 .vitest/
-coverage/
 __screenshots__/
 __traces__/
 

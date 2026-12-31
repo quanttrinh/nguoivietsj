@@ -16,7 +16,7 @@ import {
 } from "~/platform/server/access/codes";
 import {
   createSession,
-  findSession,
+  isSession,
   type NewSession,
   type SessionPolicy,
 } from "~/platform/server/access/sessions";
@@ -64,16 +64,15 @@ export async function findStatusAccess(
   db: DrizzleD1Database,
   token: string,
 ): Promise<{ registrationId: string; eventId: string; expiresAt: Date } | null> {
-  const session = await findSession(db, statusSessions, STATUS_LINK_POLICY, token);
+  const [access] = await db
+    .select({
+      registrationId: registrations.id,
+      eventId: registrations.eventId,
+      expiresAt: statusSessions.expiresAt,
+    })
+    .from(statusSessions)
+    .innerJoin(registrations, eq(registrations.id, statusSessions.subjectId))
+    .where(await isSession(statusSessions, token));
 
-  if (session === null) {
-    return null;
-  }
-
-  const [registration] = await db
-    .select({ registrationId: registrations.id, eventId: registrations.eventId })
-    .from(registrations)
-    .where(eq(registrations.id, session.subjectId));
-
-  return registration === undefined ? null : { ...registration, expiresAt: session.expiresAt };
+  return access ?? null;
 }

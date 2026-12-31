@@ -51,11 +51,6 @@ function expectSecureHeaders(response: Response) {
   expect(headers.get("x-content-type-options")).toBe("nosniff");
   expect(headers.get("referrer-policy")).toBe("no-referrer");
 
-  const permissions = headers.get("permissions-policy") ?? "";
-  expect(permissions).toContain("camera=(self)");
-  expect(permissions).toContain("microphone=()");
-  expect(permissions).toContain("geolocation=()");
-
   // X-Frame-Options is disabled entirely in development ("false" in the
   // secureHeaders config) and set to DENY in production.
   if (isDev) {

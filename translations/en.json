@@ -346,7 +346,6 @@
     "event_registration_cancelled": "This registration was cancelled.",
     "event_registration_change_refused": "That can't be done for this registration any more. Reload the page to see its current state.",
     "event_registration_closed": "Registration is closed.",
-    "event_registration_email_not_queued": "The registration was created, but the confirmation email could not be sent.",
     "event_registration_failed": "Registration failed.",
     "event_registration_not_found": "Registration not found.",
     "event_ticket_limit_reached": "The ticket limit was reached.",
@@ -409,8 +408,7 @@
       "staffConfirm": "Create this registration and bypass all checks?",
       "staffWarning": "Staff mode: submitting bypasses all registration checks, including the registration window, event status, duplicate detection, form validation, ticket limits, and capacity.",
       "submit": "Registration failed. Please try again.",
-      "turnstile": "Complete the security check and try again.",
-      "warningTitle": "Registration warning"
+      "turnstile": "Complete the security check and try again."
     },
     "event": {
       "free": "Free",

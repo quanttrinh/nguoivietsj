@@ -114,20 +114,11 @@ function failureResult(error: unknown, t: Translator): RegistrationSubmissionRes
 }
 
 export function successResult(data: {
-  data: {
-    registration: { id: string; statusUrl?: string };
-    emailQueued: boolean;
-  };
-  meta?: { warnings?: ApiIssue[] | undefined };
+  data: { registration: { id: string; statusUrl: string }; emailQueued: boolean };
 }): RegistrationSubmissionResult {
   return {
     status: "success",
-    success: {
-      id: data.data.registration.id,
-      statusUrl: data.data.registration.statusUrl,
-      emailQueued: data.data.emailQueued,
-      warnings: data.meta?.warnings ?? [],
-    },
+    success: { ...data.data.registration, emailQueued: data.data.emailQueued },
   };
 }
 

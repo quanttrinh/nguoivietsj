@@ -33,11 +33,6 @@ export function getLocaleName(locale: string): string {
   return isLocale(locale) ? locales[locale] : locale;
 }
 
-/** All supported locales are left-to-right. */
-export function getHTMLTextDir(): "ltr" {
-  return "ltr";
-}
-
 /** Resolve the active locale from the document, for browser-only callers. */
 export function resolveBrowserLocale(): Locale {
   const documentObject: Document | undefined = globalThis.document;

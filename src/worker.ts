@@ -65,23 +65,13 @@ export default {
     return handle(request, env, ctx);
   },
 
-  scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): void {
-    if (controller.cron !== DAILY_CRON) {
-      ctx.waitUntil(settleUnpaid(env, new Date(controller.scheduledTime)));
-      return;
-    }
-
-    const tasks: MaintenanceTask[] = [
-      {
-        name: "events",
-        run: (now) => runEventMaintenance(env.DB, now),
-      },
-      {
-        name: "auth",
-        run: (now) => runAuthMaintenance(env.DB, now),
-      },
+  scheduled({ cron, scheduledTime }: ScheduledController, env: Env, ctx: ExecutionContext): void {
+    const now = new Date(scheduledTime);
+    const daily: MaintenanceTask[] = [
+      { name: "events", run: () => runEventMaintenance(env.DB, now) },
+      { name: "auth", run: () => runAuthMaintenance(env.DB, now) },
     ];
 
-    ctx.waitUntil(runMaintenance(tasks));
+    ctx.waitUntil(cron === DAILY_CRON ? runMaintenance(daily, now) : settleUnpaid(env, now));
   },
 } satisfies ExportedHandler<Env>;

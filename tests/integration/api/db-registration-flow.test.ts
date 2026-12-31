@@ -267,10 +267,8 @@ describe("status flow persists OTP and session rows", () => {
     );
     expect(session).toEqual({ subject_id: registrationId });
 
-    // This harness carries an authenticated browser cookie, so use the API
-    // header fallback instead of replacing its cookie jar.
     const status = await api.request("/api/events/status", {
-      headers: { "x-status-token": token },
+      headers: { cookie: `status_session=${token}` },
     });
     const document = await responseData<{
       registration: { id: string; fullName: string };

@@ -13,10 +13,6 @@ vitest run --project unit
 
 `mise run setup` installs the browser.
 
-## Coverage and reports
-
-`vitest run --project unit --project integration --coverage` covers the server code with the `unit` and `integration` projects.
-
 ## Fuzzing and security
 
 - `tests/integration/api/fuzz/` sends random input to every API endpoint, and checks that nothing returns a 500 or is partly saved. A failure prints a seed that replays it. `FUZZ_RUNS` changes the default of 20 runs.

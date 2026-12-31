@@ -3,7 +3,7 @@ import type { PublicForm } from "~/features/events/domain/forms/public-form";
 const calendarText = (value: string) =>
   value.replaceAll(/[\\;,]/gu, String.raw`\$&`).replaceAll(/\r?\n/gu, String.raw`\n`);
 
-const calendarTime = (value: string) =>
+const calendarTime = (value: Date | string) =>
   new Date(value).toISOString().replaceAll(/[-:]|\.\d+/gu, "");
 
 /** The event as an iCalendar file, which every calendar app opens. */
@@ -16,7 +16,7 @@ export function calendarFile(event: PublicForm["event"], startsAt: string, url: 
     "PRODID:-//nguoivietsj.ca//Events//EN",
     "BEGIN:VEVENT",
     `UID:${event.id}@nguoivietsj.ca`,
-    `DTSTAMP:${calendarTime(startsAt)}`,
+    `DTSTAMP:${calendarTime(new Date())}`,
     `DTSTART:${calendarTime(startsAt)}`,
     ...(event.endsAt === null ? [] : [`DTEND:${calendarTime(event.endsAt)}`]),
     `SUMMARY:${calendarText(event.title)}`,

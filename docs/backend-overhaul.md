@@ -127,6 +127,39 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [ ] Vite stays on 8.4.5 until [Astro fixes its dev server on 8.4.6](https://github.com/withastro/astro/issues/19189). Then remove the Vite rule in `renovate.json`
 - [ ] Try the new deploy and infrastructure workflows on staging. They were checked locally, not run on GitHub
 
+### 5. Security and correctness review
+
+Security:
+
+- [x] The address to return to after sign-in can no longer send staff to another website
+- [x] Changing an email also ends codes sent to the old address, not only links
+- [x] The public event no longer includes the e-Transfer email or cash address. Attendees see them on their status page
+- [x] The status page opens only with its cookie. The extra request header is gone
+- [x] Saving a staff account writes only what changed, so an old page can't give back a permission someone just removed
+- [x] Cloudflare's email hiding is off, because the content policy blocks the script that shows addresses again
+
+Correctness:
+
+- [x] Events without an end time also have their registrations removed after three months
+- [x] Names such as "St. Pierre" and "Jr." are accepted
+- [x] Calendar files say when they were made, as the format requires
+- [x] Failed scheduled jobs log the real error
+- [x] Plain sign-in opens the staff area in the same language
+- [x] `mise install` works on Intel Macs
+
+Simpler and faster:
+
+- [x] One query instead of two finds who is signed in, on every staff and status request
+- [x] A registration sends its `locale` instead of a free-form `metadata` object, and has one `emailQueued` flag instead of that plus a warning
+- [x] Removed the unused coverage setup, duplicate headers and several small helpers
+
+To decide:
+
+- [ ] Anyone who knows a staff email can use up its 10 codes for the day. People already signed in are not affected. Turnstile on the sign-in page would prevent it
+- [ ] Bot Fight Mode adds [a script to every page](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/javascript-detections/) that the content policy blocks. Turning it off would avoid the console error, and forms keep Turnstile and rate limits
+- [ ] Changes to staff permissions are not recorded
+- [ ] A public event without an end time stays listed until staff archive it
+
 ## Architecture
 
 ```text
@@ -385,6 +418,7 @@ Left out: limits per event, and rules that depend on the data, such as "only the
 - **Draft model in local D1:** duplicates, sold-out tickets, repeat check-ins and rollback behaved correctly. With about 5,000 registrations, search took 2 ms and removing them all took 2.1 s.
 - **Committed tables:** the generated migration applies in local D1. 18 tests cover holds, capacity and registration rules.
 - **Tickets left, with 1,000 registrations:** reading the stored count takes 1 row, and adding tickets up takes about 2,000.
+- **After the security review:** 692 unit and integration tests and the browser test pass. In Chrome, sign-in, registering, changing an email, cancelling, payments, tickets and messages work.
 - **Codes and sessions in local D1:** 14 tests pass. With 50 guesses at once, only five are checked.
 - **Password hashing, not used now, on Cloudflare, in a free temporary account:** scrypt at the OWASP settings passed all 350 requests in a Durable Object, typically in 0.4 to 0.5 s. In a plain Worker, 112 of 160 passed. If the Durable Object route stops working, hash in the browser and store a keyed hash.
 

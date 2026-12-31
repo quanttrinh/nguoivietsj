@@ -51,7 +51,7 @@ function statusCookieHeader(token: string): Record<string, string> {
 describe("registration status API", () => {
   test("keeps staff-only details private", async ({ api }) => {
     const response = await api.request("/api/events/status", {
-      headers: { "x-status-token": "local-ada-lovelace-summer-picnic-2027" },
+      headers: { cookie: "status_session=local-ada-lovelace-summer-picnic-2027" },
     });
     const { data } = await response.json<{ data: { payment: object; registration: object } }>();
 
@@ -278,14 +278,6 @@ describe("registration status API", () => {
     });
 
     expect(response.status).toBe(404);
-  });
-
-  test("still accepts the status token header for API clients", async ({ api }) => {
-    const response = await api.request("/api/events/status", {
-      headers: { "x-status-token": "local-alan-turing-summer-picnic-2027" },
-    });
-
-    expect(response.status).toBe(200);
   });
 
   test("exchanges a magic link for a cookie without leaking the token", async ({ api }) => {

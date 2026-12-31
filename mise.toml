@@ -8,7 +8,9 @@ _.path = ["node_modules/.bin"]
 
 [tools]
 node = "26.15.1"
-aube = "2.14.0"
+aube = { version = "2.14.0", os = ["linux", "macos/arm64"] }
+# aube has no build for Intel Macs, so they compile it, which needs Rust.
+"cargo:aube" = { version = "2.14.0", os = ["macos/x64"] }
 apm = "0.39.1"
 arbitre = "3.2.0"
 doppler = "3.77.1"
