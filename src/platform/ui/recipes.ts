@@ -92,6 +92,8 @@ export const badge = cva({
       neutral: { bgColor: "surfaceContainerHigh", color: "onSurfaceVariant" },
       accent: { bgColor: "primaryContainer", color: "onPrimaryContainer" },
       success: { bgColor: "tertiaryContainer", color: "onTertiaryContainer" },
+      warning: { bgColor: "gold.100", color: "gold.900" },
+      error: { bgColor: "errorContainer", color: "onErrorContainer" },
     },
   },
   defaultVariants: { tone: "neutral" },
@@ -109,6 +111,7 @@ export const text = {
   muted: css({ textStyle: "body", color: "onSurfaceVariant" }),
   caption: css({ textStyle: "caption", color: "onSurfaceVariant" }),
   code: css({ textStyle: "code", wordBreak: "break-word" }),
+  tabular: css({ fontVariantNumeric: "tabular-nums" }),
   link: css({
     color: "primary",
     textDecoration: "underline",

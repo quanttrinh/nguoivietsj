@@ -2,7 +2,7 @@
 import { getT } from "~/platform/i18n/catalogs";
 
 import SiteLayout from "~/features/shell/layouts/shared/SiteLayout.astro";
-import { getLocale, getLocalizedUrl } from "~/platform/i18n";
+import { getLocale, getLocalizedUrl, getPathWithoutLocale } from "~/platform/i18n";
 
 interface Props {
   title: string;
@@ -17,6 +17,24 @@ interface Props {
 const { title, description, noindex = false, canonical, share }: Props = Astro.props;
 const locale = getLocale(Astro.url);
 const t = getT(Astro.currentLocale);
+const currentPath = getPathWithoutLocale(Astro.url.pathname);
+const navLinks = [
+  {
+    href: getLocalizedUrl("/events", locale),
+    label: t("shared.events"),
+    active: currentPath.startsWith("/events") && !currentPath.startsWith("/events/status"),
+  },
+  {
+    href: getLocalizedUrl("/blog", locale),
+    label: t("shared.blog"),
+    active: currentPath.startsWith("/blog"),
+  },
+  {
+    href: getLocalizedUrl("/events/status", locale),
+    label: t("shared.myRegistration"),
+    active: currentPath.startsWith("/events/status"),
+  },
+] as const;
 ---
 
 <SiteLayout
@@ -27,6 +45,9 @@ const t = getT(Astro.currentLocale);
   homeHref={getLocalizedUrl("/", locale)}
   skipHref="#main"
   skipLabel={t("site.skipToContent")}
+  navLabel={t("site.navigation")}
+  navLinks={navLinks}
+  menuLabel={t("site.menu")}
   languageLabel={t("site.language")}
   builtBy={t("site.builtBy")}
   noindex={noindex}

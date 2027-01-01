@@ -1,8 +1,9 @@
 import type { JSX } from "preact";
-import { lazy, LocationProvider, Route, Router } from "preact-iso";
+import { lazy, LocationProvider, Route, Router, useLocation } from "preact-iso";
+import { css } from "styled-system/css";
 import { hstack } from "styled-system/patterns";
 
-import { useSession } from "~/features/auth/client/session";
+import { useCan, useSession } from "~/features/auth/client/session";
 import { signOut } from "~/features/auth/client/sign-in";
 import { revalidateKeys } from "~/platform/client/query/client";
 import { useAction } from "~/platform/client/use-action";
@@ -10,9 +11,10 @@ import { useLocale, useStaffT, withI18n } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
 import { PageHeader } from "~/platform/ui/PageHeader";
 import { layout } from "~/platform/ui/recipes";
+import { isUuidV7 } from "~/platform/utils/uuid";
 
 import { Loaded } from "./shared/Loaded";
-import { staffHomeUrl } from "./shared/routes";
+import { eventsUrl, eventUrl, staffHomeUrl, usersUrl } from "./shared/routes";
 import StaffHome from "./StaffHome";
 
 const AdminActivity = lazy(() => import("./catalog/AdminActivity"));
@@ -31,8 +33,102 @@ const StaffRegistration = lazy(() => import("./StaffRegistration"));
 const TicketTypeForm = lazy(() => import("./forms/TicketTypeForm"));
 
 const styles = {
-  actions: hstack({ gap: "2", justifyContent: "flex-end", _print: { display: "none" } }),
+  bar: hstack({
+    gap: "4",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    paddingBlockEnd: "3",
+    borderBlockEndWidth: "thin",
+    borderBlockEndStyle: "solid",
+    borderColor: "outlineVariant",
+    _print: { display: "none" },
+  }),
+  actions: hstack({ gap: "2", justifyContent: "flex-end" }),
+  eventTabs: css({ paddingBlockStart: "3", _print: { display: "none" } }),
 };
+
+function eventIdFromPath(path: string): string | null {
+  const [, , section, resource, id = ""] = path.split("/");
+
+  return section === "admin" && resource === "events" && isUuidV7(id) ? id : null;
+}
+
+function EventTabs({ eventId }: { eventId: string }) {
+  const t = useStaffT();
+  const locale = useLocale();
+  const can = useCan();
+  const { path } = useLocation();
+  const overviewHref = eventUrl(locale, eventId);
+  const tabs = [
+    { href: overviewHref, label: t("shared.overview"), active: path === overviewHref },
+    ...(can("checkIn")
+      ? [
+          {
+            href: eventUrl(locale, eventId, "check-in"),
+            label: t("shared.checkIn"),
+            active: path === eventUrl(locale, eventId, "check-in"),
+          },
+        ]
+      : []),
+    ...(can("registrations")
+      ? [
+          {
+            href: eventUrl(locale, eventId, "registrations"),
+            label: t("shared.registrations"),
+            active: path.startsWith(eventUrl(locale, eventId, "registrations")),
+          },
+        ]
+      : []),
+    ...(can("attendeeExport")
+      ? [
+          {
+            href: eventUrl(locale, eventId, "attendees"),
+            label: t("shared.attendees"),
+            active: path === eventUrl(locale, eventId, "attendees"),
+          },
+        ]
+      : []),
+    ...(can("messages")
+      ? [
+          {
+            href: eventUrl(locale, eventId, "messages"),
+            label: t("shared.messages"),
+            active: path === eventUrl(locale, eventId, "messages"),
+          },
+        ]
+      : []),
+    ...(can("events")
+      ? [
+          {
+            href: eventUrl(locale, eventId, "form"),
+            label: t("shared.form"),
+            active: path === eventUrl(locale, eventId, "form"),
+          },
+        ]
+      : []),
+    ...(can("registrations")
+      ? [
+          {
+            href: eventUrl(locale, eventId, "activity"),
+            label: t("shared.activity"),
+            active: path === eventUrl(locale, eventId, "activity"),
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <div class={styles.eventTabs}>
+      <qui-nav orientation="horizontal" accessibleLabel={t("shared.event")}>
+        {tabs.map((tab) => (
+          <a key={tab.href} href={tab.href} aria-current={tab.active ? "page" : undefined}>
+            {tab.label}
+          </a>
+        ))}
+      </qui-nav>
+    </div>
+  );
+}
 
 // After a deployment the old files are gone, so load the page again.
 globalThis.addEventListener("vite:preloadError", () => {
@@ -49,7 +145,13 @@ function focusHeading() {
 function StaffActions() {
   const t = useStaffT();
   const locale = useLocale();
+  const can = useCan();
+  const { path } = useLocation();
   const { notice, pending, run } = useAction();
+  const home = staffHomeUrl(locale);
+  const events = eventsUrl(locale);
+  const users = usersUrl(locale);
+  const eventId = eventIdFromPath(path);
 
   const leave = () =>
     run(
@@ -62,20 +164,36 @@ function StaffActions() {
 
   return (
     <>
-      <div class={styles.actions}>
-        <qui-button
-          variant="text"
-          size="sm"
-          onClick={() => {
-            revalidateKeys(() => true);
-          }}
-        >
-          {t("engineAdmin.refresh")}
-        </qui-button>
-        <qui-button variant="outlined" size="sm" disabled={pending} onClick={() => void leave()}>
-          {t("engineAdmin.logout")}
-        </qui-button>
+      <div class={styles.bar}>
+        <qui-nav orientation="horizontal" accessibleLabel={t("shared.administration")}>
+          <a href={home} aria-current={path === home || path === `${home}/` ? "page" : undefined}>
+            {t("shared.administration")}
+          </a>
+          <a href={events} aria-current={path.startsWith(events) ? "page" : undefined}>
+            {t("shared.events")}
+          </a>
+          {can("staff") ? (
+            <a href={users} aria-current={path.startsWith(users) ? "page" : undefined}>
+              {t("shared.userManagement")}
+            </a>
+          ) : null}
+        </qui-nav>
+        <div class={styles.actions}>
+          <qui-button
+            variant="text"
+            size="sm"
+            onClick={() => {
+              revalidateKeys(() => true);
+            }}
+          >
+            {t("engineAdmin.refresh")}
+          </qui-button>
+          <qui-button variant="outlined" size="sm" disabled={pending} onClick={() => void leave()}>
+            {t("engineAdmin.logout")}
+          </qui-button>
+        </div>
       </div>
+      {eventId === null ? null : <EventTabs eventId={eventId} />}
       {notice === null ? null : <Notice tone={notice.tone}>{notice.message}</Notice>}
     </>
   );

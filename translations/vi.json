@@ -384,11 +384,13 @@
     "undoFailed": "Không thể hủy điểm danh."
   },
   "engineEvents": {
+    "allEvents": "Xem tất cả sự kiện",
     "intro": "Xem các buổi gặp gỡ sắp tới và đăng ký trực tuyến.",
     "meta": {
       "description": "Các sự kiện sắp tới của cộng đồng người Việt tại Saint John.",
       "title": "Sự kiện · Người Việt SJ"
     },
+    "nextEvent": "Sự kiện tiếp theo",
     "noEvents": "Hiện chưa có sự kiện sắp tới.",
     "noscript": "Hãy bật JavaScript để xem các sự kiện sắp tới.",
     "registrationClosed": "Đã đóng đăng ký",
@@ -535,11 +537,15 @@
       "title": "Người Việt SJ"
     },
     "next": {
-      "cta": "Đăng ký Tết Việt 2027",
+      "cta": "Sự kiện sắp tới",
       "title": "Sự kiện tiếp theo.",
       "wip": "Thông tin sự kiện đang được chuẩn bị. Hãy quay lại sớm."
     },
     "notes": {
+      "how": {
+        "body": "Chọn vé trực tuyến, thanh toán bằng chuyển khoản hoặc tiền mặt, và xuất trình mã QR tại cửa.",
+        "title": "Cách tham gia"
+      },
       "title": "Giới thiệu",
       "what": {
         "body": "Chúng tôi tổ chức những sự kiện quanh ẩm thực và văn hóa, dành chỗ cho mọi thế hệ.",
@@ -582,8 +588,10 @@
     "amountDue": "Số tiền cần trả",
     "amountPaid": "Số tiền đã trả",
     "archived": "Đã lưu trữ",
+    "attendees": "Người tham dự",
     "backToEvent": "Quay lại sự kiện",
     "backToEvents": "Quay lại sự kiện",
+    "blog": "Blog",
     "cancel": "Hủy",
     "cash": "Tiền mặt",
     "checkedIn": "Đã điểm danh",
@@ -593,6 +601,8 @@
     "cloneEvent": "Nhân bản sự kiện",
     "close": "Đóng",
     "contacts": "Liên hệ",
+    "copied": "Đã sao chép",
+    "copy": "Sao chép",
     "country": "Quốc gia",
     "created": "Đã tạo",
     "customAnswers": "Câu trả lời",
@@ -605,9 +615,13 @@
     "event": "Sự kiện",
     "eventManagement": "Quản lý sự kiện",
     "events": "Sự kiện",
+    "form": "Biểu mẫu",
     "formVersion": "Phiên bản biểu mẫu",
+    "loading": "Đang tải…",
     "location": "Địa điểm",
+    "messages": "Tin nhắn",
     "metadata": "Siêu dữ liệu",
+    "myRegistration": "Đăng ký của tôi",
     "name": "Họ tên",
     "newEvent": "Sự kiện mới",
     "newFormVersion": "Phiên bản biểu mẫu mới",
@@ -618,7 +632,9 @@
     "noPaymentRequired": "Không cần thanh toán",
     "notCheckedIn": "Chưa điểm danh",
     "other": "Khác",
+    "overview": "Tổng quan",
     "pageOfParts": ["Trang ", " / ", ""],
+    "paid": "Đã thanh toán",
     "partlyPaid": "Đã trả một phần",
     "payBy": "Hạn thanh toán",
     "payInPersonAt": "Thanh toán trực tiếp tại",
@@ -639,10 +655,12 @@
     "qRCode": "Mã QR",
     "refundDue": "Cần hoàn tiền",
     "register": "Đăng ký",
+    "registered": "Đã đăng ký",
     "registrationCancelled": "Đã hủy",
     "registrationDetails": "Chi tiết đăng ký",
     "registrationID": "Mã đăng ký",
     "registrationId": "Mã đăng ký",
+    "registrations": "Đăng ký",
     "registrationSupport": "Hỗ trợ đăng ký",
     "remove": "Xóa",
     "saving": "Đang lưu…",
@@ -675,6 +693,8 @@
     "brandSubtitle": "Cộng đồng người Việt tại Saint John",
     "builtBy": "Được xây dựng bởi Trịnh Thế Quân",
     "language": "Ngôn ngữ",
+    "menu": "Menu",
+    "navigation": "Điều hướng chính",
     "notFound": {
       "message": "Trang bạn tìm không tồn tại.",
       "title": "Không tìm thấy trang"

@@ -1,6 +1,11 @@
 ---
 import LatestPosts from "~/features/blog/ui/LatestPosts.astro";
+import NextEventCard from "~/features/events/public/list/NextEventCard";
 import HomePage from "~/features/shell/home/ui/HomePage.astro";
+import { publicI18n } from "~/platform/i18n/catalogs";
 ---
 
-<HomePage><LatestPosts /></HomePage>
+<HomePage>
+  <NextEventCard slot="next-event" client:load i18n={publicI18n(Astro.currentLocale)} />
+  <LatestPosts />
+</HomePage>

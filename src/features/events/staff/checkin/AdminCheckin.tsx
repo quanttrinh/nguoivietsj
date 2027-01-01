@@ -62,6 +62,7 @@ const styles = {
     borderBlockEndStyle: "solid",
     borderColor: "outlineVariant",
   }),
+  fullButton: css({ display: "block", "&::part(button)": { w: "full" } }),
 };
 
 const target = cva({
@@ -330,9 +331,10 @@ function OutcomeCard({
             {people(person)} · {t("engineCheckin.owes")} <strong>{amount}</strong>
           </p>
         </Notice>
-        <div class={layout.row}>
+        <div class={layout.stack}>
           {canTakePayment ? (
             <qui-button
+              class={styles.fullButton}
               variant="filled"
               disabled={busy}
               onClick={() => {
@@ -344,7 +346,7 @@ function OutcomeCard({
           ) : (
             <p class={text.body}>{t("engineCheckin.payFirst")}</p>
           )}
-          <qui-button variant="outlined" onClick={onSkip}>
+          <qui-button class={styles.fullButton} variant="outlined" onClick={onSkip}>
             {t("engineCheckin.skip")}
           </qui-button>
         </div>

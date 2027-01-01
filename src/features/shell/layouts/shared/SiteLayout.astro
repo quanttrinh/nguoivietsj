@@ -2,7 +2,7 @@
 import { Font, Image } from "astro:assets";
 
 import { css } from "styled-system/css";
-import { container, grid, hstack, vstack, visuallyHidden, wrap } from "styled-system/patterns";
+import { container, grid, hstack, vstack, visuallyHidden } from "styled-system/patterns";
 import {
   getLocale,
   getLocaleName,
@@ -26,6 +26,9 @@ interface Props {
   homeHref: string;
   skipHref: string;
   skipLabel: string;
+  navLabel: string;
+  navLinks: readonly { href: string; label: string; active: boolean }[];
+  menuLabel: string;
   languageLabel: string;
   builtBy: string;
   noindex?: boolean;
@@ -41,6 +44,9 @@ const {
   homeHref,
   skipHref,
   skipLabel,
+  navLabel,
+  navLinks,
+  menuLabel,
   languageLabel,
   builtBy,
   noindex = false,
@@ -78,22 +84,22 @@ const styles = {
     transition: "top 150ms ease",
     _focusVisible: { top: "4" },
   }),
-  header: wrap({
+  header: hstack({
     _print: { display: "none" },
     width: "full",
     maxWidth: "8xl",
     marginInline: "auto",
     paddingInline: { base: "5", md: "10" },
     paddingBlock: { base: "4", md: "7" },
-    align: "center",
-    justify: "space-between",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "nowrap",
     gap: { base: "3", md: "4" },
   }),
   brand: hstack({
     gap: "3",
     color: "onSurface",
     textDecoration: "none",
-    width: { base: "full", md: "auto" },
     minW: 0,
   }),
   logo: css({
@@ -117,30 +123,61 @@ const styles = {
     lineHeight: "none",
     letterSpacing: "tight",
   }),
-  headerActions: hstack({
-    gap: { base: "2", md: "3" },
+  headerActions: css({
+    display: { base: "none", lg: "flex" },
+    gap: "4",
     alignItems: "center",
-    justify: "flex-end",
-    flexWrap: "wrap",
-    width: { base: "full", md: "auto" },
+    justifyContent: "flex-end",
+    flexShrink: 0,
+  }),
+  primaryNav: css({
+    display: { base: "none", lg: "block" },
+    flexShrink: 0,
+  }),
+  menuControl: css({
+    display: { base: "flex", lg: "none" },
+    flexShrink: 0,
+  }),
+  menuIcon: css({ boxSize: "5" }),
+  menuBody: vstack({ alignItems: "stretch", gap: "3", minW: "64" }),
+  menuFooter: css({
+    borderBlockStartWidth: "thin",
+    borderBlockStartStyle: "solid",
+    borderColor: "outlineVariant",
+    paddingBlockStart: "3",
   }),
   languageNav: hstack({
-    gap: "2",
+    gap: "1",
+    w: "fit",
     flexShrink: 1,
     maxWidth: "full",
     flexWrap: "wrap",
-    justifyContent: "flex-end",
+    justifyContent: "center",
+    borderRadius: "full",
+    backgroundColor: "surfaceContainerHigh",
+    borderWidth: "thin",
+    borderStyle: "solid",
+    borderColor: "outlineVariant",
+    p: "1",
+  }),
+  menuLanguageNav: grid({
+    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+    gap: "1",
+    w: "full",
+    borderRadius: "full",
+    backgroundColor: "surfaceContainerHigh",
+    borderWidth: "thin",
+    borderStyle: "solid",
+    borderColor: "outlineVariant",
+    p: "1",
   }),
   languageLabel: visuallyHidden(),
-  languageSeparator: css({
-    color: "outline",
-    fontSize: "xs",
-    lineHeight: "none",
-    userSelect: "none",
-  }),
   languageLink: css({
-    paddingBlock: "1",
-    fontSize: "xs",
+    px: "2.5",
+    py: "1",
+    borderRadius: "full",
+    textAlign: "center",
+    textStyle: "caption",
     whiteSpace: "nowrap",
     fontWeight: "medium",
     color: "onSurfaceVariant",
@@ -153,11 +190,9 @@ const styles = {
       outlineOffset: "2",
     },
     '&[aria-current="page"]': {
+      backgroundColor: "surfaceContainerLowest",
       color: "onSurface",
-      fontWeight: "bold",
-      textDecoration: "underline",
-      textDecorationThickness: "1px",
-      textUnderlineOffset: "4px",
+      fontWeight: "semibold",
       _hover: { color: "primary" },
     },
   }),
@@ -258,30 +293,80 @@ const styles = {
           </span>
         </a>
 
+        <qui-nav class={styles.primaryNav} orientation="horizontal" accessible-label={navLabel}>
+          {navLinks.map((item) => (
+            <a href={item.href} aria-current={item.active ? "page" : undefined}>
+              {item.label}
+            </a>
+          ))}
+        </qui-nav>
+
         <div class={styles.headerActions}>
           <slot name="header-actions" />
           <nav class={styles.languageNav} aria-label={languageLabel}>
             <span class={styles.languageLabel}>{languageLabel}</span>
-            {locales.map((item, index) => (
-              <>
-                {index > 0 ? (
-                  <span class={styles.languageSeparator} aria-hidden="true">
-                    |
-                  </span>
-                ) : null}
-                <a
-                  class={styles.languageLink}
-                  href={languageHref(item)}
-                  data-language-link
-                  hreflang={item}
-                  lang={item}
-                  aria-current={item === locale ? "page" : undefined}
-                >
-                  {capitalize(getLocaleName(item))}
-                </a>
-              </>
+            {locales.map((item) => (
+              <a
+                class={styles.languageLink}
+                href={languageHref(item)}
+                data-language-link
+                hreflang={item}
+                lang={item}
+                aria-current={item === locale ? "page" : undefined}
+              >
+                {capitalize(getLocaleName(item))}
+              </a>
             ))}
           </nav>
+        </div>
+        <div class={styles.menuControl}>
+          <qui-button
+            data-menu-trigger
+            type="button"
+            variant="outlined"
+            size="sm"
+            accessible-label={menuLabel}
+          >
+            <svg
+              class={styles.menuIcon}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </qui-button>
+          <qui-popover data-menu-popover placement="bottom-end" offset="md">
+            <div class={styles.menuBody}>
+              <qui-nav orientation="vertical" accessible-label={navLabel}>
+                {navLinks.map((item) => (
+                  <a href={item.href} aria-current={item.active ? "page" : undefined}>
+                    {item.label}
+                  </a>
+                ))}
+              </qui-nav>
+              <div class={styles.menuFooter}>
+                <nav class={styles.menuLanguageNav} aria-label={languageLabel}>
+                  <span class={styles.languageLabel}>{languageLabel}</span>
+                  {locales.map((item) => (
+                    <a
+                      class={styles.languageLink}
+                      href={languageHref(item)}
+                      data-language-link
+                      hreflang={item}
+                      lang={item}
+                      aria-current={item === locale ? "page" : undefined}
+                    >
+                      {capitalize(getLocaleName(item))}
+                    </a>
+                  ))}
+                </nav>
+              </div>
+            </div>
+          </qui-popover>
         </div>
       </header>
 
@@ -309,6 +394,20 @@ const styles = {
         link.addEventListener("click", () => {
           const { hash, pathname, search } = globalThis.location;
           link.href = `/${link.hreflang}/${pathname.split("/").slice(2).join("/")}${search}${hash}`;
+        });
+      }
+
+      const menuTrigger = document.querySelector<HTMLQuiButtonElement>("[data-menu-trigger]");
+      const menuPopover = document.querySelector<HTMLQuiPopoverElement>("[data-menu-popover]");
+
+      if (menuTrigger !== null && menuPopover !== null) {
+        menuTrigger.addEventListener("click", () => {
+          menuPopover.open = !menuPopover.open;
+          menuTrigger.expanded = menuPopover.open ? "true" : "false";
+        });
+        menuPopover.addEventListener("dismiss", () => {
+          menuPopover.open = false;
+          menuTrigger.expanded = "false";
         });
       }
 

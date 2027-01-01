@@ -7,4 +7,6 @@
 /:locale/events* https://script.google.com/macros/s/AKfycbyKtM-UCNtX9I1Ko3dvbNOlkNVxfi0iJJ3ikweajmQvJiXt7jcy5l3FyuklNq92449WWA/exec?route_path=%2Fregistration 302
 
 # The staff area is one page that reads the rest of its address.
-/:locale/admin/* /:locale/admin/ 200
+/en/admin/* /en/admin/ 200
+/fr/admin/* /fr/admin/ 200
+/vi/admin/* /vi/admin/ 200

@@ -13,7 +13,7 @@ import { useLocale, useT } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
 import { layout, text } from "~/platform/ui/recipes";
 import { useConfirm } from "~/platform/ui/use-confirm";
-import { formatMoney } from "~/platform/utils/format";
+import { formatMoney, moneyFormatter } from "~/platform/utils/format";
 
 import { Section } from "./fields/Section";
 import {
@@ -33,6 +33,23 @@ const styles = {
   success: css({ outlineStyle: "none" }),
   submit: css({ display: "block", "&::part(button)": { w: "full" } }),
   price: css({ textStyle: "heading" }),
+  stickyBar: css({
+    display: { base: "flex", lg: "none" },
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "4",
+    pos: "fixed",
+    insetBlockEnd: "0",
+    insetX: "0",
+    zIndex: "10",
+    px: "5",
+    py: "3",
+    bgColor: "surfaceContainerLowest",
+    borderBlockStartWidth: "thin",
+    borderBlockStartStyle: "solid",
+    borderColor: "outlineVariant",
+    shadow: "md",
+  }),
 };
 
 interface FormNotice {
@@ -57,12 +74,15 @@ export function RegistrationForm({
   const locale = useLocale();
   const [confirmDialog, confirm] = useConfirm();
   const formRef = useRef<HTMLFormElement | null>(null);
+  const submitRef = useRef<HTMLDivElement | null>(null);
   const successRef = useRef<HTMLDivElement | null>(null);
   const turnstileRef = useRef<HTMLDivElement | null>(null);
   const [answers, setAnswers] = useState(() => initialAnswers(form));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<FormNotice | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [formBelowFold, setFormBelowFold] = useState(false);
+  const [submitBelowFold, setSubmitBelowFold] = useState(false);
   const [success, setSuccess] = useState<RegistrationSuccess | null>(initialSuccess ?? null);
   const showTurnstile = !preview && !staff && TURNSTILE_SITE_KEY.length > 0;
   const quantity = (key: string) =>
@@ -105,6 +125,36 @@ export function RegistrationForm({
   }, [form]);
 
   const resetTurnstile = useTurnstile(turnstileRef, REGISTRATION_TURNSTILE_ACTION);
+
+  useEffect(() => {
+    const formElement = formRef.current;
+    const submitElement = submitRef.current;
+    let observer: IntersectionObserver | null = null;
+
+    if (!preview && success === null && formElement !== null && submitElement !== null) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const below = !entry.isIntersecting && entry.boundingClientRect.top > 0;
+
+            if (entry.target === formElement) {
+              setFormBelowFold(below);
+            } else if (entry.target === submitElement) {
+              setSubmitBelowFold(below);
+            }
+          }
+        },
+        { threshold: 0 },
+      );
+
+      observer.observe(formElement);
+      observer.observe(submitElement);
+    }
+
+    return () => {
+      observer?.disconnect();
+    };
+  }, [preview, success]);
 
   useEffect(() => {
     if (success !== null) {
@@ -263,10 +313,12 @@ export function RegistrationForm({
 
         {showTurnstile ? <div ref={turnstileRef} class={styles.turnstile} /> : null}
 
-        <div class={layout.stack}>
+        <div ref={submitRef} class={layout.stack}>
           <div class={layout.between}>
             <span class={text.body}>{t("engineRegistration.form.total")}</span>
-            <output class={styles.price}>{formatMoney(total, locale, currency)}</output>
+            <output class={cx(styles.price, text.tabular)}>
+              {formatMoney(total, locale, currency)}
+            </output>
           </div>
           {preview ? null : (
             <qui-button
@@ -284,6 +336,38 @@ export function RegistrationForm({
             <p class={text.muted}>{t("engineRegistration.info.payLater")}</p>
           ) : null}
         </div>
+
+        {!preview && (formBelowFold || submitBelowFold) ? (
+          <div class={styles.stickyBar}>
+            {formBelowFold ? (
+              <>
+                <span class={cx(text.strong, text.tabular)}>
+                  {form.tickets.some(({ priceMinor }) => priceMinor > 0)
+                    ? moneyFormatter(locale, currency).formatRange(
+                        Math.min(...form.tickets.map(({ priceMinor }) => priceMinor / 100)),
+                        Math.max(...form.tickets.map(({ priceMinor }) => priceMinor / 100)),
+                      )
+                    : t("engineRegistration.event.free")}
+                </span>
+                <qui-button href="#registration" variant="filled">
+                  {t("shared.register")}
+                </qui-button>
+              </>
+            ) : (
+              <>
+                <div class={layout.tight}>
+                  <span class={text.caption}>{t("engineRegistration.form.total")}</span>
+                  <output class={cx(text.strong, text.tabular)}>
+                    {formatMoney(total, locale, currency)}
+                  </output>
+                </div>
+                <qui-button type="submit" variant="filled" disabled={submitting}>
+                  {submitting ? t("engineRegistration.form.submitting") : submitLabel()}
+                </qui-button>
+              </>
+            )}
+          </div>
+        ) : null}
       </form>
       {confirmDialog}
     </>

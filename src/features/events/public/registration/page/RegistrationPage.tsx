@@ -7,8 +7,8 @@ import type { PublicForm } from "~/features/events/domain/forms/public-form";
 import { useLocale, useT } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
 import { Panel } from "~/platform/ui/Panel";
-import { layout, text } from "~/platform/ui/recipes";
-import { eventTimeFormatter, moneyFormatter } from "~/platform/utils/format";
+import { layout } from "~/platform/ui/recipes";
+import { eventTimeFormatter } from "~/platform/utils/format";
 
 import { readRegistrationSuccess } from "../form/registration-success-storage";
 import { RegistrationForm } from "../form/RegistrationForm";
@@ -20,12 +20,6 @@ const styles = {
     columnGap: "16",
     rowGap: { base: "8", md: "10" },
     alignItems: "start",
-  }),
-  /** Keeps the phone bar on screen until the form comes into view. */
-  intro: css({
-    display: { base: "grid", lg: "contents" },
-    gridTemplateColumns: "minmax(0, 1fr)",
-    gap: "8",
   }),
   /** The border image carries the color to both edges of the window. */
   header: css({
@@ -39,17 +33,6 @@ const styles = {
   title: css({ textStyle: "display", maxW: "4xl", textWrap: "balance" }),
   when: css({ textStyle: "subtitle" }),
   summary: css({ textStyle: "lead", maxW: "2xl" }),
-  bar: css({
-    display: { base: "flex", lg: "none" },
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: "4",
-    pos: "sticky",
-    insetBlockEnd: "0",
-    zIndex: "1",
-    py: "3",
-    borderImage: "conic-gradient({colors.surfaceContainerLowest} 0 0) fill 0 / 0 / 0 100vmax",
-  }),
   form: css({ scrollMarginBlockStart: "4" }),
 };
 
@@ -70,28 +53,6 @@ function EventHeader({ event }: { event: PublicForm["event"] }) {
       )}
       {summary.length > 0 ? <p class={styles.summary}>{summary}</p> : null}
     </header>
-  );
-}
-
-/** Ticket prices and a link to the form, for phones. */
-function RegisterBar({ tickets }: { tickets: PublicForm["tickets"] }) {
-  const t = useT();
-  const locale = useLocale();
-  const prices = tickets.map(({ priceMinor }) => priceMinor / 100);
-  const range = moneyFormatter(locale, tickets[0]?.currency ?? "CAD").formatRange(
-    Math.min(...prices),
-    Math.max(...prices),
-  );
-
-  return (
-    <div class={styles.bar}>
-      <span class={text.strong}>
-        {prices.some((price) => price > 0) ? range : t("engineRegistration.event.free")}
-      </span>
-      <qui-button href="#registration" variant="filled">
-        {t("shared.register")}
-      </qui-button>
-    </div>
   );
 }
 
@@ -130,11 +91,8 @@ export function Page({
 
   return (
     <div class={styles.page}>
-      <div class={styles.intro}>
-        <EventHeader event={form.event} />
-        <RegistrationInfo form={form} />
-        {isOpen && !completed ? <RegisterBar tickets={form.tickets} /> : null}
-      </div>
+      <EventHeader event={form.event} />
+      <RegistrationInfo form={form} />
       <div id="registration" class={cx(layout.stack, styles.form)}>
         <Panel title={heading.title} description={heading.description}>
           {isOpen || completed ? (

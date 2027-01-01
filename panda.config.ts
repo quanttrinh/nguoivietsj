@@ -47,6 +47,13 @@ export default defineConfig({
       background: "surface",
       WebkitFontSmoothing: "antialiased",
     },
+    "::selection": {
+      backgroundColor: "primaryContainer",
+      color: "onPrimaryContainer",
+    },
+    "input, textarea": {
+      caretColor: "primary",
+    },
     // Layout styles set their own display, which would otherwise show hidden elements.
     "[hidden]": {
       display: "none !important",

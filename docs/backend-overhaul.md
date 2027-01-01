@@ -77,7 +77,7 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [ ] Event pages
   - [x] One link per event in each language, such as `/vi/events/tet-2027`, with old slugs redirecting
   - [x] Title, date and image in the HTML for link previews. The Worker fills in the static page with [HTMLRewriter](https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/)
-  - [ ] At launch, keep only the last rule in `public/_redirects`, which serves the staff app. The others send event pages to the old Google app and turn off the API. Then add `runWorkerFirst: ["/api/*", "/en/events/*", "/fr/events/*", "/vi/events/*"]` to `assets` in `cloudflare.config.ts`
+  - [ ] At launch, keep only the last three rules in `public/_redirects`, which serve the staff app. The others send event pages to the old Google app and turn off the API. Then add `runWorkerFirst: ["/api/*", "/en/events/*", "/fr/events/*", "/vi/events/*"]` to `assets` in `cloudflare.config.ts`
 - [x] Event totals: save registrations, tickets, attendance and money, without personal data, before old registrations are deleted
 - [x] Export registrations to CSV and a printable check-in list, for admins only and recorded in the audit log
 - [x] Remove the old tables, repositories, unused code and dead error branches

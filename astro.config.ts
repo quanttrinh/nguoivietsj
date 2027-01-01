@@ -11,13 +11,15 @@ import { environments } from "./infra/environments.json";
 import { quiSsr } from "./plugins/qui-ssr";
 import { defaultLocale, localeCodes } from "./src/platform/i18n/locales";
 
+const staffPath = new RegExp(`^/(${localeCodes.join("|")})/admin/[^?]+`, "u");
+
 /** Opens every staff address with the one staff page in development, as `_redirects` does once built. */
 const staffLinks: Plugin = {
   name: "staff-links",
   enforce: "pre",
   configureServer: ({ middlewares }) => {
     middlewares.use((request, _response, next) => {
-      request.url = request.url?.replace(/^\/(\w+)\/admin\/[^?]+/u, "/$1/admin/");
+      request.url = request.url?.replace(staffPath, "/$1/admin/");
       request.originalUrl = request.url;
       next();
     });

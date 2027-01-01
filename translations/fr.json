@@ -384,11 +384,13 @@
     "undoFailed": "Impossible d'annuler le pointage."
   },
   "engineEvents": {
+    "allEvents": "Voir tous les événements",
     "intro": "Parcourez les rassemblements à venir et inscrivez-vous en ligne.",
     "meta": {
       "description": "Événements à venir de la communauté vietnamienne de Saint John.",
       "title": "Événements · Người Việt SJ"
     },
+    "nextEvent": "Prochain événement",
     "noEvents": "Aucun événement à venir pour le moment.",
     "noscript": "Activez JavaScript pour voir les événements à venir.",
     "registrationClosed": "Inscriptions fermées",
@@ -538,11 +540,15 @@
       "title": "Người Việt SJ"
     },
     "next": {
-      "cta": "S'inscrire à Tết Việt 2027",
+      "cta": "Événements à venir",
       "title": "Le prochain événement.",
       "wip": "Les détails du prochain événement sont en préparation. Revenez bientôt."
     },
     "notes": {
+      "how": {
+        "body": "Choisissez vos billets en ligne, payez par virement Interac ou en espèces, et montrez votre code QR à l'entrée.",
+        "title": "Comment participer"
+      },
       "title": "À propos",
       "what": {
         "body": "Nous organisons des événements autour de la nourriture et de la culture, avec une place pour chaque génération.",
@@ -585,8 +591,10 @@
     "amountDue": "Montant dû",
     "amountPaid": "Montant payé",
     "archived": "Archivé",
+    "attendees": "Participants",
     "backToEvent": "Retour à l'événement",
     "backToEvents": "Retour aux événements",
+    "blog": "Blog",
     "cancel": "Annuler",
     "cash": "Comptant",
     "checkedIn": "Pointé",
@@ -596,6 +604,8 @@
     "cloneEvent": "Cloner l'événement",
     "close": "Fermer",
     "contacts": "Contacts",
+    "copied": "Copié",
+    "copy": "Copier",
     "country": "Pays",
     "created": "Créé",
     "customAnswers": "Réponses au formulaire",
@@ -608,9 +618,13 @@
     "event": "Événement",
     "eventManagement": "Gestion des événements",
     "events": "Événements",
+    "form": "Formulaire",
     "formVersion": "Version du formulaire",
+    "loading": "Chargement…",
     "location": "Lieu",
+    "messages": "Messages",
     "metadata": "Métadonnées",
+    "myRegistration": "Mon inscription",
     "name": "Nom",
     "newEvent": "Nouvel événement",
     "newFormVersion": "Nouvelle version du formulaire",
@@ -621,7 +635,9 @@
     "noPaymentRequired": "Aucun paiement requis",
     "notCheckedIn": "Non pointé",
     "other": "Autre",
+    "overview": "Aperçu",
     "pageOfParts": ["Page ", " sur ", ""],
+    "paid": "Payé",
     "partlyPaid": "Payé en partie",
     "payBy": "À payer avant le",
     "payInPersonAt": "Payez en personne à",
@@ -642,10 +658,12 @@
     "qRCode": "Code QR",
     "refundDue": "Remboursement à faire",
     "register": "S'inscrire",
+    "registered": "Inscrit",
     "registrationCancelled": "Annulée",
     "registrationDetails": "Détails de l'inscription",
     "registrationID": "Identifiant d'inscription",
     "registrationId": "Identifiant",
+    "registrations": "Inscriptions",
     "registrationSupport": "Soutien aux inscriptions",
     "remove": "Retirer",
     "saving": "Enregistrement…",
@@ -678,6 +696,8 @@
     "brandSubtitle": "Communauté vietnamienne de Saint John",
     "builtBy": "Conçu par Quân Trịnh",
     "language": "Langue",
+    "menu": "Menu",
+    "navigation": "Navigation principale",
     "notFound": {
       "message": "La page que vous cherchez n'existe pas.",
       "title": "Page introuvable"

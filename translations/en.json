@@ -384,11 +384,13 @@
     "undoFailed": "Could not undo the check-in."
   },
   "engineEvents": {
+    "allEvents": "See all upcoming events",
     "intro": "Browse upcoming gatherings and register online.",
     "meta": {
       "description": "Upcoming events from the Vietnamese community in Saint John.",
       "title": "Events · Người Việt SJ"
     },
+    "nextEvent": "Next event",
     "noEvents": "No upcoming events right now.",
     "noscript": "Enable JavaScript to see upcoming events.",
     "registrationClosed": "Registration closed",
@@ -535,11 +537,15 @@
       "title": "Người Việt SJ"
     },
     "next": {
-      "cta": "Register for Tết Việt 2027",
+      "cta": "Upcoming events",
       "title": "The next event.",
       "wip": "Details for the next event are being prepared. Check back soon."
     },
     "notes": {
+      "how": {
+        "body": "Pick your tickets online, pay by e-Transfer or cash, and show your QR pass at the door.",
+        "title": "How events work"
+      },
       "title": "About",
       "what": {
         "body": "We host events around food and culture, with room for every generation.",
@@ -582,8 +588,10 @@
     "amountDue": "Amount due",
     "amountPaid": "Amount paid",
     "archived": "Archived",
+    "attendees": "Attendees",
     "backToEvent": "Back to event",
     "backToEvents": "Back to events",
+    "blog": "Blog",
     "cancel": "Cancel",
     "cash": "Cash",
     "checkedIn": "Checked in",
@@ -593,6 +601,8 @@
     "cloneEvent": "Clone event",
     "close": "Close",
     "contacts": "Contacts",
+    "copied": "Copied",
+    "copy": "Copy",
     "country": "Country",
     "created": "Created",
     "customAnswers": "Form answers",
@@ -605,9 +615,13 @@
     "event": "Event",
     "eventManagement": "Event management",
     "events": "Events",
+    "form": "Form",
     "formVersion": "Form version",
+    "loading": "Loading…",
     "location": "Location",
+    "messages": "Messages",
     "metadata": "Metadata",
+    "myRegistration": "My registration",
     "name": "Name",
     "newEvent": "New event",
     "newFormVersion": "New form version",
@@ -618,7 +632,9 @@
     "noPaymentRequired": "No payment required",
     "notCheckedIn": "Not checked in",
     "other": "Other",
+    "overview": "Overview",
     "pageOfParts": ["Page ", " of ", ""],
+    "paid": "Paid",
     "partlyPaid": "Partly paid",
     "payBy": "Pay by",
     "payInPersonAt": "Pay in person at",
@@ -639,10 +655,12 @@
     "qRCode": "QR code",
     "refundDue": "Refund due",
     "register": "Register",
+    "registered": "Registered",
     "registrationCancelled": "Cancelled",
     "registrationDetails": "Registration details",
     "registrationID": "Registration ID",
     "registrationId": "Registration ID",
+    "registrations": "Registrations",
     "registrationSupport": "Registration support",
     "remove": "Remove",
     "saving": "Saving…",
@@ -675,6 +693,8 @@
     "brandSubtitle": "Vietnamese community in Saint John",
     "builtBy": "Built by Quân Trịnh",
     "language": "Language",
+    "menu": "Menu",
+    "navigation": "Primary",
     "notFound": {
       "message": "The page you are looking for does not exist.",
       "title": "Page not found"

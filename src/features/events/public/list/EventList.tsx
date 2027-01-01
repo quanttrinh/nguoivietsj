@@ -46,7 +46,7 @@ function EventCard({ event }: { event: PublicEventSummary }) {
       </div>
       <div class={cx(layout.row, text.muted)}>
         {when === null ? null : <span>{when}</span>}
-        <span class={badge({ tone: "success" })}>
+        <span class={badge({ tone: event.registrationOpen ? "success" : "neutral" })}>
           {event.registrationOpen ? t("shared.register") : t("engineEvents.registrationClosed")}
         </span>
       </div>
@@ -73,7 +73,7 @@ function EventList(): JSX.Element | null {
   }, [t]);
 
   if (state.kind === "loading") {
-    return null;
+    return <p class={text.muted}>{t("shared.loading")}</p>;
   }
 
   if (state.kind === "error" || state.events.length === 0) {

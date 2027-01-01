@@ -55,6 +55,7 @@ export default function AdminEventDetail({ eventId }: { eventId: string }): JSX.
 
   return (
     <Screen
+      eventId={eventId}
       title={
         event === undefined
           ? t("shared.event")
