@@ -19,14 +19,9 @@ function byKey(eventId: string, key: string) {
   return and(eq(ticketTypes.eventId, eventId), eq(ticketTypes.key, key));
 }
 
-export async function findTicketType(
-  db: DrizzleD1Database,
-  eventId: string,
-  key: string,
-): Promise<TicketTypeRecord | null> {
-  const [row] = await db.select().from(ticketTypes).where(byKey(eventId, key));
-
-  return row === undefined ? null : toTicketType(row);
+/** Join-free ticket lookup, safe to run inside `db.batch()`. */
+export function ticketTypeQuery(db: DrizzleD1Database, eventId: string, key: string) {
+  return db.select().from(ticketTypes).where(byKey(eventId, key));
 }
 
 export async function createTicketType(

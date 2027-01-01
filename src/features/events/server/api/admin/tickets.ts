@@ -1,12 +1,14 @@
 import { sValidator } from "@hono/standard-validator";
 import { type } from "arktype";
+import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 
 import { requirePermission } from "~/features/auth/server/middleware";
-import { eventExists } from "~/features/events/server/events/store";
+import { events } from "~/features/events/server/db/events";
 import {
   createTicketType,
-  findTicketType,
+  ticketTypeQuery,
+  toTicketType,
   updateTicketType,
 } from "~/features/events/server/events/ticket-types";
 import {
@@ -42,15 +44,16 @@ export const adminTickets = new Hono<HonoEnv>()
       }
 
       const db = getDb(ctx);
+      const [[existing], eventRows] = await db.batch([
+        ticketTypeQuery(db, eventId, ticketType.key),
+        db.select({ id: events.id }).from(events).where(eq(events.id, eventId)),
+      ]);
 
-      const existing = await findTicketType(db, eventId, ticketType.key);
-
-      if (existing !== null) {
+      if (existing !== undefined) {
         return apiError(ctx, "event_ticket_type_exists", 409);
       }
 
-      // A key hit proves the event exists; only a miss needs the event check.
-      if (!(await eventExists(db, eventId))) {
+      if (eventRows.length === 0) {
         return eventNotFound(ctx);
       }
 
@@ -75,18 +78,18 @@ export const adminTickets = new Hono<HonoEnv>()
       const { eventId, key } = ctx.req.valid("param");
       const body = ctx.req.valid("json");
       const db = getDb(ctx);
+      const [[row], eventRows] = await db.batch([
+        ticketTypeQuery(db, eventId, key),
+        db.select({ id: events.id }).from(events).where(eq(events.id, eventId)),
+      ]);
 
-      const current = await findTicketType(db, eventId, key);
-
-      if (current === null) {
-        // Only distinguish the two 404s on the miss path; a hit proves the event exists.
-        if (!(await eventExists(db, eventId))) {
-          return eventNotFound(ctx);
-        }
-
-        return apiError(ctx, "event_ticket_type_not_found", 404);
+      if (row === undefined) {
+        return eventRows.length === 0
+          ? eventNotFound(ctx)
+          : apiError(ctx, "event_ticket_type_not_found", 404);
       }
 
+      const current = toTicketType(row);
       const input = { ...current, ...body };
 
       if (input.capacity !== null && current.ticketsSold > input.capacity) {

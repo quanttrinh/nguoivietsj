@@ -1,5 +1,5 @@
 import { and, count, desc, eq, ne, notExists, sql } from "drizzle-orm";
-import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { alias } from "drizzle-orm/sqlite-core";
 
 import type { Permission } from "~/features/auth/permissions";
@@ -24,10 +24,9 @@ interface StaffFilters {
 }
 
 export async function listStaff(
-  database: D1Database,
+  db: DrizzleD1Database,
   { page, query, field }: StaffFilters,
 ): Promise<{ accounts: StaffAccount[]; total: number }> {
-  const db = drizzle(database);
   const matches =
     query.length === 0 ? undefined : sql`instr(lower(${user[field]}), lower(${query})) > 0`;
   const [accounts, [totals]] = await db.batch([
@@ -46,11 +45,10 @@ export async function listStaff(
 
 /** Return null when another account uses the email. */
 export async function createStaff(
-  database: D1Database,
+  db: DrizzleD1Database,
   details: StaffDetails,
   actorId: string | null = null,
 ): Promise<StaffAccount | null> {
-  const db = drizzle(database);
   const id = newId();
   const [[account]] = await db.batch([
     db
@@ -69,8 +67,8 @@ export async function createStaff(
   return account ?? null;
 }
 
-export async function findStaff(database: D1Database, id: string): Promise<StaffAccount | null> {
-  const [account] = await drizzle(database).select().from(user).where(eq(user.id, id));
+export async function findStaff(db: DrizzleD1Database, id: string): Promise<StaffAccount | null> {
+  const [account] = await db.select().from(user).where(eq(user.id, id));
 
   return account ?? null;
 }
@@ -83,18 +81,17 @@ async function signOutEverywhere(db: DrizzleD1Database, id: string): Promise<voi
   ]);
 }
 
-export async function signOutStaff(database: D1Database, id: string): Promise<void> {
-  await signOutEverywhere(drizzle(database), id);
+export async function signOutStaff(db: DrizzleD1Database, id: string): Promise<void> {
+  await signOutEverywhere(db, id);
 }
 
 /** Save changes, and sign the person out when their email changed. */
 export async function updateStaff(
-  database: D1Database,
+  db: DrizzleD1Database,
   current: StaffAccount,
   changes: Partial<StaffDetails>,
   actorId: string | null = null,
 ): Promise<"updated" | "email_taken"> {
-  const db = drizzle(database);
   const { email = current.email } = changes;
   const other = alias(user, "other");
   const taken = db
@@ -137,11 +134,10 @@ export async function updateStaff(
 
 /** Their sessions and codes are removed with the account. */
 export async function removeStaff(
-  database: D1Database,
+  db: DrizzleD1Database,
   id: string,
   actorId: string | null = null,
 ): Promise<boolean> {
-  const db = drizzle(database);
   const [, removed] = await db.batch([
     db.run(sql`
       INSERT INTO ${staffAuditLog} (id, actor_id, target_id, action, details, created_at)

@@ -31,7 +31,6 @@ interface ApiKeysetPagination {
 }
 
 export interface ApiMeta {
-  requestId?: string | undefined;
   warnings?: ApiIssue[] | undefined;
   pagination?: ApiPagination | undefined;
   keyset?: ApiKeysetPagination | undefined;
@@ -40,6 +39,11 @@ export interface ApiMeta {
 /** Meta contract for endpoints that always report an exact-page pagination block. */
 export interface ApiPaginatedMeta extends ApiMeta {
   pagination: ApiPagination;
+}
+
+/** Meta contract for endpoints that always report cursor pagination. */
+export interface ApiKeysetMeta extends ApiMeta {
+  keyset: ApiKeysetPagination;
 }
 
 export type ApiResponse<TData> =

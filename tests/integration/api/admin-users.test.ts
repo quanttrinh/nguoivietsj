@@ -1,3 +1,4 @@
+import { drizzle } from "drizzle-orm/d1";
 import { describe, expect } from "vitest";
 
 import { findStaff, updateStaff } from "~/features/auth/server/staff";
@@ -130,13 +131,14 @@ describe("staff changes", () => {
   });
 
   test("changes only what was asked, even from an old copy of the account", async ({ api }) => {
+    const db = drizzle(api.db);
     const { id } = await create(api);
-    const old = await findStaff(api.db, id);
+    const old = await findStaff(db, id);
     expect.assert(old !== null);
     await send(api, "PATCH", `/${id}`, { permissions: [] });
-    await updateStaff(api.db, old, { name: "Renamed" });
+    await updateStaff(db, old, { name: "Renamed" });
 
-    expect(await findStaff(api.db, id)).toMatchObject({ name: "Renamed", permissions: [] });
+    expect(await findStaff(db, id)).toMatchObject({ name: "Renamed", permissions: [] });
   });
 
   test("signs someone out everywhere", async ({ api }) => {

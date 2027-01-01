@@ -1,5 +1,4 @@
 import { sValidator } from "@hono/standard-validator";
-import { drizzle } from "drizzle-orm/d1";
 import { type Context, Hono } from "hono";
 import { setCookie } from "hono/cookie";
 
@@ -37,7 +36,7 @@ import {
   notFound,
   rateLimited,
 } from "~/platform/server/api/responses";
-import { getDb } from "~/platform/server/db/context";
+import { dbFor, getDb } from "~/platform/server/db/context";
 import { sendEmail } from "~/platform/server/email";
 import { codeEmail } from "~/platform/server/email/code-email";
 import { apiBodyLimit } from "~/platform/server/middleware/body-limit";
@@ -97,7 +96,7 @@ async function deliverStatusCode(
       return;
     }
 
-    const code = await issueStatusCode(env, drizzle(env.DB), {
+    const code = await issueStatusCode(env, dbFor(env.DB), {
       email,
       registrationId: input.registrationId,
     });

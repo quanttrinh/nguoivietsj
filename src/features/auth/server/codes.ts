@@ -1,10 +1,11 @@
 import { eq } from "drizzle-orm";
-import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
 
 import { staffCodes } from "~/features/auth/server/db/access";
 import { user } from "~/features/auth/server/db/user";
 import type { Locale } from "~/platform/i18n/locales";
 import { issueCode, verifyCode } from "~/platform/server/access/codes";
+import { dbFor } from "~/platform/server/db/context";
 import { sendEmail } from "~/platform/server/email";
 import { codeEmail } from "~/platform/server/email/code-email";
 
@@ -18,7 +19,7 @@ async function staffIdFor(db: DrizzleD1Database, email: string): Promise<string 
 
 /** Email a code when the address belongs to staff and they aren't asking too often. */
 export async function sendSignInCode(env: Env, email: string, locale: Locale): Promise<void> {
-  const db = drizzle(env.DB);
+  const db = dbFor(env.DB);
   const staffId = await staffIdFor(db, email);
 
   if (staffId === null) {
@@ -44,7 +45,7 @@ export async function checkSignInCode(
   email: string,
   code: string,
 ): Promise<string | null> {
-  const db = drizzle(env.DB);
+  const db = dbFor(env.DB);
   const staffId = await staffIdFor(db, email);
 
   if (staffId === null) {

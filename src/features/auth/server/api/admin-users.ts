@@ -17,6 +17,7 @@ import {
 import type { ApiPaginatedMeta } from "~/platform/contracts/response";
 import { onInvalid } from "~/platform/server/api/on-invalid";
 import { apiError, apiSuccess, notFound } from "~/platform/server/api/responses";
+import { getDb } from "~/platform/server/db/context";
 import { emailSchema } from "~/platform/server/email/schema";
 import { MAX_EMAIL_ADDRESS_LENGTH } from "~/platform/utils/email";
 
@@ -56,7 +57,7 @@ export const adminUsers = new Hono<HonoEnv>()
   .use("*", requireAuth, requirePermission("staff"))
   .get("/", sValidator("query", usersQuerySchema, onInvalid), async (ctx) => {
     const { page = 1, q: query = "", field = "email" } = ctx.req.valid("query");
-    const { accounts, total } = await listStaff(ctx.env.DB, {
+    const { accounts, total } = await listStaff(getDb(ctx), {
       page,
       query: query.trim().slice(0, MAX_EMAIL_ADDRESS_LENGTH),
       field,
@@ -80,7 +81,7 @@ export const adminUsers = new Hono<HonoEnv>()
   .post("/", sValidator("json", createUserSchema, onInvalid), async (ctx) => {
     const { name, email, permissions } = ctx.req.valid("json");
     const account = await createStaff(
-      ctx.env.DB,
+      getDb(ctx),
       {
         name,
         email,
@@ -105,21 +106,24 @@ export const adminUsers = new Hono<HonoEnv>()
         return apiError(ctx, "user_update_empty", 400);
       }
 
-      const current = await findStaff(ctx.env.DB, userId);
+      const db = getDb(ctx);
+      const current = await findStaff(db, userId);
 
       if (current === null) {
         return notFound(ctx);
       }
 
-      const changed = new Set(permissions).symmetricDifference(new Set(current.permissions));
-
       // Nobody can change their own, so there is always someone left to manage staff.
-      if (permissions !== undefined && changed.size > 0 && userId === ctx.get("user").id) {
+      if (
+        permissions !== undefined &&
+        userId === ctx.get("user").id &&
+        new Set(permissions).symmetricDifference(new Set(current.permissions)).size > 0
+      ) {
         return apiError(ctx, "cannot_change_own_permissions", 400);
       }
 
       const result = await updateStaff(
-        ctx.env.DB,
+        db,
         current,
         {
           ...(name === undefined ? {} : { name }),
@@ -135,7 +139,7 @@ export const adminUsers = new Hono<HonoEnv>()
     },
   )
   .post("/:userId/sign-out", sValidator("param", userIdSchema, onInvalid), async (ctx) => {
-    await signOutStaff(ctx.env.DB, ctx.req.valid("param").userId);
+    await signOutStaff(getDb(ctx), ctx.req.valid("param").userId);
 
     return apiSuccess(ctx, { signedOut: true });
   })
@@ -146,7 +150,7 @@ export const adminUsers = new Hono<HonoEnv>()
       return apiError(ctx, "cannot_delete_own_account", 400);
     }
 
-    return (await removeStaff(ctx.env.DB, userId, ctx.get("user").id))
+    return (await removeStaff(getDb(ctx), userId, ctx.get("user").id))
       ? apiSuccess(ctx, { removed: true })
       : notFound(ctx);
   });

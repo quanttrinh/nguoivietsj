@@ -95,11 +95,18 @@ export async function sendRegistrationMessage(
     subject: string;
   },
   now: Date,
-): Promise<"queued" | "not_found" | "no_email"> {
-  const [registration] = await db
-    .select({ id: registrations.id, email: registrations.email })
-    .from(registrations)
-    .where(and(eq(registrations.eventId, eventId), eq(registrations.id, registrationId)));
+): Promise<"queued" | "event_not_found" | "not_found" | "no_email"> {
+  const [eventRows, [registration]] = await db.batch([
+    db.select({ id: events.id }).from(events).where(eq(events.id, eventId)),
+    db
+      .select({ id: registrations.id, email: registrations.email })
+      .from(registrations)
+      .where(and(eq(registrations.eventId, eventId), eq(registrations.id, registrationId))),
+  ]);
+
+  if (eventRows.length === 0) {
+    return "event_not_found";
+  }
 
   if (registration === undefined) {
     return "not_found";
@@ -155,16 +162,18 @@ export function listMessages(db: DrizzleD1Database, eventId: string) {
     .orderBy(desc(messages.createdAt));
 }
 
-/** How many people each audience has now. */
-export async function countAudience(
-  db: DrizzleD1Database,
-  eventId: string,
-): Promise<Record<Audience, number>> {
-  const [row] = await db
+/** Join-free query for how many people each audience has, safe inside `db.batch()`. */
+export function countAudienceQuery(db: DrizzleD1Database, eventId: string) {
+  return db
     .select({ all: count(), unpaid: sql<number>`count(*) FILTER (WHERE ${owes})`.mapWith(Number) })
     .from(registrations)
     .where(and(eq(registrations.eventId, eventId), canEmail));
-  const { all, unpaid } = row ?? { all: 0, unpaid: 0 };
+}
+
+export function toAudienceCounts(
+  rows: readonly { all: number; unpaid: number }[],
+): Record<Audience, number> {
+  const { all, unpaid } = rows[0] ?? { all: 0, unpaid: 0 };
 
   return { all, unpaid, paid: all - unpaid };
 }

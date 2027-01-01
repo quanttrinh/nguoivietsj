@@ -57,6 +57,7 @@ import {
   loadRegistrationView,
   toCheckin,
 } from "~/features/events/server/registrations/view";
+import { directMessageSchema } from "~/features/events/server/schemas/message";
 import { paymentExtensionSchema, paymentSchema } from "~/features/events/server/schemas/payment";
 import {
   attendeeListSchema,
@@ -65,6 +66,7 @@ import {
 import { createCheckinQrSvg } from "~/features/events/server/services/checkin-qr";
 import { keysetQueryFields, registrationCursor } from "~/features/events/server/services/keyset";
 import { registrationCreatedResponse } from "~/features/events/server/services/registration-response";
+import type { ApiKeysetMeta } from "~/platform/contracts/response";
 import { onInvalid } from "~/platform/server/api/on-invalid";
 import { apiError, apiSuccess } from "~/platform/server/api/responses";
 import { getDb } from "~/platform/server/db/context";
@@ -90,11 +92,6 @@ const supportQuerySchema = type({
 });
 
 const checkInQuerySchema = type({ "q?": "string" });
-
-const registrationEmailSchema = type({
-  subject: type("string.trim").to(`1 <= string <= ${LIMITS.message.subject}`),
-  body: type("string.trim").to(`1 <= string <= ${LIMITS.message.body}`),
-});
 
 const registrationEmailRateLimit = rateLimit({
   limiter: (env) => env.ADMIN_PAYMENT_RATE_LIMITER,
@@ -188,7 +185,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
               nextCursor: nextCursor === null ? null : registrationCursor.encode(nextCursor),
               prevCursor: prevCursor === null ? null : registrationCursor.encode(prevCursor),
             },
-          },
+          } satisfies ApiKeysetMeta,
         },
       );
     },
@@ -332,7 +329,9 @@ export const adminRegistrations = new Hono<HonoEnv>()
 
       if (emailQueued) {
         ctx.executionCtx.waitUntil(
-          sendEventEmails(ctx.env, db, new URL(ctx.req.url).origin, { registrationId }),
+          sendEventEmails(ctx.env, db, new URL(ctx.req.url).origin, { registrationId }).then(
+            async () => notifyChange(ctx.env, eventId, registrationId),
+          ),
         );
       }
 
@@ -373,7 +372,9 @@ export const adminRegistrations = new Hono<HonoEnv>()
       }
 
       ctx.executionCtx.waitUntil(
-        sendEventEmails(ctx.env, db, new URL(ctx.req.url).origin, { registrationId }),
+        sendEventEmails(ctx.env, db, new URL(ctx.req.url).origin, { registrationId }).then(
+          async () => notifyChange(ctx.env, eventId, registrationId),
+        ),
       );
 
       return apiSuccess(ctx, { cancelled: true });
@@ -458,8 +459,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
     requirePermission("messages"),
     registrationEmailRateLimit,
     registrationParam,
-    sValidator("json", registrationEmailSchema, onInvalid),
-    loadEvent,
+    sValidator("json", directMessageSchema, onInvalid),
     async (ctx) => {
       const { eventId, registrationId } = ctx.req.valid("param");
       const { body, subject } = ctx.req.valid("json");
@@ -469,6 +469,10 @@ export const adminRegistrations = new Hono<HonoEnv>()
         { actorId: ctx.get("user").id, body, eventId, registrationId, subject },
         new Date(),
       );
+
+      if (outcome === "event_not_found") {
+        return eventNotFound(ctx);
+      }
 
       if (outcome === "not_found") {
         return registrationNotFound(ctx);

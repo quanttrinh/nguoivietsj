@@ -46,7 +46,7 @@ const styles = {
 type GetSupport = (typeof apiClient.api.admin.events)[":eventId"]["support"]["$get"];
 type SupportResponse = InferResponseType<GetSupport, 200>;
 type SupportData = SupportResponse["data"];
-type SupportKeyset = NonNullable<SupportResponse["meta"]["keyset"]>;
+type SupportKeyset = SupportResponse["meta"]["keyset"];
 
 function paymentFilter(value: string | undefined): AdminPaymentFilter {
   return PAYMENT_FILTERS.find((filter) => filter === value) ?? "";

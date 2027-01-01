@@ -11,6 +11,7 @@ import { createEvent, listEvents, updateEvent } from "~/features/events/server/e
 import { notifyStaffChanges } from "~/features/events/server/live/notify";
 import { eventCreateSchema, eventUpdateSchema } from "~/features/events/server/schemas/event";
 import { validateEvent, validateTicketTypes } from "~/features/events/server/validation";
+import type { ApiPaginatedMeta } from "~/platform/contracts/response";
 import { onInvalid } from "~/platform/server/api/on-invalid";
 import { apiError, apiSuccess } from "~/platform/server/api/responses";
 import { getDb } from "~/platform/server/db/context";
@@ -67,7 +68,7 @@ export const adminEvents = new Hono<HonoEnv>()
               total: result.total,
               totalPages: Math.max(1, Math.ceil(result.total / pageSize)),
             },
-          },
+          } satisfies ApiPaginatedMeta,
         },
       );
     },
