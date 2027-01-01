@@ -34,8 +34,10 @@ describe("route permissions", () => {
   const ROUTES: [method: string, path: string, needs: Permission][] = [
     ["GET", "/check-ins", "checkIn"],
     ["POST", `${registration}/checkin`, "checkIn"],
+    ["DELETE", `${registration}/checkin`, "checkIn"],
     ["GET", "/support", "registrations"],
     ["GET", registration, "registrations"],
+    ["GET", `${registration}/qr`, "registrations"],
     ["GET", "/activity", "registrations"],
     ["POST", "/registrations/manual", "registrations"],
     ["POST", `${registration}/payment`, "payments"],
@@ -46,7 +48,12 @@ describe("route permissions", () => {
     ["POST", `${registration}/restore`, "refunds"],
     ["PATCH", "", "events"],
     ["GET", "/form-versions", "events"],
+    ["POST", "/form-versions", "events"],
+    ["PUT", "/form-versions/1", "events"],
+    ["POST", "/ticket-types", "events"],
+    ["PATCH", "/ticket-types/general", "events"],
     ["GET", "/messages", "messages"],
+    ["POST", "/messages", "messages"],
     ["POST", "/attendees", "attendeeExport"],
   ];
 
@@ -108,4 +115,10 @@ test("someone without permissions can sign in but open nothing", async ({ api })
 
   expect(session.data.user.allowed).toEqual([]);
   expect(await statusOf(api.request("/api/admin/events"))).toBe(403);
+  expect(await statusOf(api.request("/api/admin/users"))).toBe(403);
+  expect(
+    await statusOf(
+      api.request("/api/admin/users", { method: "POST", headers: JSON_HEADERS, body: "{}" }),
+    ),
+  ).toBe(403);
 });
