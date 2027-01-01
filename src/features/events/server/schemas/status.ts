@@ -3,7 +3,7 @@ import { type } from "arktype";
 import { LIMITS } from "~/features/events/domain/limits";
 import { uuidV7Schema } from "~/features/events/domain/schemas/common";
 import { STATUS_CODE_LENGTH } from "~/features/events/domain/status";
-import { emailSchema } from "~/platform/utils/email";
+import { emailSchema } from "~/platform/server/email/schema";
 
 export const statusRequestBodySchema = type({
   registrationId: uuidV7Schema,

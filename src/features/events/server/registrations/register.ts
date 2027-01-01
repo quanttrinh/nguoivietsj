@@ -28,7 +28,6 @@ import {
 import type { ManualRegistrationInput } from "~/features/events/server/schemas/registration";
 import { STATUS_LINK_POLICY } from "~/features/events/server/status/access";
 import { newSession } from "~/platform/server/access/sessions";
-import { normalizeEmail } from "~/platform/utils/email";
 import { TEXT_ENCODER } from "~/platform/utils/text-coding";
 
 import { holdUntil } from "./holds";
@@ -116,7 +115,7 @@ export function prepareContact({
   phone,
 }: Pick<ManualRegistrationInput, "address" | "email" | "phone">): Contact {
   return {
-    email: email == null ? null : normalizeEmail(email),
+    email: email ?? null,
     phone: phone == null ? null : preparePhone(phone),
     address:
       address == null

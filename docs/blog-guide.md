@@ -14,7 +14,7 @@ You don't need a GitHub account. Sign in at [Pages CMS](https://app.pagescms.org
 
 1. Open the post, then switch language with the language picker. Don't make a new entry, or it becomes a separate post.
 2. Translate the title, summary, picture description and text.
-3. Copy the date, author, category, cover picture, event and draft setting exactly. The site doesn't update while they differ.
+3. Copy the date, author, category, cover picture and event exactly. The site doesn't update while they differ. Turn **Draft** off for each language when its translation is ready.
 
 A post without a translation still shows in the other languages, marked with the language it's written in.
 
@@ -26,4 +26,4 @@ A post without a translation still shows in the other languages, marked with the
 
 ## If a post doesn't show up
 
-Check that **Draft** is off in every language, and that the copied fields match. If it still doesn't show, tell the site owner, who gets a notice when the site can't be built.
+Check that **Draft** is off for that language, and that the copied fields match. If it still doesn't show, tell the site owner, who gets a notice when the site can't be built.

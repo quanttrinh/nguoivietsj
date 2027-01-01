@@ -1,18 +1,19 @@
+import { type } from "arktype";
 import { sql } from "drizzle-orm";
 
 import { PERMISSIONS } from "~/features/auth/permissions";
 import { user } from "~/features/auth/server/db/user";
-import { emailSchema, normalizeEmail } from "~/platform/utils/email";
+import { emailSchema } from "~/platform/server/email/schema";
 import { newId } from "~/platform/utils/uuid";
 
 import { builder, type D1Target, toSqlStatement } from "./database";
 
 /** Give someone every permission. They can add everyone else in the staff area. */
 export async function createUser(database: D1Target, address: string): Promise<void> {
-  const email = normalizeEmail(address);
+  const email = emailSchema(address);
 
-  if (!emailSchema.allows(email)) {
-    throw new Error("Enter a valid email address");
+  if (email instanceof type.errors) {
+    throw new TypeError("Enter a valid email address");
   }
 
   const now = new Date();

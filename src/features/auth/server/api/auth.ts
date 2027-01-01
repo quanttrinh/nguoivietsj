@@ -15,13 +15,13 @@ import type { Locale } from "~/platform/i18n/locales";
 import { resolveRequestLocale } from "~/platform/i18n/resolve";
 import { onInvalid } from "~/platform/server/api/on-invalid";
 import { NO_STORE, apiError, apiSuccess, rateLimited } from "~/platform/server/api/responses";
+import { emailSchema } from "~/platform/server/email/schema";
 import {
   isRateLimited,
   rateLimit,
   type RateLimitPolicy,
 } from "~/platform/server/middleware/rate-limit";
 import { requireTurnstile } from "~/platform/server/middleware/turnstile";
-import { emailSchema, normalizeEmail } from "~/platform/utils/email";
 
 const codeRequestSchema = type({ email: emailSchema });
 const signInSchema = type({ email: emailSchema, code: "string.digits & string == 6" });
@@ -52,7 +52,7 @@ export const authRoutes = new Hono<HonoEnv>()
     requireTurnstile(STAFF_SIGN_IN_TURNSTILE_ACTION),
     sValidator("json", codeRequestSchema, onInvalid),
     async (ctx) => {
-      const email = normalizeEmail(ctx.req.valid("json").email);
+      const { email } = ctx.req.valid("json");
 
       if (await isRateLimited(ctx.env, SEND_LIMIT, `email:${email}`)) {
         return rateLimited(ctx);
@@ -72,7 +72,7 @@ export const authRoutes = new Hono<HonoEnv>()
     sValidator("json", signInSchema, onInvalid),
     async (ctx) => {
       const input = ctx.req.valid("json");
-      const email = normalizeEmail(input.email);
+      const { email } = input;
 
       if (await isRateLimited(ctx.env, VERIFY_LIMIT, `email:${email}`)) {
         return rateLimited(ctx);

@@ -21,8 +21,15 @@ const blog = defineCollection({
       // The editor saves an empty field as empty text.
       event: z
         .string()
+        .trim()
         .optional()
-        .transform((event) => (event === "" ? undefined : event)),
+        .transform((event) => (event === "" ? undefined : event))
+        .pipe(
+          z
+            .string()
+            .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u)
+            .optional(),
+        ),
       draft: z.boolean().default(false),
     }),
 });

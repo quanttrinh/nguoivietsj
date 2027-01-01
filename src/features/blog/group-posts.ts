@@ -9,7 +9,6 @@ interface Shared {
   category: (typeof CATEGORIES)[number];
   cover: { src: string };
   event?: string | undefined;
-  draft: boolean;
 }
 
 interface Entry {
@@ -18,7 +17,7 @@ interface Entry {
   data: Shared;
 }
 
-const SHARED = ["date", "author", "category", "cover", "event", "draft"] as const;
+const SHARED = ["date", "author", "category", "cover", "event"] as const;
 
 /** Group the translations of each post, newest post first. Fails when they disagree. */
 export function groupPosts<Post extends Entry>(entries: readonly Post[]) {

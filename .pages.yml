@@ -3,6 +3,7 @@ media:
   input: src/content/blog/images
   output: ../images
   extensions: [jpg, jpeg, png, webp]
+  rename: safe
 
 i18n:
   default: vi
@@ -16,7 +17,8 @@ content:
     label: Blog
     type: collection
     path: src/content/blog
-    filename: "/{primary}.md"
+    filename: "{primary}.md"
+    subfolders: false
     exclude: [.gitkeep]
     i18n:
       scheme: files
@@ -26,12 +28,17 @@ content:
       primary: title
       default: { sort: date, order: desc }
     fields:
-      - { name: title, label: Title, type: string, required: true }
+      - name: title
+        label: Title
+        type: string
+        required: true
+        options: { maxlength: 120 }
       - name: summary
         label: Summary
         description: One or two sentences, shown in the list and in link previews.
         type: text
         required: true
+        options: { maxlength: 300 }
       - name: draft
         label: Draft
         description: Drafts aren't shown on the site.
@@ -39,9 +46,10 @@ content:
         default: true
       - name: date
         label: Date
-        description: The same in every language, and so are draft, author, category, cover picture and event.
+        description: The same in every language, and so are author, category, cover picture and event.
         type: date
         required: true
+        options: { format: "yyyy-MM-dd" }
       - { name: author, label: Author, type: string, required: true }
       - name: category
         label: Category
@@ -57,9 +65,11 @@ content:
         label: Event
         description: The last part of the event's address, such as tet-2027. Optional.
         type: string
+        pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
       - name: coverAlt
         label: Picture description
         description: What the cover picture shows, for people who can't see it.
         type: string
         required: true
+        options: { maxlength: 300 }
       - { name: body, label: Text, type: rich-text }

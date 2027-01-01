@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import { groupPosts, inLanguage } from "~/features/blog/group-posts";
 
-const post = (id: string, day: number, changes: { author?: string } = {}) => ({
+const post = (id: string, day: number, changes: { author?: string; draft?: boolean } = {}) => ({
   id,
   data: {
     date: new Date(Date.UTC(2027, 0, day)),
@@ -27,6 +27,17 @@ test("translations with different details are refused", () => {
   expect(() => groupPosts([post("en/tet", 1), post("vi/tet", 1, { author: "Other" })])).toThrow(
     'Blog post "tet": author differs in en/tet and vi/tet',
   );
+});
+
+test("translations can have different draft settings", () => {
+  const posts = groupPosts([
+    post("vi/tet", 1, { draft: false }),
+    post("en/tet", 1, { draft: true }),
+  ]);
+
+  expect(posts.map(({ slug, translations }) => [slug, [...translations.keys()]])).toEqual([
+    ["tet", ["vi", "en"]],
+  ]);
 });
 
 test("a missing translation falls back to English, then to any language", () => {

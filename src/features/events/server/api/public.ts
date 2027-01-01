@@ -26,7 +26,6 @@ import {
   type RateLimitPolicy,
 } from "~/platform/server/middleware/rate-limit";
 import { requireTurnstile } from "~/platform/server/middleware/turnstile";
-import { normalizeEmail } from "~/platform/utils/email";
 
 import { registrationFailureResponse } from "./registration-errors";
 
@@ -125,7 +124,7 @@ export const publicEvents = new Hono<HonoEnv>()
 
       const { email } = body;
 
-      if (email != null && (await isRateLimited(ctx.env, EMAIL_LIMIT, normalizeEmail(email)))) {
+      if (email != null && (await isRateLimited(ctx.env, EMAIL_LIMIT, email))) {
         return rateLimited(ctx);
       }
 

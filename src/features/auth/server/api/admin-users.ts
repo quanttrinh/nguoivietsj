@@ -17,7 +17,8 @@ import {
 import type { ApiPaginatedMeta } from "~/platform/contracts/response";
 import { onInvalid } from "~/platform/server/api/on-invalid";
 import { apiError, apiSuccess, notFound } from "~/platform/server/api/responses";
-import { emailSchema, MAX_EMAIL_ADDRESS_LENGTH, normalizeEmail } from "~/platform/utils/email";
+import { emailSchema } from "~/platform/server/email/schema";
+import { MAX_EMAIL_ADDRESS_LENGTH } from "~/platform/utils/email";
 
 const permissionsSchema = type.enumerated(...PERMISSIONS).array();
 const nameSchema = type("1 <= string <= 200");
@@ -82,7 +83,7 @@ export const adminUsers = new Hono<HonoEnv>()
       ctx.env.DB,
       {
         name,
-        email: normalizeEmail(email),
+        email,
         permissions,
       },
       ctx.get("user").id,
@@ -122,7 +123,7 @@ export const adminUsers = new Hono<HonoEnv>()
         current,
         {
           ...(name === undefined ? {} : { name }),
-          ...(email === undefined ? {} : { email: normalizeEmail(email) }),
+          ...(email === undefined ? {} : { email }),
           ...(permissions === undefined ? {} : { permissions }),
         },
         ctx.get("user").id,

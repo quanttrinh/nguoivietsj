@@ -41,7 +41,6 @@ import {
   rateLimit,
   type RateLimitPolicy,
 } from "~/platform/server/middleware/rate-limit";
-import { normalizeEmail } from "~/platform/utils/email";
 
 import { registrationFailureResponse } from "./registration-errors";
 
@@ -85,7 +84,7 @@ async function deliverStatusCode(
   request: Request,
   input: { registrationId: string; email: string },
 ): Promise<void> {
-  const email = normalizeEmail(input.email);
+  const { email } = input;
 
   try {
     if (await isRateLimited(env, EMAIL_LIMIT, email)) {

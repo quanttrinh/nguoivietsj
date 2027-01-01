@@ -3,7 +3,6 @@ import cloudflare from "@astrojs/cloudflare";
 import { satteri } from "@astrojs/markdown-satteri";
 import preact from "@astrojs/preact";
 import { pandacss } from "@pandacss/vite";
-import type { AstroIntegration } from "astro";
 import { defineConfig, envField, fontProviders } from "astro/config";
 import type { Plugin } from "vite";
 
@@ -23,21 +22,6 @@ const staffLinks: Plugin = {
       request.originalUrl = request.url;
       next();
     });
-  },
-};
-
-/** Shows every shared component at `/en/components`, in development only. */
-const componentsPage: AstroIntegration = {
-  name: "components-page",
-  hooks: {
-    "astro:config:setup": ({ command, injectRoute }) => {
-      if (command === "dev") {
-        injectRoute({
-          pattern: "/[locale]/components",
-          entrypoint: new URL("src/dev/components.astro", import.meta.url),
-        });
-      }
-    },
   },
 };
 
@@ -91,7 +75,7 @@ export default defineConfig({
       }),
     },
   },
-  integrations: [preact(), quiSsr(), componentsPage],
+  integrations: [preact(), quiSsr()],
   markdown: {
     // Posts are plain Markdown, so raw HTML in them is left out.
     processor: satteri({

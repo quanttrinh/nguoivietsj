@@ -13,7 +13,7 @@ import {
   urlSchema,
 } from "~/features/events/domain/schemas/common";
 import { defaultLocale, isLocale } from "~/platform/i18n";
-import { emailSchema } from "~/platform/utils/email";
+import { emailSchema } from "~/platform/server/email/schema";
 
 import { eventNotesSchema } from "./notes";
 import { ticketTypeSchema } from "./tickets";

@@ -3,7 +3,7 @@ import { type } from "arktype";
 import { LIMITS } from "~/features/events/domain/limits";
 import { unknownRecordSchema } from "~/features/events/domain/schemas/common";
 import { isLocale } from "~/platform/i18n";
-import { emailSchema } from "~/platform/utils/email";
+import { emailSchema } from "~/platform/server/email/schema";
 
 import { ticketKeySchema } from "./tickets";
 

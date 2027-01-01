@@ -36,8 +36,18 @@
       "enabled": false
     },
     {
+      "description": "Our own UI package needs no release-age wait",
+      "matchPackageNames": ["@quanttrinh/qui"],
+      "minimumReleaseAge": "0 days"
+    },
+    {
       "groupName": "Astro",
-      "matchDepNames": ["astro", "@astrojs/**"]
+      "matchDepNames": ["astro", "@astrojs/**"],
+      "excludePackageNames": ["@astrojs/cloudflare"]
+    },
+    {
+      "groupName": "Testing",
+      "matchDepNames": ["vitest", "@vitest/**", "vitest-browser-*", "playwright"]
     },
     {
       "groupName": "Panda CSS",
