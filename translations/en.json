@@ -532,10 +532,17 @@
   },
   "inAppBrowser": {
     "title": "Open this page in your browser",
-    "message": "You're using an in-app browser. Some parts of this page may not work correctly.",
-    "instructions": "Tap the three-dot menu in the browser bar, then choose “Open in Safari” (iPhone) or “Open in Chrome” (Android).",
+    "message": "You're using an in-app browser. Some features may not work properly.",
+    "messageWithAppParts": [
+      "You're viewing this in ",
+      ". Some features may not work properly here."
+    ],
+    "instructions": "Tap the menu (⋯ or ⋮) and choose “Open in Safari” (iPhone) or “Open in Chrome” (Android).",
+    "unsupportedTitle": "Your browser isn't fully supported",
+    "unsupportedMessage": "Some parts of this site may not work properly in an older browser. Update your browser or open this link in a recent version of Safari, Chrome, Edge, or Firefox.",
     "copy": "Copy link",
-    "copied": "Copied",
+    "copied": "Link copied",
+    "copyFallback": "Copy this link manually:",
     "dismiss": "Dismiss"
   },
   "login": {

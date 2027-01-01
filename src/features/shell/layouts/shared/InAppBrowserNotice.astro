@@ -2,104 +2,253 @@
 import { getT } from "~/platform/i18n/catalogs";
 
 import { css } from "styled-system/css";
-import { text } from "~/platform/ui/recipes";
 
 const t = getT(Astro.currentLocale);
+const [messageBefore = "", messageAfter = ""] = t.list("inAppBrowser.messageWithAppParts");
 
 const styles = {
-  notice: css({
-    position: "fixed",
-    insetBlockStart: "50%",
-    insetInlineStart: "50%",
-    transform: "translate(-50%, -50%)",
-    zIndex: 50,
-    display: "block",
-    width: { base: "calc(100% - 2rem)", md: "sm" },
-    maxWidth: "full",
-    maxHeight: "calc(100dvh - 2rem)",
-    overflowY: "auto",
-    "&::part(root)": {
-      padding: "5",
-      gap: "3",
-      borderColor: "outline",
-    },
+  banner: css({
+    _print: { display: "none" },
+    width: "full",
+    bgColor: "gold.100",
+    color: "gold.900",
+    borderBlockEndWidth: "thin",
+    borderBlockEndStyle: "solid",
+    borderColor: "gold.400",
+    paddingInline: { base: "5", md: "10" },
+    paddingBlock: "3",
+  }),
+  inner: css({
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: "3",
+    maxWidth: "8xl",
+    marginInline: "auto",
+  }),
+  lead: css({
+    display: "flex",
+    alignItems: "flex-start",
+    gap: "3",
+    flex: "1 1 20rem",
+    minW: 0,
+  }),
+  icon: css({
+    flexShrink: 0,
+    boxSize: "5",
+    color: "gold.900",
+  }),
+  copy: css({
+    display: "grid",
+    gap: "1",
+    minW: 0,
+  }),
+  title: css({
+    textStyle: "bodyStrong",
+    color: "gold.900",
+  }),
+  message: css({
+    textStyle: "caption",
+    color: "gold.900",
+  }),
+  fallback: css({
+    display: "grid",
+    gap: "1",
+    paddingBlockStart: "1",
+  }),
+  fallbackInput: css({
+    textStyle: "caption",
+    width: "full",
+    maxWidth: "md",
+    paddingInline: "2.5",
+    paddingBlock: "1.5",
+    borderRadius: "md",
+    borderWidth: "thin",
+    borderStyle: "solid",
+    borderColor: "gold.400",
+    bgColor: "surfaceContainerLowest",
+    color: "onSurface",
   }),
   actions: css({
     display: "flex",
     alignItems: "center",
     gap: "2",
     flexWrap: "wrap",
-    width: "full",
+    flexShrink: 0,
+  }),
+  primaryButton: css({
+    textStyle: "captionStrong",
+    paddingInline: "3.5",
+    paddingBlock: "1.5",
+    borderRadius: "full",
+    borderWidth: "0",
+    bgColor: "primary",
+    color: "onPrimary",
+    cursor: "pointer",
+    _focusVisible: {
+      outlineWidth: "thick",
+      outlineStyle: "solid",
+      outlineColor: "primary",
+      outlineOffset: "2",
+    },
+    _disabled: {
+      opacity: "0.75",
+      cursor: "default",
+    },
+  }),
+  dismissButton: css({
+    textStyle: "captionStrong",
+    paddingInline: "2.5",
+    paddingBlock: "1.5",
+    borderRadius: "full",
+    borderWidth: "thin",
+    borderStyle: "solid",
+    borderColor: "gold.400",
+    bgColor: "transparent",
+    color: "gold.900",
+    cursor: "pointer",
+    _focusVisible: {
+      outlineWidth: "thick",
+      outlineStyle: "solid",
+      outlineColor: "primary",
+      outlineOffset: "2",
+    },
   }),
 };
 ---
 
-<qui-card
-  class={styles.notice}
-  data-in-app-browser
+<aside
+  class={styles.banner}
+  data-browser-notice
+  data-in-app-title={t("inAppBrowser.title")}
+  data-in-app-before={messageBefore}
+  data-in-app-after={messageAfter}
+  data-unsupported-title={t("inAppBrowser.unsupportedTitle")}
+  data-unsupported-message={t("inAppBrowser.unsupportedMessage")}
   data-copied-label={t("inAppBrowser.copied")}
   hidden
   role="status"
-  variant="outlined"
+  aria-live="polite"
 >
-  <h2 slot="title" class={text.title}>
-    {t("inAppBrowser.title")}
-  </h2>
-  <p slot="description" class={text.muted}>
-    {t("inAppBrowser.message")}
-  </p>
-  <p class={text.caption}>{t("inAppBrowser.instructions")}</p>
-  <div slot="actions" class={styles.actions}>
-    <qui-button variant="filled" size="md" data-copy>
-      {t("inAppBrowser.copy")}
-    </qui-button>
-    <qui-button variant="text" size="md" data-dismiss>
-      {t("inAppBrowser.dismiss")}
-    </qui-button>
+  <div class={styles.inner}>
+    <div class={styles.lead}>
+      <svg
+        class={styles.icon}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 8v4m0 4h.01" />
+      </svg>
+      <div class={styles.copy}>
+        <p class={styles.title} data-notice-title>{t("inAppBrowser.title")}</p>
+        <p class={styles.message} data-notice-message>{t("inAppBrowser.message")}</p>
+        <p class={styles.message} data-notice-instructions>{t("inAppBrowser.instructions")}</p>
+        <label class={styles.fallback} data-copy-fallback hidden>
+          <span class={styles.message}>{t("inAppBrowser.copyFallback")}</span>
+          <input class={styles.fallbackInput} type="text" readonly data-copy-input />
+        </label>
+      </div>
+    </div>
+    <div class={styles.actions}>
+      <button type="button" class={styles.primaryButton} data-copy>
+        {t("inAppBrowser.copy")}
+      </button>
+      <button type="button" class={styles.dismissButton} data-dismiss>
+        {t("inAppBrowser.dismiss")}
+      </button>
+    </div>
   </div>
-</qui-card>
+</aside>
 
 <script>
-  const FACEBOOK_IN_APP = /FBAN|FBAV|FB_IAB|FBIOS|FB4A/iu;
-  const STORAGE_KEY = "in-app-browser-notice";
+  import { detectBrowserIssue } from "~/features/shell/client/browser-support";
 
-  // Storage and the clipboard can both be blocked inside another app.
-  function isDismissed(): boolean {
+  // Storage and the clipboard can both be blocked inside another app or older browser.
+  function isDismissed(key: string): boolean {
     try {
-      return sessionStorage.getItem(STORAGE_KEY) !== null;
+      return sessionStorage.getItem(key) !== null;
     } catch {
       return false;
     }
   }
 
-  function dismiss(notice: HTMLElement): void {
+  function dismiss(notice: HTMLElement, key: string): void {
     notice.hidden = true;
 
     try {
-      sessionStorage.setItem(STORAGE_KEY, "dismissed");
+      sessionStorage.setItem(key, "dismissed");
     } catch (error) {
       console.warn("The notice will show again", error);
     }
   }
 
-  async function copyLink(notice: HTMLElement, button: HTMLElement): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(location.href);
-      button.textContent = notice.dataset.copiedLabel ?? "";
-      button.setAttribute("disabled", "");
-    } catch (error) {
-      console.warn("The link could not be copied", error);
+  function showManualCopy(notice: HTMLElement): void {
+    const fallback = notice.querySelector<HTMLElement>("[data-copy-fallback]");
+    const input = notice.querySelector<HTMLInputElement>("[data-copy-input]");
+
+    if (fallback !== null && input !== null) {
+      input.value = location.href;
+      fallback.hidden = false;
+      input.focus();
+      input.select();
     }
   }
 
-  const notice = document.querySelector<HTMLElement>("[data-in-app-browser]");
+  async function copyLink(notice: HTMLElement, button: HTMLButtonElement): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      button.textContent = notice.dataset.copiedLabel ?? "";
+      button.disabled = true;
+    } catch (error) {
+      console.warn("The link could not be copied", error);
+      showManualCopy(notice);
+    }
+  }
 
-  if (notice !== null && FACEBOOK_IN_APP.test(navigator.userAgent) && !isDismissed()) {
-    const copy = notice.querySelector<HTMLElement>("[data-copy]");
+  const notice = document.querySelector<HTMLElement>("[data-browser-notice]");
+  const issue = notice === null ? null : detectBrowserIssue(navigator.userAgent);
+  const storageKey = issue === null ? null : `browser-notice:${issue.kind}`;
 
+  if (notice !== null && issue !== null && storageKey !== null && !isDismissed(storageKey)) {
+    const title = notice.querySelector<HTMLElement>("[data-notice-title]");
+    const message = notice.querySelector<HTMLElement>("[data-notice-message]");
+    const instructions = notice.querySelector<HTMLElement>("[data-notice-instructions]");
+
+    if (issue.kind === "in-app") {
+      if (title !== null && notice.dataset.inAppTitle !== undefined) {
+        title.textContent = notice.dataset.inAppTitle;
+      }
+
+      if (message !== null) {
+        const before = notice.dataset.inAppBefore ?? "";
+        const after = notice.dataset.inAppAfter ?? "";
+        message.textContent = `${before}${issue.app}${after}`;
+      }
+    } else {
+      if (title !== null && notice.dataset.unsupportedTitle !== undefined) {
+        title.textContent = notice.dataset.unsupportedTitle;
+      }
+
+      if (message !== null && notice.dataset.unsupportedMessage !== undefined) {
+        message.textContent = notice.dataset.unsupportedMessage;
+      }
+
+      if (instructions !== null) {
+        instructions.hidden = true;
+      }
+    }
+
+    const copy = notice.querySelector<HTMLButtonElement>("[data-copy]");
     copy?.addEventListener("click", () => void copyLink(notice, copy));
     notice.querySelector("[data-dismiss]")?.addEventListener("click", () => {
-      dismiss(notice);
+      dismiss(notice, storageKey);
     });
     notice.hidden = false;
   }

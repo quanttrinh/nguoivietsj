@@ -535,10 +535,17 @@
   },
   "inAppBrowser": {
     "title": "Ouvrez cette page dans votre navigateur",
-    "message": "Vous utilisez un navigateur intégré. Certaines parties de cette page peuvent ne pas fonctionner correctement.",
-    "instructions": "Touchez le menu à trois points dans la barre du navigateur, puis choisissez « Ouvrir dans Safari » (iPhone) ou « Ouvrir dans Chrome » (Android).",
+    "message": "Vous utilisez un navigateur intégré. Certaines fonctionnalités peuvent ne pas fonctionner correctement.",
+    "messageWithAppParts": [
+      "Vous consultez cette page dans ",
+      ". Certaines fonctionnalités peuvent ne pas fonctionner correctement ici."
+    ],
+    "instructions": "Touchez le menu (⋯ ou ⋮), puis choisissez « Ouvrir dans Safari » (iPhone) ou « Ouvrir dans Chrome » (Android).",
+    "unsupportedTitle": "Votre navigateur n'est pas entièrement pris en charge",
+    "unsupportedMessage": "Certaines parties de ce site peuvent ne pas fonctionner correctement dans un ancien navigateur. Mettez-le à jour ou ouvrez ce lien dans une version récente de Safari, Chrome, Edge ou Firefox.",
     "copy": "Copier le lien",
     "copied": "Lien copié",
+    "copyFallback": "Copiez ce lien manuellement :",
     "dismiss": "Fermer"
   },
   "login": {

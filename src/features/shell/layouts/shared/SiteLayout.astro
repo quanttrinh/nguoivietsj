@@ -73,7 +73,7 @@ const styles = {
   skip: css({
     position: "absolute",
     insetInlineStart: "4",
-    top: "-20",
+    insetBlockStart: "-20",
     zIndex: 100,
     borderRadius: "lg",
     backgroundColor: "primary",
@@ -82,8 +82,8 @@ const styles = {
     paddingBlock: "2",
     fontWeight: "semibold",
     textDecoration: "none",
-    transition: "top 150ms ease",
-    _focusVisible: { top: "4" },
+    transition: "inset-block-start 150ms ease",
+    _focusVisible: { insetBlockStart: "4" },
   }),
   header: hstack({
     _print: { display: "none" },
@@ -275,6 +275,8 @@ const styles = {
         {skipLabel}
       </a>
 
+      <InAppBrowserNotice />
+
       <header class={styles.header}>
         <a class={styles.brand} href={homeHref}>
           <Image
@@ -378,8 +380,6 @@ const styles = {
         <span class={styles.footerMeta}>v{packageJson.version} · © {copyrightYear}</span>
       </footer>
     </div>
-
-    <InAppBrowserNotice />
 
     <script>
       import { PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN } from "astro:env/client";

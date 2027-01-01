@@ -532,10 +532,17 @@
   },
   "inAppBrowser": {
     "title": "Mở trang này trong trình duyệt",
-    "message": "Bạn đang dùng trình duyệt tích hợp. Một số phần của trang có thể không hoạt động đúng.",
-    "instructions": "Nhấn menu ba chấm trên thanh trình duyệt, sau đó chọn “Mở trong Safari” (iPhone) hoặc “Mở trong Chrome” (Android).",
+    "message": "Bạn đang dùng trình duyệt trong ứng dụng. Một số tính năng có thể không hoạt động đúng.",
+    "messageWithAppParts": [
+      "Bạn đang mở trang này trong ",
+      ". Một số tính năng có thể không hoạt động đúng tại đây."
+    ],
+    "instructions": "Nhấn biểu tượng menu (⋯ hoặc ⋮) rồi chọn “Mở trong Safari” (iPhone) hoặc “Mở trong Chrome” (Android).",
+    "unsupportedTitle": "Trình duyệt của bạn không được hỗ trợ đầy đủ",
+    "unsupportedMessage": "Một số phần của trang web có thể không hoạt động đúng trên trình duyệt cũ. Hãy cập nhật trình duyệt hoặc mở liên kết này bằng phiên bản mới của Safari, Chrome, Edge hoặc Firefox.",
     "copy": "Sao chép liên kết",
     "copied": "Đã sao chép",
+    "copyFallback": "Sao chép liên kết này thủ công:",
     "dismiss": "Đóng"
   },
   "login": {
