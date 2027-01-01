@@ -15,6 +15,7 @@ import {
 import { brokenRule } from "~/features/events/server/db/errors";
 import { events } from "~/features/events/server/db/events";
 import { registrations } from "~/features/events/server/db/registrations";
+import { sendRegistrationMessage } from "~/features/events/server/emails/announcements";
 import { sendEventEmails } from "~/features/events/server/emails/messages";
 import {
   activeRegistrations,
@@ -22,6 +23,7 @@ import {
   eventQueries,
   toEventDetail,
 } from "~/features/events/server/events/store";
+import { notifyChange } from "~/features/events/server/live/notify";
 import {
   completedPaymentsQuery,
   confirmPayment,
@@ -88,6 +90,17 @@ const supportQuerySchema = type({
 });
 
 const checkInQuerySchema = type({ "q?": "string" });
+
+const registrationEmailSchema = type({
+  subject: type("string.trim").to(`1 <= string <= ${LIMITS.message.subject}`),
+  body: type("string.trim").to(`1 <= string <= ${LIMITS.message.body}`),
+});
+
+const registrationEmailRateLimit = rateLimit({
+  limiter: (env) => env.ADMIN_PAYMENT_RATE_LIMITER,
+  scope: "admin:registration-email",
+  failClosed: true,
+});
 
 /** What volunteers at the door may see about someone. */
 function toArrival({ row, summary }: RegistrationPage["rows"][number]) {
@@ -438,6 +451,40 @@ export const adminRegistrations = new Hono<HonoEnv>()
       return (await extendPayment(getDb(ctx), input, new Date()))
         ? apiSuccess(ctx, { extended: true })
         : apiError(ctx, "event_registration_change_refused", 409);
+    },
+  )
+  .post(
+    "/:eventId/registrations/:registrationId/email",
+    requirePermission("messages"),
+    registrationEmailRateLimit,
+    registrationParam,
+    sValidator("json", registrationEmailSchema, onInvalid),
+    loadEvent,
+    async (ctx) => {
+      const { eventId, registrationId } = ctx.req.valid("param");
+      const { body, subject } = ctx.req.valid("json");
+      const db = getDb(ctx);
+      const outcome = await sendRegistrationMessage(
+        db,
+        { actorId: ctx.get("user").id, body, eventId, registrationId, subject },
+        new Date(),
+      );
+
+      if (outcome === "not_found") {
+        return registrationNotFound(ctx);
+      }
+
+      if (outcome === "no_email") {
+        return apiError(ctx, "event_registration_no_email", 409);
+      }
+
+      ctx.executionCtx.waitUntil(
+        sendEventEmails(ctx.env, db, new URL(ctx.req.url).origin, { registrationId }).then(
+          async () => notifyChange(ctx.env, eventId, registrationId),
+        ),
+      );
+
+      return apiSuccess(ctx, { queued: true }, { status: 201 });
     },
   )
   .post(

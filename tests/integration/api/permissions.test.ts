@@ -54,6 +54,7 @@ describe("route permissions", () => {
     ["PATCH", "/ticket-types/general", "events"],
     ["GET", "/messages", "messages"],
     ["POST", "/messages", "messages"],
+    ["POST", `${registration}/email`, "messages"],
     ["POST", "/attendees", "attendeeExport"],
   ];
 

@@ -60,6 +60,7 @@ export const AUDIT_ACTION = {
   registrationContact: "registration.contact",
   registrationOverdue: "registration.payment_overdue",
   registrationRestore: "registration.restore",
+  registrationEmail: "registration.email",
   attendeesExport: "attendees.export",
   messageSend: "message.send",
   checkIn: "checkin.create",

@@ -78,6 +78,60 @@ export async function sendMessage(
   ]);
 }
 
+/** Save a no-reply message for one registration. */
+export async function sendRegistrationMessage(
+  db: DrizzleD1Database,
+  {
+    actorId,
+    body,
+    eventId,
+    registrationId,
+    subject,
+  }: {
+    actorId: string;
+    body: string;
+    eventId: string;
+    registrationId: string;
+    subject: string;
+  },
+  now: Date,
+): Promise<"queued" | "not_found" | "no_email"> {
+  const [registration] = await db
+    .select({ id: registrations.id, email: registrations.email })
+    .from(registrations)
+    .where(and(eq(registrations.eventId, eventId), eq(registrations.id, registrationId)));
+
+  if (registration === undefined) {
+    return "not_found";
+  }
+
+  if (registration.email === null) {
+    return "no_email";
+  }
+
+  const id = newId();
+
+  await db.batch([
+    db.insert(messages).values({ id, eventId, registrationId, subject, body, createdAt: now }),
+    db.insert(emails).values({
+      id: newId(),
+      registrationId,
+      kind: "message",
+      messageId: id,
+      createdAt: now,
+    }),
+    auditEntry(db, {
+      eventId,
+      registrationId,
+      actorId,
+      action: AUDIT_ACTION.registrationEmail,
+      details: { subject },
+    }),
+  ]);
+
+  return "queued";
+}
+
 function countOf(status: (typeof emails.$inferSelect)["status"]) {
   return sql<number>`count(*) FILTER (WHERE ${emails.status} = ${status})`.mapWith(Number);
 }
@@ -96,7 +150,7 @@ export function listMessages(db: DrizzleD1Database, eventId: string) {
     })
     .from(messages)
     .leftJoin(emails, eq(emails.messageId, messages.id))
-    .where(eq(messages.eventId, eventId))
+    .where(and(eq(messages.eventId, eventId), isNull(messages.registrationId)))
     .groupBy(messages.id)
     .orderBy(desc(messages.createdAt));
 }

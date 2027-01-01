@@ -2,11 +2,20 @@ import { eq } from "drizzle-orm";
 import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { user } from "~/features/auth/server/db/user";
 import { events } from "~/features/events/server/db/events";
 import { emails, registrations } from "~/features/events/server/db/registrations";
-import { remindAttendees } from "~/features/events/server/emails/announcements";
+import {
+  listMessages,
+  remindAttendees,
+  sendRegistrationMessage,
+} from "~/features/events/server/emails/announcements";
 import { sendEventEmails } from "~/features/events/server/emails/messages";
-import { sendPendingEmails, type SendEmails } from "~/features/events/server/emails/outbox";
+import {
+  registrationEmailsQuery,
+  sendPendingEmails,
+  type SendEmails,
+} from "~/features/events/server/emails/outbox";
 
 import { startDatabase } from "../helpers/d1";
 
@@ -222,8 +231,8 @@ describe("pending emails", () => {
     expect(await db.$count(emails)).toBe(0);
   });
 
-  it("sends event emails from no-reply with the automated footer", async () => {
-    await owe("received-no-reply");
+  it("sends a no-reply email to an individual registration and hides it from event broadcasts", async () => {
+    await db.insert(user).values({ id: "staff-1", name: "Staff", email: "staff@example.com" });
     const fetchMock = vi.fn((_url: string, _init?: RequestInit) =>
       Promise.resolve(
         new Response(JSON.stringify({ responses: [{ success: true }] }), { status: 200 }),
@@ -231,6 +240,87 @@ describe("pending emails", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
+    const outcome = await sendRegistrationMessage(
+      db,
+      {
+        actorId: "staff-1",
+        eventId: "event",
+        registrationId: "person",
+        subject: "Seat update",
+        body: "First line.\n\nSecond paragraph.",
+      },
+      START,
+    );
+
+    expect(outcome).toBe("queued");
+    expect(await listMessages(db, "event")).toEqual([]);
+    expect(await registrationEmailsQuery(db, "person")).toMatchObject([
+      { kind: "message", status: "pending", subject: "Seat update" },
+    ]);
+
+    await sendEventEmails(
+      {
+        MAILTRAP_API_URL: "https://mailtrap.example/api/send",
+        MAILTRAP_API_TOKEN: "token",
+        MAILTRAP_FROM_DOMAIN: "example.com",
+        MAILTRAP_TEMPLATE: "tpl",
+      } as unknown as Env,
+      db,
+      "https://example.com",
+      { registrationId: "person" },
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] ?? [];
+    const payload = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as {
+      requests: {
+        from: { email: string };
+        to: { email: string }[];
+        template_variables: { heading: string; paragraphs: string[]; footer?: string };
+      }[];
+    };
+    expect(payload.requests[0]).toMatchObject({
+      from: { email: "no-reply@example.com" },
+      to: [{ email: "person@example.com" }],
+      template_variables: {
+        heading: "Seat update",
+        paragraphs: ["First line.", "Second paragraph."],
+        footer:
+          "This is an automated no-reply email. Please do not reply directly to this message.",
+      },
+    });
+
+    expect(
+      await sendRegistrationMessage(
+        db,
+        {
+          actorId: "staff-1",
+          eventId: "event",
+          registrationId: "missing",
+          subject: "Hi",
+          body: "Body",
+        },
+        START,
+      ),
+    ).toBe("not_found");
+
+    await db.update(registrations).set({ email: null }).where(eq(registrations.id, "other"));
+    expect(
+      await sendRegistrationMessage(
+        db,
+        {
+          actorId: "staff-1",
+          eventId: "event",
+          registrationId: "other",
+          subject: "Hi",
+          body: "Body",
+        },
+        START,
+      ),
+    ).toBe("no_email");
+
+    await owe("received-no-reply");
+    fetchMock.mockClear();
     await sendEventEmails(
       {
         MAILTRAP_API_URL: "https://mailtrap.example/api/send",

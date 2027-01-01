@@ -773,3 +773,66 @@ describe("admin payment recording API", () => {
     expect(response.status).toBe(400);
   });
 });
+
+describe("individual registration no-reply email", () => {
+  test("queues a no-reply email, shows its subject on the detail page, and hides it from broadcasts", async ({
+    api,
+  }) => {
+    const { eventId, registrationId } = await seededRegistration(api.db, "Alan Turing");
+    const response = await api.request(
+      `/api/admin/events/${eventId}/registrations/${registrationId}/email`,
+      postJson({ subject: "Table assignment", body: "Please check in at desk B." }),
+    );
+    const body = await success<{ queued: boolean }>(response);
+
+    expect(response.status).toBe(201);
+    expect(body.data.queued).toBe(true);
+
+    const detailResponse = await api.request(
+      `/api/admin/events/${eventId}/registrations/${registrationId}`,
+    );
+    const detail = await success<{
+      emails: { kind: string; status: string; subject: string | null }[];
+    }>(detailResponse);
+
+    expect(detail.data.emails).toContainEqual(
+      expect.objectContaining({ kind: "message", subject: "Table assignment" }),
+    );
+
+    const broadcastsResponse = await api.request(`/api/admin/events/${eventId}/messages`);
+    const broadcasts = await success<{ messages: { subject: string }[] }>(broadcastsResponse);
+
+    expect(broadcasts.data.messages.map((item) => item.subject)).not.toContain("Table assignment");
+  });
+
+  test("rejects registrations without an email, unknown registrations, and blank content", async ({
+    api,
+  }) => {
+    const { eventId, registrationId } = await seededRegistration(api.db, "Dorothy Vaughan");
+
+    const blank = await api.request(
+      `/api/admin/events/${eventId}/registrations/${registrationId}/email`,
+      postJson({ subject: "   ", body: "Hello" }),
+    );
+    expect(blank.status).toBe(400);
+
+    const missing = await api.request(
+      `/api/admin/events/${eventId}/registrations/${UNKNOWN_REGISTRATION_ID}/email`,
+      postJson({ subject: "Hello", body: "World" }),
+    );
+    expect(missing.status).toBe(404);
+
+    await api.db
+      .prepare("UPDATE registrations SET email = NULL WHERE id = ?")
+      .bind(registrationId)
+      .run();
+    const noEmail = await api.request(
+      `/api/admin/events/${eventId}/registrations/${registrationId}/email`,
+      postJson({ subject: "Hello", body: "World" }),
+    );
+    const noEmailBody = await failure(noEmail);
+
+    expect(noEmail.status).toBe(409);
+    expect(noEmailBody.error.code).toBe("event_registration_no_email");
+  });
+});

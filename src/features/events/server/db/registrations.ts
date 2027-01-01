@@ -160,6 +160,7 @@ export const messages = defineTable(
     eventId: text()
       .notNull()
       .references(() => events.id, { onDelete: "cascade" }),
+    registrationId: text().references(() => registrations.id, { onDelete: "cascade" }),
     subject: text().notNull(),
     body: text().notNull(),
     createdAt: createdAt(),

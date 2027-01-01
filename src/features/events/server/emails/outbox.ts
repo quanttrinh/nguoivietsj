@@ -2,7 +2,7 @@ import { and, asc, count, eq, gt, inArray, isNotNull, isNull, lt, lte, or, sql }
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
 import { events } from "~/features/events/server/db/events";
-import { emails, registrations } from "~/features/events/server/db/registrations";
+import { emails, messages, registrations } from "~/features/events/server/db/registrations";
 
 /** Small enough to build within the free plan's 10 ms of CPU. */
 const BATCH_SIZE = 20;
@@ -141,7 +141,15 @@ export async function countUnsentEmails(
 /** Every email for one registration, oldest first. */
 export function registrationEmailsQuery(db: DrizzleD1Database, registrationId: string) {
   return db
-    .select({ id: emails.id, kind: emails.kind, status: emails.status, sentAt: emails.sentAt })
+    .select({
+      id: emails.id,
+      kind: emails.kind,
+      status: emails.status,
+      sentAt: emails.sentAt,
+      subject: sql<
+        string | null
+      >`(SELECT ${messages.subject} FROM ${messages} WHERE ${messages.id} = ${emails.messageId})`,
+    })
     .from(emails)
     .where(eq(emails.registrationId, registrationId))
     .orderBy(asc(emails.createdAt));
@@ -152,11 +160,13 @@ export function toEmailSummary({
   kind,
   sentAt,
   status,
+  subject,
 }: {
   id: string;
   kind: typeof emails.$inferSelect.kind;
   status: typeof emails.$inferSelect.status;
   sentAt: Date | null;
+  subject: string | null;
 }) {
-  return { id, kind, status, sentAt: sentAt?.toISOString() ?? null };
+  return { id, kind, status, sentAt: sentAt?.toISOString() ?? null, subject };
 }

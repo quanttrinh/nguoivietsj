@@ -40,8 +40,8 @@ export function RegistrationEmailsCard({
         <p class={text.muted}>—</p>
       ) : (
         <DetailList>
-          {emails.map(({ id, kind, sentAt, status }) => (
-            <Detail key={id} term={kinds[kind]}>
+          {emails.map(({ id, kind, sentAt, status, subject }) => (
+            <Detail key={id} term={subject === null ? kinds[kind] : `${kinds[kind]}: ${subject}`}>
               {statuses[status]}
               {sentAt === null ? null : ` · ${dateTime.format(new Date(sentAt))}`}
             </Detail>

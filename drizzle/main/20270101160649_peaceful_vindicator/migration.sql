@@ -1,0 +1,1 @@
+ALTER TABLE `messages` ADD `registration_id` text REFERENCES registrations(id) ON DELETE CASCADE;
