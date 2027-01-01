@@ -1,6 +1,5 @@
 import { sValidator } from "@hono/standard-validator";
 import { type } from "arktype";
-import { drizzle } from "drizzle-orm/d1";
 import { type Context, Hono } from "hono";
 
 import { requirePermission } from "~/features/auth/server/middleware";
@@ -16,6 +15,7 @@ import {
 import { isLocale } from "~/platform/i18n";
 import { onInvalid } from "~/platform/server/api/on-invalid";
 import { apiError, apiSuccess } from "~/platform/server/api/responses";
+import { getDb } from "~/platform/server/db/context";
 
 import { eventParamSchema, eventParam, loadEvent, integerStringSchema } from "./shared";
 
@@ -45,7 +45,9 @@ function checkFormInput(
 }
 
 function invalidForm(ctx: Context, problems: readonly FormProblem[]) {
-  const fields = problems.map(({ path }) => path.replace(/^\//u, "").split("/")[0] ?? "");
+  const fields = problems.map(
+    ({ path }) => path.split("/").find((segment) => segment.length > 0) ?? "",
+  );
 
   return apiError(ctx, "event_invalid_form_schema", 400, {
     fields: [...new Set(fields)].filter((field) => field !== ""),
@@ -61,7 +63,7 @@ export const adminForms = new Hono<HonoEnv>()
     loadEvent,
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
-      const db = drizzle(ctx.env.DB);
+      const db = getDb(ctx);
 
       const event = ctx.get("event");
 
@@ -86,7 +88,7 @@ export const adminForms = new Hono<HonoEnv>()
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
       const body = ctx.req.valid("json");
-      const db = drizzle(ctx.env.DB);
+      const db = getDb(ctx);
       const { refused, problems } = checkFormInput(ctx.get("event"), body);
 
       if (refused) {
@@ -120,7 +122,7 @@ export const adminForms = new Hono<HonoEnv>()
     async (ctx) => {
       const { eventId, version } = ctx.req.valid("param");
       const body = ctx.req.valid("json");
-      const db = drizzle(ctx.env.DB);
+      const db = getDb(ctx);
       const { refused, problems } = checkFormInput(ctx.get("event"), body);
 
       if (refused) {
@@ -143,7 +145,7 @@ export const adminForms = new Hono<HonoEnv>()
     loadEvent,
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
-      const db = drizzle(ctx.env.DB);
+      const db = getDb(ctx);
 
       const event = ctx.get("event");
 

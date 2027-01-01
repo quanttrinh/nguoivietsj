@@ -1,6 +1,5 @@
 import { sValidator } from "@hono/standard-validator";
 import { type } from "arktype";
-import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 
 import { requirePermission } from "~/features/auth/server/middleware";
@@ -17,6 +16,7 @@ import { findEvent } from "~/features/events/server/events/store";
 import { notifyChange } from "~/features/events/server/live/notify";
 import { onInvalid } from "~/platform/server/api/on-invalid";
 import { apiSuccess } from "~/platform/server/api/responses";
+import { getDb } from "~/platform/server/db/context";
 
 import { eventNotFound, eventParam, loadEvent } from "./shared";
 
@@ -29,7 +29,7 @@ const messageSchema = type({
 export const adminMessages = new Hono<HonoEnv>()
   .get("/:eventId/messages", requirePermission("messages"), eventParam, async (ctx) => {
     const { eventId } = ctx.req.valid("param");
-    const db = drizzle(ctx.env.DB);
+    const db = getDb(ctx);
     const [event, audience, messages] = await Promise.all([
       findEvent(db, eventId),
       countAudience(db, eventId),
@@ -53,7 +53,7 @@ export const adminMessages = new Hono<HonoEnv>()
     loadEvent,
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
-      const db = drizzle(ctx.env.DB);
+      const db = getDb(ctx);
 
       const message = { ...ctx.req.valid("json"), actorId: ctx.get("user").id, eventId };
       await sendMessage(db, message, new Date());

@@ -22,8 +22,37 @@ function toPayment(row: typeof payments.$inferSelect, currency: string): Payment
   };
 }
 
+/** Join-free query for completed payments, safe to run inside `db.batch()`. */
+export function completedPaymentsQuery(db: DrizzleD1Database, registrationIds: readonly string[]) {
+  return db
+    .select()
+    .from(payments)
+    .where(
+      and(
+        sql`${payments.registrationId} IN (SELECT value FROM json_each(${JSON.stringify(registrationIds)}))`,
+        eq(payments.status, "completed"),
+      ),
+    )
+    .orderBy(desc(payments.createdAt), desc(payments.id));
+}
+
+export function latestPayments(
+  rows: readonly (typeof payments.$inferSelect)[],
+  currencyFor: (registrationId: string) => string,
+): PaymentRecord[] {
+  const latest = new Map<string, PaymentRecord>();
+
+  for (const row of rows) {
+    if (!latest.has(row.registrationId)) {
+      latest.set(row.registrationId, toPayment(row, currencyFor(row.registrationId)));
+    }
+  }
+
+  return [...latest.values()];
+}
+
 /** Latest completed payment for each registration. */
-export async function findPayments(
+async function findPayments(
   db: DrizzleD1Database,
   registrationIds: readonly string[],
 ): Promise<PaymentRecord[]> {
@@ -50,7 +79,7 @@ export async function findPayments(
   return [...latest.values()];
 }
 
-export async function findPayment(
+async function findPayment(
   db: DrizzleD1Database,
   registrationId: string,
 ): Promise<PaymentRecord | null> {

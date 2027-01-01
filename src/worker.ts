@@ -53,7 +53,7 @@ export default {
     const { handle } = await import("@astrojs/cloudflare/handler");
     const page = await eventPage({
       url,
-      db: drizzle(env.DB),
+      db: drizzle(env.DB.withSession("first-unconstrained")),
       origin: env.PUBLIC_ORIGIN,
       loadPage: (path) => handle(new Request(new URL(path, url)), env, ctx),
     });

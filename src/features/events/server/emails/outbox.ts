@@ -137,17 +137,24 @@ export async function countUnsentEmails(
 }
 
 /** Every email for one registration, oldest first. */
-export async function findEmails(db: DrizzleD1Database, registrationId: string) {
-  const rows = await db
+export function registrationEmailsQuery(db: DrizzleD1Database, registrationId: string) {
+  return db
     .select({ id: emails.id, kind: emails.kind, status: emails.status, sentAt: emails.sentAt })
     .from(emails)
     .where(eq(emails.registrationId, registrationId))
     .orderBy(asc(emails.createdAt));
+}
 
-  return rows.map(({ id, kind, sentAt, status }) => ({
-    id,
-    kind,
-    status,
-    sentAt: sentAt?.toISOString() ?? null,
-  }));
+export function toEmailSummary({
+  id,
+  kind,
+  sentAt,
+  status,
+}: {
+  id: string;
+  kind: typeof emails.$inferSelect.kind;
+  status: typeof emails.$inferSelect.status;
+  sentAt: Date | null;
+}) {
+  return { id, kind, status, sentAt: sentAt?.toISOString() ?? null };
 }

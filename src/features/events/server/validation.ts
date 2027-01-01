@@ -24,9 +24,11 @@ export function validateTicketTypes(ticketTypes: readonly TicketTypeInput[]): st
   });
 }
 
+const WEB_PROTOCOLS = new Set(["http:", "https:"]);
+
 /** Links are shown to visitors, so other schemes such as `javascript:` are refused. */
 function isWebUrl(value: string | null) {
-  return value === null || /^https?:$/u.test(URL.parse(value)?.protocol ?? "");
+  return value === null || WEB_PROTOCOLS.has(URL.parse(value)?.protocol ?? "");
 }
 
 /** Unlike `Intl.supportedValuesOf`, the formatter also accepts older names for a timezone. */

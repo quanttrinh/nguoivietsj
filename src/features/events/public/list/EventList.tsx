@@ -4,6 +4,7 @@ import { cx } from "styled-system/css";
 import { eventPath } from "~/features/events/domain/event-paths";
 import { localized } from "~/features/events/domain/localized";
 import type { PublicEventSummary } from "~/features/events/domain/types";
+import { apiErrorMessage } from "~/platform/client/api/client";
 import { useLocale, useT, withI18n } from "~/platform/i18n/preact";
 import { badge, layout, panel, text } from "~/platform/ui/recipes";
 
@@ -38,23 +39,25 @@ function EventCard({ event }: { event: PublicEventSummary }) {
 /** Public event list, loaded from the cached `GET /api/events` endpoint. */
 function EventList(): JSX.Element | null {
   const t = useT();
-  const state = usePublicEvents();
+  const { data: events, error, loading } = usePublicEvents();
 
-  if (state.kind === "loading") {
+  if (loading) {
     return <p class={text.muted}>{t("shared.loading")}</p>;
   }
 
-  if (state.kind === "error" || state.events.length === 0) {
+  if (error !== null || events === null || events.length === 0) {
     return (
       <output class={text.muted}>
-        {state.kind === "error" ? state.message : t("engineEvents.noEvents")}
+        {error === null
+          ? t("engineEvents.noEvents")
+          : apiErrorMessage(error, t("engineEvents.unavailable"))}
       </output>
     );
   }
 
   return (
     <div class={layout.halves}>
-      {state.events.map((event) => (
+      {events.map((event) => (
         <EventCard key={event.id} event={event} />
       ))}
     </div>

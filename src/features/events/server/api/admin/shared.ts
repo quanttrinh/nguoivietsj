@@ -1,6 +1,5 @@
 import { sValidator } from "@hono/standard-validator";
 import { type } from "arktype";
-import { drizzle } from "drizzle-orm/d1";
 import { type Context } from "hono";
 import { defineMiddleware } from "hono/handler";
 
@@ -10,6 +9,7 @@ import type { EventDetail, StaffEvent } from "~/features/events/domain/types";
 import { findEvent } from "~/features/events/server/events/store";
 import { onInvalid } from "~/platform/server/api/on-invalid";
 import { apiError } from "~/platform/server/api/responses";
+import { getDb } from "~/platform/server/db/context";
 
 /** Checks the IDs in the address. */
 export const eventParamSchema = type({ eventId: "string.uuid.v7" });
@@ -24,7 +24,7 @@ export const registrationParam = sValidator(
 export const loadEvent = defineMiddleware<
   HonoEnv & { Variables: { event: StaffEvent<EventDetail>; ability: StaffAbility } }
 >(async (ctx, next) => {
-  const event = await findEvent(drizzle(ctx.env.DB), ctx.req.param("eventId") ?? "");
+  const event = await findEvent(getDb(ctx), ctx.req.param("eventId") ?? "");
 
   const visible =
     event?.status === EVENT_STATUS.published || ctx.get("ability").can("viewUnpublished");

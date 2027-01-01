@@ -12,7 +12,8 @@ export function eventPath(locale: string, slug: string): string {
 
 /** Read the event name from a public link. */
 export function eventSlugFromPath(pathname: string): string | null {
-  const [section, slug = "", ...rest] = pathname.replace(/\/$/u, "").split("/").slice(2);
+  const trimmed = pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  const [section, slug = "", ...rest] = trimmed.split("/").slice(2);
 
   return section === "events" && rest.length === 0 && slug !== "" && !isReservedSlug(slug)
     ? slug

@@ -20,12 +20,30 @@ export const CODE_POLICY = {
 /** `unavailable` means there is no usable code, so a new one is needed. */
 export type CodeResult = "ok" | "invalid" | "locked" | "unavailable";
 
+const HMAC_ALGORITHM = { name: "HMAC", hash: "SHA-256" } as const;
+const hmacKeys = new Map<string, Promise<CryptoKey>>();
+
+function hmacKey(secret: string): Promise<CryptoKey> {
+  const cached = hmacKeys.get(secret);
+
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const imported = crypto.subtle
+    .importKey("raw", TEXT_ENCODER.encode(secret), HMAC_ALGORITHM, false, ["sign"])
+    .catch((error: unknown) => {
+      hmacKeys.delete(secret);
+      throw error;
+    });
+  hmacKeys.set(secret, imported);
+
+  return imported;
+}
+
 /** A keyed hash, because a plain hash of six digits is quick to reverse. */
 async function hashCode(secret: string, subjectId: string, code: string): Promise<string> {
-  const algorithm = { name: "HMAC", hash: "SHA-256" };
-  const key = await crypto.subtle.importKey("raw", TEXT_ENCODER.encode(secret), algorithm, false, [
-    "sign",
-  ]);
+  const key = await hmacKey(secret);
   const signature = await crypto.subtle.sign(
     "HMAC",
     key,

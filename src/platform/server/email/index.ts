@@ -91,7 +91,9 @@ export async function sendEmails(
   env: EmailSettings,
   messages: readonly EmailMessage[],
 ): Promise<boolean[]> {
-  const url = env.MAILTRAP_API_URL.replace(/\/send$/u, "/batch");
+  const url = env.MAILTRAP_API_URL.endsWith("/send")
+    ? `${env.MAILTRAP_API_URL.slice(0, -5)}/batch`
+    : env.MAILTRAP_API_URL;
   const result = batchResponseSchema(
     await post(env, url, { requests: messages.map((message) => toPayload(env, message)) }),
   );

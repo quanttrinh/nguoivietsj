@@ -125,11 +125,13 @@ export function checkForm(form: Form, ticketKeys: readonly string[]): FormProble
   return problems;
 }
 
-const formPath = (path: readonly PropertyKey[]) =>
-  path
+const formPath = (path: readonly PropertyKey[]) => {
+  const joined = path
     .map((part) => (typeof part === "number" ? `[${part}]` : `.${String(part)}`))
-    .join("")
-    .replace(/^\./u, "") || "form";
+    .join("");
+
+  return (joined.startsWith(".") ? joined.slice(1) : joined) || "form";
+};
 
 /** Read a form document, or explain what is wrong with it. */
 export function parseForm(input: unknown): { form: Form } | { problems: FormProblem[] } {

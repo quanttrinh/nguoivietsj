@@ -4,7 +4,13 @@ function remembered<Formatter>(create: (locale: string, detail?: string) => Form
 
   return (locale: string, detail?: string): Formatter => {
     const key = `${locale} ${detail ?? ""}`;
-    const formatter = formatters.get(key) ?? create(locale, detail);
+    const cached = formatters.get(key);
+
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    const formatter = create(locale, detail);
     formatters.set(key, formatter);
 
     return formatter;
@@ -33,3 +39,7 @@ export const moneyFormatter = remembered(
 
 export const formatMoney = (amountMinor: number, locale: string, currency: string): string =>
   moneyFormatter(locale, currency).format(amountMinor / 100);
+
+export const disjunctionFormatter = remembered(
+  (locale) => new Intl.ListFormat(locale, { type: "disjunction" }),
+);

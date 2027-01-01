@@ -14,6 +14,7 @@ const t = getT(Astro.currentLocale);
 ---
 
 <BaseLayout title={t("engineEvents.meta.title")} description={t("engineEvents.meta.description")}>
+  <link slot="head" rel="preload" as="fetch" href="/api/events" crossorigin />
   <section class={layout.page}>
     <div class={layout.stack}>
       <h1 class={text.display}>{t("shared.events")}</h1>

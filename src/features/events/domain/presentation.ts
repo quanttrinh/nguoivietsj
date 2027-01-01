@@ -57,8 +57,9 @@ export function paymentMethodLabel(method: string, labels: PaymentMethodLabels):
   return method === "etransfer" ? labels.eTransfer : labels.other;
 }
 
-export function indexByRegistrationId<TItem extends { registrationId: string }>(
+export function indexBy<TItem, TKey>(
   records: readonly TItem[],
-): Map<string, TItem> {
-  return new Map(records.map((record) => [record.registrationId, record]));
+  key: (item: TItem) => TKey,
+): Map<TKey, TItem> {
+  return new Map(records.map((record) => [key(record), record]));
 }

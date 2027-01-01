@@ -60,10 +60,10 @@ export default function AdminUsers(): JSX.Element {
     event.preventDefault();
 
     if (event.currentTarget instanceof HTMLFormElement) {
-      const form = event.currentTarget;
+      const data = new FormData(event.currentTarget);
       setFilters({
-        query: readFormValue(form, "q").trim().slice(0, MAX_EMAIL_ADDRESS_LENGTH),
-        field: readFormValue(form, "field") === "name" ? "name" : "email",
+        query: readFormValue(data, "q").trim().slice(0, MAX_EMAIL_ADDRESS_LENGTH),
+        field: readFormValue(data, "field") === "name" ? "name" : "email",
         page: 1,
       });
     }

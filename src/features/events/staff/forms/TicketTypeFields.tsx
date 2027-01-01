@@ -71,7 +71,13 @@ export function ticketDraft(record: TicketTypeRecord): TicketTypeDraft {
 function integer(value: string) {
   const digits = value.trim();
 
-  return digits === "" ? null : /^\d+$/u.test(digits) ? Number(digits) : undefined;
+  if (digits === "") {
+    return null;
+  }
+
+  const parsed = Number(digits);
+
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : undefined;
 }
 
 function localized(value: Record<string, string>): Record<string, string> {

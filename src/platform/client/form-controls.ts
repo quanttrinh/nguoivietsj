@@ -8,16 +8,22 @@ function isFocusableControl(element: HTMLElement): element is FocusableControl {
   return "focusControl" in element;
 }
 
+type FormSource = HTMLFormElement | FormData;
+
+function toFormData(source: FormSource): FormData {
+  return source instanceof FormData ? source : new FormData(source);
+}
+
 /** Read a named field from a form, including form-associated qui custom elements. */
-export function readFormValue(form: HTMLFormElement, name: string): string {
-  const value = new FormData(form).get(name);
+export function readFormValue(source: FormSource, name: string): string {
+  const value = toFormData(source).get(name);
 
   return typeof value === "string" ? value : "";
 }
 
 /** Read a named checkbox from a form, including form-associated qui custom elements. */
-export function readFormChecked(form: HTMLFormElement, name: string): boolean {
-  return new FormData(form).has(name);
+export function readFormChecked(source: FormSource, name: string): boolean {
+  return toFormData(source).has(name);
 }
 
 /** Focus the inner control of a native or qui form control. */

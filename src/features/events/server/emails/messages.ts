@@ -11,7 +11,8 @@ import {
   registrationTickets,
 } from "~/features/events/server/db/registrations";
 import { statusSessions } from "~/features/events/server/db/status";
-import { findPayments } from "~/features/events/server/payments/store";
+import { completedPaymentsQuery, latestPayments } from "~/features/events/server/payments/store";
+import { ticketsForQuery } from "~/features/events/server/registrations/store";
 import { createCheckinQrGif } from "~/features/events/server/services/checkin-qr";
 import { STATUS_LINK_POLICY } from "~/features/events/server/status/access";
 import { defaultLocale, isLocale, type Locale } from "~/platform/i18n/locales";
@@ -209,17 +210,21 @@ async function deliver(
   const ids = [...new Set(batch.map((email) => email.registrationId))];
   // Not a batch, because D1 batches mix up joined columns that share a name.
   const messageIds = [...new Set(batch.flatMap(({ messageId }) => messageId ?? []))];
-  const [rows, tickets, payments, written] = await Promise.all([
+  const [rows, [tickets, paymentRows, written]] = await Promise.all([
     db
       .select({ registration: registrations, event: events })
       .from(registrations)
       .innerJoin(events, eq(events.id, registrations.eventId))
       .where(inArray(registrations.id, ids)),
-    db.select().from(registrationTickets).where(inArray(registrationTickets.registrationId, ids)),
-    findPayments(db, ids),
     messageIds.length === 0
-      ? []
-      : db.select().from(messages).where(inArray(messages.id, messageIds)),
+      ? db
+          .batch([ticketsForQuery(db, ids), completedPaymentsQuery(db, ids)])
+          .then(([ticketRows, payments]) => [ticketRows, payments, []] as const)
+      : db.batch([
+          ticketsForQuery(db, ids),
+          completedPaymentsQuery(db, ids),
+          db.select().from(messages).where(inArray(messages.id, messageIds)),
+        ]),
   ]);
   const links = await Promise.all(
     ids.map(async (id) => {
@@ -228,25 +233,46 @@ async function deliver(
       return { id, session, tokenHash };
     }),
   );
-  const contents = batch.map(({ kind, messageId, registrationId }) => {
-    const row = rows.find(({ registration }) => registration.id === registrationId);
-    const link = links.find(({ id }) => id === registrationId);
+  const rowsById = new Map(rows.map((entry) => [entry.registration.id, entry]));
+  const linksById = new Map(links.map((entry) => [entry.id, entry]));
+  const ticketsById = Map.groupBy(tickets, (ticket) => ticket.registrationId);
+  const paymentsById = new Map(
+    latestPayments(paymentRows, (id) => rowsById.get(id)?.registration.currency ?? "CAD").map(
+      (payment) => [payment.registrationId, payment],
+    ),
+  );
+  const writtenById = new Map(written.map((entry) => [entry.id, entry]));
+  const ready: EmailMessage[] = [];
+  const positions: (number | null)[] = [];
 
-    return row === undefined || link === undefined
-      ? null
-      : toMessage(kind, {
-          registration: row.registration,
-          event: row.event,
-          tickets: tickets.filter((ticket) => ticket.registrationId === registrationId),
-          payment: payments.find((payment) => payment.registrationId === registrationId),
-          message: written.find((message) => message.id === messageId),
-          statusUrl: statusPageUrl(origin, row.registration.locale, link.session.token),
-        });
-  });
-  const ready = contents.filter((message) => message !== null);
+  for (const { kind, messageId, registrationId } of batch) {
+    const row = rowsById.get(registrationId);
+    const link = linksById.get(registrationId);
+
+    if (row === undefined || link === undefined) {
+      positions.push(null);
+      continue;
+    }
+
+    const content = toMessage(kind, {
+      registration: row.registration,
+      event: row.event,
+      tickets: ticketsById.get(registrationId) ?? [],
+      payment: paymentsById.get(registrationId),
+      message: messageId === null ? undefined : writtenById.get(messageId),
+      statusUrl: statusPageUrl(origin, row.registration.locale, link.session.token),
+    });
+
+    if (content === null) {
+      positions.push(null);
+    } else {
+      positions.push(ready.length);
+      ready.push(content);
+    }
+  }
 
   if (ready.length === 0) {
-    return contents.map(() => false);
+    return batch.map(() => false);
   }
 
   await db.insert(statusSessions).values(
@@ -258,7 +284,7 @@ async function deliver(
   );
   const accepted = await sendEmails(env, ready);
 
-  return contents.map((message) => message !== null && accepted[ready.indexOf(message)] === true);
+  return positions.map((position) => position !== null && accepted[position] === true);
 }
 
 /** Send what is owed and log the outcome. Anything left is retried by the scheduled job. */

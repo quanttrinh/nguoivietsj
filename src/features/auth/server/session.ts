@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { CookieOptions } from "hono/utils/cookie";
@@ -15,6 +14,7 @@ import {
   type NewSession,
   type SessionPolicy,
 } from "~/platform/server/access/sessions";
+import { getDb } from "~/platform/server/db/context";
 
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -48,7 +48,7 @@ export function saveSessionCookie(ctx: Context, { token, expiresAt }: NewSession
 }
 
 export async function startStaffSession(ctx: Context<HonoEnv>, staffId: string): Promise<void> {
-  const db = drizzle(ctx.env.DB);
+  const db = getDb(ctx);
   saveSessionCookie(ctx, await createSession(db, staffSessions, STAFF_SESSION_POLICY, staffId));
 }
 
@@ -57,7 +57,7 @@ export async function endStaffSession(ctx: Context<HonoEnv>): Promise<void> {
   const token = getCookie(ctx, name);
 
   if (token !== undefined) {
-    await revokeSession(drizzle(ctx.env.DB), staffSessions, token);
+    await revokeSession(getDb(ctx), staffSessions, token);
   }
 
   deleteCookie(ctx, name, options);
@@ -73,7 +73,7 @@ export async function currentStaff<TEnv extends HonoEnv>(
     return null;
   }
 
-  const db = drizzle(ctx.env.DB);
+  const db = getDb(ctx);
   const [account] = await db
     .select({
       id: user.id,

@@ -26,6 +26,7 @@ const styles = {
 ---
 
 <BaseLayout title={t("home.meta.title")} description={t("home.meta.description")}>
+  <link slot="head" rel="preload" as="fetch" href="/api/events" crossorigin />
   <section class={styles.hero}>
     <div class={styles.copy}>
       <h1 class={text.display}>{t("home.heading")}</h1>

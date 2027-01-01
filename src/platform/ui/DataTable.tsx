@@ -1,11 +1,11 @@
 import type { ComponentChildren, JSX } from "preact";
 import { css, cx } from "styled-system/css";
 
-export interface Column<Row> {
+export interface Column<TRow> {
   label: string;
   align?: "start" | "end";
   nowrap?: boolean;
-  render: (row: Row) => ComponentChildren;
+  render: (row: TRow) => ComponentChildren;
 }
 
 const styles = {
@@ -102,14 +102,14 @@ const styles = {
 };
 
 /** Table that becomes a list of cards when its container is narrow. The first column is each card's title. */
-export function DataTable<Row>({
+export function DataTable<TRow>({
   columns,
   rows,
   rowKey,
 }: {
-  columns: Column<Row>[];
-  rows: readonly Row[];
-  rowKey: (row: Row) => string;
+  columns: Column<TRow>[];
+  rows: readonly TRow[];
+  rowKey: (row: TRow) => string;
 }): JSX.Element {
   return (
     <div class={styles.container}>

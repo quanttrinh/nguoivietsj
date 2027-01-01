@@ -65,27 +65,13 @@ function toSummary(row: RegistrationRow, tickets: readonly TicketRow[]): Registr
   };
 }
 
-const toRegistration = (
+export const toRegistration = (
   row: RegistrationRow,
   tickets: readonly TicketRow[],
 ): RegistrationRecord => ({ ...toSummary(row, tickets), answers: row.answers });
 
 export const inEvent = (eventId: string, id: string) =>
   and(eq(registrations.eventId, eventId), eq(registrations.id, id));
-
-export async function findRegistration(
-  db: DrizzleD1Database,
-  eventId: string,
-  id: string,
-): Promise<{ row: RegistrationRow; registration: RegistrationRecord } | null> {
-  const [rows, tickets] = await db.batch([
-    db.select().from(registrations).where(inEvent(eventId, id)),
-    db.select().from(registrationTickets).where(eq(registrationTickets.registrationId, id)),
-  ]);
-  const [row] = rows;
-
-  return row === undefined ? null : { row, registration: toRegistration(row, tickets) };
-}
 
 export interface NewRegistration {
   values: Omit<typeof registrations.$inferInsert, "id">;
@@ -188,27 +174,44 @@ const CHECKIN_FILTER = {
   not_checked_in: isNull(registrations.checkedInAt),
 } as const;
 
+/** Tickets for a set of registrations, safe to run inside `db.batch()`. */
+export function ticketsForQuery(db: DrizzleD1Database, registrationIds: readonly string[]) {
+  return db
+    .select()
+    .from(registrationTickets)
+    .where(
+      sql`${registrationTickets.registrationId} IN (SELECT value FROM json_each(${JSON.stringify(registrationIds)}))`,
+    );
+}
+
 /** Add the tickets of each registration, in one query. */
 export async function withTickets(
   db: DrizzleD1Database,
   rows: readonly RegistrationRow[],
 ): Promise<RegistrationPage["rows"]> {
-  const tickets = await db
-    .select()
-    .from(registrationTickets)
-    .where(
-      sql`${registrationTickets.registrationId} IN (SELECT value FROM json_each(${JSON.stringify(rows.map((row) => row.id))}))`,
-    );
+  if (rows.length === 0) {
+    return [];
+  }
+
+  const tickets = await ticketsForQuery(
+    db,
+    rows.map((row) => row.id),
+  );
   const ticketsById = Map.groupBy(tickets, (ticket) => ticket.registrationId);
 
   return rows.map((row) => ({ row, summary: toSummary(row, ticketsById.get(row.id) ?? []) }));
 }
 
-export async function searchRegistrations(
+/** Read a page of matching registration rows without tickets. */
+export async function findRegistrations(
   db: DrizzleD1Database,
   eventId: string,
   options: RegistrationSearch,
-): Promise<RegistrationPage> {
+): Promise<{
+  rows: RegistrationRow[];
+  nextCursor: RegistrationCursor | null;
+  prevCursor: RegistrationCursor | null;
+}> {
   const backwards = options.before !== undefined;
   const cursor = options.before ?? options.after;
   const position = sql`(${registrations.createdAt}, ${registrations.id})`;
@@ -226,13 +229,12 @@ export async function searchRegistrations(
 
   const direction = backwards ? asc : desc;
   // One extra row shows whether another page follows, without counting them all.
-  const matching = db
+  const found = await db
     .select()
     .from(registrations)
     .where(and(...conditions))
     .orderBy(direction(registrations.createdAt), direction(registrations.id))
     .limit(options.limit + 1);
-  const found = await matching;
   const rows = found.slice(0, options.limit);
 
   if (backwards) {
@@ -246,8 +248,23 @@ export async function searchRegistrations(
   const hasMore = found.length > options.limit;
 
   return {
-    rows: await withTickets(db, rows),
+    rows,
     nextCursor: backwards || hasMore ? toCursor(rows.at(-1)) : null,
     prevCursor: (backwards ? hasMore : cursor !== undefined) ? toCursor(rows[0]) : null,
   };
 }
+
+export async function searchRegistrations(
+  db: DrizzleD1Database,
+  eventId: string,
+  options: RegistrationSearch,
+): Promise<RegistrationPage> {
+  const page = await findRegistrations(db, eventId, options);
+
+  return {
+    ...page,
+    rows: page.rows.length === 0 ? [] : await withTickets(db, page.rows),
+  };
+}
+
+export { toSummary };

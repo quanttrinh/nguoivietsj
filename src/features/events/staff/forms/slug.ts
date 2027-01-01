@@ -1,7 +1,7 @@
 function normalizeIdentifier(value: string, separator: "-" | "_"): string {
   return value
     .normalize("NFKD")
-    .replaceAll(/[\u0300-\u036F]/gu, "")
+    .replaceAll(/\p{M}/gu, "")
     .replaceAll("đ", "d")
     .replaceAll("Đ", "d")
     .toLowerCase()

@@ -19,8 +19,9 @@ export function readEventForm(
   form: HTMLFormElement,
   parts: { slug: string | null; notes: EventNotes; ticketTypes: TicketTypeInput[] },
 ): EventPayload | null {
-  const value = (name: string): string => readFormValue(form, name).trim();
-  const checked = (name: string): boolean => readFormChecked(form, name);
+  const data = new FormData(form);
+  const value = (name: string): string => readFormValue(data, name).trim();
+  const checked = (name: string): boolean => readFormChecked(data, name);
   const translations = (name: string): Record<string, string> =>
     Object.fromEntries(
       locales

@@ -19,14 +19,25 @@ export async function notifyChange(
   }
 }
 
-const CHANGED_PATH = /\/events\/(?<eventId>[^/]+)(?:\/registrations\/(?<registrationId>[^/]+)\/)?/u;
-
 /** Update open pages after any successful change made by staff. */
 export const notifyStaffChanges = defineMiddleware<HonoEnv>(async (ctx, next) => {
   await next();
-  const { eventId, registrationId } = CHANGED_PATH.exec(ctx.req.path)?.groups ?? {};
 
-  if (ctx.req.method !== "GET" && ctx.res.ok && eventId !== undefined) {
+  if (ctx.req.method === "GET" || !ctx.res.ok) {
+    return;
+  }
+
+  const segments = ctx.req.path.split("/");
+  const eventsAt = segments.indexOf("events");
+  const eventId = eventsAt === -1 ? undefined : segments[eventsAt + 1];
+  const registrationId =
+    eventsAt !== -1 &&
+    segments[eventsAt + 2] === "registrations" &&
+    segments[eventsAt + 4] !== undefined
+      ? segments[eventsAt + 3]
+      : undefined;
+
+  if (eventId !== undefined && eventId !== "") {
     ctx.executionCtx.waitUntil(notifyChange(ctx.env, eventId, registrationId));
   }
 });

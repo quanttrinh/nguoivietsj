@@ -1,6 +1,5 @@
 import { sValidator } from "@hono/standard-validator";
 import { type } from "arktype";
-import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 
 import { requireAuth, requirePermission } from "~/features/auth/server/middleware";
@@ -14,6 +13,7 @@ import { eventCreateSchema, eventUpdateSchema } from "~/features/events/server/s
 import { validateEvent, validateTicketTypes } from "~/features/events/server/validation";
 import { onInvalid } from "~/platform/server/api/on-invalid";
 import { apiError, apiSuccess } from "~/platform/server/api/responses";
+import { getDb } from "~/platform/server/db/context";
 
 import { adminForms } from "./forms";
 import { adminMessages } from "./messages";
@@ -50,7 +50,7 @@ export const adminEvents = new Hono<HonoEnv>()
     async (ctx) => {
       const page = ctx.req.valid("query").page ?? 1;
       const pageSize = LIMITS.list.events;
-      const result = await listEvents(drizzle(ctx.env.DB), {
+      const result = await listEvents(getDb(ctx), {
         limit: pageSize,
         offset: (page - 1) * pageSize,
         publishedOnly: !ctx.get("ability").can("viewUnpublished"),
@@ -85,7 +85,7 @@ export const adminEvents = new Hono<HonoEnv>()
       }
 
       try {
-        const event = await createEvent(drizzle(ctx.env.DB), input, ctx.get("user").id);
+        const event = await createEvent(getDb(ctx), input, ctx.get("user").id);
 
         return apiSuccess(ctx, { event }, { status: 201 });
       } catch (error) {
@@ -110,7 +110,7 @@ export const adminEvents = new Hono<HonoEnv>()
     async (ctx) => {
       const { eventId } = ctx.req.valid("param");
       const body = ctx.req.valid("json");
-      const db = drizzle(ctx.env.DB);
+      const db = getDb(ctx);
       const fields = validateEvent({ ...ctx.get("event"), ...body }, body);
 
       if (fields.length > 0) {
@@ -143,7 +143,7 @@ export const adminEvents = new Hono<HonoEnv>()
     loadEvent,
     async (ctx) => {
       const { id, title, slug, defaultLocale, timezone } = ctx.get("event");
-      const activity = await listAudit(drizzle(ctx.env.DB), id, LIMITS.list.activity);
+      const activity = await listAudit(getDb(ctx), id, LIMITS.list.activity);
 
       return apiSuccess(ctx, { event: { id, title, slug, defaultLocale, timezone }, activity });
     },
@@ -155,7 +155,7 @@ export const adminEvents = new Hono<HonoEnv>()
     loadEvent,
     async (ctx) => {
       const event = ctx.get("event");
-      const emails = await countUnsentEmails(drizzle(ctx.env.DB), event.id);
+      const emails = await countUnsentEmails(getDb(ctx), event.id);
 
       return apiSuccess(ctx, { event: visibleEvent(event, ctx.get("ability")), emails });
     },

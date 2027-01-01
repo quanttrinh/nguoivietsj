@@ -31,6 +31,7 @@ import { requireStatus, STATUS_SESSION_COOKIE } from "~/features/events/server/s
 import { resolveRequestLocale } from "~/platform/i18n/resolve";
 import { onInvalid } from "~/platform/server/api/on-invalid";
 import { apiError, apiSuccess, notFound, rateLimited } from "~/platform/server/api/responses";
+import { getDb } from "~/platform/server/db/context";
 import { sendEmail } from "~/platform/server/email";
 import { codeEmail } from "~/platform/server/email/code-email";
 import { apiBodyLimit } from "~/platform/server/middleware/body-limit";
@@ -140,7 +141,7 @@ export const eventStatus = new Hono<HonoEnv>()
         return rateLimited(ctx);
       }
 
-      const { result, session } = await openStatusWithCode(ctx.env, drizzle(ctx.env.DB), {
+      const { result, session } = await openStatusWithCode(ctx.env, getDb(ctx), {
         code,
         registrationId,
       });
@@ -162,7 +163,7 @@ export const eventStatus = new Hono<HonoEnv>()
     const destination = statusViewPath(ctx.req.query("locale"));
 
     if (token !== undefined && token.length > 0) {
-      const access = await findStatusAccess(drizzle(ctx.env.DB), token);
+      const access = await findStatusAccess(getDb(ctx), token);
 
       if (access !== null) {
         // Emailed registration links live far longer than an OTP session, so
@@ -181,7 +182,7 @@ export const eventStatus = new Hono<HonoEnv>()
   })
   .get("/", requireStatus, async (ctx) => {
     const { eventId, registrationId } = ctx.get("status");
-    const view = await loadRegistrationView(drizzle(ctx.env.DB), eventId, registrationId);
+    const view = await loadRegistrationView(getDb(ctx), eventId, registrationId);
 
     if (typeof view === "string") {
       return notFound(ctx);
@@ -215,7 +216,7 @@ export const eventStatus = new Hono<HonoEnv>()
   .use(notifyAttendeeChanges)
   .post("/cancel", requireStatus, async (ctx) => {
     const { registrationId } = ctx.get("status");
-    const db = drizzle(ctx.env.DB);
+    const db = getDb(ctx);
 
     if (!(await cancelOwnRegistration(db, registrationId, new Date()))) {
       return apiError(ctx, "event_registration_change_refused", 409);
@@ -234,7 +235,7 @@ export const eventStatus = new Hono<HonoEnv>()
     sValidator("json", statusContactSchema, onInvalid),
     async (ctx) => {
       const { registrationId, token } = ctx.get("status");
-      const db = drizzle(ctx.env.DB);
+      const db = getDb(ctx);
 
       try {
         const { email, phone } = prepareContact(ctx.req.valid("json"));

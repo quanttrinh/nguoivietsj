@@ -1,3 +1,4 @@
+import { and, eq, sql } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
 import type {
@@ -8,12 +9,18 @@ import type {
   RegistrationRecord,
   StaffEvent,
 } from "~/features/events/domain/types";
-import { findEvent } from "~/features/events/server/events/store";
-import { findForm } from "~/features/events/server/forms/store";
-import { findPayment } from "~/features/events/server/payments/store";
+import { formVersions } from "~/features/events/server/db/events";
+import { registrations, registrationTickets } from "~/features/events/server/db/registrations";
+import { registrationEmailsQuery, toEmailSummary } from "~/features/events/server/emails/outbox";
+import {
+  activeRegistrations,
+  eventQueries,
+  toEventDetail,
+} from "~/features/events/server/events/store";
+import { completedPaymentsQuery, latestPayments } from "~/features/events/server/payments/store";
 import { answerFieldsFromSchema } from "~/features/events/server/services/registration-answer-fields";
 
-import { findRegistration, type RegistrationRow } from "./store";
+import { inEvent, toRegistration, type RegistrationRow } from "./store";
 
 export const isPaid = (row: RegistrationRow) => row.paidMinor >= row.amountDueMinor;
 
@@ -38,37 +45,123 @@ export interface RegistrationView {
   paid: boolean;
 }
 
-export async function loadRegistrationView(
-  db: DrizzleD1Database,
-  eventId: string,
-  registrationId: string,
-): Promise<RegistrationView | "event_not_found" | "registration_not_found"> {
-  const [event, found, payment] = await Promise.all([
-    findEvent(db, eventId),
-    findRegistration(db, eventId, registrationId),
-    findPayment(db, registrationId),
-  ]);
+const registrationViewQueries = (db: DrizzleD1Database, eventId: string, registrationId: string) =>
+  [
+    ...eventQueries(db, eventId),
+    db
+      .select({ total: sql<number>`count(*)` })
+      .from(registrations)
+      .where(activeRegistrations(eventId)),
+    db.select().from(registrations).where(inEvent(eventId, registrationId)),
+    db
+      .select()
+      .from(registrationTickets)
+      .where(eq(registrationTickets.registrationId, registrationId)),
+    completedPaymentsQuery(db, [registrationId]),
+    db
+      .select()
+      .from(formVersions)
+      .where(
+        and(
+          eq(formVersions.eventId, eventId),
+          eq(
+            formVersions.version,
+            sql`(SELECT ${registrations.formVersion} FROM ${registrations} WHERE ${inEvent(eventId, registrationId)})`,
+          ),
+        ),
+      ),
+  ] as const;
 
-  if (event === null) {
+type ViewBatchResult = Awaited<ReturnType<typeof dbBatchHelper>>;
+
+function dbBatchHelper(db: DrizzleD1Database, eventId: string, registrationId: string) {
+  return db.batch([...registrationViewQueries(db, eventId, registrationId)]);
+}
+
+function buildRegistrationView([
+  eventRows,
+  slugs,
+  types,
+  counts,
+  regRows,
+  tickets,
+  paymentRows,
+  forms,
+]: ViewBatchResult): RegistrationView | "event_not_found" | "registration_not_found" {
+  const [eventRow] = eventRows;
+
+  if (eventRow === undefined) {
     return "event_not_found";
   }
 
-  if (found === null) {
+  const [row] = regRows;
+
+  if (row === undefined) {
     return "registration_not_found";
   }
 
-  const { registration, row } = found;
-  const form = row.formVersion === null ? null : await findForm(db, eventId, row.formVersion);
+  const event: StaffEvent<EventDetail> = {
+    ...toEventDetail(eventRow, slugs, types),
+    registrationCount: counts[0]?.total ?? 0,
+  };
+  const registration = toRegistration(row, tickets);
+  const [payment] = latestPayments(paymentRows, () => row.currency);
+  const [form] = forms;
   const checkin = toCheckin(row);
 
   return {
     event,
     registration,
-    payment,
+    payment: payment ?? null,
     checkin: checkin === null ? null : { checkedInAt: checkin.checkedInAt },
-    answerFields: form === null ? [] : answerFieldsFromSchema(form.schema),
+    answerFields: form === undefined ? [] : answerFieldsFromSchema(form.schema),
     amountDue: row.amountDueMinor,
     currency: row.currency,
     paid: isPaid(row),
+  };
+}
+
+export async function loadRegistrationView(
+  db: DrizzleD1Database,
+  eventId: string,
+  registrationId: string,
+): Promise<RegistrationView | "event_not_found" | "registration_not_found"> {
+  const results = await db.batch([...registrationViewQueries(db, eventId, registrationId)]);
+
+  return buildRegistrationView(results);
+}
+
+export async function loadRegistrationDetail(
+  db: DrizzleD1Database,
+  eventId: string,
+  registrationId: string,
+): Promise<
+  | (RegistrationView & { emails: ReturnType<typeof toEmailSummary>[] })
+  | "event_not_found"
+  | "registration_not_found"
+> {
+  const [eventRows, slugs, types, counts, regRows, tickets, paymentRows, forms, emailRows] =
+    await db.batch([
+      ...registrationViewQueries(db, eventId, registrationId),
+      registrationEmailsQuery(db, registrationId),
+    ]);
+  const view = buildRegistrationView([
+    eventRows,
+    slugs,
+    types,
+    counts,
+    regRows,
+    tickets,
+    paymentRows,
+    forms,
+  ]);
+
+  if (typeof view === "string") {
+    return view;
+  }
+
+  return {
+    ...view,
+    emails: emailRows.map((email) => toEmailSummary(email)),
   };
 }

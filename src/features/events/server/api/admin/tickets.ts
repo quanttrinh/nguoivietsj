@@ -1,6 +1,5 @@
 import { sValidator } from "@hono/standard-validator";
 import { type } from "arktype";
-import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 
 import { requirePermission } from "~/features/auth/server/middleware";
@@ -18,6 +17,7 @@ import {
 import { validateTicketTypes } from "~/features/events/server/validation";
 import { onInvalid } from "~/platform/server/api/on-invalid";
 import { apiError, apiSuccess } from "~/platform/server/api/responses";
+import { getDb } from "~/platform/server/db/context";
 
 import { eventParam, eventNotFound, invalidPayload } from "./shared";
 
@@ -41,7 +41,7 @@ export const adminTickets = new Hono<HonoEnv>()
         return invalidPayload(ctx, fields);
       }
 
-      const db = drizzle(ctx.env.DB);
+      const db = getDb(ctx);
 
       const existing = await findTicketType(db, eventId, ticketType.key);
 
@@ -74,7 +74,7 @@ export const adminTickets = new Hono<HonoEnv>()
     async (ctx) => {
       const { eventId, key } = ctx.req.valid("param");
       const body = ctx.req.valid("json");
-      const db = drizzle(ctx.env.DB);
+      const db = getDb(ctx);
 
       const current = await findTicketType(db, eventId, key);
 

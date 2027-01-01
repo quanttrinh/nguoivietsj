@@ -1,10 +1,10 @@
-import { drizzle } from "drizzle-orm/d1";
 import type { Context } from "hono";
 
 import { statusPageUrl } from "~/features/events/domain/status-paths";
 import type { RegistrationResult } from "~/features/events/domain/types";
 import { sendEventEmails } from "~/features/events/server/emails/messages";
 import { apiSuccess } from "~/platform/server/api/responses";
+import { getDb } from "~/platform/server/db/context";
 import { isEmailConfigured } from "~/platform/server/email";
 
 /** Shared 201 response for every registration-creation route. */
@@ -26,7 +26,7 @@ export function registrationCreatedResponse<TEnv extends HonoEnv>(
 
   if (emailQueued) {
     ctx.executionCtx.waitUntil(
-      sendEventEmails(ctx.env, drizzle(ctx.env.DB), origin, {
+      sendEventEmails(ctx.env, getDb(ctx), origin, {
         registrationId: input.registration.id,
       }),
     );

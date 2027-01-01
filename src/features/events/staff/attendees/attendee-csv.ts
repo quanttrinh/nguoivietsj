@@ -43,6 +43,11 @@ export function attendeeCsv(
     eTransfer: t("shared.eTransfer"),
     other: t("shared.other"),
   };
+  const answerOptions = {
+    locale,
+    defaultLocale: event.defaultLocale,
+    yes: t("shared.yes"),
+  };
   const header = [
     t("shared.name"),
     t("shared.email"),
@@ -81,13 +86,7 @@ export function attendeeCsv(
       paymentMethod === null ? null : paymentMethodLabel(paymentMethod, methods),
       date(attendee.checkedInAt),
       date(attendee.createdAt),
-      ...answerFields.map((field) =>
-        answerText(attendee.answers[field.key], field, {
-          locale,
-          defaultLocale: event.defaultLocale,
-          yes: t("shared.yes"),
-        }),
-      ),
+      ...answerFields.map((field) => answerText(attendee.answers[field.key], field, answerOptions)),
       attendee.id,
     ];
   });

@@ -45,11 +45,11 @@ const styles = {
 function NextEventCard(): JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const state = usePublicEvents();
+  const { data: events, error, loading } = usePublicEvents();
 
-  const next = state.kind === "ready" ? state.events[0] : undefined;
-  const hasMore = state.kind === "ready" && state.events.length > 1;
-  const isEmpty = state.kind === "error" || (state.kind === "ready" && next === undefined);
+  const next = events?.[0];
+  const hasMore = (events?.length ?? 0) > 1;
+  const isEmpty = !loading && (error !== null || next === undefined);
   const when = next === undefined ? null : formatEventStart(next, locale);
   const summary = next === undefined ? "" : localized(next.summary, locale, "", next.defaultLocale);
 
@@ -65,7 +65,7 @@ function NextEventCard(): JSX.Element {
       </div>
 
       <div class={styles.body}>
-        {state.kind === "loading" ? <p class={text.muted}>{t("shared.loading")}</p> : null}
+        {loading ? <p class={text.muted}>{t("shared.loading")}</p> : null}
 
         {isEmpty ? (
           <>

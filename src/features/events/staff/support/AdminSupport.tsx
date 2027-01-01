@@ -7,8 +7,7 @@ import { css, cx } from "styled-system/css";
 import { useCan } from "~/features/auth/client/session";
 import { PAYMENT_FILTERS } from "~/features/events/domain/constants";
 import { LIMITS } from "~/features/events/domain/limits";
-import { indexByRegistrationId, ticketSummary } from "~/features/events/domain/presentation";
-import type { CheckinRecord, PaymentRecord } from "~/features/events/domain/types";
+import { indexBy, ticketSummary } from "~/features/events/domain/presentation";
 import PaymentForm from "~/features/events/staff/payments/PaymentForm";
 import {
   staffQueries,
@@ -134,8 +133,8 @@ function RegistrationResults({
     return <p class={text.muted}>{t("engineAdmin.noResults")}</p>;
   }
 
-  const paymentsById = indexByRegistrationId<PaymentRecord>(data.payments);
-  const checkinsById = indexByRegistrationId<CheckinRecord>(data.checkins);
+  const paymentsById = indexBy(data.payments, ({ registrationId }) => registrationId);
+  const checkinsById = indexBy(data.checkins, ({ registrationId }) => registrationId);
   const editingRegistration = data.registrations.find((item) => item.id === editingId) ?? null;
   const editingPayment =
     editingRegistration === null ? null : (paymentsById.get(editingRegistration.id) ?? null);
@@ -301,11 +300,11 @@ export default function AdminSupport({ eventId, query: search }: Props): JSX.Ele
     event.preventDefault();
 
     if (event.currentTarget instanceof HTMLFormElement) {
-      const form = event.currentTarget;
+      const data = new FormData(event.currentTarget);
       const next = parseFilters({
-        q: readFormValue(form, "q"),
-        payment: readFormValue(form, "payment"),
-        checkin: readFormValue(form, "checkin"),
+        q: readFormValue(data, "q"),
+        payment: readFormValue(data, "payment"),
+        checkin: readFormValue(data, "checkin"),
       });
       route(eventUrl(locale, eventId, "registrations", filterParams(next)));
     }

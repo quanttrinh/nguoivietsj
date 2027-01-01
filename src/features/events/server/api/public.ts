@@ -18,6 +18,7 @@ import { registrationCreatedResponse } from "~/features/events/server/services/r
 import { isLocale } from "~/platform/i18n";
 import { onInvalid } from "~/platform/server/api/on-invalid";
 import { apiSuccess, notFound, rateLimited } from "~/platform/server/api/responses";
+import { getDb } from "~/platform/server/db/context";
 import { apiBodyLimit } from "~/platform/server/middleware/body-limit";
 import {
   isRateLimited,
@@ -70,7 +71,10 @@ export const publicEvents = new Hono<HonoEnv>()
       wait: false,
     }),
     async (context) => {
-      const events = await listPublicEvents(drizzle(context.env.DB), new Date());
+      const events = await listPublicEvents(
+        drizzle(context.env.DB.withSession("first-unconstrained")),
+        new Date(),
+      );
 
       return apiSuccess(context, { events }, { headers: { "cache-control": EVENT_CACHE_CONTROL } });
     },
@@ -88,7 +92,11 @@ export const publicEvents = new Hono<HonoEnv>()
     async (ctx) => {
       const { slug } = ctx.req.valid("param");
 
-      const found = await findPublicEvent(drizzle(ctx.env.DB), slug, new Date());
+      const found = await findPublicEvent(
+        drizzle(ctx.env.DB.withSession("first-unconstrained")),
+        slug,
+        new Date(),
+      );
 
       if (found === null) {
         return notFound(ctx);
@@ -121,7 +129,7 @@ export const publicEvents = new Hono<HonoEnv>()
         return rateLimited(ctx);
       }
 
-      const db = drizzle(ctx.env.DB);
+      const db = getDb(ctx);
       const found = await findPublicEvent(db, slug, new Date());
 
       if (found === null) {

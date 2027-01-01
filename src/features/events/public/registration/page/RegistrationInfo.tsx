@@ -7,6 +7,7 @@ import { safeExternalUrl } from "~/features/events/domain/url";
 import { downloadText } from "~/platform/client/download";
 import { useLocale, useT } from "~/platform/i18n/preact";
 import { layout, text } from "~/platform/ui/recipes";
+import { disjunctionFormatter } from "~/platform/utils/format";
 import { eventTimeFormatter } from "~/platform/utils/format";
 
 import { calendarFile } from "./calendar-file";
@@ -136,7 +137,7 @@ function Payment({
     <Fact
       icon="payment"
       title={
-        new Intl.ListFormat(locale, { type: "disjunction" }).format(methods) ||
+        disjunctionFormatter(locale).format(methods) ||
         t("engineRegistration.info.paymentNotConfigured")
       }
     >

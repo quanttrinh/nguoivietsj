@@ -50,7 +50,7 @@ function toEvent(row: EventRow, slugs: readonly SlugRow[], ticketsTotal: number)
   };
 }
 
-const activeRegistrations = (eventId: SQL | string) =>
+export const activeRegistrations = (eventId: SQL | string) =>
   and(eq(registrations.eventId, eventId), isNull(registrations.cancelledAt));
 
 export async function listEvents(
@@ -163,7 +163,7 @@ export async function findEventPreview(
 }
 
 /** The reads that make up one event, for a batch. */
-const eventQueries = (db: DrizzleD1Database, id: string | SQL, visible?: SQL) =>
+export const eventQueries = (db: DrizzleD1Database, id: string | SQL, visible?: SQL) =>
   [
     db
       .select()
@@ -177,7 +177,7 @@ const eventQueries = (db: DrizzleD1Database, id: string | SQL, visible?: SQL) =>
       .orderBy(asc(ticketTypes.sortOrder), asc(ticketTypes.key)),
   ] as const;
 
-function toEventDetail(
+export function toEventDetail(
   row: EventRow,
   slugs: readonly SlugRow[],
   types: readonly (typeof ticketTypes.$inferSelect)[],
