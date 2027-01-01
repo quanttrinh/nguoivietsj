@@ -78,11 +78,15 @@ export const adminUsers = new Hono<HonoEnv>()
   })
   .post("/", sValidator("json", createUserSchema, onInvalid), async (ctx) => {
     const { name, email, permissions } = ctx.req.valid("json");
-    const account = await createStaff(ctx.env.DB, {
-      name,
-      email: normalizeEmail(email),
-      permissions,
-    });
+    const account = await createStaff(
+      ctx.env.DB,
+      {
+        name,
+        email: normalizeEmail(email),
+        permissions,
+      },
+      ctx.get("user").id,
+    );
 
     return account === null
       ? apiError(ctx, "user_exists", 409)
@@ -113,11 +117,16 @@ export const adminUsers = new Hono<HonoEnv>()
         return apiError(ctx, "cannot_change_own_permissions", 400);
       }
 
-      const result = await updateStaff(ctx.env.DB, current, {
-        ...(name === undefined ? {} : { name }),
-        ...(email === undefined ? {} : { email: normalizeEmail(email) }),
-        ...(permissions === undefined ? {} : { permissions }),
-      });
+      const result = await updateStaff(
+        ctx.env.DB,
+        current,
+        {
+          ...(name === undefined ? {} : { name }),
+          ...(email === undefined ? {} : { email: normalizeEmail(email) }),
+          ...(permissions === undefined ? {} : { permissions }),
+        },
+        ctx.get("user").id,
+      );
 
       return result === "email_taken"
         ? apiError(ctx, "user_exists", 409)
@@ -136,7 +145,7 @@ export const adminUsers = new Hono<HonoEnv>()
       return apiError(ctx, "cannot_delete_own_account", 400);
     }
 
-    return (await removeStaff(ctx.env.DB, userId))
+    return (await removeStaff(ctx.env.DB, userId, ctx.get("user").id))
       ? apiSuccess(ctx, { removed: true })
       : notFound(ctx);
   });

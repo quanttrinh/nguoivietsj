@@ -2,8 +2,9 @@
 resource "cloudflare_bot_management" "this" {
   zone_id = local.zone_id
 
-  fight_mode = true
-  enable_js  = true
+  # Off because our content policy blocks the script Cloudflare adds to pages.
+  fight_mode = false
+  enable_js  = false
 
   # AI Labyrinth: trap crawlers that ignore robots.txt.
   crawler_protection = "enabled"

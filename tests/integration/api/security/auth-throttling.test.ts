@@ -259,13 +259,16 @@ describe("abuse controls enforced end-to-end", () => {
 
     await api.request("/api/auth/code", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "x-turnstile-token": "test-token" },
       body: JSON.stringify({ email: "admin@example.com", type: "sign-in" }),
     });
 
     const response = await api.request(flow.path, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        ...(flow.path === "/api/auth/code" ? { "x-turnstile-token": "test-token" } : {}),
+      },
       body: JSON.stringify(flow.body),
     });
 
@@ -290,7 +293,7 @@ describe("abuse controls enforced end-to-end", () => {
 
     const response = await api.request("/api/auth/code", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "x-turnstile-token": "test-token" },
       body: JSON.stringify({ email: "admin@example.com", type: "sign-in" }),
     });
 

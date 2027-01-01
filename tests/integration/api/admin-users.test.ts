@@ -160,6 +160,81 @@ describe("staff changes", () => {
     expect(await statusOf(send(api, "PATCH", `/${id}`, { name: "Gone" }))).toBe(404);
   });
 
+  test("records staff permission changes in staff_audit_log", async ({ api }) => {
+    const admin = await find(api, ADMIN);
+    const email = `${crypto.randomUUID()}@example.com`;
+    const created = await create(api, { email, permissions: ["registrations"] });
+
+    // Duplicate email should not add an audit row.
+    expect(await statusOf(send(api, "POST", "", { name: "Dup", email, permissions: [] }))).toBe(
+      409,
+    );
+
+    // Renaming or keeping the same permission set should not add an audit row.
+    expect(await statusOf(send(api, "PATCH", `/${created.id}`, { name: "Renamed" }))).toBe(200);
+    expect(
+      await statusOf(send(api, "PATCH", `/${created.id}`, { permissions: ["registrations"] })),
+    ).toBe(200);
+
+    // Rejected email conflict should not add an audit row.
+    expect(
+      await statusOf(
+        send(api, "PATCH", `/${created.id}`, { email: STAFF, permissions: ["checkIn"] }),
+      ),
+    ).toBe(409);
+
+    // Permission change should be recorded.
+    expect(
+      await statusOf(
+        send(api, "PATCH", `/${created.id}`, { permissions: ["checkIn", "payments"] }),
+      ),
+    ).toBe(200);
+
+    // Removing the account should record the final permissions and clear target_id.
+    expect(await statusOf(send(api, "DELETE", `/${created.id}`))).toBe(200);
+    expect(await statusOf(send(api, "DELETE", `/${created.id}`))).toBe(404);
+
+    const { results } = await api.db
+      .prepare(
+        "SELECT actor_id, target_id, action, details FROM staff_audit_log WHERE json_extract(details, '$.email') = ? ORDER BY rowid ASC",
+      )
+      .bind(email)
+      .all<{
+        actor_id: string | null;
+        target_id: string | null;
+        action: string;
+        details: string;
+      }>();
+
+    expect(
+      results.map((row) => ({
+        actorId: row.actor_id,
+        targetId: row.target_id,
+        action: row.action,
+        details: JSON.parse(row.details) as Record<string, unknown>,
+      })),
+    ).toEqual([
+      {
+        actorId: admin.id,
+        targetId: null,
+        action: "staff_created",
+        details: { email, permissions: ["registrations"] },
+      },
+      {
+        actorId: admin.id,
+        targetId: null,
+        action: "staff_permissions_changed",
+        details: { email, before: ["registrations"], after: ["checkIn", "payments"] },
+      },
+      {
+        actorId: admin.id,
+        targetId: null,
+        action: "staff_removed",
+        details: { email, permissions: ["checkIn", "payments"] },
+      },
+    ]);
+  });
+
   test("lets people rename themselves, but not change their own permissions or delete themselves", async ({
     api,
   }) => {

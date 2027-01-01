@@ -139,6 +139,52 @@ describe("public events API", () => {
     expect(response.status).toBe(404);
   });
 
+  test("hides published events without an end time 24 hours after they start", async ({ api }) => {
+    const eventId = await eventIdBySlug(api.db, DETAIL_SLUG);
+    const original = await api.db
+      .prepare("SELECT starts_at, ends_at FROM events WHERE id = ?")
+      .bind(eventId)
+      .first<{ starts_at: number | null; ends_at: number | null }>();
+
+    const listedSlugs = async () => {
+      const response = await api.request("/api/events");
+      const body = await parseJson<{ data: { events: { slug: string }[] } }>(response);
+
+      return body.data.events.map((event) => event.slug);
+    };
+
+    try {
+      // Undated event stays listed.
+      await api.db
+        .prepare("UPDATE events SET starts_at = NULL, ends_at = NULL WHERE id = ?")
+        .bind(eventId)
+        .run();
+      expect(await listedSlugs()).toContain(DETAIL_SLUG);
+      expect((await api.request(`/api/events/${DETAIL_SLUG}`)).status).toBe(200);
+
+      // Started 12 hours ago with no end time stays listed.
+      await api.db
+        .prepare("UPDATE events SET starts_at = ?, ends_at = NULL WHERE id = ?")
+        .bind(Date.now() - 12 * 60 * 60 * 1000, eventId)
+        .run();
+      expect(await listedSlugs()).toContain(DETAIL_SLUG);
+      expect((await api.request(`/api/events/${DETAIL_SLUG}`)).status).toBe(200);
+
+      // Started 25 hours ago with no end time is hidden.
+      await api.db
+        .prepare("UPDATE events SET starts_at = ?, ends_at = NULL WHERE id = ?")
+        .bind(Date.now() - 25 * 60 * 60 * 1000, eventId)
+        .run();
+      expect(await listedSlugs()).not.toContain(DETAIL_SLUG);
+      expect((await api.request(`/api/events/${DETAIL_SLUG}`)).status).toBe(404);
+    } finally {
+      await api.db
+        .prepare("UPDATE events SET starts_at = ?, ends_at = ? WHERE id = ?")
+        .bind(original?.starts_at ?? null, original?.ends_at ?? null, eventId)
+        .run();
+    }
+  });
+
   test("reports no remaining count for a ticket without a limit", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, REGISTRATION_SLUG);
     const ticket = await api.db

@@ -12,7 +12,14 @@ interface SessionBody {
 }
 
 const post = (api: ApiHarness, path: string, body: unknown): Promise<Response> =>
-  api.request(path, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
+  api.request(path, {
+    method: "POST",
+    headers: {
+      ...JSON_HEADERS,
+      ...(path === "/api/auth/code" ? { "x-turnstile-token": "test-token" } : {}),
+    },
+    body: JSON.stringify(body),
+  });
 
 /** Ask for a code and return the one that was emailed. */
 async function emailedCode(api: ApiHarness, email: string): Promise<string> {
@@ -122,6 +129,20 @@ describe("staff sign-in", () => {
     { path: "/api/auth/sign-in", body: { email: ADMIN, code: "1234567" } },
   ])("rejects $body at $path", async ({ path, body }, { api }) => {
     expect(await statusOf(post(api, path, body))).toBe(400);
+  });
+
+  test("requires Turnstile before emailing a code", async ({ api }) => {
+    const sent = api.sentEmails.length;
+    const response = await api.request("/api/auth/code", {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ email: ADMIN }),
+    });
+    await api.settle();
+
+    expect(response.status).toBe(403);
+    expect(await errorCodeOf(response)).toBe("turnstile_required");
+    expect(api.sentEmails).toHaveLength(sent);
   });
 
   test("still answers when the email can't be sent", async ({ api }) => {

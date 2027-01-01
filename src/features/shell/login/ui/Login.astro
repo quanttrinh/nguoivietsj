@@ -22,6 +22,7 @@ const t = getT(Astro.currentLocale);
         class={layout.stack}
         data-submitting-label={t("login.submitting")}
         data-unavailable-message={t("login.unavailable")}
+        data-turnstile-message={t("engineRegistration.errors.turnstile")}
       >
         <qui-field required>
           <qui-field-label>{t("shared.email")}</qui-field-label>
@@ -34,6 +35,7 @@ const t = getT(Astro.currentLocale);
             autocomplete="email"
           />
         </qui-field>
+        <div data-login-turnstile></div>
         <qui-button type="submit" variant="filled">
           {t("login.submit")}
         </qui-button>
@@ -62,13 +64,20 @@ const t = getT(Astro.currentLocale);
 
 <script>
   import { sendSignInCode, signInWithCode } from "~/features/auth/client/sign-in";
+  import { STAFF_SIGN_IN_TURNSTILE_ACTION } from "~/features/auth/turnstile";
   import { apiErrorMessage } from "~/platform/client/api/client";
   import { focusControl, readFormValue } from "~/platform/client/form-controls";
   import { safeRedirect } from "~/platform/client/navigation";
+  import { mountTurnstile } from "~/platform/client/turnstile";
 
   const notice = document.querySelector<HTMLElement>("[data-login-notice]");
   const emailForm = document.querySelector<HTMLFormElement>("[data-login-form]");
   const codeForm = document.querySelector<HTMLFormElement>("[data-login-code]");
+  const turnstileContainer = document.querySelector<HTMLElement>("[data-login-turnstile]");
+  const turnstileWidget =
+    turnstileContainer === null
+      ? null
+      : mountTurnstile(turnstileContainer, STAFF_SIGN_IN_TURNSTILE_ACTION);
   let email = "";
 
   function showNotice(message: string): void {
@@ -105,9 +114,23 @@ const t = getT(Astro.currentLocale);
 
   emailForm?.addEventListener("submit", (event) => {
     event.preventDefault();
+    const turnstileToken = readFormValue(emailForm, "turnstileToken").trim();
+
+    if (turnstileContainer !== null && turnstileToken === "") {
+      showNotice(emailForm.dataset.turnstileMessage ?? "");
+      return;
+    }
+
     void submit(emailForm, async () => {
       email = readFormValue(emailForm, "email").trim();
-      await sendSignInCode(email);
+
+      try {
+        await sendSignInCode(email, turnstileToken);
+      } catch (error) {
+        turnstileWidget?.reset();
+        throw error;
+      }
+
       emailForm.hidden = true;
 
       if (codeForm !== null) {

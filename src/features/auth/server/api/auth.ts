@@ -10,6 +10,7 @@ import {
   saveSessionCookie,
   startStaffSession,
 } from "~/features/auth/server/session";
+import { STAFF_SIGN_IN_TURNSTILE_ACTION } from "~/features/auth/turnstile";
 import type { Locale } from "~/platform/i18n/locales";
 import { resolveRequestLocale } from "~/platform/i18n/resolve";
 import { onInvalid } from "~/platform/server/api/on-invalid";
@@ -19,6 +20,7 @@ import {
   rateLimit,
   type RateLimitPolicy,
 } from "~/platform/server/middleware/rate-limit";
+import { requireTurnstile } from "~/platform/server/middleware/turnstile";
 import { emailSchema, normalizeEmail } from "~/platform/utils/email";
 
 const codeRequestSchema = type({ email: emailSchema });
@@ -47,6 +49,7 @@ export const authRoutes = new Hono<HonoEnv>()
   .post(
     "/code",
     rateLimit(SEND_LIMIT),
+    requireTurnstile(STAFF_SIGN_IN_TURNSTILE_ACTION),
     sValidator("json", codeRequestSchema, onInvalid),
     async (ctx) => {
       const email = normalizeEmail(ctx.req.valid("json").email);

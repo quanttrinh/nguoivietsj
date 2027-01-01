@@ -93,8 +93,19 @@ export async function listEvents(
   };
 }
 
-const isPublic = (now: Date) =>
-  and(eq(events.status, EVENT_STATUS.published), or(isNull(events.endsAt), gt(events.endsAt, now)));
+const UNENDED_EVENT_GRACE_MS = 24 * 60 * 60 * 1000;
+
+const isPublic = (now: Date) => {
+  const startCutoff = new Date(now.getTime() - UNENDED_EVENT_GRACE_MS);
+
+  return and(
+    eq(events.status, EVENT_STATUS.published),
+    or(
+      gt(events.endsAt, now),
+      and(isNull(events.endsAt), or(isNull(events.startsAt), gt(events.startsAt, startCutoff))),
+    ),
+  );
+};
 
 export async function listPublicEvents(
   db: DrizzleD1Database,

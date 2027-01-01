@@ -155,10 +155,10 @@ Simpler and faster:
 
 To decide:
 
-- [ ] Anyone who knows a staff email can use up its 10 codes for the day. People already signed in are not affected. Turnstile on the sign-in page would prevent it
-- [ ] Bot Fight Mode adds [a script to every page](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/javascript-detections/) that the content policy blocks. Turning it off would avoid the console error, and forms keep Turnstile and rate limits
-- [ ] Changes to staff permissions are not recorded
-- [ ] A public event without an end time stays listed until staff archive it
+- [x] Anyone who knows a staff email can use up its 10 codes for the day. People already signed in are not affected. Turnstile on the sign-in page (`POST /api/auth/code`) now prevents it
+- [x] Bot Fight Mode adds [a script to every page](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/javascript-detections/) that the content policy blocks. Turned off (`fight_mode` and `enable_js`), and forms keep Turnstile and rate limits
+- [x] Changes to staff permissions are recorded in `staff_audit_log`
+- [x] A public event without an end time comes off the public list automatically 24 hours after its start time
 
 ## Architecture
 
@@ -191,11 +191,12 @@ src/
 
 ## Data model
 
-15 tables replace 24. All dates are UTC epoch milliseconds, and money is in minor units.
+16 tables replace 24. All dates are UTC epoch milliseconds, and money is in minor units.
 
 | Table                             | Purpose                                                                              | State |
 | --------------------------------- | ------------------------------------------------------------------------------------ | ----- |
 | `user`                            | Staff accounts and permissions                                                       | done  |
+| `staff_audit_log`                 | Who changed staff permissions, and when                                              | done  |
 | `staff_codes`, `staff_sessions`   | Staff sign-in                                                                        | done  |
 | `events`                          | Status, dates, limits, payment hold, and JSON for text, location and payment options | done  |
 | `event_slugs`                     | Main and old slugs                                                                   | done  |
@@ -348,7 +349,7 @@ Tasks:
 - [x] Replace roles with permissions, in the database, API and staff form
 - [x] Give check-in staff the list of published events, with links straight to check-in
 - [x] Test what every permission allows, and which one each route needs
-- [ ] Record permission changes. The audit log only holds changes to an event, and there is no screen for others yet
+- [x] Record permission changes in `staff_audit_log`
 
 Left out: limits per event, and rules that depend on the data, such as "only their own events". CASL supports both on the server if they are needed.
 

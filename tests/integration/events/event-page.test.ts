@@ -1,5 +1,5 @@
 import { drizzle } from "drizzle-orm/d1";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 
 import { findEventPreview } from "~/features/events/server/events/store";
 import { eventPage, previewDescription } from "~/features/events/server/pages/event-page";
@@ -44,11 +44,31 @@ describe("event pages", () => {
     expect(response?.headers.get("location")).toBe(location);
   });
 
+  test("caches a found event page briefly without its shell etag", async () => {
+    vi.stubGlobal(
+      "HTMLRewriter",
+      class {
+        on() {
+          return this;
+        }
+        transform(page: Response) {
+          return page;
+        }
+      },
+    );
+    const response = await open("/en/events/summer-picnic-2027");
+
+    expect(response?.status).toBe(200);
+    expect(response?.headers.has("etag")).toBe(false);
+    expect(response?.headers.get("cache-control")).toBe("public, max-age=10, s-maxage=30");
+  });
+
   test("an unknown event shows the page as not found", async () => {
     const response = await open("/en/events/no-such-event");
 
     expect(response?.status).toBe(404);
     expect(response?.headers.has("etag")).toBe(false);
+    expect(response?.headers.get("cache-control")).toBe("no-cache");
   });
 
   test.for([

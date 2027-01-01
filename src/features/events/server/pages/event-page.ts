@@ -6,6 +6,8 @@ import { findEventPreview, type EventPreview } from "~/features/events/server/ev
 import { isLocale, type Locale } from "~/platform/i18n";
 import { dateTimeFormatter } from "~/platform/utils/format";
 
+const EVENT_PAGE_CACHE_CONTROL = "public, max-age=10, s-maxage=30";
+
 interface EventPageOptions {
   url: URL;
   db: DrizzleD1Database;
@@ -86,6 +88,19 @@ function redirectOldLink(url: URL, locale: Locale): Response {
   return redirect(slug === "" ? `/${locale}/events` : eventPath(locale, slug), search, 301);
 }
 
+async function loadPreview(
+  db: DrizzleD1Database,
+  slug: string,
+): Promise<EventPreview | null | "error"> {
+  try {
+    return await findEventPreview(db, slug, new Date());
+  } catch (error) {
+    // The page still loads and shows its own error if the database stays unavailable.
+    console.error("Could not load the event for its page", error);
+    return "error";
+  }
+}
+
 /** Serve `/vi/events/slug` from the prerendered page, or return null for any other path. */
 export async function eventPage(options: EventPageOptions): Promise<Response | null> {
   const { url, db, origin, loadPage } = options;
@@ -105,27 +120,23 @@ export async function eventPage(options: EventPageOptions): Promise<Response | n
     return null;
   }
 
-  let event: EventPreview | null = null;
-  let status = 200;
-
-  try {
-    event = await findEventPreview(db, slug, new Date());
-    status = event === null ? 404 : 200;
-  } catch (error) {
-    // The page still loads and shows its own error if the database stays unavailable.
-    console.error("Could not load the event for its page", error);
-  }
+  const [preview, shell] = await Promise.all([
+    loadPreview(db, slug),
+    loadPage(`/${locale}/events/registration/`),
+  ]);
+  const event = preview === "error" ? null : preview;
 
   if (event !== null && event.slug !== slug) {
+    await shell.body?.cancel();
     return redirect(eventPath(locale, event.slug), url.searchParams, 302);
   }
 
-  const shell = await loadPage(`/${locale}/events/registration/`);
+  const status = preview === null ? 404 : 200;
   const page = event === null ? shell : withEventDetails(shell, event, locale, origin);
   const headers = new Headers(page.headers);
   // The tag describes the page before the event was added.
   headers.delete("etag");
-  headers.set("cache-control", "no-cache");
+  headers.set("cache-control", event !== null && shell.ok ? EVENT_PAGE_CACHE_CONTROL : "no-cache");
 
   return new Response(page.body, { status: shell.ok ? status : shell.status, headers });
 }
