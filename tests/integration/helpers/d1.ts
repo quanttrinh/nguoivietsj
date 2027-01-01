@@ -12,30 +12,6 @@ const MIGRATIONS = import.meta.glob<string>("../../../drizzle/main/*/migration.s
   eager: true,
 });
 
-/** Split a generated SQL script into statements without breaking quoted text. */
-function splitStatements(sql: string): string[] {
-  const statements: string[] = [];
-  let current = "";
-  let quoted = false;
-
-  for (const char of sql) {
-    current += char;
-
-    if (char === "'") {
-      quoted = !quoted;
-    } else if (char === ";" && !quoted) {
-      statements.push(current.trim());
-      current = "";
-    }
-  }
-
-  if (current.trim().length > 0) {
-    statements.push(current.trim());
-  }
-
-  return statements.filter((statement) => statement.length > 0);
-}
-
 async function applyMigrations(db: D1, migrations: Record<string, string>): Promise<void> {
   const scripts = Object.keys(migrations)
     .toSorted()
@@ -52,8 +28,8 @@ async function applyMigrations(db: D1, migrations: Record<string, string>): Prom
   }
 }
 
-async function runScript(db: D1, sql: string): Promise<void> {
-  await db.batch(splitStatements(sql).map((statement) => db.prepare(statement)));
+async function runStatements(db: D1, statements: readonly string[]): Promise<void> {
+  await db.batch(statements.map((statement) => db.prepare(statement)));
 }
 
 /** Start an empty database with every migration applied. */
@@ -83,8 +59,7 @@ export async function startDatabase(): Promise<{ db: D1; dispose: () => Promise<
 /** Start a database with the same data as `mise run db seed`. */
 export async function startSeededDatabase(): ReturnType<typeof startDatabase> {
   const database = await startDatabase();
-  await runScript(database.db, seedUsersSql());
-  await runScript(database.db, seedEventSql().sql);
+  await runStatements(database.db, [seedUsersSql(), ...seedEventSql().statements]);
 
   return database;
 }

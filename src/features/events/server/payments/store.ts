@@ -43,49 +43,28 @@ export function latestPayments(
   const latest = new Map<string, PaymentRecord>();
 
   for (const row of rows) {
-    if (!latest.has(row.registrationId)) {
-      latest.set(row.registrationId, toPayment(row, currencyFor(row.registrationId)));
-    }
+    latest.getOrInsertComputed(row.registrationId, () =>
+      toPayment(row, currencyFor(row.registrationId)),
+    );
   }
 
   return [...latest.values()];
 }
 
-/** Latest completed payment for each registration. */
-async function findPayments(
-  db: DrizzleD1Database,
-  registrationIds: readonly string[],
-): Promise<PaymentRecord[]> {
-  if (registrationIds.length === 0) {
-    return [];
-  }
-
-  const rows = await db
-    .select({ payment: payments, currency: registrations.currency })
-    .from(payments)
-    .innerJoin(registrations, eq(registrations.id, payments.registrationId))
-    .where(
-      and(inArray(payments.registrationId, [...registrationIds]), eq(payments.status, "completed")),
-    )
-    .orderBy(desc(payments.createdAt), desc(payments.id));
-  const latest = new Map<string, PaymentRecord>();
-
-  for (const { payment, currency } of rows) {
-    if (!latest.has(payment.registrationId)) {
-      latest.set(payment.registrationId, toPayment(payment, currency));
-    }
-  }
-
-  return [...latest.values()];
-}
-
+/** Latest completed payment for one registration. */
 async function findPayment(
   db: DrizzleD1Database,
   registrationId: string,
 ): Promise<PaymentRecord | null> {
-  const [payment] = await findPayments(db, [registrationId]);
+  const [row] = await db
+    .select({ payment: payments, currency: registrations.currency })
+    .from(payments)
+    .innerJoin(registrations, eq(registrations.id, payments.registrationId))
+    .where(and(eq(payments.registrationId, registrationId), eq(payments.status, "completed")))
+    .orderBy(desc(payments.createdAt), desc(payments.id))
+    .limit(1);
 
-  return payment ?? null;
+  return row === undefined ? null : toPayment(row.payment, row.currency);
 }
 
 export interface PaymentInput {

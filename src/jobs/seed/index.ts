@@ -311,9 +311,9 @@ function buildRows(): { cleanup: string[]; inserts: string[]; tokens: [string, s
   };
 }
 
-export function seedEventSql(): { sql: string; tokens: [string, string][] } {
+export function seedEventSql(): { statements: string[]; tokens: [string, string][] } {
   const { cleanup, inserts, tokens } = buildRows();
-  return { sql: [...cleanup, ...inserts].join("\n"), tokens };
+  return { statements: [...cleanup, ...inserts], tokens };
 }
 
 /** Seed local staff accounts, who sign in with an emailed code. */
@@ -358,9 +358,9 @@ export async function seed(database: D1Target): Promise<void> {
     throw new Error("Seed data is local-only.");
   }
 
-  const { sql: seedSql, tokens } = seedEventSql();
+  const { statements, tokens } = seedEventSql();
   await database.execute(seedUsersSql());
-  await database.execute(seedSql);
+  await database.execute(statements.join("\n"));
 
   console.log("Sign in as admin@example.com or staff@example.com. Test status links:");
   for (const [name, token] of tokens) {

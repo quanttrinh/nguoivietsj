@@ -24,21 +24,14 @@ const HMAC_ALGORITHM = { name: "HMAC", hash: "SHA-256" } as const;
 const hmacKeys = new Map<string, Promise<CryptoKey>>();
 
 function hmacKey(secret: string): Promise<CryptoKey> {
-  const cached = hmacKeys.get(secret);
-
-  if (cached !== undefined) {
-    return cached;
-  }
-
-  const imported = crypto.subtle
-    .importKey("raw", TEXT_ENCODER.encode(secret), HMAC_ALGORITHM, false, ["sign"])
-    .catch((error: unknown) => {
-      hmacKeys.delete(secret);
-      throw error;
-    });
-  hmacKeys.set(secret, imported);
-
-  return imported;
+  return hmacKeys.getOrInsertComputed(secret, (key) =>
+    crypto.subtle
+      .importKey("raw", TEXT_ENCODER.encode(key), HMAC_ALGORITHM, false, ["sign"])
+      .catch((error: unknown) => {
+        hmacKeys.delete(key);
+        throw error;
+      }),
+  );
 }
 
 /** A keyed hash, because a plain hash of six digits is quick to reverse. */
