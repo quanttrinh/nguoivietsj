@@ -28,7 +28,7 @@ import { dateTimeFormatter, formatMoney } from "~/platform/utils/format";
 import { sendPendingEmails, type PendingEmail, type SendPendingOptions } from "./outbox";
 import { EVENT_EMAIL_TEXT, type EventEmailText } from "./text";
 
-export const EVENT_EMAIL_FROM = { local: "events", name: "Người Việt SJ Events" } as const;
+export const EVENT_EMAIL_FROM = { local: "no-reply", name: "Người Việt SJ Events" } as const;
 const QR_CONTENT_ID = "checkin-qr";
 
 interface EmailFacts {
@@ -185,6 +185,7 @@ function toMessage(kind: PendingEmail["kind"], facts: EmailFacts): EmailMessage 
       subject: `${content.heading}: ${eventTitle}`,
       greeting: text.greeting(registration.fullName),
       button: { label: text.viewStatus, url: statusUrl },
+      footer: content.footer === undefined ? text.noReply : `${content.footer} ${text.noReply}`,
     },
     ...(content.qr === undefined
       ? {}

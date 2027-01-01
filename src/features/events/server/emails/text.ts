@@ -16,6 +16,7 @@ export interface EventEmailText {
   nothingToPay: string;
   viewStatus: string;
   linkLifetime: string;
+  noReply: string;
   received: { heading: string; body: (event: string) => string; status: string };
   confirmed: { heading: string; body: (event: string) => string; qrTitle: string; qrHelp: string };
   reminder: {
@@ -58,6 +59,7 @@ export const EVENT_EMAIL_TEXT: Record<Locale, EventEmailText> = {
     nothingToPay: "No payment is required for this registration.",
     viewStatus: "View registration status",
     linkLifetime: "This link works for 90 days. After that, request a code from the status page.",
+    noReply: "This is an automated no-reply email. Please do not reply directly to this message.",
     received: {
       heading: "Registration received",
       body: (event) => `We received your registration for ${event}.`,
@@ -108,6 +110,8 @@ export const EVENT_EMAIL_TEXT: Record<Locale, EventEmailText> = {
     viewStatus: "Voir mon inscription",
     linkLifetime:
       "Ce lien fonctionne pendant 90 jours. Ensuite, demandez un code sur la page de statut.",
+    noReply:
+      "Ce courriel est envoyé automatiquement sans réponse possible. Veuillez ne pas y répondre directement.",
     received: {
       heading: "Inscription reçue",
       body: (event) => `Nous avons reçu votre inscription à ${event}.`,
@@ -162,6 +166,8 @@ export const EVENT_EMAIL_TEXT: Record<Locale, EventEmailText> = {
     viewStatus: "Xem đăng ký của tôi",
     linkLifetime:
       "Liên kết này dùng được trong 90 ngày. Sau đó, hãy yêu cầu mã trên trang trạng thái đăng ký.",
+    noReply:
+      "Đây là email tự động không nhận phản hồi. Vui lòng không trả lời trực tiếp email này.",
     received: {
       heading: "Đã nhận đăng ký",
       body: (event) => `Chúng tôi đã nhận đăng ký của bạn cho ${event}.`,

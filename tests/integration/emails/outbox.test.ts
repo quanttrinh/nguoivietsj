@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { events } from "~/features/events/server/db/events";
 import { emails, registrations } from "~/features/events/server/db/registrations";
 import { remindAttendees } from "~/features/events/server/emails/announcements";
+import { sendEventEmails } from "~/features/events/server/emails/messages";
 import { sendPendingEmails, type SendEmails } from "~/features/events/server/emails/outbox";
 
 import { startDatabase } from "../helpers/d1";
@@ -219,5 +220,40 @@ describe("pending emails", () => {
     // Too late once the event has started.
     expect(await countSent(db, acceptAll, startsAt)).toBe(0);
     expect(await db.$count(emails)).toBe(0);
+  });
+
+  it("sends event emails from no-reply with the automated footer", async () => {
+    await owe("received-no-reply");
+    const fetchMock = vi.fn((_url: string, _init?: RequestInit) =>
+      Promise.resolve(
+        new Response(JSON.stringify({ responses: [{ success: true }] }), { status: 200 }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await sendEventEmails(
+      {
+        MAILTRAP_API_URL: "https://mailtrap.example/api/send",
+        MAILTRAP_API_TOKEN: "token",
+        MAILTRAP_FROM_DOMAIN: "example.com",
+        MAILTRAP_TEMPLATE: "tpl",
+      } as unknown as Env,
+      db,
+      "https://example.com",
+      { registrationId: "person" },
+    );
+
+    const [, receivedInit] = fetchMock.mock.calls[0] ?? [];
+    const receivedPayload = JSON.parse(
+      typeof receivedInit?.body === "string" ? receivedInit.body : "{}",
+    ) as {
+      requests: { from: { email: string }; template_variables: { footer?: string } }[];
+    };
+    expect(receivedPayload.requests[0]).toMatchObject({
+      from: { email: "no-reply@example.com" },
+    });
+    expect(receivedPayload.requests[0]?.template_variables.footer).toContain(
+      "This is an automated no-reply email. Please do not reply directly to this message.",
+    );
   });
 });
