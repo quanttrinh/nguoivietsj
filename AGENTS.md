@@ -4,7 +4,7 @@ This file records rules learned the hard way on this repo. Read it before changi
 `tools/`, `src/platform/i18n/`, or any Preact component.
 
 Top-level layout keeps concerns separate: `src/` is the runtime app, `infra/` is cloud OpenTofu
-infrastructure, `tools/` holds build, database, and local dev tooling,
+infrastructure, `tools/` holds build, database, and local dev tooling (including the Mailtrap mock),
 and `tests/` holds tests.
 
 ## 0. Non-negotiable repo conventions

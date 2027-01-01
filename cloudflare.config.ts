@@ -8,9 +8,18 @@ function rateLimit(namespace: string, limit: number) {
 
 export default defineConfig(({ mode }) => {
   const staging = mode === "staging";
+  const deployed = staging || mode === "production";
   // The deploy workflow reads the database and template from OpenTofu.
-  const databaseId =
-    staging || mode === "production" ? process.env.D1_DATABASE_ID : config.localDatabaseId;
+  const databaseId = deployed ? process.env.D1_DATABASE_ID : config.localDatabaseId;
+  const localMailtrapUrl = process.env.MAILTRAP_API_URL ?? "";
+  const mailtrapApiUrl = deployed
+    ? "https://send.api.mailtrap.io/api/send"
+    : localMailtrapUrl === ""
+      ? "https://send.api.mailtrap.io/api/send"
+      : localMailtrapUrl;
+  const mailtrapTemplate = deployed
+    ? (process.env.MAILTRAP_TEMPLATE ?? "")
+    : (process.env.MAILTRAP_TEMPLATE ?? (localMailtrapUrl === "" ? "" : "local"));
   const { worker, hostname, database } = config.environments[staging ? "staging" : "production"];
 
   return {
@@ -42,7 +51,7 @@ export default defineConfig(({ mode }) => {
           name: database,
           ...(databaseId === undefined ? {} : { id: databaseId }),
         }),
-        MAILTRAP_TEMPLATE: bindings.text(process.env.MAILTRAP_TEMPLATE ?? ""),
+        MAILTRAP_TEMPLATE: bindings.text(mailtrapTemplate),
         PUBLIC_ORIGIN: bindings.text(`https://${hostname}`),
         TURNSTILE_SCRIPT_URL: bindings.text(
           "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
@@ -50,7 +59,7 @@ export default defineConfig(({ mode }) => {
         TURNSTILE_SITEVERIFY_URL: bindings.text(
           "https://challenges.cloudflare.com/turnstile/v0/siteverify",
         ),
-        MAILTRAP_API_URL: bindings.text("https://send.api.mailtrap.io/api/send"),
+        MAILTRAP_API_URL: bindings.text(mailtrapApiUrl),
         MAILTRAP_FROM_DOMAIN: bindings.text("nguoivietsj.ca"),
         TURNSTILE_SECRET: bindings.secret(),
         MAILTRAP_API_TOKEN: bindings.secret(),

@@ -18,6 +18,7 @@ opentofu = "1.13.10"
 # arbitre uses it to lint the shell scripts in workflows.
 shellcheck = "0.12.0"
 zizmor = "1.34.0"
+"npm:@mockoon/cli" = "9.12.0"
 
 [tasks.install]
 description = "Install the packages. Doppler has the token for the private one"
@@ -48,6 +49,10 @@ run = "vitest run"
 [tasks.fmt]
 description = "Format every file"
 run = ["oxfmt", "tofu fmt -recursive infra"]
+
+[tasks.mail]
+description = "Start the local Mailtrap API mock and HTML inbox at http://127.0.0.1:3550/inbox"
+run = "mockoon-cli start --data tools/mailtrap/mockoon.json --hostname 127.0.0.1 --port 3550 --log-transaction"
 
 [tasks.db]
 description = "Migrate, seed or add staff to a database. Run it alone for the list"

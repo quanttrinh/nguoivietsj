@@ -39,6 +39,7 @@ Coding-agent skills and MCP servers are pinned with [APM](https://microsoft.gith
 | Command                                   | Purpose                                  |
 | ----------------------------------------- | ---------------------------------------- |
 | `mise run dev`                            | Local site                               |
+| `mise run mail`                           | Local Mailtrap API mock and HTML inbox   |
 | `mise run check`                          | Every check that isn't a test            |
 | `mise run test`                           | Unit, integration and browser tests      |
 | `mise run build`                          | Build, and check that it can be deployed |

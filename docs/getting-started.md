@@ -26,6 +26,15 @@ Useful pages:
 - Events: `http://localhost:4321/en/events/`
 - Registration: `http://localhost:4321/en/events/registration?slug=summer-picnic-2027`
 - Staff: `http://localhost:4321/en/admin/events`
+- Local email inbox (with `mise run mail`): `http://127.0.0.1:3550/inbox`
+
+To test emails offline without a Mailtrap Cloud Sandbox, run `mise run mail` (powered by the declarative Mockoon config in `tools/mailtrap/mockoon.json`), add `MAILTRAP_API_TOKEN=local-dev` to `.dev.vars`, and start the dev server with:
+
+```sh
+MAILTRAP_API_URL=http://127.0.0.1:3550/api/send mise run dev
+```
+
+You can also put `MAILTRAP_API_URL = "http://127.0.0.1:3550/api/send"` under `[env]` in your gitignored `mise.local.toml`.
 
 ## Configuration
 
