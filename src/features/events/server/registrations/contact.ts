@@ -35,14 +35,20 @@ export async function changeContact(
         eq(auditLog.action, AUDIT_ACTION.registrationContact),
       ),
     );
-  const allowed = and(
+  const editable = and(
     eq(registrations.id, registrationId),
     isNull(registrations.cancelledAt),
     isNull(registrations.checkedInAt),
-    sql`${changes} < ${MAX_CHANGES}`,
   );
-  const isNewEmail = and(allowed, sql`${registrations.email} IS NOT ${email}`);
-  const moved = db.select({ id: registrations.id }).from(registrations).where(isNewEmail);
+  const isNewEmail = sql`${registrations.email} IS NOT ${email}`;
+  const isNewPhone =
+    phone === null
+      ? sql`0`
+      : sql`${registrations.phone} IS NOT NULL AND ${registrations.phone} IS NOT ${phone}`;
+  const actuallyChanged = sql`(${isNewEmail} OR ${isNewPhone})`;
+  const allowed = and(editable, sql`${changes} < ${MAX_CHANGES}`, actuallyChanged);
+  const emailChanged = and(allowed, isNewEmail);
+  const moved = db.select({ id: registrations.id }).from(registrations).where(emailChanged);
   const results = await db.batch([
     // Kept but expired, because the daily limit counts them.
     db
@@ -62,8 +68,14 @@ export async function changeContact(
       SELECT ${newId()}, ${registrations.id},
         iif(${registrations.paidMinor} > 0 AND ${registrations.paidMinor} >= ${registrations.amountDueMinor}, 'payment_confirmed', 'registration_received'),
         ${now.getTime()}
-      FROM ${registrations} WHERE ${isNewEmail}
+      FROM ${registrations} WHERE ${emailChanged}
     `),
+    auditRegistrationWhen(db, { actorId: null, action: AUDIT_ACTION.registrationContact }, allowed),
+    // Identical retries succeed without writing an audit entry or using up the change limit.
+    db
+      .select({ id: registrations.id })
+      .from(registrations)
+      .where(and(editable, sql`NOT (${actuallyChanged})`)),
     db
       .update(registrations)
       .set({
@@ -74,8 +86,7 @@ export async function changeContact(
       })
       .where(allowed)
       .returning({ id: registrations.id }),
-    auditRegistrationWhen(db, { actorId: null, action: AUDIT_ACTION.registrationContact }, allowed),
   ]);
 
-  return results[3].length === 1;
+  return results[4].length === 1 || results[5].length === 1;
 }

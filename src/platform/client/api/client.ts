@@ -97,6 +97,35 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
   return typeof message === "string" && message !== "" ? message : fallback;
 }
 
+const TRANSIENT_STATUSES = new Set([502, 503, 504]);
+const RETRY_DELAY_MS = 400;
+
+/** Retry an idempotent mutation once on a network drop or transient gateway error. */
+export async function retryIdempotent<TResponse extends { status: number }>(
+  send: (headers: Record<string, string>) => Promise<TResponse>,
+  key: string,
+): Promise<TResponse> {
+  const headers = { "idempotency-key": key };
+
+  try {
+    const response = await send(headers);
+
+    if (!TRANSIENT_STATUSES.has(response.status)) {
+      return response;
+    }
+  } catch (error) {
+    if (!(error instanceof TypeError)) {
+      throw error;
+    }
+  }
+
+  await new Promise((resolve) => {
+    setTimeout(resolve, RETRY_DELAY_MS);
+  });
+
+  return send(headers);
+}
+
 /** Like `apiErrorMessage`, with the names of the fields the server rejected. */
 export function apiFieldsMessage(error: unknown, fallback: string): string {
   const { fields } = errorDetails(error);

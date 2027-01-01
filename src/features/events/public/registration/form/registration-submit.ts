@@ -7,6 +7,7 @@ import {
   apiErrorMessage,
   ApiRequestError,
   readApiJson,
+  retryIdempotent,
 } from "~/platform/client/api/client";
 import type { ApiIssue } from "~/platform/contracts/response";
 import type { Translator } from "~/platform/i18n/translate";
@@ -145,13 +146,14 @@ export async function postStaffRegistration(
   eventId: string,
   payload: RegistrationPayload,
   t: Translator,
+  idempotencyKey: string,
 ): Promise<RegistrationSubmissionResult> {
   try {
     const { turnstileToken: _, ...body } = payload;
-    const response = await registerManual({
-      param: { eventId },
-      json: body,
-    });
+    const response = await retryIdempotent(
+      (headers) => registerManual({ param: { eventId }, json: body }, { headers }),
+      idempotencyKey,
+    );
 
     return successResult(await readApiJson(response));
   } catch (error) {

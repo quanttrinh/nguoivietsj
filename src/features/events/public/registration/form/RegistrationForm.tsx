@@ -125,6 +125,7 @@ export function RegistrationForm({
   const submitRef = useRef<HTMLDivElement | null>(null);
   const successRef = useRef<HTMLDivElement | null>(null);
   const turnstileRef = useRef<HTMLDivElement | null>(null);
+  const staffIdempotencyKeyRef = useRef<string>(crypto.randomUUID());
   const [answers, setAnswers] = useState(() => initialAnswers(form));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<FormNotice | null>(null);
@@ -163,6 +164,7 @@ export function RegistrationForm({
         }
         setAnswers(readAnswers(form, new FormData(formRef.current)));
         setErrors((current) => (Object.keys(current).length === 0 ? current : {}));
+        staffIdempotencyKeyRef.current = crypto.randomUUID();
       });
     }
 
@@ -217,10 +219,11 @@ export function RegistrationForm({
   async function submit(formElement: HTMLFormElement, payload: RegistrationPayload): Promise<void> {
     setSubmitting(true);
     const result = staff
-      ? await postStaffRegistration(form.event.id, payload, t)
+      ? await postStaffRegistration(form.event.id, payload, t, staffIdempotencyKeyRef.current)
       : await postRegistration(form.event.slug, payload, t);
 
     if (result.status === "success") {
+      staffIdempotencyKeyRef.current = crypto.randomUUID();
       saveRegistrationSuccess(staff, form.event.id, result.success);
       setSuccess(result.success);
       onSuccess?.();

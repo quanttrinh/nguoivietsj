@@ -672,6 +672,8 @@
     "bad_request": "Yêu cầu không hợp lệ.",
     "cannot_change_own_permissions": "Bạn không thể thay đổi quyền của chính mình.",
     "forbidden": "Bạn không có quyền thực hiện thao tác này.",
+    "idempotency_in_progress": "Yêu cầu này đang được xử lý. Vui lòng đợi một chút rồi thử lại.",
+    "idempotency_key_conflict": "Khóa yêu cầu này đã được dùng với nội dung khác. Hãy tải lại trang và thử lại.",
     "internal_server_error": "Đã xảy ra lỗi.",
     "not_found": "Không tìm thấy.",
     "method_not_allowed": "Thao tác này không được hỗ trợ.",

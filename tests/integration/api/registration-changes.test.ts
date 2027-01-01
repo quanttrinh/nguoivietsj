@@ -276,7 +276,7 @@ describe("changing a registration", () => {
     expect(api.sentEmails).toHaveLength(sent);
 
     for (let change = 0; change < 3; change += 1) {
-      expect(await save({ email: "fixed@example.com" })).toMatchObject({ status: 200 });
+      expect(await save({ email: `fixed-${change}@example.com` })).toMatchObject({ status: 200 });
     }
     expect(await save({ email: "sixth@example.com" })).toMatchObject({ status: 409 });
   });

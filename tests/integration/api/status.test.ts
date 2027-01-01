@@ -351,4 +351,38 @@ describe("registration status API", () => {
       api.limiters.status.allow = true;
     }
   });
+
+  test("treats retrying an identical contact update as an idempotent no-op", async ({ api }) => {
+    const link = await api.request(
+      "/api/events/status/link?token=local-alan-turing-summer-picnic-2027&locale=en",
+      { redirect: "manual" },
+    );
+    const cookie = statusSessionSetCookie(link).split(";")[0] ?? "";
+    const row = await api.db
+      .prepare("SELECT id, email FROM registrations WHERE full_name = 'Alan Turing'")
+      .first<{ id: string; email: string }>();
+    expect.assert(row !== null);
+
+    const before = await api.db
+      .prepare(
+        "SELECT count(*) AS total FROM audit_log WHERE registration_id = ? AND action = 'registration.contact'",
+      )
+      .bind(row.id)
+      .first<{ total: number }>();
+
+    const retry = await api.request("/api/events/status/contact", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({ email: row.email }),
+    });
+
+    expect(retry.status).toBe(200);
+    const after = await api.db
+      .prepare(
+        "SELECT count(*) AS total FROM audit_log WHERE registration_id = ? AND action = 'registration.contact'",
+      )
+      .bind(row.id)
+      .first<{ total: number }>();
+    expect(after?.total).toBe(before?.total);
+  });
 });

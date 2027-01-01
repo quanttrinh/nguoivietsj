@@ -1,10 +1,10 @@
 import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 
 import { LIMITS } from "~/features/events/domain/limits";
 import { refreshEvent, staffQueries } from "~/features/events/staff/shared/queries";
-import { apiClient, readApiJson } from "~/platform/client/api/client";
+import { apiClient, readApiJson, retryIdempotent } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useAction } from "~/platform/client/use-action";
@@ -34,6 +34,7 @@ function MessageForm({
   const t = useStaffT();
   const [dialog, confirm] = useConfirm();
   const [audience, setAudience] = useState<Audience>("all");
+  const idempotencyKeyRef = useRef(crypto.randomUUID());
   const { notice, pending, run } = useAction();
   const labels: Record<Audience, string> = {
     all: t("engineAdmin.messageAll"),
@@ -57,8 +58,14 @@ function MessageForm({
     if (isSure) {
       await run(
         async () => {
-          await readApiJson(await api.$post({ param: { eventId }, json }));
+          await readApiJson(
+            await retryIdempotent(
+              (headers) => api.$post({ param: { eventId }, json }, { headers }),
+              idempotencyKeyRef.current,
+            ),
+          );
           form.reset();
+          idempotencyKeyRef.current = crypto.randomUUID();
           refreshEvent(eventId);
         },
         { done: t("engineAdmin.messageQueued"), failed: t("engineAdmin.actionFailed") },
@@ -70,6 +77,9 @@ function MessageForm({
     <Panel title={t("engineAdmin.messageNew")}>
       <form
         class={layout.stack}
+        onInput={() => {
+          idempotencyKeyRef.current = crypto.randomUUID();
+        }}
         onSubmit={(event) => {
           event.preventDefault();
           void send(event.currentTarget);
@@ -80,6 +90,7 @@ function MessageForm({
           <qui-select
             value={[audience]}
             onvaluechange={({ detail }) => {
+              idempotencyKeyRef.current = crypto.randomUUID();
               setAudience(AUDIENCES.find((value) => value === detail.value[0]) ?? "all");
             }}
           >

@@ -672,6 +672,8 @@
     "bad_request": "The request is invalid.",
     "cannot_change_own_permissions": "You can't change your own permissions.",
     "forbidden": "You do not have permission to do that.",
+    "idempotency_in_progress": "This request is already being processed. Wait a moment and try again.",
+    "idempotency_key_conflict": "This request key was already used with different details. Refresh and try again.",
     "internal_server_error": "Something went wrong.",
     "not_found": "Not found.",
     "method_not_allowed": "This action is not supported.",

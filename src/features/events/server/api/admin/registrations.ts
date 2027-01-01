@@ -81,6 +81,7 @@ import {
   eventNotFound,
   registrationNotFound,
   invalidPayload,
+  staffIdempotency,
   visibleEvent,
 } from "./shared";
 
@@ -442,6 +443,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
   .post(
     "/:eventId/registrations/:registrationId/extend",
     requirePermission("payments"),
+    staffIdempotency,
     registrationParam,
     sValidator("json", paymentExtensionSchema, onInvalid),
     async (ctx) => {
@@ -458,6 +460,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
     "/:eventId/registrations/:registrationId/email",
     requirePermission("messages"),
     registrationEmailRateLimit,
+    staffIdempotency,
     registrationParam,
     sValidator("json", directMessageSchema, onInvalid),
     async (ctx) => {
@@ -494,6 +497,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
   .post(
     "/:eventId/registrations/manual",
     requirePermission("registrations"),
+    staffIdempotency,
     eventParam,
     sValidator("json", manualRegistrationSchema, onInvalid),
     loadEvent,

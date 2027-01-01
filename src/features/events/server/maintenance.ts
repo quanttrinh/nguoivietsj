@@ -5,6 +5,7 @@ import { events, ticketTypes } from "~/features/events/server/db/events";
 import { registrations } from "~/features/events/server/db/registrations";
 import { statusCodes, statusSessions } from "~/features/events/server/db/status";
 import { CODE_POLICY } from "~/platform/server/access/codes";
+import { idempotencyKeys } from "~/platform/server/db/idempotency";
 
 /** Registration data is kept for three calendar months after the event ends. */
 export const REGISTRATION_RETENTION_MONTHS = 3;
@@ -48,6 +49,7 @@ export async function runEventMaintenance(database: D1Database, now: Date): Prom
     );
 
   await db.batch([
+    db.delete(idempotencyKeys).where(lte(idempotencyKeys.expiresAt, now)),
     db.delete(statusSessions).where(lte(statusSessions.expiresAt, now)),
     db.delete(statusCodes).where(lte(statusCodes.createdAt, codeCutoff)),
     db

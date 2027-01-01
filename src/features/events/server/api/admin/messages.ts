@@ -19,7 +19,7 @@ import { onInvalid } from "~/platform/server/api/on-invalid";
 import { apiSuccess } from "~/platform/server/api/responses";
 import { getDb } from "~/platform/server/db/context";
 
-import { eventNotFound, eventParam } from "./shared";
+import { eventNotFound, eventParam, staffIdempotency } from "./shared";
 
 export const adminMessages = new Hono<HonoEnv>()
   .get("/:eventId/messages", requirePermission("messages"), eventParam, async (ctx) => {
@@ -45,6 +45,7 @@ export const adminMessages = new Hono<HonoEnv>()
   .post(
     "/:eventId/messages",
     requirePermission("messages"),
+    staffIdempotency,
     eventParam,
     sValidator("json", eventMessageSchema, onInvalid),
     async (ctx) => {

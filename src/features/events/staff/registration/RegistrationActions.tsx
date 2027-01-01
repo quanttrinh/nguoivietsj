@@ -1,5 +1,5 @@
 import type { JSX } from "preact";
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 
 import { useCan } from "~/features/auth/client/session";
 import {
@@ -9,7 +9,7 @@ import {
 } from "~/features/events/domain/limits";
 import type { RegistrationRecord } from "~/features/events/domain/types";
 import { refreshEvent } from "~/features/events/staff/shared/queries";
-import { apiClient, readApiJson } from "~/platform/client/api/client";
+import { apiClient, readApiJson, retryIdempotent } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
 import { useAction } from "~/platform/client/use-action";
 import { useStaffT } from "~/platform/i18n/preact";
@@ -44,6 +44,7 @@ export default function RegistrationActions({
   const t = useStaffT();
   const [action, setAction] = useState<Action | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const idempotencyKeyRef = useRef(crypto.randomUUID());
   const { notice, pending, run, setNotice } = useAction();
   const { amountDue, amountPaid, email, eventId, fullName, id, paymentDueAt, refundDue, state } =
     registration;
@@ -76,6 +77,7 @@ export default function RegistrationActions({
   };
 
   function open(next: Action) {
+    idempotencyKeyRef.current = crypto.randomUUID();
     setNotice(null);
     setFeedback(null);
     setAction(next);
@@ -86,10 +88,23 @@ export default function RegistrationActions({
     const subject = readFormValue(form, "subject");
     const body = readFormValue(form, "body");
     const param = { eventId, registrationId: id };
+    const key = idempotencyKeyRef.current;
     const send = {
       cancel: async () => readApiJson(await api.cancel.$post({ param })),
-      email: async () => readApiJson(await api.email.$post({ param, json: { subject, body } })),
-      extend: async () => readApiJson(await api.extend.$post({ param, json: { days } })),
+      email: async () =>
+        readApiJson(
+          await retryIdempotent(
+            (headers) => api.email.$post({ param, json: { subject, body } }, { headers }),
+            key,
+          ),
+        ),
+      extend: async () =>
+        readApiJson(
+          await retryIdempotent(
+            (headers) => api.extend.$post({ param, json: { days } }, { headers }),
+            key,
+          ),
+        ),
       refund: async () => readApiJson(await api.refund.$post({ param })),
       restore: async () => readApiJson(await api.restore.$post({ param })),
     };
@@ -135,6 +150,9 @@ export default function RegistrationActions({
         {action === null ? null : (
           <form
             class={layout.stack}
+            onInput={() => {
+              idempotencyKeyRef.current = crypto.randomUUID();
+            }}
             onSubmit={(event) => {
               event.preventDefault();
               void submit(action, event.currentTarget);
