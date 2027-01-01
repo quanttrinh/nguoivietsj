@@ -10,8 +10,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 import { user } from "~/features/auth/server/db/user";
-import type { LocalizedText, PaymentMethod } from "~/features/events/domain/types";
-import type { PostalAddress } from "~/features/events/domain/types";
+import type { LocalizedText, PaymentMethod, PostalAddress } from "~/features/events/domain/types";
 import { createdAt, defineTable, instant, json, updatedAt } from "~/platform/server/db/columns";
 
 import { events, formVersions, ticketTypes } from "./events";

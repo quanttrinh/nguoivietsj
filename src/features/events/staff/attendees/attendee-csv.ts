@@ -62,7 +62,7 @@ export function attendeeCsv(
     t("shared.checkedIn"),
     t("shared.created"),
     ...answerFields.map((field) => text(field.label, field.key)),
-    t("shared.registrationID"),
+    t("shared.registrationId"),
   ];
   const rows = attendees.map((attendee): CsvCell[] => {
     const { address, paymentMethod } = attendee;

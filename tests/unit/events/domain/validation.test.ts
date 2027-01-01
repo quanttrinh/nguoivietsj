@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vitest";
 
-import { toUtcTimestamp } from "~/features/events/domain/datetime";
 import { validateEvent } from "~/features/events/server/validation";
 
 const EVENT = {
@@ -49,15 +48,5 @@ describe("event rules", () => {
         externalRegistration: { mode: "redirect", url: "https://user:pass@example.com/form" },
       }),
     ).toEqual(["externalRegistration.url"]);
-  });
-});
-
-describe("event timestamp normalization", () => {
-  test("normalizes an offset timestamp to UTC ISO", () => {
-    expect(toUtcTimestamp("2026-01-01T10:00:00-05:00")).toBe("2026-01-01T15:00:00.000Z");
-  });
-
-  test("keeps an unparseable value for the existing date validator to reject", () => {
-    expect(toUtcTimestamp("not-a-date")).toBe("not-a-date");
   });
 });

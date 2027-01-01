@@ -319,6 +319,7 @@ describe("registration status API", () => {
 
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe("/en/events/status/view");
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(statusSessionSetCookie(response)).toBe("");
   });
 
@@ -329,6 +330,7 @@ describe("registration status API", () => {
 
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe("/en/events/status/view");
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(statusSessionSetCookie(response)).toBe("");
   });
 

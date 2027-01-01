@@ -30,7 +30,13 @@ import {
 import { requireStatus, STATUS_SESSION_COOKIE } from "~/features/events/server/status/middleware";
 import { resolveRequestLocale } from "~/platform/i18n/resolve";
 import { onInvalid } from "~/platform/server/api/on-invalid";
-import { apiError, apiSuccess, notFound, rateLimited } from "~/platform/server/api/responses";
+import {
+  NO_STORE,
+  apiError,
+  apiSuccess,
+  notFound,
+  rateLimited,
+} from "~/platform/server/api/responses";
 import { getDb } from "~/platform/server/db/context";
 import { sendEmail } from "~/platform/server/email";
 import { codeEmail } from "~/platform/server/email/code-email";
@@ -173,6 +179,8 @@ export const eventStatus = new Hono<HonoEnv>()
         );
       }
     }
+
+    ctx.header("cache-control", NO_STORE["cache-control"]);
 
     return ctx.redirect(destination, 302);
   })

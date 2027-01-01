@@ -75,7 +75,7 @@ function StatusRequest(): JSX.Element {
         }}
       >
         <qui-field required>
-          <qui-field-label>{t("shared.registrationID")}</qui-field-label>
+          <qui-field-label>{t("shared.registrationId")}</qui-field-label>
           {/* Prerendered inputs need attribute names, because hydration does not set properties. */}
           <qui-input id="status-registration-id" name="registrationId" autocomplete="off" />
         </qui-field>
