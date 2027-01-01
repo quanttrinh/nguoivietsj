@@ -53,7 +53,6 @@
     "choices": "Choix",
     "cloneEventIntro": "Créez une nouvelle édition à partir de la configuration et des types de billets de cet événement.",
     "confirmPayment": "Confirmer le paiement",
-    "contact": "Contact",
     "copy": "Copier",
     "createEvent": "Créer l'événement",
     "createEventIntro": "Créez une édition avec ses limites et ses premiers types de billets.",
@@ -222,8 +221,8 @@
     "permissions": "Autorisations",
     "placeholder": "Exemple dans le champ",
     "previewForm": "Aperçu",
-    "priceMinor": "Prix (unités mineures)",
-    "priceMinorHelp": "Par exemple, 2500 signifie 25,00 dans la devise de l'événement.",
+    "advancedOptions": "Options avancées",
+    "priceHelp": "Entrez 0 pour un billet gratuit.",
     "printCheckinList": "Imprimer la liste d'entrée",
     "publishForm": "Publier la nouvelle version",
     "questionAdd": "Ajouter la question",
@@ -287,6 +286,8 @@
     "status": "Statut",
     "summary": "Résumé",
     "supportIntro": "Recherchez les inscriptions, consultez le paiement et le pointage, et ouvrez les codes QR.",
+    "backToRegistration": "Retour à l'inscription",
+    "backToRegistrations": "Retour aux inscriptions",
     "supportLink": "Recherche soutien",
     "target": "Cible",
     "ticketCreateAction": "Type de billet ajouté",
@@ -539,21 +540,6 @@
       "cta": "Événements à venir",
       "title": "Le prochain événement.",
       "wip": "Les détails du prochain événement sont en préparation. Revenez bientôt."
-    },
-    "notes": {
-      "how": {
-        "body": "Choisissez vos billets en ligne, payez par virement Interac ou en espèces, et montrez votre code QR à l'entrée.",
-        "title": "Comment participer"
-      },
-      "title": "À propos",
-      "what": {
-        "body": "Nous organisons des événements autour de la nourriture et de la culture, avec une place pour chaque génération.",
-        "title": "Ce que nous faisons"
-      },
-      "who": {
-        "body": "Des familles, des étudiants, des nouveaux arrivants et des voisins vietnamiens à Saint John.",
-        "title": "Qui nous sommes"
-      }
     },
     "wipLabel": "En cours"
   },

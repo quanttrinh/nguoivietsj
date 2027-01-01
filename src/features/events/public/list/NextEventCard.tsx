@@ -1,21 +1,12 @@
 import type { JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
 import { css, cx } from "styled-system/css";
 
 import { eventPath } from "~/features/events/domain/event-paths";
 import { localized } from "~/features/events/domain/localized";
-import type { PublicEventSummary } from "~/features/events/domain/types";
-import { apiClient, readApiJson } from "~/platform/client/api/client";
 import { useLocale, useT, withI18n } from "~/platform/i18n/preact";
 import { badge, layout, text } from "~/platform/ui/recipes";
-import { dateTimeFormatter } from "~/platform/utils/format";
 
-const getEvents = apiClient.api.events.$get;
-
-type State =
-  | { kind: "loading" }
-  | { kind: "empty" }
-  | { kind: "ready"; events: PublicEventSummary[] };
+import { formatEventStart, usePublicEvents } from "./use-public-events";
 
 const styles = {
   card: css({
@@ -50,43 +41,16 @@ const styles = {
   fullButton: css({ display: "block", "&::part(button)": { w: "full" } }),
 };
 
-function formatStart(event: PublicEventSummary, locale: string): string | null {
-  if (event.startsAt === null) {
-    return null;
-  }
-
-  try {
-    return dateTimeFormatter(locale, event.timezone).format(new Date(event.startsAt));
-  } catch {
-    return event.startsAt;
-  }
-}
-
 /** Tactile card showing the next upcoming published event on the home page. */
 function NextEventCard(): JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const [state, setState] = useState<State>({ kind: "loading" });
-
-  useEffect(() => {
-    void (async (): Promise<void> => {
-      try {
-        const payload = await readApiJson(await getEvents());
-        setState(
-          payload.data.events.length === 0
-            ? { kind: "empty" }
-            : { kind: "ready", events: payload.data.events },
-        );
-      } catch (error: unknown) {
-        console.error(error);
-        setState({ kind: "empty" });
-      }
-    })();
-  }, []);
+  const state = usePublicEvents();
 
   const next = state.kind === "ready" ? state.events[0] : undefined;
   const hasMore = state.kind === "ready" && state.events.length > 1;
-  const when = next === undefined ? null : formatStart(next, locale);
+  const isEmpty = state.kind === "error" || (state.kind === "ready" && next === undefined);
+  const when = next === undefined ? null : formatEventStart(next, locale);
   const summary = next === undefined ? "" : localized(next.summary, locale, "", next.defaultLocale);
 
   return (
@@ -103,7 +67,7 @@ function NextEventCard(): JSX.Element {
       <div class={styles.body}>
         {state.kind === "loading" ? <p class={text.muted}>{t("shared.loading")}</p> : null}
 
-        {state.kind === "empty" ? (
+        {isEmpty ? (
           <>
             <p class={text.muted}>{t("engineEvents.noEvents")}</p>
             <div class={layout.row}>

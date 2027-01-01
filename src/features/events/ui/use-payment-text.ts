@@ -2,6 +2,14 @@ import type { RegistrationState } from "~/features/events/domain/registration-st
 import type { RegistrationRecord } from "~/features/events/domain/types";
 import { useT } from "~/platform/i18n/preact";
 
+export function registrationStateTone(state: RegistrationState): "neutral" | "success" | "warning" {
+  if (state === "cancelled") {
+    return "neutral";
+  }
+
+  return state === "confirmed" || state === "checked_in" ? "success" : "warning";
+}
+
 /** Return what a registration's payment looks like now, in words. */
 export function usePaymentText(): (
   registration: Pick<RegistrationRecord, "state" | "amountDue">,

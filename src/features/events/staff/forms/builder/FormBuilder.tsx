@@ -1,5 +1,6 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
+import { css } from "styled-system/css";
 
 import type { FormProblem } from "~/features/events/domain/forms/check-form";
 import {
@@ -20,6 +21,7 @@ import { type Form, isCustom, type Question } from "~/features/events/domain/for
 import { LIMITS } from "~/features/events/domain/limits";
 import { localized } from "~/features/events/domain/localized";
 import { useStaffT } from "~/platform/i18n/preact";
+import { ActionMenu } from "~/platform/ui/ActionMenu";
 import { Notice } from "~/platform/ui/Notice";
 import { Panel } from "~/platform/ui/Panel";
 import { badge, layout } from "~/platform/ui/recipes";
@@ -39,6 +41,14 @@ interface Props {
   onChange: (form: Form) => void;
 }
 
+const styles = {
+  addBox: css({
+    bgColor: "surfaceContainerLow",
+    rounded: "lg",
+    p: "3",
+  }),
+};
+
 /** Follows a question when it moves, so it stays open. */
 const questionId = (question: Question, position: string) => {
   if ("key" in question) {
@@ -48,11 +58,15 @@ const questionId = (question: Question, position: string) => {
   return question.type === "info" ? `info-${position}` : question.type;
 };
 
-function MoveButtons({
+function BuilderActionMenu({
+  isFirst,
+  isLast,
   onMove,
   onCopy,
   onRemove,
 }: {
+  isFirst: boolean;
+  isLast: boolean;
   onMove: (by: -1 | 1) => void;
   onCopy?: (() => void) | undefined;
   onRemove?: (() => void) | undefined;
@@ -60,36 +74,35 @@ function MoveButtons({
   const t = useStaffT();
 
   return (
-    <div class={layout.row}>
-      <qui-button
-        variant="text"
-        size="sm"
+    <ActionMenu label={t("engineAdmin.actions")}>
+      <qui-menu-item
+        disabled={isFirst}
         onClick={() => {
           onMove(-1);
         }}
       >
         {t("engineAdmin.moveUp")}
-      </qui-button>
-      <qui-button
-        variant="text"
-        size="sm"
+      </qui-menu-item>
+      <qui-menu-item
+        disabled={isLast}
         onClick={() => {
           onMove(1);
         }}
       >
         {t("engineAdmin.moveDown")}
-      </qui-button>
+      </qui-menu-item>
       {onCopy === undefined ? null : (
-        <qui-button variant="text" size="sm" onClick={onCopy}>
-          {t("engineAdmin.copy")}
-        </qui-button>
+        <qui-menu-item onClick={onCopy}>{t("engineAdmin.copy")}</qui-menu-item>
       )}
       {onRemove === undefined ? null : (
-        <qui-button variant="text" size="sm" onClick={onRemove}>
-          {t("shared.remove")}
-        </qui-button>
+        <>
+          <hr />
+          <qui-menu-item destructive onClick={onRemove}>
+            {t("shared.remove")}
+          </qui-menu-item>
+        </>
       )}
-    </div>
+    </ActionMenu>
   );
 }
 
@@ -105,24 +118,26 @@ function AddQuestion({
   const type = types.includes(chosen) ? chosen : "text";
 
   return (
-    <div class={layout.fields}>
-      <Field label={t("engineAdmin.questionType")}>
-        <qui-select
-          value={[type]}
-          items={types.map((value) => ({ value, label: labels[value], disabled: false }))}
-          onvaluechange={(event) => {
-            setChosen(types.find((item) => item === event.detail.value[0]) ?? "text");
+    <div class={styles.addBox}>
+      <div class={layout.fields}>
+        <Field label={t("engineAdmin.questionType")}>
+          <qui-select
+            value={[type]}
+            items={types.map((value) => ({ value, label: labels[value], disabled: false }))}
+            onvaluechange={(event) => {
+              setChosen(types.find((item) => item === event.detail.value[0]) ?? "text");
+            }}
+          />
+        </Field>
+        <AddByName
+          label={type === "info" ? labels.info : t("engineAdmin.questionLabel")}
+          button={t("engineAdmin.questionAdd")}
+          optional={isBuiltIn(type)}
+          onAdd={(label) => {
+            onAdd(newQuestion(form, type, { label, locale: language }));
           }}
         />
-      </Field>
-      <AddByName
-        label={type === "info" ? labels.info : t("engineAdmin.questionLabel")}
-        button={t("engineAdmin.questionAdd")}
-        optional={isBuiltIn(type)}
-        onAdd={(label) => {
-          onAdd(newQuestion(form, type, { label, locale: language }));
-        }}
-      />
+      </div>
     </div>
   );
 }
@@ -154,7 +169,9 @@ function SectionEditor({
     <Panel
       title={`${t("engineAdmin.section")} ${index + 1}`}
       action={
-        <MoveButtons
+        <BuilderActionMenu
+          isFirst={index === 0}
+          isLast={index === form.sections.length - 1}
           onMove={onMove}
           onRemove={
             section.questions.length === 0 && form.sections.length > 1 ? onRemove : undefined
@@ -196,6 +213,9 @@ function SectionEditor({
                   {title === labels[question.type] ? null : (
                     <span class={badge()}>{labels[question.type]}</span>
                   )}
+                  {"required" in question && question.required ? (
+                    <span class={badge()}>{t("engineAdmin.questionRequired")}</span>
+                  ) : null}
                   {own.length === 0 ? null : (
                     <span class={badge({ tone: "accent" })}>{t("engineAdmin.needsFixing")}</span>
                   )}
@@ -221,23 +241,30 @@ function SectionEditor({
                       update({ ...section, questions: section.questions.with(position, next) });
                     }}
                   />
-                  <MoveButtons
-                    onMove={(by) => {
-                      onChange(moveQuestion(form, index, position, by));
-                    }}
-                    onCopy={
-                      isCustom(question) && !isFull(section)
-                        ? () => {
-                            const copy = copyQuestion(form, question);
-                            const questions = section.questions.toSpliced(position + 1, 0, copy);
-                            update({ ...section, questions });
-                          }
-                        : undefined
-                    }
-                    onRemove={() => {
-                      update({ ...section, questions: section.questions.toSpliced(position, 1) });
-                    }}
-                  />
+                  <div class={layout.row}>
+                    <BuilderActionMenu
+                      isFirst={index === 0 && position === 0}
+                      isLast={
+                        index === form.sections.length - 1 &&
+                        position === section.questions.length - 1
+                      }
+                      onMove={(by) => {
+                        onChange(moveQuestion(form, index, position, by));
+                      }}
+                      onCopy={
+                        isCustom(question) && !isFull(section)
+                          ? () => {
+                              const copy = copyQuestion(form, question);
+                              const questions = section.questions.toSpliced(position + 1, 0, copy);
+                              update({ ...section, questions });
+                            }
+                          : undefined
+                      }
+                      onRemove={() => {
+                        update({ ...section, questions: section.questions.toSpliced(position, 1) });
+                      }}
+                    />
+                  </div>
                 </div>
               </qui-accordion-content>
             </qui-accordion-item>

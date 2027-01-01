@@ -27,6 +27,7 @@ import {
 } from "./EventPanels";
 import { eventNotes, noteDrafts, NotesPanel } from "./NotesPanel";
 import { SchedulePanel } from "./SchedulePanel";
+import { toSlug } from "./slug";
 import {
   TicketTypeFields,
   emptyTicketDraft,
@@ -97,6 +98,8 @@ function EventFormBody({
   const { route } = useLocation();
   const editing = mode === "edit" ? source : null;
   const { notice, pending: saving, run, setNotice } = useAction();
+  const [slug, setSlug] = useState(() => (source === null ? "" : `${source.slug}-copy`));
+  const [slugTouched, setSlugTouched] = useState(() => mode !== "create");
   const [tickets, setTickets] = useState(() =>
     (source?.ticketTypes.map((ticket) => ticketDraft(ticket)) ?? [emptyTicketDraft()]).map(
       (draft) => newTicket(draft),
@@ -178,8 +181,24 @@ function EventFormBody({
         </Notice>
       )}
 
-      <IdentityPanel source={source} mode={mode} intro={words.intro} />
-      <ContentPanel source={source} />
+      <ContentPanel
+        source={source}
+        intro={words.intro}
+        onDefaultTitleChange={(title) => {
+          if (!slugTouched) {
+            setSlug(toSlug(title));
+          }
+        }}
+      />
+      <IdentityPanel
+        source={source}
+        mode={mode}
+        slug={slug}
+        onSlugChange={(next) => {
+          setSlugTouched(true);
+          setSlug(next);
+        }}
+      />
       <SchedulePanel source={source} />
       <LocationPanel source={source} />
       <LimitsPanel source={source} />
@@ -210,11 +229,15 @@ export default function EventForm({
   mode: EventFormMode;
 }): JSX.Element {
   const t = useStaffT();
+  const locale = useLocale();
   const query = useQuery(mode === "create" ? null : staffQueries.event(eventId));
 
   if (mode === "create") {
     return (
-      <Screen title={t("shared.newEvent")}>
+      <Screen
+        title={t("shared.newEvent")}
+        back={{ href: eventsUrl(locale), label: t("shared.backToEvents") }}
+      >
         <EventFormBody mode={mode} source={null} />
       </Screen>
     );
@@ -224,6 +247,7 @@ export default function EventForm({
     <Screen
       eventId={eventId}
       title={mode === "edit" ? t("shared.editEvent") : t("shared.cloneEvent")}
+      back={{ href: eventUrl(locale, eventId), label: t("shared.backToEvent") }}
     >
       <Loaded query={query} fresh>
         {({ event }) => <EventFormBody mode={mode} source={event} />}

@@ -1,4 +1,5 @@
 import type { JSX } from "preact";
+import { useState } from "preact/hooks";
 
 import { EVENT_STATUS } from "~/features/events/domain/constants";
 import { DEFAULT_CURRENCY } from "~/features/events/domain/defaults";
@@ -30,13 +31,18 @@ const EVENT_STATUSES = Object.values(EVENT_STATUS);
 export function IdentityPanel({
   source,
   mode,
-  intro,
-}: Props & { mode: EventFormMode; intro: string }): JSX.Element {
+  slug,
+  onSlugChange,
+}: Props & {
+  mode: EventFormMode;
+  slug: string;
+  onSlugChange: (slug: string) => void;
+}): JSX.Element {
   const t = useStaffT();
   const kept = mode === "clone" ? null : source;
 
   return (
-    <Panel title={t("engineAdmin.eventIdentity")} description={intro}>
+    <Panel title={t("engineAdmin.eventIdentity")}>
       <div class={layout.halves}>
         {mode === "edit" ? (
           <p class={[text.muted, layout.full].join(" ")}>
@@ -48,7 +54,10 @@ export function IdentityPanel({
               name="slug"
               inputPattern="[a-z0-9]+(?:-[a-z0-9]+)*"
               maxLength={LIMITS.event.slug}
-              defaultValue={source === null ? "" : `${source.slug}-copy`}
+              value={slug}
+              onvaluechange={(event) => {
+                onSlugChange(event.detail.value);
+              }}
             />
           </Field>
         )}
@@ -63,68 +72,104 @@ export function IdentityPanel({
             }))}
           />
         </Field>
-        <Field label={t("engineAdmin.defaultLocale")} help={t("engineAdmin.defaultLocaleHelp")}>
-          <qui-select
-            name="defaultLocale"
-            defaultValue={[source?.defaultLocale ?? defaultLocale]}
-            items={locales.map((language) => ({
-              value: language,
-              label: language.toUpperCase(),
-              disabled: false,
-            }))}
-          />
-        </Field>
-        <Field label={t("engineAdmin.aliases")} help={t("engineAdmin.aliasesHelp")}>
-          <qui-textarea
-            name="aliases"
-            rows={3}
-            maxLength={MAX_EVENT_ALIASES_TEXT_LENGTH}
-            defaultValue={(kept?.aliases ?? []).join("\n")}
-          />
-        </Field>
         <div class={layout.full}>
           <qui-checkbox name="registrationOpen" defaultChecked={kept?.registrationOpen ?? false}>
             {t("engineAdmin.registrationOpen")}
           </qui-checkbox>
         </div>
       </div>
+
+      <qui-accordion collapsible>
+        <qui-accordion-item value="advanced">
+          <qui-accordion-trigger>{t("engineAdmin.advancedOptions")}</qui-accordion-trigger>
+          <qui-accordion-content>
+            <div class={layout.halves}>
+              <Field
+                label={t("engineAdmin.defaultLocale")}
+                help={t("engineAdmin.defaultLocaleHelp")}
+              >
+                <qui-select
+                  name="defaultLocale"
+                  defaultValue={[source?.defaultLocale ?? defaultLocale]}
+                  items={locales.map((language) => ({
+                    value: language,
+                    label: language.toUpperCase(),
+                    disabled: false,
+                  }))}
+                />
+              </Field>
+              <Field label={t("engineAdmin.aliases")} help={t("engineAdmin.aliasesHelp")}>
+                <qui-textarea
+                  name="aliases"
+                  rows={3}
+                  maxLength={MAX_EVENT_ALIASES_TEXT_LENGTH}
+                  defaultValue={(kept?.aliases ?? []).join("\n")}
+                />
+              </Field>
+            </div>
+          </qui-accordion-content>
+        </qui-accordion-item>
+      </qui-accordion>
     </Panel>
   );
 }
 
-export function ContentPanel({ source }: Props): JSX.Element {
+export function ContentPanel({
+  source,
+  intro,
+  onDefaultTitleChange,
+}: Props & { intro: string; onDefaultTitleChange?: (title: string) => void }): JSX.Element {
   const t = useStaffT();
   const mainLocale = source?.defaultLocale ?? defaultLocale;
+  const [tab, setTab] = useState<string>(mainLocale);
   const help = (language: string): string | undefined =>
     language === mainLocale ? undefined : t("engineAdmin.optionalTranslation");
 
   return (
-    <Panel title={t("engineAdmin.localizedContent")}>
-      <div class={layout.halves}>
+    <Panel title={t("engineAdmin.localizedContent")} description={intro}>
+      <qui-tabs
+        value={tab}
+        ontabchange={(event) => {
+          setTab(event.detail.value ?? tab);
+        }}
+      >
+        <qui-tab-list>
+          {locales.map((language) => (
+            <qui-tab-trigger key={language} value={language}>
+              {language.toUpperCase()}
+            </qui-tab-trigger>
+          ))}
+        </qui-tab-list>
         {locales.map((language) => (
-          <Field
-            key={`title-${language}`}
-            label={`${t("engineAdmin.eventTitle")} · ${language.toUpperCase()}`}
-            help={help(language)}
-          >
-            <qui-input name={`title-${language}`} defaultValue={source?.title[language] ?? ""} />
-          </Field>
+          <qui-tab-panel key={language} value={language}>
+            <div class={layout.stack}>
+              <Field
+                required={language === mainLocale}
+                label={t("engineAdmin.eventTitle")}
+                help={help(language)}
+              >
+                <qui-input
+                  name={`title-${language}`}
+                  defaultValue={source?.title[language] ?? ""}
+                  onvaluechange={(event) => {
+                    if (language === mainLocale && onDefaultTitleChange !== undefined) {
+                      onDefaultTitleChange(event.detail.value);
+                    }
+                  }}
+                />
+              </Field>
+              <Field label={t("engineAdmin.summary")} help={help(language)}>
+                <qui-textarea
+                  name={`summary-${language}`}
+                  defaultValue={source?.summary[language] ?? ""}
+                  rows={3}
+                  maxLength={LIMITS.event.summary}
+                />
+              </Field>
+            </div>
+          </qui-tab-panel>
         ))}
-        {locales.map((language) => (
-          <Field
-            key={`summary-${language}`}
-            label={`${t("engineAdmin.summary")} · ${language.toUpperCase()}`}
-            help={help(language)}
-          >
-            <qui-textarea
-              name={`summary-${language}`}
-              defaultValue={source?.summary[language] ?? ""}
-              rows={3}
-              maxLength={LIMITS.event.summary}
-            />
-          </Field>
-        ))}
-      </div>
+      </qui-tabs>
     </Panel>
   );
 }
@@ -172,13 +217,20 @@ export function LocationPanel({ source }: Props): JSX.Element {
             defaultValue={location?.address ?? ""}
           />
         </Field>
-        <UrlField
-          name="locationMapEmbedUrl"
-          label={t("engineAdmin.locationMapEmbedUrl")}
-          value={location?.mapEmbedUrl}
-          full
-        />
       </div>
+      <qui-accordion collapsible>
+        <qui-accordion-item value="advanced">
+          <qui-accordion-trigger>{t("engineAdmin.advancedOptions")}</qui-accordion-trigger>
+          <qui-accordion-content>
+            <UrlField
+              name="locationMapEmbedUrl"
+              label={t("engineAdmin.locationMapEmbedUrl")}
+              value={location?.mapEmbedUrl}
+              full
+            />
+          </qui-accordion-content>
+        </qui-accordion-item>
+      </qui-accordion>
     </Panel>
   );
 }
@@ -226,6 +278,12 @@ export function PaymentPanel({ source }: Props): JSX.Element {
   const etransfer = source?.payments.etransfer;
   const cash = source?.payments.cash;
   const holdDays = source === null ? DEFAULT_PAYMENT_HOLD_DAYS : source.paymentHoldDays;
+  const [etransferOn, setEtransferOn] = useState(etransfer?.enabled ?? false);
+  const [etransferEmail, setEtransferEmail] = useState(etransfer?.email ?? "");
+  const [cashOn, setCashOn] = useState(cash?.enabled ?? false);
+  const [cashAddress, setCashAddress] = useState(cash?.address ?? "");
+  const [cashMapUrl, setCashMapUrl] = useState(cash?.mapUrl ?? "");
+  const [cashMapEmbedUrl, setCashMapEmbedUrl] = useState(cash?.mapEmbedUrl ?? "");
 
   return (
     <Panel title={t("engineAdmin.paymentMethods")}>
@@ -241,39 +299,77 @@ export function PaymentPanel({ source }: Props): JSX.Element {
           />
         </Field>
         <div class={layout.full}>
-          <qui-checkbox name="etransferEnabled" defaultChecked={etransfer?.enabled ?? false}>
+          <qui-checkbox
+            name="etransferEnabled"
+            checked={etransferOn}
+            oncheckedchange={(event) => {
+              setEtransferOn(event.detail.checked);
+            }}
+          >
             {t("shared.eTransfer")}
           </qui-checkbox>
         </div>
-        <Field label={t("engineAdmin.etransferEmail")}>
-          <qui-input
-            name="etransferEmail"
-            inputType="text"
-            inputModeHint="email"
-            inputPattern={EMAIL_PATTERN}
-            autocomplete="email"
-            defaultValue={etransfer?.email ?? ""}
-          />
-        </Field>
+        {etransferOn ? (
+          <Field label={t("engineAdmin.etransferEmail")}>
+            <qui-input
+              name="etransferEmail"
+              inputType="text"
+              inputModeHint="email"
+              inputPattern={EMAIL_PATTERN}
+              autocomplete="email"
+              value={etransferEmail}
+              onvaluechange={(event) => {
+                setEtransferEmail(event.detail.value);
+              }}
+            />
+          </Field>
+        ) : null}
         <div class={layout.full}>
-          <qui-checkbox name="cashEnabled" defaultChecked={cash?.enabled ?? false}>
+          <qui-checkbox
+            name="cashEnabled"
+            checked={cashOn}
+            oncheckedchange={(event) => {
+              setCashOn(event.detail.checked);
+            }}
+          >
             {t("shared.cash")}
           </qui-checkbox>
         </div>
-        <Field label={t("engineAdmin.cashAddress")} full>
-          <qui-textarea
-            name="cashAddress"
-            rows={3}
-            maxLength={LIMITS.event.cashAddress}
-            defaultValue={cash?.address ?? ""}
-          />
-        </Field>
-        <UrlField name="cashMapUrl" label={t("engineAdmin.cashMapUrl")} value={cash?.mapUrl} />
-        <UrlField
-          name="cashMapEmbedUrl"
-          label={t("engineAdmin.cashMapEmbedUrl")}
-          value={cash?.mapEmbedUrl}
-        />
+        {cashOn ? (
+          <>
+            <Field label={t("engineAdmin.cashAddress")} full>
+              <qui-textarea
+                name="cashAddress"
+                rows={3}
+                maxLength={LIMITS.event.cashAddress}
+                value={cashAddress}
+                onvaluechange={(event) => {
+                  setCashAddress(event.detail.value);
+                }}
+              />
+            </Field>
+            <Field label={t("engineAdmin.cashMapUrl")} help={t("engineAdmin.optionalUrl")}>
+              <qui-input
+                name="cashMapUrl"
+                inputModeHint="url"
+                value={cashMapUrl}
+                onvaluechange={(event) => {
+                  setCashMapUrl(event.detail.value);
+                }}
+              />
+            </Field>
+            <Field label={t("engineAdmin.cashMapEmbedUrl")} help={t("engineAdmin.optionalUrl")}>
+              <qui-input
+                name="cashMapEmbedUrl"
+                inputModeHint="url"
+                value={cashMapEmbedUrl}
+                onvaluechange={(event) => {
+                  setCashMapEmbedUrl(event.detail.value);
+                }}
+              />
+            </Field>
+          </>
+        ) : null}
       </div>
     </Panel>
   );

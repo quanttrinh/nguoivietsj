@@ -13,7 +13,7 @@ import {
   RegistrationTicketsCard,
 } from "~/features/events/ui/RegistrationOverviewCards";
 import { useLive } from "~/features/events/ui/use-live";
-import { usePaymentText } from "~/features/events/ui/use-payment-text";
+import { registrationStateTone, usePaymentText } from "~/features/events/ui/use-payment-text";
 import { apiClient, readApiJson } from "~/platform/client/api/client";
 import { queryStore } from "~/platform/client/query/registry";
 import { useQuery } from "~/platform/client/query/use-query";
@@ -151,14 +151,6 @@ const stepItem = cva({
 const refresh = () => {
   statusQuery().revalidate();
 };
-
-function statusTone(state: RegistrationState): "neutral" | "success" | "warning" {
-  if (state === "cancelled") {
-    return "neutral";
-  }
-
-  return state === "confirmed" || state === "checked_in" ? "success" : "warning";
-}
 
 function ProgressSteps({ state }: { state: RegistrationState }) {
   const t = useT();
@@ -395,7 +387,9 @@ function StatusView(): JSX.Element {
         <div class={layout.tight}>
           <div class={layout.row}>
             <h1 class={text.display}>{t("shared.yourRegistration")}</h1>
-            <span class={badge({ tone: statusTone(registration.state) })}>{statusLabel}</span>
+            <span class={badge({ tone: registrationStateTone(registration.state) })}>
+              {statusLabel}
+            </span>
           </div>
           <p class={text.intro}>{t("engineRegistrationStatus.intro")}</p>
         </div>

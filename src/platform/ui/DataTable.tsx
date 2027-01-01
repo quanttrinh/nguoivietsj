@@ -1,13 +1,31 @@
 import type { ComponentChildren, JSX } from "preact";
-import { css } from "styled-system/css";
+import { css, cx } from "styled-system/css";
 
 export interface Column<Row> {
   label: string;
+  align?: "start" | "end";
+  nowrap?: boolean;
   render: (row: Row) => ComponentChildren;
 }
 
 const styles = {
   container: css({ containerType: "inline-size", w: "full" }),
+  surface: css({
+    "@container (width >= 48rem)": {
+      bgColor: "surfaceContainerLowest",
+      borderWidth: "thin",
+      borderStyle: "solid",
+      borderColor: "outlineVariant",
+      rounded: "xl",
+      overflow: "hidden",
+    },
+    _print: {
+      bgColor: "transparent",
+      borderWidth: "0",
+      rounded: "none",
+      overflow: "visible",
+    },
+  }),
   table: css({
     w: "full",
     borderCollapse: "collapse",
@@ -18,10 +36,19 @@ const styles = {
   body: css({ "@container (width < 48rem)": { display: "grid", gap: "3" } }),
   row: css({
     breakInside: "avoid",
+    "@container (width >= 48rem)": {
+      transition: "background-color 120ms ease",
+      borderBlockEndWidth: "thin",
+      borderBlockEndStyle: "solid",
+      borderBlockEndColor: "outlineVariant",
+      _hover: { bgColor: "surfaceContainerLow" },
+      _last: { borderBlockEndWidth: "0" },
+    },
     "@container (width < 48rem)": {
       display: "grid",
-      gap: "2",
-      rounded: "lg",
+      gap: "2.5",
+      bgColor: "surfaceContainerLowest",
+      rounded: "xl",
       borderWidth: "thin",
       borderStyle: "solid",
       borderColor: "outlineVariant",
@@ -29,35 +56,48 @@ const styles = {
     },
   }),
   heading: css({
-    textAlign: "start",
-    textStyle: "bodyStrong",
+    textStyle: "captionStrong",
     color: "onSurfaceVariant",
-    py: "2",
-    pe: "3",
+    bgColor: "surfaceContainerLow",
+    py: "2.5",
+    px: "4",
     borderBlockEndWidth: "thin",
     borderBlockEndStyle: "solid",
     borderBlockEndColor: "outlineVariant",
   }),
   cell: css({
-    verticalAlign: "top",
+    verticalAlign: "middle",
     wordBreak: "break-word",
     "@container (width >= 48rem)": {
-      py: "2.5",
-      pe: "3",
-      borderBlockEndWidth: "thin",
-      borderBlockEndStyle: "solid",
-      borderBlockEndColor: "outlineVariant",
+      py: "3",
+      px: "4",
     },
     "@container (width < 48rem)": {
       display: "grid",
       gridTemplateColumns: "minmax(0, 2fr) minmax(0, 3fr)",
+      alignItems: "center",
       columnGap: "3",
-      "&:first-child": { display: "block", fontWeight: "semibold" },
+      "&:first-child": {
+        display: "block",
+        fontWeight: "semibold",
+        paddingBlockEnd: "2.5",
+        borderBlockEndWidth: "thin",
+        borderBlockEndStyle: "solid",
+        borderBlockEndColor: "outlineVariant",
+      },
       "&:not(:first-child)::before": {
         content: "attr(data-label)",
+        textStyle: "caption",
         color: "onSurfaceVariant",
       },
     },
+  }),
+  alignStart: css({ textAlign: "start" }),
+  alignEnd: css({
+    "@container (width >= 48rem)": { textAlign: "end" },
+  }),
+  nowrap: css({
+    "@container (width >= 48rem)": { whiteSpace: "nowrap" },
   }),
 };
 
@@ -73,28 +113,46 @@ export function DataTable<Row>({
 }): JSX.Element {
   return (
     <div class={styles.container}>
-      <table class={styles.table}>
-        <thead class={styles.head}>
-          <tr>
-            {columns.map(({ label }) => (
-              <th key={label} class={styles.heading} scope="col">
-                {label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody class={styles.body}>
-          {rows.map((row) => (
-            <tr key={rowKey(row)} class={styles.row}>
-              {columns.map(({ label, render }) => (
-                <td key={label} class={styles.cell} data-label={label}>
-                  <div>{render(row)}</div>
-                </td>
+      <div class={styles.surface}>
+        <table class={styles.table}>
+          <thead class={styles.head}>
+            <tr>
+              {columns.map(({ align, label, nowrap }) => (
+                <th
+                  key={label}
+                  class={cx(
+                    styles.heading,
+                    align === "end" ? styles.alignEnd : styles.alignStart,
+                    nowrap === true && styles.nowrap,
+                  )}
+                  scope="col"
+                >
+                  {label}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody class={styles.body}>
+            {rows.map((row) => (
+              <tr key={rowKey(row)} class={styles.row}>
+                {columns.map(({ align, label, nowrap, render }) => (
+                  <td
+                    key={label}
+                    class={cx(
+                      styles.cell,
+                      align === "end" && styles.alignEnd,
+                      nowrap === true && styles.nowrap,
+                    )}
+                    data-label={label}
+                  >
+                    <div>{render(row)}</div>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

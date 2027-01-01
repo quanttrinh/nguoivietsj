@@ -1,4 +1,5 @@
 import type { JSX } from "preact";
+import { useState } from "preact/hooks";
 
 import type { TicketTypeInput, TicketTypeRecord } from "~/features/events/domain/types";
 import { locales, defaultLocale } from "~/platform/i18n";
@@ -6,19 +7,34 @@ import { useStaffT } from "~/platform/i18n/preact";
 import { layout, panel, text } from "~/platform/ui/recipes";
 import "~/platform/ui/define-form-controls";
 
-type NumberField =
-  | "priceMinor"
+import { toTicketKey } from "./slug";
+
+type IntegerField =
   | "minPerRegistration"
   | "maxPerRegistration"
   | "defaultQuantity"
   | "capacity"
   | "sortOrder";
 
-export interface TicketTypeDraft extends Record<NumberField, string> {
+export interface TicketTypeDraft extends Record<IntegerField, string> {
   key: string;
   label: Record<string, string>;
   description: Record<string, string>;
+  price: string;
   active: boolean;
+}
+
+const formatPriceMajor = (priceMinor: number): string =>
+  priceMinor % 100 === 0 ? String(priceMinor / 100) : (priceMinor / 100).toFixed(2);
+
+function parsePriceMinor(value: string): number | null {
+  const trimmed = value.trim();
+
+  if (trimmed === "" || !/^\d+(?:\.\d{1,2})?$/u.test(trimmed)) {
+    return null;
+  }
+
+  return Math.round(Number(trimmed) * 100);
 }
 
 export function emptyTicketDraft(): TicketTypeDraft {
@@ -26,7 +42,7 @@ export function emptyTicketDraft(): TicketTypeDraft {
     key: "",
     label: {},
     description: {},
-    priceMinor: "0",
+    price: "0",
     minPerRegistration: "0",
     maxPerRegistration: "",
     defaultQuantity: "0",
@@ -41,7 +57,7 @@ export function ticketDraft(record: TicketTypeRecord): TicketTypeDraft {
     key: record.key,
     label: { ...record.label },
     description: { ...record.description },
-    priceMinor: String(record.priceMinor),
+    price: formatPriceMajor(record.priceMinor),
     minPerRegistration: String(record.minPerRegistration),
     maxPerRegistration: String(record.maxPerRegistration ?? ""),
     defaultQuantity: String(record.defaultQuantity),
@@ -64,7 +80,7 @@ function localized(value: Record<string, string>): Record<string, string> {
 
 export function ticketInput(draft: TicketTypeDraft, includeKey: boolean): TicketTypeInput | null {
   const key = draft.key.trim();
-  const priceMinor = integer(draft.priceMinor);
+  const priceMinor = parsePriceMinor(draft.price);
   const minPerRegistration = integer(draft.minPerRegistration);
   const maxPerRegistration = integer(draft.maxPerRegistration);
   const defaultQuantity = integer(draft.defaultQuantity);
@@ -114,12 +130,15 @@ export function TicketTypeFields({
   onRemove?: () => void;
 }): JSX.Element {
   const t = useStaffT();
+  const [languageTab, setLanguageTab] = useState<string>(defaultLocale);
+  const [keyTouched, setKeyTouched] = useState(() => keyReadOnly === true || draft.key !== "");
+
   const update = (patch: Partial<TicketTypeDraft>): void => {
     onChange({ ...draft, ...patch });
   };
 
   const number = (
-    field: NumberField,
+    field: IntegerField,
     label: string,
     options: { help?: string; optional?: boolean } = {},
   ) => (
@@ -139,20 +158,6 @@ export function TicketTypeFields({
       )}
     </qui-field>
   );
-  const translated = (field: "label" | "description", label: string) =>
-    locales.map((language) => (
-      <qui-field key={language} required={field === "label" && language === defaultLocale}>
-        <qui-field-label>
-          {label} · {language}
-        </qui-field-label>
-        <qui-input
-          value={draft[field][language] ?? ""}
-          onvaluechange={(event) => {
-            update({ [field]: { ...draft[field], [language]: event.detail.value } });
-          }}
-        />
-      </qui-field>
-    ));
   const noLimit = { help: t("engineAdmin.noLimit"), optional: true };
 
   return (
@@ -166,43 +171,106 @@ export function TicketTypeFields({
         ) : null}
       </div>
 
-      <div class={layout.halves}>
-        <qui-field readOnly={keyReadOnly === true} required>
-          <qui-field-label>{t("engineAdmin.ticketKey")}</qui-field-label>
-          <qui-input
-            value={draft.key}
-            inputPattern="[a-z][a-z0-9_]{0,63}"
+      <qui-tabs
+        value={languageTab}
+        ontabchange={(event) => {
+          setLanguageTab(event.detail.value ?? languageTab);
+        }}
+      >
+        <qui-tab-list>
+          {locales.map((language) => (
+            <qui-tab-trigger key={language} value={language}>
+              {language.toUpperCase()}
+            </qui-tab-trigger>
+          ))}
+        </qui-tab-list>
+        {locales.map((language) => (
+          <qui-tab-panel key={language} value={language}>
+            <div class={layout.halves}>
+              <qui-field required={language === defaultLocale}>
+                <qui-field-label>{t("engineAdmin.ticketLabel")}</qui-field-label>
+                <qui-input
+                  value={draft.label[language] ?? ""}
+                  onvaluechange={(event) => {
+                    const nextLabel = event.detail.value;
+                    const nextLabels = { ...draft.label, [language]: nextLabel };
+                    const keyPatch =
+                      !keyTouched && language === defaultLocale
+                        ? { key: toTicketKey(nextLabel) }
+                        : {};
+                    update({ label: nextLabels, ...keyPatch });
+                  }}
+                />
+              </qui-field>
+              <qui-field>
+                <qui-field-label>{t("engineAdmin.ticketDescription")}</qui-field-label>
+                <qui-input
+                  value={draft.description[language] ?? ""}
+                  onvaluechange={(event) => {
+                    update({
+                      description: { ...draft.description, [language]: event.detail.value },
+                    });
+                  }}
+                />
+              </qui-field>
+            </div>
+          </qui-tab-panel>
+        ))}
+      </qui-tabs>
 
+      <div class={layout.halves}>
+        <qui-field required>
+          <qui-field-label>{t("shared.price")}</qui-field-label>
+          <qui-number-input
+            value={draft.price}
+            step={0.01}
+            min={0}
             onvaluechange={(event) => {
-              update({ key: event.detail.value });
+              update({ price: event.detail.value });
             }}
           />
-          <qui-field-helper-text>a-z, 0-9, _</qui-field-helper-text>
+          <qui-field-helper-text>{t("engineAdmin.priceHelp")}</qui-field-helper-text>
         </qui-field>
 
-        {number("priceMinor", t("engineAdmin.priceMinor"), {
-          help: t("engineAdmin.priceMinorHelp"),
-        })}
-        {translated("label", t("engineAdmin.ticketLabel"))}
-        {translated("description", t("engineAdmin.ticketDescription"))}
-      </div>
-
-      <div class={layout.halves}>
-        {number("minPerRegistration", t("engineAdmin.minPerRegistration"))}
-        {number("maxPerRegistration", t("engineAdmin.maxPerRegistration"), noLimit)}
-        {number("defaultQuantity", t("engineAdmin.defaultQuantity"))}
         {number("capacity", t("engineAdmin.capacity"), noLimit)}
-        {number("sortOrder", t("engineAdmin.sortOrder"))}
 
-        <qui-checkbox
-          checked={draft.active}
-          oncheckedchange={(event) => {
-            update({ active: event.detail.checked });
-          }}
-        >
-          {t("shared.active")}
-        </qui-checkbox>
+        <div class={layout.full}>
+          <qui-checkbox
+            checked={draft.active}
+            oncheckedchange={(event) => {
+              update({ active: event.detail.checked });
+            }}
+          >
+            {t("shared.active")}
+          </qui-checkbox>
+        </div>
       </div>
+
+      <qui-accordion collapsible>
+        <qui-accordion-item value="advanced">
+          <qui-accordion-trigger>{t("engineAdmin.advancedOptions")}</qui-accordion-trigger>
+          <qui-accordion-content>
+            <div class={layout.halves}>
+              <qui-field readOnly={keyReadOnly === true} required>
+                <qui-field-label>{t("engineAdmin.ticketKey")}</qui-field-label>
+                <qui-input
+                  value={draft.key}
+                  inputPattern="[a-z][a-z0-9_]{0,63}"
+                  onvaluechange={(event) => {
+                    setKeyTouched(true);
+                    update({ key: event.detail.value });
+                  }}
+                />
+                <qui-field-helper-text>a-z, 0-9, _</qui-field-helper-text>
+              </qui-field>
+              {number("minPerRegistration", t("engineAdmin.minPerRegistration"))}
+              {number("maxPerRegistration", t("engineAdmin.maxPerRegistration"), noLimit)}
+              {number("defaultQuantity", t("engineAdmin.defaultQuantity"))}
+              {number("sortOrder", t("engineAdmin.sortOrder"))}
+            </div>
+          </qui-accordion-content>
+        </qui-accordion-item>
+      </qui-accordion>
     </div>
   );
 }

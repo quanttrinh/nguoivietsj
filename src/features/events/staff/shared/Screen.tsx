@@ -22,6 +22,7 @@ interface Props {
   section?: "events" | "home" | "users";
   /** The content brings its own heading. */
   plain?: boolean;
+  back?: { href: string; label: string };
   actions?: ComponentChildren;
   children: ComponentChildren;
 }
@@ -32,6 +33,7 @@ export function Screen({
   intro,
   eventId,
   plain = false,
+  back,
   actions,
   children,
 }: Props): JSX.Element {
@@ -52,7 +54,23 @@ export function Screen({
   return (
     <section class={layout.page}>
       {plain ? null : (
-        <div class={cx(layout.stack, styles.screenOnly)}>
+        <div class={cx(layout.tight, styles.screenOnly)}>
+          {back === undefined ? null : (
+            <div>
+              <qui-button variant="text" size="sm" href={back.href}>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path
+                    d="M10 3.5 5.5 8 10 12.5"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                {back.label}
+              </qui-button>
+            </div>
+          )}
           <PageHeader title={title} {...(intro === undefined ? {} : { intro })}>
             {actions === undefined ? null : <div class={layout.row}>{actions}</div>}
           </PageHeader>

@@ -163,12 +163,14 @@ interface Props {
 
 export default function TicketTypeForm({ eventId, ticketKey, mode }: Props): JSX.Element {
   const t = useStaffT();
+  const locale = useLocale();
   const query = useQuery(staffQueries.event(eventId));
 
   return (
     <Screen
       eventId={eventId}
       title={mode === "create" ? t("shared.newTicketType") : t("shared.editTicketType")}
+      back={{ href: eventUrl(locale, eventId), label: t("shared.backToEvent") }}
     >
       {mode === "create" ? (
         <TicketTypeFormBody eventId={eventId} ticket={null} />

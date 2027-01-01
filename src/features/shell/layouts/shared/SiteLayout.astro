@@ -203,31 +203,29 @@ const styles = {
     paddingInline: { base: "5", md: "10" },
     paddingBlockEnd: { base: "10", md: "16" },
   }),
-  footer: grid({
+  footer: css({
     _print: { display: "none" },
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: { base: "center", sm: "space-between" },
+    columnGap: "4",
+    rowGap: "1",
     width: "full",
     maxWidth: "8xl",
     marginInline: "auto",
     paddingInline: { base: "5", md: "10" },
-    paddingBlock: "6",
-    columns: { base: 1, sm: 3 },
-    gap: "2",
-    alignItems: "center",
-    borderTopWidth: "thin",
-    borderTopStyle: "solid",
+    paddingBlock: "3",
+    borderBlockStartWidth: "thin",
+    borderBlockStartStyle: "solid",
     borderColor: "outlineVariant",
     color: "onSurfaceVariant",
-    fontSize: "xs",
+    textStyle: "caption",
+    textAlign: { base: "center", sm: "start" },
   }),
-  footerVersion: css({
-    justifySelf: { base: "center", sm: "start" },
-  }),
-  footerCredit: css({
-    justifySelf: "center",
-    textAlign: "center",
-  }),
-  footerCopyright: css({
-    justifySelf: { base: "center", sm: "end" },
+  footerMeta: css({
+    whiteSpace: "nowrap",
+    fontVariantNumeric: "tabular-nums",
   }),
 };
 ---
@@ -375,9 +373,8 @@ const styles = {
       </main>
 
       <footer class={styles.footer}>
-        <span class={styles.footerVersion}>v{packageJson.version}</span>
-        <span class={styles.footerCredit}>{builtBy}</span>
-        <span class={styles.footerCopyright}>© {copyrightYear}</span>
+        <span>{builtBy}</span>
+        <span class={styles.footerMeta}>v{packageJson.version} · © {copyrightYear}</span>
       </footer>
     </div>
 

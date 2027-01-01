@@ -86,7 +86,8 @@ const target = cva({
 
 /** The registration ID in a QR code: on its own, or at the end of a link. */
 function registrationIdIn(code: string): string | null {
-  const id = code.trim().split("/").at(-1) ?? "";
+  const path = (code.trim().split(/[?#]/u)[0] ?? "").replace(/\/+$/u, "");
+  const id = path.split("/").at(-1) ?? "";
 
   return isUuidV7(id) ? id : null;
 }

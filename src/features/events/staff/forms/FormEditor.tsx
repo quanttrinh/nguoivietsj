@@ -19,13 +19,12 @@ import { locales } from "~/platform/i18n";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
 import { Panel } from "~/platform/ui/Panel";
-import { badge, layout, text } from "~/platform/ui/recipes";
+import { badge, layout, panel, text } from "~/platform/ui/recipes";
 import "~/platform/ui/define-form-controls";
 
 import { Loaded } from "../shared/Loaded";
 import { Screen } from "../shared/Screen";
 import { FormBuilder } from "./builder/FormBuilder";
-import { Field } from "./Field";
 
 const formVersionsApi = apiClient.api.admin.events[":eventId"]["form-versions"];
 const createFormVersion = formVersionsApi.$post;
@@ -33,6 +32,8 @@ const updateFormDraft = formVersionsApi[":version"].$put;
 
 const styles = {
   issues: css({ ps: "5", listStyleType: "disc" }),
+  toolbar: css({ display: "grid", gap: "3" }),
+  languageSelect: css({ minW: "24" }),
   example: css({
     textStyle: "code",
     overflowX: "auto",
@@ -100,7 +101,6 @@ function FormEditorBody({
         );
   const preview =
     form === null ? null : publicForm(event, { version: nextVersion, schema: form }, language);
-  const detailUrl = eventUrl(locale, eventId);
 
   const save = (schema: Form, status: Status) =>
     run(
@@ -159,64 +159,68 @@ function FormEditorBody({
         </Notice>
       )}
 
-      <Panel title={t("engineAdmin.form")} description={t("engineAdmin.formEditorCopyNotice")}>
-        <div class={layout.row}>
-          <span class={badge()}>
-            {t("engineAdmin.sourceVersion")}: <span>{source?.version ?? "—"}</span>
-          </span>
-          <span class={badge()}>
-            {editsDraft ? t("engineAdmin.editingDraft") : t("engineAdmin.newVersion")}:{" "}
-            <span>{nextVersion}</span>
-          </span>
-          <span class={badge()}>
-            {t("shared.active")}: <span>{tickets.length}</span>
-          </span>
+      <div class={panel({ size: "sm" })}>
+        <div class={styles.toolbar}>
+          <div class={layout.between}>
+            <div class={layout.row}>
+              <span class={badge()}>
+                {`${editsDraft ? t("engineAdmin.editingDraft") : t("engineAdmin.newVersion")} v${nextVersion}`}
+              </span>
+              {source === null ? null : (
+                <span class={badge()}>
+                  {`${t("engineAdmin.sourceVersion")}: v${source.version}`}
+                </span>
+              )}
+              <span class={badge({ tone: tickets.length === 0 ? "warning" : "success" })}>
+                {`${t("shared.active")}: ${tickets.length}`}
+              </span>
+            </div>
+            <div class={layout.row}>
+              <div class={styles.languageSelect}>
+                <qui-select
+                  aria-label={t("engineAdmin.language")}
+                  value={[language]}
+                  items={locales.map((value) => ({
+                    value,
+                    label: value.toUpperCase(),
+                    disabled: false,
+                  }))}
+                  onvaluechange={(change) => {
+                    setLanguage(change.detail.value[0] ?? language);
+                  }}
+                />
+              </div>
+              <qui-button
+                type="button"
+                variant="outlined"
+                size="sm"
+                disabled={pending}
+                onClick={() => {
+                  submit(FORM_VERSION_STATUS.draft);
+                }}
+              >
+                {pending && target === "draft" ? t("shared.saving") : t("engineAdmin.saveDraft")}
+              </qui-button>
+              <qui-button
+                type="button"
+                variant="filled"
+                size="sm"
+                disabled={pending}
+                onClick={() => {
+                  submit(FORM_VERSION_STATUS.published);
+                }}
+              >
+                {pending && target === "published"
+                  ? t("shared.saving")
+                  : t("engineAdmin.publishForm")}
+              </qui-button>
+            </div>
+          </div>
+          {tickets.length === 0 ? (
+            <Notice tone="error">{t("engineAdmin.noTicketTypesForForm")}</Notice>
+          ) : null}
         </div>
-        {tickets.length === 0 ? (
-          <Notice tone="error">{t("engineAdmin.noTicketTypesForForm")}</Notice>
-        ) : null}
-
-        <div class={layout.fields}>
-          <Field label={t("engineAdmin.language")} help={t("engineAdmin.languageHelp")}>
-            <qui-select
-              value={[language]}
-              items={locales.map((value) => ({
-                value,
-                label: value.toUpperCase(),
-                disabled: false,
-              }))}
-              onvaluechange={(change) => {
-                setLanguage(change.detail.value[0] ?? language);
-              }}
-            />
-          </Field>
-        </div>
-        <div class={layout.row}>
-          <qui-button
-            type="button"
-            variant="outlined"
-            disabled={pending}
-            onClick={() => {
-              submit(FORM_VERSION_STATUS.draft);
-            }}
-          >
-            {pending && target === "draft" ? t("shared.saving") : t("engineAdmin.saveDraft")}
-          </qui-button>
-          <qui-button
-            type="button"
-            variant="filled"
-            disabled={pending}
-            onClick={() => {
-              submit(FORM_VERSION_STATUS.published);
-            }}
-          >
-            {pending && target === "published" ? t("shared.saving") : t("engineAdmin.publishForm")}
-          </qui-button>
-          <qui-button href={detailUrl} variant="outlined">
-            {t("shared.cancel")}
-          </qui-button>
-        </div>
-      </Panel>
+      </div>
 
       <qui-tabs
         value={tab}
@@ -226,8 +230,8 @@ function FormEditorBody({
       >
         <qui-tab-list>
           <qui-tab-trigger value="builder">{t("engineAdmin.builder")}</qui-tab-trigger>
-          <qui-tab-trigger value="json">JSON</qui-tab-trigger>
           <qui-tab-trigger value="preview">{t("engineAdmin.previewForm")}</qui-tab-trigger>
+          <qui-tab-trigger value="json">JSON</qui-tab-trigger>
         </qui-tab-list>
         <qui-tab-panel value="builder">
           {tab === "builder" && form !== null ? (
@@ -319,6 +323,7 @@ interface Props {
 
 export default function FormEditor({ eventId, query }: Props): JSX.Element {
   const t = useStaffT();
+  const locale = useLocale();
   const versions = useQuery(staffQueries.formVersions(eventId));
 
   return (
@@ -326,6 +331,7 @@ export default function FormEditor({ eventId, query }: Props): JSX.Element {
       eventId={eventId}
       title={t("engineAdmin.formEditor")}
       intro={t("engineAdmin.formEditorIntro")}
+      back={{ href: eventUrl(locale, eventId), label: t("shared.backToEvent") }}
     >
       <Loaded query={versions} fresh>
         {(data) => {

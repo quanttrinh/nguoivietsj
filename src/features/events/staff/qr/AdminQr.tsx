@@ -43,6 +43,10 @@ export default function AdminQr({
       eventId={eventId}
       title={t("engineCheckin.qrTitle")}
       intro={t("engineCheckin.qrHelp")}
+      back={{
+        href: eventUrl(locale, eventId, `registrations/${registrationId}`),
+        label: t("engineAdmin.backToRegistration"),
+      }}
       actions={
         <>
           <qui-button

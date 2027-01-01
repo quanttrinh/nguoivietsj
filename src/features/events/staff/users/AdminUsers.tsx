@@ -1,6 +1,7 @@
 import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
+import { cx } from "styled-system/css";
 
 import { PERMISSIONS, type Permission } from "~/features/auth/permissions";
 import {
@@ -13,11 +14,12 @@ import { readFormValue } from "~/platform/client/form-controls";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useAction } from "~/platform/client/use-action";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
+import { ActionMenu } from "~/platform/ui/ActionMenu";
 import { DataTable } from "~/platform/ui/DataTable";
 import { Dialog } from "~/platform/ui/Dialog";
 import { Notice } from "~/platform/ui/Notice";
 import { Pager } from "~/platform/ui/Pager";
-import { layout, text } from "~/platform/ui/recipes";
+import { layout, panel, text } from "~/platform/ui/recipes";
 import { useConfirm } from "~/platform/ui/use-confirm";
 import { MAX_EMAIL_ADDRESS_LENGTH } from "~/platform/utils/email";
 import { dateFormatter } from "~/platform/utils/format";
@@ -140,7 +142,7 @@ export default function AdminUsers(): JSX.Element {
     >
       {notice === null ? null : <Notice tone={notice.tone}>{notice.message}</Notice>}
 
-      <form key={cleared} class={layout.filters} onSubmit={search}>
+      <form key={cleared} class={cx(panel({ size: "sm" }), layout.filters)} onSubmit={search}>
         <qui-field>
           <qui-field-label>{t("engineAdmin.userSearch")}</qui-field-label>
           <qui-input
@@ -208,45 +210,38 @@ export default function AdminUsers(): JSX.Element {
                   },
                   {
                     label: t("shared.created"),
+                    nowrap: true,
                     render: ({ createdAt }) => dateFormatter(locale).format(new Date(createdAt)),
                   },
                   {
                     label: t("engineAdmin.userActions"),
+                    align: "end",
+                    nowrap: true,
                     render: (user) => (
-                      <div class={layout.row}>
-                        <qui-button
-                          type="button"
-                          size="sm"
-                          variant="outlined"
-                          aria-label={`${t("shared.edit")}: ${user.name}`}
+                      <ActionMenu
+                        label={`${t("engineAdmin.userActions")}: ${user.name}`}
+                        disabled={busy}
+                      >
+                        <qui-menu-item
                           disabled={busy}
                           onClick={() => {
                             setEditing(user);
                           }}
                         >
                           {t("shared.edit")}
-                        </qui-button>
-                        <qui-button
-                          type="button"
-                          size="sm"
-                          variant="text"
-                          aria-label={`${t("engineAdmin.userSignOut")}: ${user.name}`}
-                          disabled={busy}
-                          onClick={() => void signOutEverywhere(user)}
-                        >
+                        </qui-menu-item>
+                        <qui-menu-item disabled={busy} onClick={() => void signOutEverywhere(user)}>
                           {t("engineAdmin.userSignOut")}
-                        </qui-button>
-                        <qui-button
-                          type="button"
-                          size="sm"
-                          variant="text"
-                          aria-label={`${t("engineAdmin.userDelete")}: ${user.name}`}
+                        </qui-menu-item>
+                        <hr />
+                        <qui-menu-item
+                          destructive
                           disabled={busy}
                           onClick={() => void removeUser(user)}
                         >
                           {t("engineAdmin.userDelete")}
-                        </qui-button>
-                      </div>
+                        </qui-menu-item>
+                      </ActionMenu>
                     ),
                   },
                 ]}

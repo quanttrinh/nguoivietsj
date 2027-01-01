@@ -33,6 +33,14 @@ const styles = {
   title: css({ textStyle: "display", maxW: "4xl", textWrap: "balance" }),
   when: css({ textStyle: "subtitle" }),
   summary: css({ textStyle: "lead", maxW: "2xl" }),
+  info: css({
+    lg: {
+      pos: "sticky",
+      insetBlockStart: "6",
+      maxBlockSize: "calc(100dvh - 3rem)",
+      overflowY: "auto",
+    },
+  }),
   form: css({ scrollMarginBlockStart: "4" }),
 };
 
@@ -92,7 +100,9 @@ export function Page({
   return (
     <div class={styles.page}>
       <EventHeader event={form.event} />
-      <RegistrationInfo form={form} />
+      <div class={styles.info}>
+        <RegistrationInfo form={form} />
+      </div>
       <div id="registration" class={cx(layout.stack, styles.form)}>
         <Panel title={heading.title} description={heading.description}>
           {isOpen || completed ? (

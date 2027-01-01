@@ -53,7 +53,6 @@
     "choices": "Choices",
     "cloneEventIntro": "Create a new edition from this event's configuration and ticket types.",
     "confirmPayment": "Confirm payment",
-    "contact": "Contact",
     "copy": "Copy",
     "createEvent": "Create event",
     "createEventIntro": "Create an edition with its ticket limits and initial ticket types.",
@@ -222,8 +221,8 @@
     "permissions": "Permissions",
     "placeholder": "Example inside the field",
     "previewForm": "Preview",
-    "priceMinor": "Price (minor units)",
-    "priceMinorHelp": "For example, 2500 means 25.00 in the event currency.",
+    "advancedOptions": "Advanced options",
+    "priceHelp": "Enter 0 for a free ticket.",
     "printCheckinList": "Print check-in list",
     "publishForm": "Publish new version",
     "questionAdd": "Add question",
@@ -287,6 +286,8 @@
     "status": "Status",
     "summary": "Summary",
     "supportIntro": "Search registrations, review payment and check-in state, and open QR codes for support.",
+    "backToRegistration": "Back to registration",
+    "backToRegistrations": "Back to registrations",
     "supportLink": "Support search",
     "target": "Target",
     "ticketCreateAction": "Ticket type added",
@@ -536,21 +537,6 @@
       "cta": "Upcoming events",
       "title": "The next event.",
       "wip": "Details for the next event are being prepared. Check back soon."
-    },
-    "notes": {
-      "how": {
-        "body": "Pick your tickets online, pay by e-Transfer or cash, and show your QR pass at the door.",
-        "title": "How events work"
-      },
-      "title": "About",
-      "what": {
-        "body": "We host events around food and culture, with room for every generation.",
-        "title": "What we do"
-      },
-      "who": {
-        "body": "Vietnamese families, students, newcomers, and neighbours in Saint John.",
-        "title": "Who we are"
-      }
     },
     "wipLabel": "WIP"
   },

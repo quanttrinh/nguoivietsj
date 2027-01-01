@@ -21,32 +21,6 @@ const styles = {
     paddingBlockEnd: { base: "8", md: "10" },
   }),
   copy: vstack({ alignItems: "flex-start", gap: "5" }),
-  notes: css({
-    marginBlockStart: "10",
-    paddingBlockStart: "8",
-    borderBlockStartWidth: "thin",
-    borderColor: "outlineVariant",
-  }),
-  notesTitle: css({ marginBlockEnd: "6" }),
-  notesGrid: grid({
-    gridTemplateColumns: { base: "minmax(0, 1fr)", md: "repeat(3, minmax(0, 1fr))" },
-    gap: { base: "0", md: "0" },
-    alignItems: "stretch",
-  }),
-  note: css({
-    paddingBlock: { base: "6", md: "0" },
-    paddingInline: { base: "0", md: "8" },
-    borderBlockStartWidth: { base: "thin", md: "0" },
-    borderInlineStartWidth: { base: "0", md: "thin" },
-    borderColor: "outlineVariant",
-    "&:first-child": {
-      paddingBlockStart: "0",
-      paddingInlineStart: "0",
-      borderBlockStartWidth: "0",
-      borderInlineStartWidth: "0",
-    },
-  }),
-  noteBody: css({ maxWidth: "34ch", marginBlockStart: "2", textWrap: "pretty" }),
   latest: css({ marginBlockStart: "10", _empty: { display: "none" } }),
 };
 ---
@@ -67,24 +41,6 @@ const styles = {
     </div>
 
     <slot name="next-event" />
-  </section>
-
-  <section class={styles.notes}>
-    <h2 class:list={[text.heading, styles.notesTitle]}>{t("home.notes.title")}</h2>
-    <div class={styles.notesGrid}>
-      <article class={styles.note}>
-        <h3 class={text.title}>{t("home.notes.who.title")}</h3>
-        <p class:list={[text.muted, styles.noteBody]}>{t("home.notes.who.body")}</p>
-      </article>
-      <article class={styles.note}>
-        <h3 class={text.title}>{t("home.notes.what.title")}</h3>
-        <p class:list={[text.muted, styles.noteBody]}>{t("home.notes.what.body")}</p>
-      </article>
-      <article class={styles.note}>
-        <h3 class={text.title}>{t("home.notes.how.title")}</h3>
-        <p class:list={[text.muted, styles.noteBody]}>{t("home.notes.how.body")}</p>
-      </article>
-    </div>
   </section>
 
   <div class={styles.latest}><slot /></div>

@@ -1,7 +1,8 @@
 import type { JSX } from "preact";
+import { useState } from "preact/hooks";
 
 import type { EventNoteBlock, EventNotes } from "~/features/events/domain/types";
-import { locales } from "~/platform/i18n";
+import { defaultLocale, locales } from "~/platform/i18n";
 import { useStaffT } from "~/platform/i18n/preact";
 import { Panel } from "~/platform/ui/Panel";
 import { layout } from "~/platform/ui/recipes";
@@ -126,26 +127,38 @@ export function NotesPanel({
   onChange: (drafts: NoteDrafts) => void;
 }): JSX.Element {
   const t = useStaffT();
+  const [tab, setTab] = useState<string>(defaultLocale);
 
   return (
     <Panel title={t("engineAdmin.notesSection")} description={t("engineAdmin.notesHelp")}>
-      <qui-accordion multiple>
+      <qui-tabs
+        value={tab}
+        ontabchange={(event) => {
+          setTab(event.detail.value ?? tab);
+        }}
+      >
+        <qui-tab-list>
+          {locales.map((language) => {
+            const count = (drafts[language] ?? []).length;
+
+            return (
+              <qui-tab-trigger key={language} value={language}>
+                {count > 0 ? `${language.toUpperCase()} (${count})` : language.toUpperCase()}
+              </qui-tab-trigger>
+            );
+          })}
+        </qui-tab-list>
         {locales.map((language) => (
-          <qui-accordion-item key={language} value={language}>
-            <qui-accordion-trigger>
-              {t("engineAdmin.notesSection")} · {language.toUpperCase()}
-            </qui-accordion-trigger>
-            <qui-accordion-content>
-              <LanguageNotes
-                notes={drafts[language] ?? []}
-                onChange={(notes) => {
-                  onChange({ ...drafts, [language]: notes });
-                }}
-              />
-            </qui-accordion-content>
-          </qui-accordion-item>
+          <qui-tab-panel key={language} value={language}>
+            <LanguageNotes
+              notes={drafts[language] ?? []}
+              onChange={(notes) => {
+                onChange({ ...drafts, [language]: notes });
+              }}
+            />
+          </qui-tab-panel>
         ))}
-      </qui-accordion>
+      </qui-tabs>
     </Panel>
   );
 }

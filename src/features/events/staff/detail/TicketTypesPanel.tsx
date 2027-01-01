@@ -49,25 +49,47 @@ export function TicketTypesPanel({ current }: { current: EventDetail }): JSX.Ele
             },
             {
               label: t("shared.price"),
-              render: ({ priceMinor }) => formatMoney(priceMinor, locale, current.limits.currency),
+              align: "end",
+              nowrap: true,
+              render: ({ priceMinor }) => (
+                <span class={text.tabular}>
+                  {formatMoney(priceMinor, locale, current.limits.currency)}
+                </span>
+              ),
             },
             {
               label: t("engineAdmin.minMax"),
-              render: ({ minPerRegistration, maxPerRegistration }) =>
-                `${minPerRegistration} / ${orUnlimited(maxPerRegistration)}`,
+              nowrap: true,
+              render: ({ minPerRegistration, maxPerRegistration }) => (
+                <span class={text.tabular}>
+                  {minPerRegistration} / {orUnlimited(maxPerRegistration)}
+                </span>
+              ),
             },
-            { label: t("engineAdmin.capacity"), render: ({ capacity }) => orUnlimited(capacity) },
+            {
+              label: t("engineAdmin.capacity"),
+              align: "end",
+              nowrap: true,
+              render: ({ capacity }) => <span class={text.tabular}>{orUnlimited(capacity)}</span>,
+            },
             {
               label: t("engineAdmin.remaining"),
-              render: ({ capacity, ticketsSold }) =>
-                orUnlimited(capacity === null ? null : Math.max(capacity - ticketsSold, 0)),
+              align: "end",
+              nowrap: true,
+              render: ({ capacity, ticketsSold }) => (
+                <span class={text.tabular}>
+                  {orUnlimited(capacity === null ? null : Math.max(capacity - ticketsSold, 0))}
+                </span>
+              ),
             },
             {
               label: t("shared.edit"),
+              align: "end",
+              nowrap: true,
               render: ({ key }) => (
-                <a class={text.link} href={editHref(key)}>
+                <qui-button variant="text" size="sm" href={editHref(key)}>
                   {t("shared.edit")}
-                </a>
+                </qui-button>
               ),
             },
           ]}

@@ -53,7 +53,6 @@
     "choices": "Các lựa chọn",
     "cloneEventIntro": "Tạo phiên bản mới từ cấu hình và các loại vé của sự kiện này.",
     "confirmPayment": "Xác nhận thanh toán",
-    "contact": "Liên hệ",
     "copy": "Sao chép",
     "createEvent": "Tạo sự kiện",
     "createEventIntro": "Tạo một phiên bản với giới hạn vé và các loại vé ban đầu.",
@@ -222,8 +221,8 @@
     "permissions": "Quyền",
     "placeholder": "Ví dụ trong ô",
     "previewForm": "Xem trước",
-    "priceMinor": "Giá (đơn vị nhỏ)",
-    "priceMinorHelp": "Ví dụ 2500 nghĩa là 25,00 theo đơn vị tiền tệ của sự kiện.",
+    "advancedOptions": "Tùy chọn nâng cao",
+    "priceHelp": "Nhập 0 cho vé miễn phí.",
     "printCheckinList": "In danh sách vào cửa",
     "publishForm": "Xuất bản phiên bản mới",
     "questionAdd": "Thêm câu hỏi",
@@ -287,6 +286,8 @@
     "status": "Trạng thái",
     "summary": "Tóm tắt",
     "supportIntro": "Tìm đăng ký, xem thanh toán và điểm danh, mở mã QR để hỗ trợ.",
+    "backToRegistration": "Quay lại đăng ký",
+    "backToRegistrations": "Quay lại danh sách đăng ký",
     "supportLink": "Tìm hỗ trợ",
     "target": "Đối tượng",
     "ticketCreateAction": "Đã thêm loại vé",
@@ -536,21 +537,6 @@
       "cta": "Sự kiện sắp tới",
       "title": "Sự kiện tiếp theo.",
       "wip": "Thông tin sự kiện đang được chuẩn bị. Hãy quay lại sớm."
-    },
-    "notes": {
-      "how": {
-        "body": "Chọn vé trực tuyến, thanh toán bằng chuyển khoản hoặc tiền mặt, và xuất trình mã QR tại cửa.",
-        "title": "Cách tham gia"
-      },
-      "title": "Giới thiệu",
-      "what": {
-        "body": "Chúng tôi tổ chức những sự kiện quanh ẩm thực và văn hóa, dành chỗ cho mọi thế hệ.",
-        "title": "Chúng tôi làm gì"
-      },
-      "who": {
-        "body": "Những gia đình, sinh viên, người mới đến và người hàng xóm người Việt tại Saint John.",
-        "title": "Chúng tôi là ai"
-      }
     },
     "wipLabel": "Đang thực hiện"
   },

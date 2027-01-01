@@ -1,4 +1,5 @@
 import type { JSX } from "preact";
+import { css, cx } from "styled-system/css";
 
 import type { Form, Question } from "~/features/events/domain/forms/form";
 import type { PublicForm } from "~/features/events/domain/forms/public-form";
@@ -15,6 +16,15 @@ interface SectionProps {
   visible: ReadonlySet<Question>;
   errors: FieldErrors;
 }
+
+const styles = {
+  divided: css({
+    paddingBlockStart: "5",
+    borderBlockStartWidth: "thin",
+    borderBlockStartStyle: "solid",
+    borderBlockStartColor: "outlineVariant",
+  }),
+};
 
 /** One section, with only the questions that apply. */
 export function Section({
@@ -34,14 +44,16 @@ export function Section({
     return null;
   }
 
+  const hasHeader = title !== undefined || description !== undefined;
+
   return (
-    <section class={layout.stack}>
-      {title === undefined && description === undefined ? null : (
+    <section class={cx(layout.stack, hasHeader && styles.divided)}>
+      {hasHeader ? (
         <div>
-          {title === undefined ? null : <h3 class={textStyles.title}>{title}</h3>}
+          {title === undefined ? null : <h3 class={textStyles.subtitle}>{title}</h3>}
           {description === undefined ? null : <p class={textStyles.muted}>{description}</p>}
         </div>
-      )}
+      ) : null}
       <div class={layout.fields}>
         {section.questions.map((question, index) =>
           visible.has(question) ? (

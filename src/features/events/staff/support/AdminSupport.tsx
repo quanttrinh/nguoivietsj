@@ -2,6 +2,7 @@ import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
 import { useLocation } from "preact-iso";
 import { useState } from "preact/hooks";
+import { css, cx } from "styled-system/css";
 
 import { useCan } from "~/features/auth/client/session";
 import { PAYMENT_FILTERS } from "~/features/events/domain/constants";
@@ -17,20 +18,31 @@ import {
 } from "~/features/events/staff/shared/queries";
 import { eventUrl } from "~/features/events/staff/shared/routes";
 import { useLiveEvent } from "~/features/events/staff/shared/use-live-event";
-import { usePaymentText } from "~/features/events/ui/use-payment-text";
+import { registrationStateTone, usePaymentText } from "~/features/events/ui/use-payment-text";
 import type { apiClient } from "~/platform/client/api/client";
 import { readFormValue } from "~/platform/client/form-controls";
 import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useStaffT } from "~/platform/i18n/preact";
 import "~/platform/ui/define-form-controls";
+import { ActionMenu } from "~/platform/ui/ActionMenu";
 import { DataTable } from "~/platform/ui/DataTable";
 import { Dialog } from "~/platform/ui/Dialog";
 import { Notice, type Message } from "~/platform/ui/Notice";
-import { layout, text } from "~/platform/ui/recipes";
+import { badge, layout, panel, text } from "~/platform/ui/recipes";
 import { dateTimeFormatter, moneyFormatter } from "~/platform/utils/format";
 
 import { Loaded } from "../shared/Loaded";
 import { Screen } from "../shared/Screen";
+
+const styles = {
+  attendeeLink: css({
+    textStyle: "bodyStrong",
+    color: "onSurface",
+    textDecoration: "none",
+    _hover: { color: "primary", textDecoration: "underline" },
+  }),
+  stackCell: css({ display: "grid", gap: "0.5" }),
+};
 
 type GetSupport = (typeof apiClient.api.admin.events)[":eventId"]["support"]["$get"];
 type SupportResponse = InferResponseType<GetSupport, 200>;
@@ -111,6 +123,7 @@ function RegistrationResults({
 }): JSX.Element {
   const t = useStaffT();
   const locale = useLocale();
+  const { route } = useLocation();
 
   const paymentText = usePaymentText();
   const canTakePayment = useCan()("payments");
@@ -129,34 +142,6 @@ function RegistrationResults({
 
   const registrationUrl = (id: string) => eventUrl(locale, eventId, `registrations/${id}`);
 
-  function paymentCell(registration: SupportData["registrations"][number]) {
-    const hasPayment = paymentsById.has(registration.id);
-
-    return (
-      <>
-        {paymentText(registration)}
-        {registration.refundDue === 0 ? null : (
-          <p class={text.caption}>
-            {t("shared.refundDue")}: {money.format(registration.refundDue / 100)}
-          </p>
-        )}
-        {!canTakePayment || (registration.amountDue === 0 && !hasPayment) ? null : (
-          <p>
-            <button
-              type="button"
-              class={text.link}
-              onClick={() => {
-                setEditingId(registration.id);
-              }}
-            >
-              {hasPayment ? t("engineAdmin.updatePayment") : t("engineAdmin.confirmPayment")}
-            </button>
-          </p>
-        )}
-      </>
-    );
-  }
-
   return (
     <>
       {notice === null ? null : <Notice tone={notice.tone}>{notice.message}</Notice>}
@@ -165,68 +150,113 @@ function RegistrationResults({
         columns={[
           {
             label: t("shared.name"),
-            render: ({ fullName, id }) => (
-              <>
-                <a class={text.link} href={registrationUrl(id)}>
+            render: ({ email, fullName, id, phone }) => (
+              <div class={styles.stackCell}>
+                <a class={styles.attendeeLink} href={registrationUrl(id)}>
                   {fullName}
                 </a>
-                <p class={text.caption}>
-                  <code class={text.code}>{id}</code>
-                </p>
-              </>
+                {email === null ? null : <span class={text.caption}>{email}</span>}
+                {phone === null ? null : <span class={text.caption}>{phone}</span>}
+              </div>
             ),
           },
           {
-            label: t("engineAdmin.contact"),
-            render: ({ address, email, phone }) => (
-              <>
-                {email === null ? null : <div>{email}</div>}
-                {phone === null ? null : <div>{phone}</div>}
-                {address === null ? null : (
-                  <div>
-                    {address.city}, {address.province}
-                  </div>
-                )}
-              </>
-            ),
-          },
-          {
-            label: t("engineAdmin.ticketsTotal"),
-            render: ({ tickets }) => ticketSummary(tickets),
+            label: t("shared.tickets"),
+            render: ({ tickets }) => <span class={text.tabular}>{ticketSummary(tickets)}</span>,
           },
           {
             label: t("shared.amountDue"),
-            render: ({ amountDue }) => money.format(amountDue / 100),
+            align: "end",
+            nowrap: true,
+            render: ({ amountDue, refundDue }) => (
+              <div class={styles.stackCell}>
+                <span class={cx(text.strong, text.tabular)}>{money.format(amountDue / 100)}</span>
+                {refundDue === 0 ? null : (
+                  <span class={text.caption}>
+                    {t("shared.refundDue")}: {money.format(refundDue / 100)}
+                  </span>
+                )}
+              </div>
+            ),
           },
-          { label: t("shared.payment"), render: paymentCell },
+          {
+            label: t("shared.payment"),
+            nowrap: true,
+            render: (registration) => (
+              <span class={badge({ tone: registrationStateTone(registration.state) })}>
+                {paymentText(registration)}
+              </span>
+            ),
+          },
           {
             label: t("engineAdmin.checkinFilter"),
+            nowrap: true,
             render: ({ id }) => {
               const checkin = checkinsById.get(id);
 
-              return checkin === undefined
-                ? t("engineAdmin.notAvailable")
-                : dateTime.format(new Date(checkin.checkedInAt));
+              if (checkin === undefined) {
+                return <span class={text.caption}>{t("engineAdmin.notAvailable")}</span>;
+              }
+
+              return (
+                <div class={styles.stackCell}>
+                  <span class={badge({ tone: "success" })}>{t("shared.checkedIn")}</span>
+                  <span class={text.caption}>{dateTime.format(new Date(checkin.checkedInAt))}</span>
+                </div>
+              );
             },
           },
           {
-            label: t("shared.created"),
-            render: ({ createdAt }) => dateTime.format(new Date(createdAt)),
-          },
-          {
-            label: t("shared.qRCode"),
-            render: ({ id }) => (
-              <a class={text.link} href={`${registrationUrl(id)}/qr`}>
-                {t("shared.qRCode")}
-              </a>
-            ),
+            label: t("engineAdmin.actions"),
+            align: "end",
+            nowrap: true,
+            render: (registration) => {
+              const hasPayment = paymentsById.has(registration.id);
+              const showPayment = canTakePayment && !(registration.amountDue === 0 && !hasPayment);
+
+              return (
+                <ActionMenu label={t("engineAdmin.actions")}>
+                  <qui-menu-item
+                    onClick={() => {
+                      route(registrationUrl(registration.id));
+                    }}
+                  >
+                    {t("engineAdmin.openSection")}
+                  </qui-menu-item>
+                  {showPayment ? (
+                    <qui-menu-item
+                      onClick={() => {
+                        setEditingId(registration.id);
+                      }}
+                    >
+                      {hasPayment
+                        ? t("engineAdmin.updatePayment")
+                        : t("engineAdmin.confirmPayment")}
+                    </qui-menu-item>
+                  ) : null}
+                  <qui-menu-item
+                    onClick={() => {
+                      route(`${registrationUrl(registration.id)}/qr`);
+                    }}
+                  >
+                    {t("shared.qRCode")}
+                  </qui-menu-item>
+                </ActionMenu>
+              );
+            },
           },
         ]}
         rows={data.registrations}
         rowKey={({ id }) => id}
       />
 
-      <SupportPager data={data} keyset={keyset} />
+      <div class={layout.between}>
+        <p class={text.caption}>
+          {t("engineAdmin.results")}: {data.registrations.length}
+          {keyset.hasNext ? "+" : ""}
+        </p>
+        <SupportPager data={data} keyset={keyset} />
+      </div>
 
       <Dialog
         open={editingRegistration !== null}
@@ -304,7 +334,11 @@ export default function AdminSupport({ eventId, query: search }: Props): JSX.Ele
         </>
       }
     >
-      <form key={JSON.stringify(filters)} class={layout.filters} onSubmit={submit}>
+      <form
+        key={JSON.stringify(filters)}
+        class={cx(panel({ size: "sm" }), layout.filters)}
+        onSubmit={submit}
+      >
         <qui-field>
           <qui-field-label>{t("engineAdmin.search")}</qui-field-label>
           <qui-input
@@ -346,19 +380,13 @@ export default function AdminSupport({ eventId, query: search }: Props): JSX.Ele
 
       <Loaded query={query}>
         {({ data, meta: { keyset } }) => (
-          <>
-            <p class={text.caption}>
-              {t("engineAdmin.results")}: {data.registrations.length}
-              {keyset.hasNext ? "+" : ""}
-            </p>
-            <RegistrationResults
-              data={data}
-              keyset={keyset}
-              money={moneyFormatter(locale, data.event.limits.currency)}
-              dateTime={dateTimeFormatter(locale, data.event.timezone)}
-              eventId={eventId}
-            />
-          </>
+          <RegistrationResults
+            data={data}
+            keyset={keyset}
+            money={moneyFormatter(locale, data.event.limits.currency)}
+            dateTime={dateTimeFormatter(locale, data.event.timezone)}
+            eventId={eventId}
+          />
         )}
       </Loaded>
     </Screen>

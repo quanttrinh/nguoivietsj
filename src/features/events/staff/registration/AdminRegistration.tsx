@@ -38,18 +38,17 @@ export default function AdminRegistration({
       eventId={eventId}
       title={t("shared.registrationDetails")}
       intro={t("engineAdmin.registrationDetailIntro")}
+      back={{
+        href: eventUrl(locale, eventId, "registrations"),
+        label: t("engineAdmin.backToRegistrations"),
+      }}
       actions={
-        <>
-          <qui-button
-            variant="outlined"
-            href={eventUrl(locale, eventId, `registrations/${registrationId}/qr`)}
-          >
-            {t("shared.qRCode")}
-          </qui-button>
-          <qui-button variant="outlined" href={eventUrl(locale, eventId, "registrations")}>
-            {t("engineAdmin.supportLink")}
-          </qui-button>
-        </>
+        <qui-button
+          variant="outlined"
+          href={eventUrl(locale, eventId, `registrations/${registrationId}/qr`)}
+        >
+          {t("shared.qRCode")}
+        </qui-button>
       }
     >
       <Loaded query={query}>
