@@ -10,11 +10,7 @@ import {
   registrations,
   registrationTickets,
 } from "~/features/events/server/db/registrations";
-import {
-  cancelOverdue,
-  remindUnpaid,
-  reportPayment,
-} from "~/features/events/server/registrations/holds";
+import { cancelOverdue, remindUnpaid } from "~/features/events/server/registrations/holds";
 
 import { startDatabase } from "../helpers/d1";
 
@@ -155,24 +151,13 @@ describe("payment holds", () => {
     ]);
   });
 
-  it("keeps paid, reported and open-ended registrations", async () => {
+  it("keeps paid and open-ended registrations", async () => {
     await register("paid");
     await pay("paid");
-    await register("reported");
     await register("open", { paymentDueAt: null });
-    expect(await reportPayment(db, "reported", day(6))).toBe(true);
 
     expect(await cancelOverdue(db, day(30))).toHaveLength(0);
-    expect(await sold()).toBe(3);
-  });
-
-  it("ignores a payment report after cancellation or for a free registration", async () => {
-    await register("late");
-    await register("free", { amountDueMinor: 0, paymentDueAt: null });
-    await cancelOverdue(db, DUE);
-
-    expect(await reportPayment(db, "late", DUE)).toBe(false);
-    expect(await reportPayment(db, "free", DUE)).toBe(false);
+    expect(await sold()).toBe(2);
   });
 
   it("leaves a part payment for staff", async () => {

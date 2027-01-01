@@ -213,22 +213,7 @@ describe("changing a registration", () => {
     expect(results.map(({ n }) => n)).toEqual([0, 300, 200]);
   });
 
-  test("lets the attendee say they paid", async ({ api }) => {
-    const id = await add(api);
-    const headers = await openStatus(api);
-    const report = () =>
-      api.request("/api/events/status/payment-sent", { method: "POST", headers });
-
-    expect(await report()).toMatchObject({ status: 200 });
-    expect(await report()).toMatchObject({ status: 409 });
-    expect(await find(api, id)).toMatchObject({ state: "payment_reported" });
-    expect(await listed(api, "to_confirm", id)).toBe(true);
-
-    const anonymous = await api.request("/api/events/status/payment-sent", { method: "POST" });
-    expect(anonymous.status).toBe(404);
-  });
-
-  test("lets the attendee cancel until they say they paid", async ({ api }) => {
+  test("lets the attendee cancel until they pay", async ({ api }) => {
     const id = await add(api);
     const headers = await openStatus(api);
     const cancel = () => api.request("/api/events/status/cancel", { method: "POST", headers });
@@ -240,7 +225,7 @@ describe("changing a registration", () => {
     expect(await cancel()).toMatchObject({ status: 409 });
 
     await send(api, `/${id}/restore`);
-    await api.request("/api/events/status/payment-sent", { method: "POST", headers });
+    await send(api, `/${id}/payment`, { method: "cash" });
     expect(await cancel()).toMatchObject({ status: 409 });
   });
 
@@ -330,7 +315,7 @@ describe("changing a registration", () => {
     await find(api, id);
     expect(api.changes).toEqual([]);
     await send(api, `/${id}/extend`, { days: 1 });
-    await api.request("/api/events/status/payment-sent", { method: "POST", headers });
+    await api.request("/api/events/status/cancel", { method: "POST", headers });
     await api.settle();
     expect(api.changes).toEqual([change, change]);
   });

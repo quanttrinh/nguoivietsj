@@ -176,13 +176,7 @@ const nothingPaid = and(owes, eq(registrations.paidMinor, 0));
 const PAYMENT_FILTER: Record<PaymentFilter, (now: number) => SQL | undefined> = {
   paid: () => and(active, gte(registrations.paidMinor, registrations.amountDueMinor)),
   unpaid: () => owes,
-  due_soon: (now) =>
-    and(
-      nothingPaid,
-      isNull(registrations.paymentReportedAt),
-      lte(registrations.paymentDueAt, new Date(now + DUE_SOON_MS)),
-    ),
-  to_confirm: () => and(nothingPaid, isNotNull(registrations.paymentReportedAt)),
+  due_soon: (now) => and(nothingPaid, lte(registrations.paymentDueAt, new Date(now + DUE_SOON_MS))),
   partly_paid: () => and(owes, gt(registrations.paidMinor, 0)),
   refund_due: () =>
     sql`${registrations.paidMinor} > iif(${registrations.cancelledAt} IS NULL, ${registrations.amountDueMinor}, 0)`,

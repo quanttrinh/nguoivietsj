@@ -59,11 +59,7 @@ export async function sendPendingEmails(
     .orderBy(isAnnouncement, eq(emails.kind, "payment_reminder"), asc(emails.createdAt))
     .limit(BATCH_SIZE);
 
-  const isSettled = or(
-    isNotNull(registrations.cancelledAt),
-    isNotNull(registrations.paymentReportedAt),
-    gt(registrations.paidMinor, 0),
-  );
+  const isSettled = or(isNotNull(registrations.cancelledAt), gt(registrations.paidMinor, 0));
   const settled = db.select({ id: registrations.id }).from(registrations).where(isSettled);
   const isOver = or(isNotNull(registrations.cancelledAt), lte(events.startsAt, now));
   const over = db

@@ -321,7 +321,6 @@ export default function AdminSupport({ eventId, query: search }: Props): JSX.Ele
             <qui-option value="paid">{t("engineAdmin.paid")}</qui-option>
             <qui-option value="unpaid">{t("engineAdmin.unpaid")}</qui-option>
             <qui-option value="due_soon">{t("engineAdmin.dueSoon")}</qui-option>
-            <qui-option value="to_confirm">{t("engineAdmin.toConfirm")}</qui-option>
             <qui-option value="partly_paid">{t("shared.partlyPaid")}</qui-option>
             <qui-option value="refund_due">{t("shared.refundDue")}</qui-option>
             <qui-option value="cancelled">{t("shared.registrationCancelled")}</qui-option>

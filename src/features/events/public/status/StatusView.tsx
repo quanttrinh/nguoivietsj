@@ -31,7 +31,6 @@ import { ContactEditor } from "./ContactEditor";
 
 const getStatus = apiClient.api.events.status.$get;
 const cancelRegistration = apiClient.api.events.status.cancel.$post;
-const reportPayment = apiClient.api.events.status["payment-sent"].$post;
 type StatusPayload = InferResponseType<typeof getStatus, 200>["data"];
 type RegistrationState = StatusPayload["registration"]["state"];
 
@@ -129,7 +128,6 @@ const styles = {
     px: "4",
     py: "3",
   }),
-  fullButton: css({ display: "block", "&::part(button)": { w: "full" } }),
 } as const;
 
 const stepItem = cva({
@@ -187,25 +185,14 @@ function ProgressSteps({ state }: { state: RegistrationState }) {
   );
 }
 
-/** Payment details, with one-tap copy controls and a way to say the money was sent. */
+/** Payment details, with one-tap copy controls. */
 function PaymentPanel({ payload }: { payload: StatusPayload }) {
   const t = useT();
   const locale = useLocale();
-  const { notice, pending, run } = useAction();
   const { cash, etransfer } = payload.event.payments;
-  const { amountDue, amountPaid, id, paymentDueAt, state } = payload.registration;
-  const reported = state === "payment_reported";
+  const { amountDue, amountPaid, id, paymentDueAt } = payload.registration;
   const money = moneyFormatter(locale, payload.currency);
   const dateTime = dateTimeFormatter(locale, payload.event.timezone);
-
-  const report = () =>
-    run(
-      async () => {
-        await readApiJson(await reportPayment());
-        refresh();
-      },
-      { failed: t("engineRegistrationStatus.paymentSentFailed") },
-    );
 
   return (
     <>
@@ -214,7 +201,7 @@ function PaymentPanel({ payload }: { payload: StatusPayload }) {
         <strong class={cx(text.heading, text.tabular)}>
           {money.format((amountDue - amountPaid) / 100)}
         </strong>
-        {paymentDueAt === null || reported ? null : (
+        {paymentDueAt === null ? null : (
           <span class={text.caption}>
             {t("engineRegistrationStatus.payByHelp")} {dateTime.format(new Date(paymentDueAt))}
           </span>
@@ -250,25 +237,6 @@ function PaymentPanel({ payload }: { payload: StatusPayload }) {
       ) : null}
 
       <p class={text.muted}>{t("engineRegistrationStatus.qrPending")}</p>
-
-      {state === "awaiting_payment" ? (
-        <qui-button
-          class={styles.fullButton}
-          type="button"
-          variant="filled"
-          disabled={pending}
-          onClick={() => {
-            void report();
-          }}
-        >
-          {t("engineRegistrationStatus.paymentSent")}
-        </qui-button>
-      ) : null}
-
-      <output class={text.body}>
-        {reported ? t("engineRegistrationStatus.paymentSentThanks") : null}
-      </output>
-      {notice === null ? null : <Notice tone={notice.tone}>{notice.message}</Notice>}
     </>
   );
 }

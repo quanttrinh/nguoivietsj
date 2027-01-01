@@ -118,7 +118,6 @@ export async function restoreRegistration(
       values: {
         cancelledAt: null,
         cancelReason: null,
-        paymentReportedAt: null,
         paymentDueAt: holdUntil(event, row.amountDueMinor, now),
       },
     }),
@@ -150,8 +149,6 @@ export async function extendPayment(
       .update(registrations)
       .set({
         paymentDueAt: sql`max(${registrations.paymentDueAt}, ${now.getTime()}) + ${days * DAY_MS}`,
-        // Staff looked and found no payment, so the attendee may report it again.
-        paymentReportedAt: null,
       })
       .where(allowed)
       .returning({ id: registrations.id }),

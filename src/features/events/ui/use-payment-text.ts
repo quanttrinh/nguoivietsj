@@ -11,7 +11,6 @@ export function usePaymentText(): (
   const labels: Partial<Record<RegistrationState, string>> = {
     cancelled: t("shared.registrationCancelled"),
     awaiting_payment: t("shared.paymentPending"),
-    payment_reported: t("shared.paymentReported"),
     partly_paid: t("shared.partlyPaid"),
   };
   const settled = { free: t("shared.noPaymentRequired"), paid: t("shared.paymentConfirmed") };

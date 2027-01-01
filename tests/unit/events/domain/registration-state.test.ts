@@ -9,7 +9,6 @@ import {
 const NOW = new Date("2027-01-01T00:00:00Z");
 const OPEN = {
   amountDueMinor: 2000,
-  paymentReportedAt: null,
   paidMinor: 0,
   cancelledAt: null,
   checkedInAt: null,
@@ -18,9 +17,8 @@ const OPEN = {
 describe("registrationState", () => {
   it.each([
     ["awaiting_payment", {}],
-    ["payment_reported", { paymentReportedAt: NOW }],
-    ["confirmed", { paymentReportedAt: NOW, paidMinor: 2000 }],
-    ["partly_paid", { paymentReportedAt: NOW, paidMinor: 500 }],
+    ["confirmed", { paidMinor: 2000 }],
+    ["partly_paid", { paidMinor: 500 }],
     ["confirmed", { amountDueMinor: 0 }],
     ["checked_in", { paidMinor: 2000, checkedInAt: NOW }],
     ["cancelled", { paidMinor: 2000, cancelledAt: NOW }],

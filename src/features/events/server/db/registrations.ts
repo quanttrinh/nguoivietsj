@@ -41,8 +41,6 @@ export const registrations = defineTable(
     consentAt: instant(),
     /** Unpaid registrations are cancelled after this. Null means no deadline. */
     paymentDueAt: instant(),
-    /** Set when the attendee says they paid, which stops automatic cancellation. */
-    paymentReportedAt: instant(),
     /** Completed payments minus refunds. Database triggers keep this up to date. */
     paidMinor: integer().notNull().default(0),
     cancelledAt: instant(),
@@ -64,7 +62,7 @@ export const registrations = defineTable(
     index("registrations_payment_due")
       .on(table.paymentDueAt)
       .where(
-        sql`${table.paymentDueAt} IS NOT NULL AND ${table.paidMinor} = 0 AND ${table.paymentReportedAt} IS NULL AND ${table.cancelledAt} IS NULL`,
+        sql`${table.paymentDueAt} IS NOT NULL AND ${table.paidMinor} = 0 AND ${table.cancelledAt} IS NULL`,
       ),
     uniqueIndex("registrations_public_email")
       .on(table.eventId, table.email)

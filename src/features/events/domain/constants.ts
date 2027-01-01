@@ -29,7 +29,6 @@ export const PAYMENT_FILTERS = [
   "paid",
   "unpaid",
   "due_soon",
-  "to_confirm",
   "partly_paid",
   "refund_due",
   "cancelled",

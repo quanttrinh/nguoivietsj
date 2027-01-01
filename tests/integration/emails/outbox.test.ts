@@ -90,7 +90,7 @@ describe("pending emails", () => {
     ]);
     await db
       .update(registrations)
-      .set({ paymentReportedAt: START })
+      .set({ cancelledAt: START, cancelReason: "attendee" })
       .where(eq(registrations.id, "other"));
 
     expect(await countSent(db, acceptAll, START)).toBe(1);

@@ -1,4 +1,4 @@
-import { and, eq, gt, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { and, gt, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
 import { AUDIT_ACTION } from "~/features/events/domain/constants";
@@ -11,11 +11,10 @@ const REMINDER_LEAD_MS = 2 * DAY_MS;
 
 const newRowId = sql`lower(hex(randomblob(16)))`;
 
-/** Registrations with no money received or reported. Part payments are left for staff. */
+/** Registrations with no money received. Part payments are left for staff. */
 export const unpaid = and(
   // A literal, because SQLite can't use the partial index with a bound value.
   sql`${registrations.paidMinor} = 0`,
-  isNull(registrations.paymentReportedAt),
   isNull(registrations.cancelledAt),
 );
 
@@ -78,19 +77,4 @@ export async function cancelOverdue(
   ]);
 
   return results[2];
-}
-
-/** Record that the attendee says they paid. Returns false when it no longer applies. */
-export async function reportPayment(
-  db: DrizzleD1Database,
-  registrationId: string,
-  now: Date,
-): Promise<boolean> {
-  const reported = await db
-    .update(registrations)
-    .set({ paymentReportedAt: now })
-    .where(and(eq(registrations.id, registrationId), gt(registrations.amountDueMinor, 0), unpaid))
-    .returning({ id: registrations.id });
-
-  return reported.length === 1;
 }

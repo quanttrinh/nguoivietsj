@@ -9,7 +9,6 @@ import { brokenRule } from "~/features/events/server/db/errors";
 import { EVENT_EMAIL_FROM, sendEventEmails } from "~/features/events/server/emails/messages";
 import { notifyAttendeeChanges } from "~/features/events/server/live/notify";
 import { changeContact } from "~/features/events/server/registrations/contact";
-import { reportPayment } from "~/features/events/server/registrations/holds";
 import { cancelOwnRegistration } from "~/features/events/server/registrations/manage";
 import {
   FAILURE_BY_RULE,
@@ -214,13 +213,6 @@ export const eventStatus = new Hono<HonoEnv>()
   })
   // Only what follows changes something.
   .use(notifyAttendeeChanges)
-  .post("/payment-sent", requireStatus, async (ctx) => {
-    const { registrationId } = ctx.get("status");
-
-    return (await reportPayment(drizzle(ctx.env.DB), registrationId, new Date()))
-      ? apiSuccess(ctx, { ok: true })
-      : apiError(ctx, "event_registration_change_refused", 409);
-  })
   .post("/cancel", requireStatus, async (ctx) => {
     const { registrationId } = ctx.get("status");
     const db = drizzle(ctx.env.DB);
