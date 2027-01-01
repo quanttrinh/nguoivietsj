@@ -18,4 +18,4 @@ doppler run --config infra -- mise run db create-user user@example.com --target 
 
 `create-user` gives someone every permission. They sign in with an emailed code, and can add everyone else in the staff area.
 
-To add a command, write a function that takes the database and list it in `src/jobs/cli.ts`. Build SQL with Drizzle's `builder`, and pass it to `toSqlStatement`.
+To add a command, write a function that takes the database and list it in `tools/db/cli.ts`. Build SQL with Drizzle's `builder`, and pass it to `toSqlStatement`.

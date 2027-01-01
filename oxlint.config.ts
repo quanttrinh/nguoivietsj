@@ -2,11 +2,11 @@ import { defineConfig, type OxlintOverride } from "oxlint";
 
 /** Where each part of the app may not import from. Imports go app → features → platform. */
 const layers = {
-  "src/platform": ["~/app", "~/features/**", "~/jobs/**", "~/worker"],
-  "src/features/auth": ["~/app", "~/features/events/**", "~/features/shell/**", "~/jobs/**"],
-  "src/features/blog": ["~/app", "~/features/auth/**", "~/features/events/**", "~/jobs/**"],
-  "src/features/shell": ["~/app", "~/features/blog/**", "~/features/events/**", "~/jobs/**"],
-  "src/features/events": ["~/app", "~/jobs/**"],
+  "src/platform": ["~/app", "~/features/**", "**/tools/**", "~/worker"],
+  "src/features/auth": ["~/app", "~/features/events/**", "~/features/shell/**", "**/tools/**"],
+  "src/features/blog": ["~/app", "~/features/auth/**", "~/features/events/**", "**/tools/**"],
+  "src/features/shell": ["~/app", "~/features/blog/**", "~/features/events/**", "**/tools/**"],
+  "src/features/events": ["~/app", "**/tools/**"],
 };
 
 const screens = ["**/ui/**", "~/features/events/{public,staff}/**"];
@@ -102,6 +102,12 @@ export default defineConfig({
   ignorePatterns: [".*/"],
   overrides: [
     ...importRules,
+    {
+      files: ["src/*.{ts,tsx}", "src/pages/**"],
+      rules: {
+        "typescript/no-restricted-imports": ["error", { patterns: [{ group: ["**/tools/**"] }] }],
+      },
+    },
     {
       files: ["tests/**"],
       rules: {

@@ -7,8 +7,8 @@ import { defineConfig, envField, fontProviders } from "astro/config";
 import type { Plugin } from "vite";
 
 import { environments } from "./infra/environments.json";
-import { quiSsr } from "./plugins/qui-ssr";
 import { defaultLocale, localeCodes } from "./src/platform/i18n/locales";
+import { quiSsr } from "./tools/build/qui-ssr";
 
 const staffPath = new RegExp(`^/(${localeCodes.join("|")})/admin/[^?]+`, "u");
 

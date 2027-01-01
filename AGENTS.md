@@ -1,7 +1,11 @@
 # Agent guide: conventions, verified anti-patterns, and verification
 
 This file records rules learned the hard way on this repo. Read it before changing code in
-`plugins/`, `src/platform/i18n/`, or any Preact component.
+`tools/`, `src/platform/i18n/`, or any Preact component.
+
+Top-level layout keeps concerns separate: `src/` is the runtime app, `infra/` is cloud OpenTofu
+infrastructure, `tools/` holds build, database, and local dev tooling,
+and `tests/` holds tests.
 
 ## 0. Non-negotiable repo conventions
 

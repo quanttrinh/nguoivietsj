@@ -1,7 +1,7 @@
 import { Miniflare } from "miniflare";
 import { onTestFinished } from "vitest";
 
-import { seedEventSql, seedUsersSql } from "~/jobs/seed";
+import { seedEventSql, seedUsersSql } from "../../../tools/db/seed";
 
 export type D1 = Awaited<ReturnType<Miniflare["getD1Database"]>>;
 

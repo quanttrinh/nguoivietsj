@@ -1,7 +1,6 @@
 import { describe, expect, onTestFinished } from "vitest";
 
-import { seedForm } from "~/jobs/seed";
-
+import { seedForm } from "../../../tools/db/seed";
 import { eventIdBySlug } from "../helpers/events";
 import { test, type ApiHarness } from "./harness";
 
