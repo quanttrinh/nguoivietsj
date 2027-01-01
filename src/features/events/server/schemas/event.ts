@@ -1,6 +1,6 @@
 import { type } from "arktype";
 
-import { EVENT_STATUS } from "~/features/events/domain/constants";
+import { EVENT_STATUS, EXTERNAL_REGISTRATION_MODE } from "~/features/events/domain/constants";
 import { DEFAULT_TIMEZONE } from "~/features/events/domain/defaults";
 import {
   DEFAULT_PAYMENT_HOLD_DAYS,
@@ -65,6 +65,12 @@ export type EventTicketLimits = typeof limitsSchema.infer;
 
 const paymentHoldDaysSchema = type(`1 <= number.integer <= ${MAX_PAYMENT_HOLD_DAYS} | null`);
 
+const externalRegistrationSchema = type({
+  mode: type.valueOf(EXTERNAL_REGISTRATION_MODE),
+  url: urlSchema,
+});
+export type ExternalRegistration = typeof externalRegistrationSchema.infer;
+
 export const eventCreateSchema = type({
   slug: eventSlugSchema,
   defaultLocale: localeSchema.default(defaultLocale),
@@ -92,7 +98,11 @@ export const eventCreateSchema = type({
     cash: { enabled: false, address: null, mapUrl: null, mapEmbedUrl: null },
   })),
   notes: eventNotesSchema.default(() => ({})),
-  ticketTypes: ticketTypeSchema.array().atLeastLength(1).atMostLength(LIMITS.event.ticketTypes),
+  externalRegistration: externalRegistrationSchema.or(type("null")).default(null),
+  ticketTypes: ticketTypeSchema
+    .array()
+    .atMostLength(LIMITS.event.ticketTypes)
+    .default(() => []),
 });
 export type EventCreateInput = typeof eventCreateSchema.infer;
 
@@ -111,5 +121,6 @@ export const eventUpdateSchema = type({
   "location?": locationSchema,
   "payments?": paymentsSchema,
   "notes?": eventNotesSchema,
+  "externalRegistration?": externalRegistrationSchema.or(type("null")),
 });
 export type EventUpdateInput = typeof eventUpdateSchema.infer;

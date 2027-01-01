@@ -72,7 +72,10 @@ export default function AdminEventDetail({ eventId }: { eventId: string }): JSX.
               notice={notice?.message ?? null}
               onArchive={() => void archiveEvent()}
             />
-            {can("events") ? <TicketTypesPanel current={data.event} /> : null}
+            {can("events") &&
+            (data.event.externalRegistration === null || data.event.ticketTypes.length > 0) ? (
+              <TicketTypesPanel current={data.event} />
+            ) : null}
           </>
         )}
       </Loaded>

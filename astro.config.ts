@@ -57,7 +57,7 @@ export default defineConfig({
         "img-src 'self' data:",
         "font-src 'self'",
         "connect-src 'self' https://challenges.cloudflare.com https://cloudflareinsights.com",
-        "frame-src 'self' https://challenges.cloudflare.com https://www.google.com https://maps.google.com",
+        "frame-src 'self' https:",
         "worker-src 'self'",
         "manifest-src 'self'",
         "media-src 'none'",

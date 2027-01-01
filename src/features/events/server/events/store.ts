@@ -46,6 +46,7 @@ function toEvent(row: EventRow, slugs: readonly SlugRow[], ticketsTotal: number)
     location: row.location,
     payments: row.paymentOptions,
     notes: row.notes,
+    externalRegistration: row.externalRegistration ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     ticketsTotal,
@@ -124,19 +125,33 @@ export async function listPublicEvents(
       timezone: events.timezone,
       title: events.title,
       summary: events.summary,
+      externalRegistration: events.externalRegistration,
     })
     .from(events)
     .innerJoin(eventSlugs, and(eq(eventSlugs.eventId, events.id), eq(eventSlugs.isPrimary, true)))
     .where(isPublic(now))
     .orderBy(isNull(events.startsAt), asc(events.startsAt), asc(events.id));
 
-  return rows.map((row) => Object.assign(row, { startsAt: row.startsAt?.toISOString() ?? null }));
+  return rows.map((row) =>
+    Object.assign(row, {
+      startsAt: row.startsAt?.toISOString() ?? null,
+      externalRegistration: row.externalRegistration ?? null,
+    }),
+  );
 }
 
 /** What an event's page needs for its title and link preview. */
 export type EventPreview = Pick<
   EventRecord,
-  "slug" | "defaultLocale" | "startsAt" | "timezone" | "title" | "summary" | "location"
+  | "slug"
+  | "defaultLocale"
+  | "registrationOpen"
+  | "startsAt"
+  | "timezone"
+  | "title"
+  | "summary"
+  | "location"
+  | "externalRegistration"
 >;
 
 /** Find a public event's title, date and place by its current or an old slug. */
@@ -150,11 +165,13 @@ export async function findEventPreview(
     .select({
       slug: eventSlugs.slug,
       defaultLocale: events.defaultLocale,
+      registrationOpen: events.registrationOpen,
       startsAt: events.startsAt,
       timezone: events.timezone,
       title: events.title,
       summary: events.summary,
       location: events.location,
+      externalRegistration: events.externalRegistration,
     })
     .from(events)
     .innerJoin(eventSlugs, and(eq(eventSlugs.eventId, events.id), eq(eventSlugs.isPrimary, true)))
@@ -162,7 +179,10 @@ export async function findEventPreview(
 
   return row === undefined
     ? null
-    : Object.assign(row, { startsAt: row.startsAt?.toISOString() ?? null });
+    : Object.assign(row, {
+        startsAt: row.startsAt?.toISOString() ?? null,
+        externalRegistration: row.externalRegistration ?? null,
+      });
 }
 
 /** The reads that make up one event, for a batch. */
@@ -253,7 +273,7 @@ export async function createEvent(
 ): Promise<StaffEvent<EventDetail>> {
   const id = newId();
 
-  await db.batch([
+  const statements: [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]] = [
     db.insert(events).values({
       id,
       status: input.status,
@@ -267,6 +287,7 @@ export async function createEvent(
       location: input.location,
       paymentOptions: input.payments,
       notes: input.notes,
+      externalRegistration: input.externalRegistration,
       currency: input.limits.currency,
       maxTicketsPerRegistration: input.limits.maxTicketsPerRegistration,
       capacity: input.limits.maxTotalTickets,
@@ -278,9 +299,18 @@ export async function createEvent(
         { slug: input.slug, eventId: id, isPrimary: true },
         ...input.aliases.map((slug) => ({ slug, eventId: id })),
       ]),
-    db.insert(ticketTypes).values(input.ticketTypes.map((ticket) => ({ ...ticket, eventId: id }))),
     auditEntry(db, { eventId: id, actorId, action: AUDIT_ACTION.eventCreate }),
-  ]);
+  ];
+
+  if (input.ticketTypes.length > 0) {
+    statements.push(
+      db
+        .insert(ticketTypes)
+        .values(input.ticketTypes.map((ticket) => ({ ...ticket, eventId: id }))),
+    );
+  }
+
+  await db.batch(statements);
 
   const created = await findEvent(db, id);
 
@@ -313,6 +343,7 @@ export async function updateEvent(
         location: input.location,
         paymentOptions: input.payments,
         notes: input.notes,
+        externalRegistration: input.externalRegistration,
         currency: input.limits?.currency,
         maxTicketsPerRegistration: input.limits?.maxTicketsPerRegistration,
         capacity: input.limits?.maxTotalTickets,

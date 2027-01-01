@@ -66,6 +66,12 @@ interface PublicResponseBody {
       event?: { slug?: string };
       tickets?: { key: string; remaining?: number | null }[];
     } | null;
+    external?: {
+      mode?: string;
+      url?: string;
+      locale?: string;
+      event?: { slug?: string; registrationOpen?: boolean };
+    } | null;
     emailQueued?: boolean;
     registration?: { statusUrl?: string };
   };
@@ -634,5 +640,58 @@ describe("registration failure responses", () => {
 
     expect(fieldsBody.error?.fields).toEqual(["tickets"]);
     expect(issuesBody.error?.issues).toEqual([{ ref: "custom.company", code: "required" }]);
+  });
+});
+
+describe("external event public API", () => {
+  test("returns external payload without form or tickets and refuses built-in registration", async ({
+    api,
+  }) => {
+    const slug = "external-embed-public-2030";
+    const id = "01999999-0000-7000-8000-000000000001";
+    const url = "https://docs.google.com/forms/d/e/public-embed/viewform?embedded=true";
+
+    await api.db
+      .prepare(
+        `INSERT INTO events (
+          id, status, registration_open, timezone, default_locale,
+          title, summary, location, payment_options, notes, external_registration, currency
+        ) VALUES (?, 'published', 1, 'America/Moncton', 'en', ?, ?, ?, ?, ?, ?, 'CAD')`,
+      )
+      .bind(
+        id,
+        JSON.stringify({ en: "External Embed Event" }),
+        JSON.stringify({}),
+        JSON.stringify({ name: "", address: "", mapUrl: null, mapEmbedUrl: null }),
+        JSON.stringify({
+          etransfer: { enabled: false, email: null },
+          cash: { enabled: false, address: null, mapUrl: null, mapEmbedUrl: null },
+        }),
+        JSON.stringify({}),
+        JSON.stringify({ mode: "embed", url }),
+      )
+      .run();
+    await api.db
+      .prepare("INSERT INTO event_slugs (slug, event_id, is_primary) VALUES (?, ?, 1)")
+      .bind(slug, id)
+      .run();
+
+    const detail = await api.request(`/api/events/${slug}?locale=en`);
+    const detailBody = await responseBody(detail);
+
+    expect(detail.status).toBe(200);
+    expect(detailBody.data?.form).toBeNull();
+    expect(detailBody.data?.external).toMatchObject({
+      mode: "embed",
+      url,
+      locale: "en",
+      event: { slug, registrationOpen: true },
+    });
+
+    const submit = await postRegistration(api, slug, registrationBody("external@example.com"));
+    const submitBody = await responseBody(submit);
+
+    expect(submit.status).toBe(409);
+    expect(submitBody.error?.code).toBe("event_unavailable");
   });
 });

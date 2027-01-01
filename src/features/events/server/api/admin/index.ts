@@ -78,7 +78,15 @@ export const adminEvents = new Hono<HonoEnv>()
     sValidator("json", eventCreateSchema, onInvalid),
     async (ctx) => {
       const input = ctx.req.valid("json");
-      const fields = [...validateEvent(input, input), ...validateTicketTypes(input.ticketTypes)];
+      const missingTickets =
+        input.externalRegistration === null && input.ticketTypes.length === 0
+          ? ["ticketTypes"]
+          : [];
+      const fields = [
+        ...validateEvent(input, input),
+        ...validateTicketTypes(input.ticketTypes),
+        ...missingTickets,
+      ];
 
       if (fields.length > 0) {
         return invalidPayload(ctx, fields);

@@ -1,7 +1,7 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 
-import { EVENT_STATUS } from "~/features/events/domain/constants";
+import { EVENT_STATUS, EXTERNAL_REGISTRATION_MODE } from "~/features/events/domain/constants";
 import { DEFAULT_CURRENCY } from "~/features/events/domain/defaults";
 import { eventStatusLabel } from "~/features/events/domain/event-status-label";
 import {
@@ -10,7 +10,7 @@ import {
   MAX_EVENT_ALIASES_TEXT_LENGTH,
   MAX_PAYMENT_HOLD_DAYS,
 } from "~/features/events/domain/limits";
-import type { EventDetail } from "~/features/events/domain/types";
+import type { EventDetail, ExternalRegistrationMode } from "~/features/events/domain/types";
 import { EMAIL_PATTERN } from "~/features/events/ui/contact-patterns";
 import { defaultLocale, locales } from "~/platform/i18n";
 import { useStaffT } from "~/platform/i18n/preact";
@@ -20,6 +20,7 @@ import { layout, text } from "~/platform/ui/recipes";
 import { Field } from "./Field";
 
 export type EventFormMode = "create" | "edit" | "clone";
+export type RegistrationModeChoice = "builtin" | ExternalRegistrationMode;
 
 interface Props {
   /** The event being edited or copied. */
@@ -110,6 +111,83 @@ export function IdentityPanel({
           </qui-accordion-content>
         </qui-accordion-item>
       </qui-accordion>
+    </Panel>
+  );
+}
+
+function isRegistrationMode(value: string): value is RegistrationModeChoice {
+  return (
+    value === "builtin" ||
+    value === EXTERNAL_REGISTRATION_MODE.redirect ||
+    value === EXTERNAL_REGISTRATION_MODE.embed
+  );
+}
+
+export function RegistrationModePanel({
+  mode,
+  url,
+  onModeChange,
+  onUrlChange,
+}: {
+  mode: RegistrationModeChoice;
+  url: string;
+  onModeChange: (mode: RegistrationModeChoice) => void;
+  onUrlChange: (url: string) => void;
+}): JSX.Element {
+  const t = useStaffT();
+  const urlHelp =
+    mode === EXTERNAL_REGISTRATION_MODE.embed
+      ? t("engineAdmin.externalRegistrationEmbedHelp")
+      : t("engineAdmin.externalRegistrationRedirectHelp");
+
+  return (
+    <Panel title={t("engineAdmin.registrationHandling")}>
+      <div class={layout.halves}>
+        <Field label={t("engineAdmin.registrationMode")}>
+          <qui-select
+            name="registrationMode"
+            value={[mode]}
+            items={[
+              {
+                value: "builtin",
+                label: t("engineAdmin.registrationModeBuiltin"),
+                disabled: false,
+              },
+              {
+                value: EXTERNAL_REGISTRATION_MODE.redirect,
+                label: t("engineAdmin.registrationModeRedirect"),
+                disabled: false,
+              },
+              {
+                value: EXTERNAL_REGISTRATION_MODE.embed,
+                label: t("engineAdmin.registrationModeEmbed"),
+                disabled: false,
+              },
+            ]}
+            onvaluechange={(event) => {
+              const selected = event.detail.value[0];
+
+              if (selected !== undefined && isRegistrationMode(selected)) {
+                onModeChange(selected);
+              }
+            }}
+          />
+        </Field>
+        {mode === "builtin" ? null : (
+          <Field required label={t("engineAdmin.externalRegistrationUrl")} help={urlHelp} full>
+            <qui-input
+              name="externalRegistrationUrl"
+              inputModeHint="url"
+              placeholder="https://..."
+              maxLength={LIMITS.event.url}
+              value={url}
+              onvaluechange={(event) => {
+                onUrlChange(event.detail.value);
+              }}
+            />
+          </Field>
+        )}
+      </div>
     </Panel>
   );
 }

@@ -3,11 +3,16 @@ import { useState } from "preact/hooks";
 import { css, cx } from "styled-system/css";
 import { grid } from "styled-system/patterns";
 
-import type { PublicForm } from "~/features/events/domain/forms/public-form";
+import type {
+  PublicEventView,
+  PublicExternalEvent,
+  PublicForm,
+} from "~/features/events/domain/forms/public-form";
+import { safeHttpsUrl } from "~/features/events/domain/url";
 import { useLocale, useT } from "~/platform/i18n/preact";
 import { Notice } from "~/platform/ui/Notice";
 import { Panel } from "~/platform/ui/Panel";
-import { layout } from "~/platform/ui/recipes";
+import { layout, text } from "~/platform/ui/recipes";
 import { eventTimeFormatter } from "~/platform/utils/format";
 
 import { readRegistrationSuccess } from "../form/registration-success-storage";
@@ -42,9 +47,18 @@ const styles = {
     },
   }),
   form: css({ scrollMarginBlockStart: "4" }),
+  embed: css({
+    w: "full",
+    minBlockSize: "70dvh",
+    borderWidth: "thin",
+    borderStyle: "solid",
+    borderColor: "outlineVariant",
+    rounded: "lg",
+    bgColor: "surfaceContainerLowest",
+  }),
 };
 
-function EventHeader({ event }: { event: PublicForm["event"] }) {
+function EventHeader({ event }: { event: PublicEventView }) {
   const locale = useLocale();
   const { endsAt, startsAt, summary, timezone, title } = event;
 
@@ -101,7 +115,7 @@ export function Page({
     <div class={styles.page}>
       <EventHeader event={form.event} />
       <div class={styles.info}>
-        <RegistrationInfo form={form} />
+        <RegistrationInfo event={form.event} tickets={form.tickets} />
       </div>
       <div id="registration" class={cx(layout.stack, styles.form)}>
         <Panel title={heading.title} description={heading.description}>
@@ -121,6 +135,80 @@ export function Page({
               <p>{t("engineRegistration.event.registrationClosedBody")}</p>
             </Notice>
           )}
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
+function ExternalRegistrationContent({ external }: { external: PublicExternalEvent }): JSX.Element {
+  const t = useT();
+
+  if (!external.event.registrationOpen) {
+    return (
+      <Notice>
+        <strong>{t("engineRegistration.event.registrationClosed")}</strong>
+        <p>{t("engineRegistration.event.registrationClosedBody")}</p>
+      </Notice>
+    );
+  }
+
+  const targetUrl = safeHttpsUrl(external.url);
+
+  if (targetUrl === null) {
+    return <Notice tone="error">{t("engineRegistration.external.invalidUrl")}</Notice>;
+  }
+
+  if (external.mode === "embed") {
+    return (
+      <div class={layout.stack}>
+        <iframe
+          class={styles.embed}
+          src={targetUrl}
+          title={external.event.title}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          sandbox="allow-forms allow-scripts allow-popups allow-popups-to-escape-sandbox"
+        />
+        <a class={text.link} href={targetUrl} target="_blank" rel="noopener noreferrer">
+          {t("engineRegistration.external.openInNewTab")}
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <div class={layout.row}>
+      <qui-button variant="filled" href={targetUrl}>
+        {t("engineRegistration.external.redirectAction")}
+      </qui-button>
+    </div>
+  );
+}
+
+/** Public event page for events handled by an external redirect or embedded form. */
+export function ExternalEventPage({ external }: { external: PublicExternalEvent }): JSX.Element {
+  const t = useT();
+  const isEmbed = external.mode === "embed";
+  const heading = isEmbed
+    ? {
+        title: t("shared.register"),
+        description: t("engineRegistration.external.embedDescription"),
+      }
+    : {
+        title: t("engineRegistration.external.redirectTitle"),
+        description: t("engineRegistration.external.redirectBody"),
+      };
+
+  return (
+    <div class={styles.page}>
+      <EventHeader event={external.event} />
+      <div class={styles.info}>
+        <RegistrationInfo event={external.event} />
+      </div>
+      <div id="registration" class={cx(layout.stack, styles.form)}>
+        <Panel title={heading.title} description={heading.description}>
+          <ExternalRegistrationContent external={external} />
         </Panel>
       </div>
     </div>

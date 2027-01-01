@@ -9,14 +9,18 @@ import { useQuery } from "~/platform/client/query/use-query";
 import { useLocale, useT, withI18n } from "~/platform/i18n/preact";
 import { PageHeader } from "~/platform/ui/PageHeader";
 
-import { Page } from "./page/RegistrationPage";
+import { ExternalEventPage, Page } from "./page/RegistrationPage";
 
 const getEvent = apiClient.api.events[":slug"].$get;
 
 function eventForm(slug: string, locale: string) {
   return queryStore(`event-form:${slug}`, async () => {
     const { data } = await readApiJson(await getEvent({ param: { slug }, query: { locale } }));
-    return data.form === null ? null : asPublicForm(data.form);
+
+    return {
+      form: data.form === null ? null : asPublicForm(data.form),
+      external: data.external,
+    };
   });
 }
 
@@ -28,8 +32,12 @@ function PublicRegistration(): JSX.Element | null {
   const store = useMemo(() => (slug === null ? null : eventForm(slug, locale)), [locale, slug]);
   const { data, error, loading } = useQuery(store);
 
-  if (data !== null) {
-    return <Page form={data} />;
+  if (data?.form != null) {
+    return <Page form={data.form} />;
+  }
+
+  if (data?.external != null) {
+    return <ExternalEventPage external={data.external} />;
   }
 
   return loading || import.meta.env.SSR ? null : (

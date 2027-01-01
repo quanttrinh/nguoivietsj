@@ -16,9 +16,15 @@ function EventCard({ event }: { event: PublicEventSummary }) {
   const when = formatEventStart(event, locale);
   const summary = localized(event.summary, locale, "", event.defaultLocale);
   const href = eventPath(locale, event.slug);
+  const redirectsExternally =
+    event.registrationOpen && event.externalRegistration?.mode === "redirect";
 
   return (
-    <a class={panel({ link: true })} href={href}>
+    <a
+      class={panel({ link: true })}
+      href={href}
+      data-astro-prefetch={redirectsExternally ? "false" : undefined}
+    >
       <div class={layout.tight}>
         <h2 class={text.title}>
           {localized(event.title, locale, event.slug, event.defaultLocale)}

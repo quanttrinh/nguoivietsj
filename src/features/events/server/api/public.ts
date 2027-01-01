@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { type Context, Hono } from "hono";
 import { cache } from "hono/cache";
 
-import { publicForm } from "~/features/events/domain/forms/public-form";
+import { publicExternalEvent, publicForm } from "~/features/events/domain/forms/public-form";
 import { REGISTRATION_TURNSTILE_ACTION } from "~/features/events/domain/registration";
 import { findPublicEvent, listPublicEvents } from "~/features/events/server/events/store";
 import { notifyChange } from "~/features/events/server/live/notify";
@@ -65,7 +65,7 @@ export const publicEvents = new Hono<HonoEnv>()
   .get(
     "/",
     cache({
-      cacheName: "event-list-v2",
+      cacheName: "event-list-v3",
       keyGenerator: (ctx) => eventCacheKey(ctx, "/api/events"),
       wait: false,
     }),
@@ -84,7 +84,7 @@ export const publicEvents = new Hono<HonoEnv>()
     sValidator("param", eventsParamSchema, onInvalid),
     sValidator("query", eventsQuerySchema, onInvalid),
     cache({
-      cacheName: "event-detail-v4",
+      cacheName: "event-detail-v5",
       keyGenerator: (ctx) => eventCacheKey(ctx, `/api/events/${ctx.req.param("slug") ?? ""}`),
       wait: false,
     }),
@@ -105,10 +105,16 @@ export const publicEvents = new Hono<HonoEnv>()
       const requested = ctx.req.valid("query").locale;
       const locale =
         requested !== undefined && isLocale(requested) ? requested : event.defaultLocale;
+      const external = publicExternalEvent(event, locale);
       const onSale = event.ticketTypes.some((ticket) => ticket.active);
-      const form = version !== null && onSale ? publicForm(event, version, locale) : null;
+      const form =
+        external === null && version !== null && onSale ? publicForm(event, version, locale) : null;
 
-      return apiSuccess(ctx, { form }, { headers: { "cache-control": EVENT_CACHE_CONTROL } });
+      return apiSuccess(
+        ctx,
+        { form, external },
+        { headers: { "cache-control": EVENT_CACHE_CONTROL } },
+      );
     },
   )
   .post(

@@ -1,8 +1,9 @@
 import { SUPPORTED_CURRENCY_CODES } from "~/features/events/domain/defaults";
 import { isReservedSlug } from "~/features/events/domain/event-paths";
 import type { LocalizedText } from "~/features/events/domain/types";
+import { safeHttpsUrl } from "~/features/events/domain/url";
 
-import type { EventLocation, EventPayments } from "./schemas/event";
+import type { EventLocation, EventPayments, ExternalRegistration } from "./schemas/event";
 import type { EventNotes } from "./schemas/notes";
 import type { TicketTypeInput } from "./schemas/tickets";
 
@@ -55,6 +56,7 @@ interface EventDetails {
   location?: EventLocation | undefined;
   payments?: EventPayments | undefined;
   notes?: EventNotes | undefined;
+  externalRegistration?: ExternalRegistration | null | undefined;
 }
 
 /**
@@ -63,7 +65,7 @@ interface EventDetails {
  */
 export function validateEvent(event: EventRules, details: EventDetails): string[] {
   const { startsAt, endsAt, aliases, slug } = event;
-  const { location, payments, notes = {} } = details;
+  const { location, payments, notes = {}, externalRegistration } = details;
   const cash = payments?.cash;
   const etransfer = payments?.etransfer;
 
@@ -81,6 +83,8 @@ export function validateEvent(event: EventRules, details: EventDetails): string[
     "payments.cash.address": cash?.enabled === true && (cash.address ?? "") === "",
     "payments.cash.mapUrl": !isWebUrl(cash?.mapUrl ?? null),
     "payments.cash.mapEmbedUrl": !isWebUrl(cash?.mapEmbedUrl ?? null),
+    "externalRegistration.url":
+      externalRegistration != null && safeHttpsUrl(externalRegistration.url) === null,
     slug: isReservedSlug(slug),
     title: (event.title[event.defaultLocale] ?? "").trim() === "",
   };

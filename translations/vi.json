@@ -89,6 +89,9 @@
     "eventLimits": "Giới hạn vé",
     "eventTitle": "Tiêu đề",
     "eventUpdateAction": "Đã cập nhật sự kiện",
+    "externalRegistrationEmbedHelp": "Dùng liên kết nhúng HTTPS (ví dụ liên kết nhúng Google Forms). Biểu mẫu sẽ hiển thị ngay trong trang sự kiện.",
+    "externalRegistrationRedirectHelp": "Khách truy cập sự kiện sẽ được chuyển đến địa chỉ HTTPS này khi mở đăng ký.",
+    "externalRegistrationUrl": "Liên kết đăng ký bên ngoài",
     "extendDays": "Số ngày thêm",
     "extendPayment": "Thêm thời gian thanh toán",
     "extendPaymentHelp": "Số ngày được cộng vào hạn thanh toán hiện tại. Không gửi email.",
@@ -243,6 +246,11 @@
     "registrationCancelSelfAction": "Người đăng ký tự hủy",
     "registrationContactAction": "Người đăng ký sửa thông tin liên hệ",
     "registrationCount": "Số đăng ký",
+    "registrationHandling": "Hình thức đăng ký",
+    "registrationMode": "Chế độ đăng ký",
+    "registrationModeBuiltin": "Đăng ký tích hợp",
+    "registrationModeEmbed": "Nhúng biểu mẫu bên ngoài",
+    "registrationModeRedirect": "Chuyển hướng đến liên kết ngoài",
     "registrationDetailIntro": "Xem thông tin liên hệ, vé, thanh toán và câu trả lời biểu mẫu của một đăng ký.",
     "registrationOpen": "Mở đăng ký",
     "registrationOverdueAction": "Đã hủy do quá hạn thanh toán",
@@ -415,6 +423,14 @@
       "soldOut": "Đã hết",
       "unavailable": "Đăng ký không khả dụng",
       "unavailableBody": "Biểu mẫu đăng ký hiện không khả dụng. Vui lòng thử lại sau."
+    },
+    "external": {
+      "embedDescription": "Điền vào biểu mẫu đăng ký bên dưới.",
+      "invalidUrl": "Liên kết đăng ký bên ngoài hiện không khả dụng.",
+      "openInNewTab": "Gặp sự cố với biểu mẫu? Mở trong thẻ mới",
+      "redirectAction": "Tiếp tục đăng ký",
+      "redirectBody": "Việc đăng ký cho sự kiện này được thực hiện trên trang web bên ngoài.",
+      "redirectTitle": "Đăng ký bên ngoài"
     },
     "fields": {
       "consent": {

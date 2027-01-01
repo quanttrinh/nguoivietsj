@@ -1,7 +1,14 @@
 import type { InferRequestType } from "hono/client";
 
 import { EVENT_STATUS } from "~/features/events/domain/constants";
-import type { EventNotes, TicketTypeInput } from "~/features/events/domain/types";
+import { DEFAULT_CURRENCY } from "~/features/events/domain/defaults";
+import { DEFAULT_PAYMENT_HOLD_DAYS } from "~/features/events/domain/limits";
+import type {
+  EventDetail,
+  EventNotes,
+  ExternalRegistration,
+  TicketTypeInput,
+} from "~/features/events/domain/types";
 import type { apiClient } from "~/platform/client/api/client";
 import { readFormChecked, readFormValue } from "~/platform/client/form-controls";
 import { isLocale, locales } from "~/platform/i18n";
@@ -21,7 +28,13 @@ function numberOrNull(value: string): number | null {
 /** The event in the form, or null when a value can't be used. */
 export function readEventForm(
   form: HTMLFormElement,
-  parts: { slug: string | null; notes: EventNotes; ticketTypes: TicketTypeInput[] },
+  parts: {
+    slug: string | null;
+    source: EventDetail | null;
+    notes: EventNotes;
+    ticketTypes: TicketTypeInput[];
+    externalRegistration: ExternalRegistration | null;
+  },
 ): EventPayload | null {
   const data = new FormData(form);
   function value(name: string): string {
@@ -50,6 +63,19 @@ export function readEventForm(
     return null;
   }
 
+  const isExternal = parts.externalRegistration !== null;
+  const fallbackLimits = parts.source?.limits ?? {
+    currency: DEFAULT_CURRENCY,
+    maxTicketsPerRegistration: null,
+    maxTotalTickets: null,
+  };
+  const fallbackPayments = parts.source?.payments ?? {
+    etransfer: { enabled: false, email: null },
+    cash: { enabled: false, address: null, mapUrl: null, mapEmbedUrl: null },
+  };
+  const fallbackHoldDays =
+    parts.source === null ? DEFAULT_PAYMENT_HOLD_DAYS : parts.source.paymentHoldDays;
+
   try {
     return {
       slug: parts.slug ?? value("slug"),
@@ -66,30 +92,35 @@ export function readEventForm(
       timezone,
       status,
       registrationOpen: checked("registrationOpen"),
-      limits: {
-        currency: value("currency").toUpperCase(),
-        maxTicketsPerRegistration: numberOrNull(value("maxTicketsPerRegistration")),
-        maxTotalTickets: numberOrNull(value("maxTotalTickets")),
-      },
-      paymentHoldDays: numberOrNull(value("paymentHoldDays")),
+      externalRegistration: parts.externalRegistration,
+      limits: isExternal
+        ? fallbackLimits
+        : {
+            currency: value("currency").toUpperCase(),
+            maxTicketsPerRegistration: numberOrNull(value("maxTicketsPerRegistration")),
+            maxTotalTickets: numberOrNull(value("maxTotalTickets")),
+          },
+      paymentHoldDays: isExternal ? fallbackHoldDays : numberOrNull(value("paymentHoldDays")),
       location: {
         name: value("locationName"),
         address: value("locationAddress"),
         mapUrl: orNull(value("locationMapUrl")),
         mapEmbedUrl: orNull(value("locationMapEmbedUrl")),
       },
-      payments: {
-        etransfer: {
-          enabled: checked("etransferEnabled"),
-          email: orNull(value("etransferEmail")),
-        },
-        cash: {
-          enabled: checked("cashEnabled"),
-          address: orNull(value("cashAddress")),
-          mapUrl: orNull(value("cashMapUrl")),
-          mapEmbedUrl: orNull(value("cashMapEmbedUrl")),
-        },
-      },
+      payments: isExternal
+        ? fallbackPayments
+        : {
+            etransfer: {
+              enabled: checked("etransferEnabled"),
+              email: orNull(value("etransferEmail")),
+            },
+            cash: {
+              enabled: checked("cashEnabled"),
+              address: orNull(value("cashAddress")),
+              mapUrl: orNull(value("cashMapUrl")),
+              mapEmbedUrl: orNull(value("cashMapEmbedUrl")),
+            },
+          },
       notes: parts.notes,
     };
   } catch (error) {

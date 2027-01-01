@@ -268,6 +268,10 @@ export async function register(
   { event, form }: { event: EventDetail; form: FormVersionRecord | null },
   input: RegistrationInput,
 ): Promise<RegistrationResult> {
+  if (event.externalRegistration !== null) {
+    throw new RegistrationFailureError(REGISTRATION_FAILURE.eventUnavailable);
+  }
+
   if (!event.registrationOpen) {
     throw new RegistrationFailureError(REGISTRATION_FAILURE.registrationClosed);
   }

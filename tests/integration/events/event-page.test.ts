@@ -23,6 +23,15 @@ afterAll(async () => {
   await dispose();
 });
 
+class FakeHtmlRewriter {
+  on() {
+    return this;
+  }
+  transform(page: Response) {
+    return page;
+  }
+}
+
 function open(path: string): Promise<Response | null> {
   return eventPage({
     url: new URL(path, ORIGIN),
@@ -45,17 +54,7 @@ describe("event pages", () => {
   });
 
   test("caches a found event page briefly without its shell etag", async () => {
-    vi.stubGlobal(
-      "HTMLRewriter",
-      class {
-        on() {
-          return this;
-        }
-        transform(page: Response) {
-          return page;
-        }
-      },
-    );
+    vi.stubGlobal("HTMLRewriter", FakeHtmlRewriter);
     const response = await open("/en/events/summer-picnic-2027");
 
     expect(response?.status).toBe(200);
@@ -85,5 +84,46 @@ describe("event pages", () => {
 
     expect(event?.slug).toBe("summer-picnic-2027");
     expect(event === null ? "" : previewDescription(event, "en")).toMatch(/2027.* · .+/u);
+  });
+
+  test("redirects open external redirect events and renders closed or embedded ones", async () => {
+    vi.stubGlobal("HTMLRewriter", FakeHtmlRewriter);
+
+    const target = "https://docs.google.com/forms/d/e/test-form/viewform";
+    await db
+      .prepare(
+        "UPDATE events SET external_registration = ?, registration_open = 1 WHERE id = (SELECT event_id FROM event_slugs WHERE slug = 'summer-picnic-2027')",
+      )
+      .bind(JSON.stringify({ mode: "redirect", url: target }))
+      .run();
+
+    const redirected = await open("/en/events/summer-picnic-2027");
+    expect(redirected?.status).toBe(302);
+    expect(redirected?.headers.get("location")).toBe(target);
+    expect(redirected?.headers.get("cache-control")).toBe("public, max-age=10, s-maxage=30");
+    expect(redirected?.headers.get("referrer-policy")).toBe("no-referrer");
+
+    await db
+      .prepare(
+        "UPDATE events SET registration_open = 0 WHERE id = (SELECT event_id FROM event_slugs WHERE slug = 'summer-picnic-2027')",
+      )
+      .run();
+    const closed = await open("/en/events/summer-picnic-2027");
+    expect(closed?.status).toBe(200);
+
+    await db
+      .prepare(
+        "UPDATE events SET external_registration = ?, registration_open = 1 WHERE id = (SELECT event_id FROM event_slugs WHERE slug = 'summer-picnic-2027')",
+      )
+      .bind(JSON.stringify({ mode: "embed", url: target }))
+      .run();
+    const embedded = await open("/en/events/summer-picnic-2027");
+    expect(embedded?.status).toBe(200);
+
+    await db
+      .prepare(
+        "UPDATE events SET external_registration = NULL WHERE id = (SELECT event_id FROM event_slugs WHERE slug = 'summer-picnic-2027')",
+      )
+      .run();
   });
 });

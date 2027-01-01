@@ -23,7 +23,9 @@ import {
   LimitsPanel,
   LocationPanel,
   PaymentPanel,
+  RegistrationModePanel,
   type EventFormMode,
+  type RegistrationModeChoice,
 } from "./EventPanels";
 import { eventNotes, noteDrafts, NotesPanel } from "./NotesPanel";
 import { SchedulePanel } from "./SchedulePanel";
@@ -108,6 +110,11 @@ function EventFormBody({
     ),
   );
   const [notes, setNotes] = useState(() => noteDrafts(source?.notes ?? {}));
+  const [registrationMode, setRegistrationMode] = useState<RegistrationModeChoice>(
+    () => source?.externalRegistration?.mode ?? "builtin",
+  );
+  const [externalUrl, setExternalUrl] = useState(() => source?.externalRegistration?.url ?? "");
+  const isBuiltin = registrationMode === "builtin";
 
   const words = {
     create: { intro: t("engineAdmin.createEventIntro"), submit: t("engineAdmin.createEvent") },
@@ -116,19 +123,28 @@ function EventFormBody({
   }[mode];
 
   function readPayload(form: HTMLFormElement): EventPayload | null {
-    // Ticket types of an existing event have their own screen.
-    const ticketTypes =
-      editing?.ticketTypes ??
-      tickets.map(({ draft }) => ticketInput(draft, true)).filter((ticket) => ticket !== null);
+    const trimmedUrl = externalUrl.trim();
 
-    if (editing === null && ticketTypes.length !== tickets.length) {
+    if (!isBuiltin && trimmedUrl === "") {
+      return null;
+    }
+
+    // Ticket types of an existing event have their own screen.
+    const ticketTypes = isBuiltin
+      ? (editing?.ticketTypes ??
+        tickets.map(({ draft }) => ticketInput(draft, true)).filter((ticket) => ticket !== null))
+      : (editing?.ticketTypes ?? []);
+
+    if (isBuiltin && editing === null && ticketTypes.length !== tickets.length) {
       return null;
     }
 
     return readEventForm(form, {
       slug: editing?.slug ?? null,
+      source,
       notes: eventNotes(notes),
       ticketTypes,
+      externalRegistration: isBuiltin ? null : { mode: registrationMode, url: trimmedUrl },
     });
   }
 
@@ -202,12 +218,20 @@ function EventFormBody({
           setSlug(next);
         }}
       />
+      <RegistrationModePanel
+        mode={registrationMode}
+        url={externalUrl}
+        onModeChange={setRegistrationMode}
+        onUrlChange={setExternalUrl}
+      />
       <SchedulePanel source={source} />
       <LocationPanel source={source} />
-      <LimitsPanel source={source} />
-      <PaymentPanel source={source} />
+      {isBuiltin ? <LimitsPanel source={source} /> : null}
+      {isBuiltin ? <PaymentPanel source={source} /> : null}
       <NotesPanel drafts={notes} onChange={setNotes} />
-      {editing === null ? <TicketsPanel tickets={tickets} onChange={setTickets} /> : null}
+      {isBuiltin && editing === null ? (
+        <TicketsPanel tickets={tickets} onChange={setTickets} />
+      ) : null}
 
       <div class={layout.row}>
         <qui-button type="submit" variant="filled" disabled={saving}>

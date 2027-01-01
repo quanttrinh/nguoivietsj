@@ -89,6 +89,9 @@
     "eventLimits": "Limites de billets",
     "eventTitle": "Titre",
     "eventUpdateAction": "Événement modifié",
+    "externalRegistrationEmbedHelp": "Utilisez une URL d'intégration HTTPS (par exemple, un lien d'intégration Google Forms). Le formulaire s'affiche dans la page de l'événement.",
+    "externalRegistrationRedirectHelp": "Les visiteurs sont redirigés vers cette adresse HTTPS lorsque l'inscription est ouverte.",
+    "externalRegistrationUrl": "URL d'inscription externe",
     "extendDays": "Jours supplémentaires",
     "extendPayment": "Accorder plus de temps pour payer",
     "extendPaymentHelp": "Les jours s'ajoutent à la date limite actuelle. Aucun courriel n'est envoyé.",
@@ -243,6 +246,11 @@
     "registrationCancelSelfAction": "Inscription annulée par la personne inscrite",
     "registrationContactAction": "Coordonnées modifiées par la personne inscrite",
     "registrationCount": "Inscriptions",
+    "registrationHandling": "Gestion des inscriptions",
+    "registrationMode": "Mode d'inscription",
+    "registrationModeBuiltin": "Inscription intégrée",
+    "registrationModeEmbed": "Intégrer un formulaire externe",
+    "registrationModeRedirect": "Rediriger vers un lien externe",
     "registrationDetailIntro": "Consultez les contacts, billets, paiements et réponses au formulaire d'une inscription.",
     "registrationOpen": "Inscriptions ouvertes",
     "registrationOverdueAction": "Annulée, non payée à temps",
@@ -415,6 +423,14 @@
       "soldOut": "Épuisé",
       "unavailable": "L'inscription n'est pas disponible",
       "unavailableBody": "Le formulaire d'inscription n'est pas disponible pour le moment. Veuillez réessayer plus tard."
+    },
+    "external": {
+      "embedDescription": "Remplissez le formulaire d'inscription ci-dessous.",
+      "invalidUrl": "Le lien d'inscription externe n'est pas disponible.",
+      "openInNewTab": "Problème avec le formulaire ? Ouvrez-le dans un nouvel onglet",
+      "redirectAction": "Continuer vers l'inscription",
+      "redirectBody": "L'inscription à cet événement se fait sur un site externe.",
+      "redirectTitle": "Inscription externe"
     },
     "fields": {
       "consent": {

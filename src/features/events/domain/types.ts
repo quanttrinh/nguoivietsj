@@ -3,16 +3,22 @@
 import type { RegistrationState } from "~/features/events/domain/registration-state";
 import type { LocalizedText } from "~/features/events/domain/schemas/common";
 import type {
+  EventLocation,
   EventPayments,
   EventTicketLimits,
-  EventLocation,
+  ExternalRegistration,
 } from "~/features/events/server/schemas/event";
 import type { EventNotes } from "~/features/events/server/schemas/notes";
 import type { TicketTypeInput } from "~/features/events/server/schemas/tickets";
 
-import type { EventStatus, FormVersionStatus, PaymentMethod } from "./constants";
+import type {
+  EventStatus,
+  ExternalRegistrationMode,
+  FormVersionStatus,
+  PaymentMethod,
+} from "./constants";
 
-export type { PaymentMethod } from "./constants";
+export type { ExternalRegistrationMode, PaymentMethod };
 
 export type {
   AddressInput,
@@ -25,7 +31,7 @@ export type { LocalizedText } from "~/features/events/domain/schemas/common";
 export type { TicketTypeInput } from "~/features/events/server/schemas/tickets";
 export type { FormVersionInput } from "~/features/events/server/schemas/form";
 
-export type { EventLocation, EventPayments };
+export type { EventLocation, EventPayments, ExternalRegistration };
 
 export interface PaymentRecord {
   id: string;
@@ -54,6 +60,7 @@ export interface EventRecord {
   location: EventLocation;
   payments: EventPayments;
   notes: EventNotes;
+  externalRegistration: ExternalRegistration | null;
   createdAt: string;
   updatedAt: string;
   ticketsTotal: number;
@@ -91,6 +98,7 @@ export type PublicEventSummary = Pick<
   | "timezone"
   | "title"
   | "summary"
+  | "externalRegistration"
 >;
 
 /** Minimal field metadata needed to label a registration's custom answers. */

@@ -3,6 +3,50 @@ import type { EventDetail, FormVersionRecord } from "~/features/events/domain/ty
 
 import { parseForm } from "./check-form";
 
+/** Public-safe event details in one language, shared by built-in and external registration pages. */
+function publicEventView(event: EventDetail, locale: string) {
+  const { defaultLocale } = event;
+
+  return {
+    id: event.id,
+    slug: event.slug,
+    defaultLocale,
+    title: localized(event.title, locale, event.slug, defaultLocale),
+    summary: localized(event.summary, locale, "", defaultLocale),
+    startsAt: event.startsAt,
+    endsAt: event.endsAt,
+    timezone: event.timezone,
+    location: event.location,
+    // Where to pay is only shown to people who registered.
+    payments: {
+      cash: event.payments.cash.enabled,
+      etransfer: event.payments.etransfer.enabled,
+    },
+    paymentHoldDays: event.paymentHoldDays,
+    notes: event.notes[locale] ?? event.notes[defaultLocale] ?? Object.values(event.notes)[0] ?? [],
+    registrationOpen: event.registrationOpen,
+    externalRegistration: event.externalRegistration,
+  };
+}
+
+export type PublicEventView = ReturnType<typeof publicEventView>;
+
+/** External registration details for events handled outside the built-in form. */
+export function publicExternalEvent(event: EventDetail, locale: string) {
+  if (event.externalRegistration === null) {
+    return null;
+  }
+
+  return {
+    event: publicEventView(event, locale),
+    locale,
+    mode: event.externalRegistration.mode,
+    url: event.externalRegistration.url,
+  };
+}
+
+export type PublicExternalEvent = NonNullable<ReturnType<typeof publicExternalEvent>>;
+
 /** An event with its form and tickets, in one language, as the registration page needs it. */
 export function publicForm(
   event: EventDetail,
@@ -18,26 +62,7 @@ export function publicForm(
   const { defaultLocale, limits } = event;
 
   return {
-    event: {
-      id: event.id,
-      slug: event.slug,
-      defaultLocale,
-      title: localized(event.title, locale, event.slug, defaultLocale),
-      summary: localized(event.summary, locale, "", defaultLocale),
-      startsAt: event.startsAt,
-      endsAt: event.endsAt,
-      timezone: event.timezone,
-      location: event.location,
-      // Where to pay is only shown to people who registered.
-      payments: {
-        cash: event.payments.cash.enabled,
-        etransfer: event.payments.etransfer.enabled,
-      },
-      paymentHoldDays: event.paymentHoldDays,
-      notes:
-        event.notes[locale] ?? event.notes[defaultLocale] ?? Object.values(event.notes)[0] ?? [],
-      registrationOpen: event.registrationOpen,
-    },
+    event: publicEventView(event, locale),
     formVersion: version.version,
     locale,
     form: parsed.form,

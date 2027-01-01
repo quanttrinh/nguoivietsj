@@ -821,6 +821,111 @@ describe("admin registration detail", () => {
   });
 });
 
+describe("external event handling", () => {
+  test("creates external redirect and embed events without ticket types", async ({ api }) => {
+    const redirectResponse = await api.request(
+      "/api/admin/events",
+      jsonRequest("POST", {
+        slug: "external-redirect-2030",
+        title: { en: "External Redirect" },
+        limits: { currency: "CAD" },
+        externalRegistration: { mode: "redirect", url: "https://example.com/register" },
+        ticketTypes: [],
+      }),
+    );
+    const redirectBody = await redirectResponse.json<{
+      data?: {
+        event?: {
+          id?: string;
+          ticketTypes?: unknown[];
+          externalRegistration?: { mode: string; url: string } | null;
+        };
+      };
+    }>();
+
+    expect(redirectResponse.status).toBe(201);
+    expect(redirectBody.data?.event?.ticketTypes).toEqual([]);
+    expect(redirectBody.data?.event?.externalRegistration).toEqual({
+      mode: "redirect",
+      url: "https://example.com/register",
+    });
+
+    const eventId = redirectBody.data?.event?.id ?? "";
+    const switched = await api.request(
+      `/api/admin/events/${eventId}`,
+      jsonRequest("PATCH", {
+        externalRegistration: {
+          mode: "embed",
+          url: "https://docs.google.com/forms/d/e/123/viewform?embedded=true",
+        },
+      }),
+    );
+    const switchedBody = await switched.json<{
+      data?: { event?: { externalRegistration?: { mode: string; url: string } | null } };
+    }>();
+
+    expect(switched.status).toBe(200);
+    expect(switchedBody.data?.event?.externalRegistration).toEqual({
+      mode: "embed",
+      url: "https://docs.google.com/forms/d/e/123/viewform?embedded=true",
+    });
+
+    const backToBuiltin = await api.request(
+      `/api/admin/events/${eventId}`,
+      jsonRequest("PATCH", { externalRegistration: null }),
+    );
+    const builtinBody = await backToBuiltin.json<{
+      data?: { event?: { externalRegistration?: unknown } };
+    }>();
+
+    expect(backToBuiltin.status).toBe(200);
+    expect(builtinBody.data?.event?.externalRegistration).toBeNull();
+  });
+
+  test("rejects built-in events without ticket types and non-HTTPS external URLs", async ({
+    api,
+  }) => {
+    const emptyBuiltin = await api.request(
+      "/api/admin/events",
+      jsonRequest("POST", {
+        slug: "empty-builtin-2030",
+        title: { en: "Empty Builtin" },
+        limits: { currency: "CAD" },
+        ticketTypes: [],
+      }),
+    );
+    const emptyBody = await emptyBuiltin.json<{ error?: { fields?: string[] } }>();
+
+    expect(emptyBuiltin.status).toBe(400);
+    expect(emptyBody.error?.fields).toContain("ticketTypes");
+
+    const insecureCreate = await api.request(
+      "/api/admin/events",
+      jsonRequest("POST", {
+        slug: "insecure-external-2030",
+        title: { en: "Insecure External" },
+        limits: { currency: "CAD" },
+        externalRegistration: { mode: "redirect", url: "http://example.com/register" },
+        ticketTypes: [],
+      }),
+    );
+    const insecureBody = await insecureCreate.json<{ error?: { fields?: string[] } }>();
+
+    expect(insecureCreate.status).toBe(400);
+    expect(insecureBody.error?.fields).toContain("externalRegistration.url");
+
+    const eventId = await eventIdBySlug(api.db, SUMMER_SLUG);
+    const jsPatch = await api.request(
+      `/api/admin/events/${eventId}`,
+      jsonRequest("PATCH", {
+        externalRegistration: { mode: "embed", url: "javascript:alert(1)" },
+      }),
+    );
+
+    expect(jsPatch.status).toBe(400);
+  });
+});
+
 // Runs last: switching the shared file-scoped session to staff cannot be undone
 // without completing the 2FA flow again.
 describe("admin event update repository failures", () => {

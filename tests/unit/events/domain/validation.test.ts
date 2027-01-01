@@ -32,6 +32,24 @@ describe("event rules", () => {
 
     expect(validateEvent(EVENT, { location })).toEqual(["location.mapUrl"]);
   });
+
+  test("requires HTTPS without credentials for external registration URLs", () => {
+    expect(
+      validateEvent(EVENT, {
+        externalRegistration: { mode: "redirect", url: "https://example.com/register" },
+      }),
+    ).toEqual([]);
+    expect(
+      validateEvent(EVENT, {
+        externalRegistration: { mode: "embed", url: "http://example.com/form" },
+      }),
+    ).toEqual(["externalRegistration.url"]);
+    expect(
+      validateEvent(EVENT, {
+        externalRegistration: { mode: "redirect", url: "https://user:pass@example.com/form" },
+      }),
+    ).toEqual(["externalRegistration.url"]);
+  });
 });
 
 describe("event timestamp normalization", () => {

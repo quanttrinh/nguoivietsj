@@ -91,6 +91,11 @@ function NextEventCard(): JSX.Element {
               class={styles.fullButton}
               variant="filled"
               href={eventPath(locale, next.slug)}
+              data-astro-prefetch={
+                next.registrationOpen && next.externalRegistration?.mode === "redirect"
+                  ? "false"
+                  : undefined
+              }
             >
               {next.registrationOpen ? t("shared.register") : t("engineEvents.viewEvent")}
             </qui-button>

@@ -2,13 +2,12 @@ import type { ComponentChildren, JSX } from "preact";
 import { css } from "styled-system/css";
 import { vstack } from "styled-system/patterns";
 
-import type { PublicForm } from "~/features/events/domain/forms/public-form";
+import type { PublicEventView, PublicTicket } from "~/features/events/domain/forms/public-form";
 import { safeExternalUrl } from "~/features/events/domain/url";
 import { downloadText } from "~/platform/client/download";
 import { useLocale, useT } from "~/platform/i18n/preact";
 import { layout, text } from "~/platform/ui/recipes";
-import { disjunctionFormatter } from "~/platform/utils/format";
-import { eventTimeFormatter } from "~/platform/utils/format";
+import { disjunctionFormatter, eventTimeFormatter } from "~/platform/utils/format";
 
 import { calendarFile } from "./calendar-file";
 
@@ -62,7 +61,7 @@ function Fact({
   );
 }
 
-function When({ event }: { event: PublicForm["event"] }) {
+function When({ event }: { event: PublicEventView }) {
   const t = useT();
   const locale = useLocale();
   const { endsAt, startsAt, timezone } = event;
@@ -96,7 +95,7 @@ function When({ event }: { event: PublicForm["event"] }) {
   );
 }
 
-function Where({ location }: { location: PublicForm["event"]["location"] }) {
+function Where({ location }: { location: PublicEventView["location"] }) {
   const t = useT();
   const { address, name } = location;
   const map = safeExternalUrl(location.mapUrl ?? "");
@@ -113,13 +112,7 @@ function Where({ location }: { location: PublicForm["event"]["location"] }) {
   );
 }
 
-function Payment({
-  event,
-  tickets,
-}: {
-  event: PublicForm["event"];
-  tickets: PublicForm["tickets"];
-}) {
+function Payment({ event, tickets }: { event: PublicEventView; tickets: readonly PublicTicket[] }) {
   const t = useT();
   const locale = useLocale();
   const { cash, etransfer } = event.payments;
@@ -146,7 +139,7 @@ function Payment({
   );
 }
 
-function Notes({ notes }: { notes: PublicForm["event"]["notes"] }) {
+function Notes({ notes }: { notes: PublicEventView["notes"] }) {
   return (
     <div class={styles.notes}>
       {notes.map((note) => {
@@ -186,10 +179,17 @@ function Notes({ notes }: { notes: PublicForm["event"]["notes"] }) {
   );
 }
 
+const NO_TICKETS: readonly PublicTicket[] = [];
+
 /** When, where and how to pay, then the organizers' own notes. */
-export function RegistrationInfo({ form }: { form: PublicForm }): JSX.Element {
+export function RegistrationInfo({
+  event,
+  tickets = NO_TICKETS,
+}: {
+  event: PublicEventView;
+  tickets?: readonly PublicTicket[];
+}): JSX.Element {
   const t = useT();
-  const { event, tickets } = form;
 
   return (
     <div class={layout.page}>

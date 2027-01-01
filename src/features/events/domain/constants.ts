@@ -8,6 +8,14 @@ export const EVENT_STATUS = {
 
 export type EventStatus = (typeof EVENT_STATUS)[keyof typeof EVENT_STATUS];
 
+export const EXTERNAL_REGISTRATION_MODE = {
+  redirect: "redirect",
+  embed: "embed",
+} as const;
+
+export type ExternalRegistrationMode =
+  (typeof EXTERNAL_REGISTRATION_MODE)[keyof typeof EXTERNAL_REGISTRATION_MODE];
+
 export const FORM_VERSION_STATUS = {
   draft: "draft",
   published: "published",

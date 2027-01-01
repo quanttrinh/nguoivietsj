@@ -89,6 +89,9 @@
     "eventLimits": "Ticket limits",
     "eventTitle": "Title",
     "eventUpdateAction": "Event updated",
+    "externalRegistrationEmbedHelp": "Use an HTTPS embed URL (for example, a Google Forms embed link). The form appears inside this event page.",
+    "externalRegistrationRedirectHelp": "Visitors opening this event are redirected to this HTTPS address when registration is open.",
+    "externalRegistrationUrl": "External registration URL",
     "extendDays": "Extra days",
     "extendPayment": "Give more time to pay",
     "extendPaymentHelp": "The days are added to the current date to pay by. No email is sent.",
@@ -243,6 +246,11 @@
     "registrationCancelSelfAction": "Registration cancelled by the attendee",
     "registrationContactAction": "Contact details changed by the attendee",
     "registrationCount": "Registrations",
+    "registrationHandling": "Registration handling",
+    "registrationMode": "Registration mode",
+    "registrationModeBuiltin": "Built-in registration",
+    "registrationModeEmbed": "Embed external form",
+    "registrationModeRedirect": "Redirect to external link",
     "registrationDetailIntro": "Review a registration's contacts, tickets, payment state, and form answers.",
     "registrationOpen": "Registration open",
     "registrationOverdueAction": "Cancelled, not paid in time",
@@ -415,6 +423,14 @@
       "soldOut": "Sold out",
       "unavailable": "Registration is unavailable",
       "unavailableBody": "The registration form is not available right now. Please try again later."
+    },
+    "external": {
+      "embedDescription": "Complete the registration form below.",
+      "invalidUrl": "The external registration link is unavailable.",
+      "openInNewTab": "Having trouble with the form? Open it in a new tab",
+      "redirectAction": "Continue to registration",
+      "redirectBody": "Registration for this event takes place on an external site.",
+      "redirectTitle": "External registration"
     },
     "fields": {
       "consent": {

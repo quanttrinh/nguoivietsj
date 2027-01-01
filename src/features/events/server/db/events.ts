@@ -6,6 +6,7 @@ import type {
   EventLocation,
   EventNotes,
   EventPayments,
+  ExternalRegistration,
   LocalizedText,
 } from "~/features/events/domain/types";
 import {
@@ -43,6 +44,7 @@ export const events = defineTable(
     location: json<EventLocation>().notNull(),
     paymentOptions: json<EventPayments>().notNull(),
     notes: json<EventNotes>().notNull(),
+    externalRegistration: json<ExternalRegistration>(),
     currency: text().notNull(),
     maxTicketsPerRegistration: integer(),
     capacity: integer(),

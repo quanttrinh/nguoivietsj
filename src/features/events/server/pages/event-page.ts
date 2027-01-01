@@ -2,6 +2,7 @@ import type { DrizzleD1Database } from "drizzle-orm/d1";
 
 import { eventPath, eventSlugFromPath } from "~/features/events/domain/event-paths";
 import { localized } from "~/features/events/domain/localized";
+import { safeHttpsUrl } from "~/features/events/domain/url";
 import { findEventPreview, type EventPreview } from "~/features/events/server/events/store";
 import { isLocale, type Locale } from "~/platform/i18n";
 import { dateTimeFormatter } from "~/platform/utils/format";
@@ -129,6 +130,22 @@ export async function eventPage(options: EventPageOptions): Promise<Response | n
   if (event !== null && event.slug !== slug) {
     await shell.body?.cancel();
     return redirect(eventPath(locale, event.slug), url.searchParams, 302);
+  }
+
+  if (event !== null && event.registrationOpen && event.externalRegistration?.mode === "redirect") {
+    const target = safeHttpsUrl(event.externalRegistration.url);
+
+    if (target !== null) {
+      await shell.body?.cancel();
+      return new Response(null, {
+        status: 302,
+        headers: {
+          location: target,
+          "cache-control": EVENT_PAGE_CACHE_CONTROL,
+          "referrer-policy": "no-referrer",
+        },
+      });
+    }
   }
 
   const status = preview === null ? 404 : 200;
