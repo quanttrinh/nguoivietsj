@@ -33,7 +33,7 @@ describe("cross-event IDOR protection", () => {
     const eventB = await eventIdBySlug(api.db, EVENT_B_SLUG);
 
     const created = await parseJson<{ data: { registration: { id: string } } }>(
-      await api.request(`/api/admin/events/${eventB}/registrations/manual`, {
+      await api.request(`/api/admin/events/${eventB}/registrations`, {
         method: "POST",
         headers: JSON_HEADERS,
         body: JSON.stringify({
@@ -199,7 +199,7 @@ describe("public data isolation and open-redirect prevention", () => {
     const created = await parseJson<{
       data: { registration: { id: string; statusUrl: string } };
     }>(
-      await api.request(`/api/admin/events/${eventId}/registrations/manual`, {
+      await api.request(`/api/admin/events/${eventId}/registrations`, {
         method: "POST",
         headers: JSON_HEADERS,
         body: JSON.stringify({

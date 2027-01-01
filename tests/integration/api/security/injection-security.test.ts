@@ -292,7 +292,7 @@ describe("SQL metacharacters in JSON string fields", () => {
       const eventId = await eventIdBySlug(api.db, REGISTRATION_SLUG);
       const email = `sql-registration-${crypto.randomUUID()}@example.com`;
       const before = await countSnapshot(api);
-      const created = await api.request(`/api/admin/events/${eventId}/registrations/manual`, {
+      const created = await api.request(`/api/admin/events/${eventId}/registrations`, {
         method: "POST",
         headers: JSON_HEADERS,
         body: JSON.stringify(manualRegistrationBody(payload, email)),
@@ -393,7 +393,7 @@ describe("HTML and script injection", () => {
     async (payload, { api }) => {
       const eventId = await eventIdBySlug(api.db, REGISTRATION_SLUG);
       const email = `xss-answer-${crypto.randomUUID()}@example.com`;
-      const created = await api.request(`/api/admin/events/${eventId}/registrations/manual`, {
+      const created = await api.request(`/api/admin/events/${eventId}/registrations`, {
         method: "POST",
         headers: JSON_HEADERS,
         body: JSON.stringify({

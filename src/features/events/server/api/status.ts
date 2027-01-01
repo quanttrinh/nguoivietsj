@@ -231,7 +231,7 @@ export const eventStatus = new Hono<HonoEnv>()
 
     return apiSuccess(ctx, { ok: true });
   })
-  .post(
+  .patch(
     "/contact",
     requireStatus,
     apiBodyLimit(MAX_STATUS_BODY_BYTES),

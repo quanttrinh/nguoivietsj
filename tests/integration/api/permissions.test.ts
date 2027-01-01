@@ -39,7 +39,7 @@ describe("route permissions", () => {
     ["GET", registration, "registrations"],
     ["GET", `${registration}/qr`, "registrations"],
     ["GET", "/activity", "registrations"],
-    ["POST", "/registrations/manual", "registrations"],
+    ["POST", "/registrations", "registrations"],
     ["POST", `${registration}/payment`, "payments"],
     ["DELETE", `${registration}/payment`, "payments"],
     ["POST", `${registration}/extend`, "payments"],

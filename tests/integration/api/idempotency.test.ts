@@ -87,7 +87,7 @@ describe("idempotency middleware", () => {
     expect(afterSecond.payment_due_at).toBe(afterFirst.payment_due_at);
 
     // 4. Staff manual registration
-    const manualPath = `/api/admin/events/${eventId}/registrations/manual`;
+    const manualPath = `/api/admin/events/${eventId}/registrations`;
     const manualBody = {
       fullName: "Idempotent Walkin",
       email: "walkin-idemp@example.com",

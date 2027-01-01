@@ -28,7 +28,7 @@ export type RegistrationSubmissionResult =
   | { status: "error"; message: string };
 
 const register = apiClient.api.events[":slug"].registrations.$post;
-const registerManual = apiClient.api.admin.events[":eventId"].registrations.manual.$post;
+const registerManual = apiClient.api.admin.events[":eventId"].registrations.$post;
 
 export function issueMessage(code: AnswerIssue["code"], t: Translator): string {
   const messages: Record<AnswerIssue["code"], string> = {

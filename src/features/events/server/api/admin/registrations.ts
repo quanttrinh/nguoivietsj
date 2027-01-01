@@ -495,7 +495,7 @@ export const adminRegistrations = new Hono<HonoEnv>()
     },
   )
   .post(
-    "/:eventId/registrations/manual",
+    "/:eventId/registrations",
     requirePermission("registrations"),
     staffIdempotency,
     eventParam,

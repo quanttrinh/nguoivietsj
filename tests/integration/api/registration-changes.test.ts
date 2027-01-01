@@ -61,7 +61,7 @@ async function add(api: ApiHarness): Promise<string> {
     .prepare("SELECT key FROM ticket_types WHERE event_id = ? AND price_minor > 0 LIMIT 1")
     .bind(EVENT)
     .first<{ key: string }>();
-  const { body, status } = await send(api, "/manual", {
+  const { body, status } = await send(api, "", {
     fullName: "Paying Person",
     email: `payer-${people}@example.com`,
     tickets: [{ key: ticket?.key, quantity: 1 }],
@@ -250,7 +250,7 @@ describe("changing a registration", () => {
     const headers = { cookie: statusSessionCookie(opened), "content-type": "application/json" };
     function save(json: Record<string, unknown>) {
       return api.request("/api/events/status/contact", {
-        method: "POST",
+        method: "PATCH",
         headers,
         body: JSON.stringify(json),
       });

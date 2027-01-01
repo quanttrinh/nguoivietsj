@@ -371,7 +371,7 @@ describe("registration status API", () => {
       .first<{ total: number }>();
 
     const retry = await api.request("/api/events/status/contact", {
-      method: "POST",
+      method: "PATCH",
       headers: { "content-type": "application/json", cookie },
       body: JSON.stringify({ email: row.email }),
     });

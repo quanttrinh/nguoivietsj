@@ -138,7 +138,7 @@ export const adminUsers = new Hono<HonoEnv>()
         : apiSuccess(ctx, { updated: true });
     },
   )
-  .post("/:userId/sign-out", sValidator("param", userIdSchema, onInvalid), async (ctx) => {
+  .delete("/:userId/sessions", sValidator("param", userIdSchema, onInvalid), async (ctx) => {
     await signOutStaff(getDb(ctx), ctx.req.valid("param").userId);
 
     return apiSuccess(ctx, { signedOut: true });

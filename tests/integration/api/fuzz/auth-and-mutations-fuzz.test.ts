@@ -85,12 +85,12 @@ fcTest.prop([nastyText, locale], FUZZ_PARAMS)(
 );
 
 fcTest.prop([apiJsonBody, nastyText], FUZZ_PARAMS)(
-  "POST /api/events/status/contact and /cancel never 500 on random cookies and bodies",
+  "PATCH /api/events/status/contact and POST /cancel never 500 on random cookies and bodies",
   async (body, rawToken) => {
     const cookie = `status_session=${encodeURIComponent(safeHeaderValue(rawToken).slice(0, 80))}`;
     const contact = await api.request(
       "/api/events/status/contact",
-      fuzzInit({ body, headers: { cookie }, method: "POST" }),
+      fuzzInit({ body, headers: { cookie }, method: "PATCH" }),
     );
     const cancel = await api.request(
       "/api/events/status/cancel",

@@ -17,7 +17,7 @@ import { MAX_EMAIL_ADDRESS_LENGTH } from "~/platform/utils/email";
 // Starting values can only be set on a control that is already defined.
 defineInput();
 
-const saveContact = apiClient.api.events.status.contact.$post;
+const saveContact = apiClient.api.events.status.contact.$patch;
 
 /** Button and dialog for fixing an email or phone number. */
 export function ContactEditor({

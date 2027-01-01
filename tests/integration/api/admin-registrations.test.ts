@@ -80,7 +80,7 @@ describe("admin manual registration API", () => {
     api.disableEmail();
     const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
     const response = await api.request(
-      `/api/admin/events/${eventId}/registrations/manual`,
+      `/api/admin/events/${eventId}/registrations`,
       postJson(
         manualBody("Manual Tester", "manual.tester@example.com", {
           tickets: [{ key: "child", quantity: 1 }],
@@ -110,7 +110,7 @@ describe("admin manual registration API", () => {
     const { id: eventId } = await seededEvent(api.db, "test-event-2027");
 
     const response = await api.request(
-      `/api/admin/events/${eventId}/registrations/manual`,
+      `/api/admin/events/${eventId}/registrations`,
       postJson(
         manualBody("Manual Queued", "manual.queued@example.com", {
           tickets: [{ key: "general", quantity: 1 }],
@@ -142,7 +142,7 @@ describe("admin manual registration API", () => {
   ])("rejects a manual registration with ($name)", async ({ body: payload, fields }, { api }) => {
     const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
     const response = await api.request(
-      `/api/admin/events/${eventId}/registrations/manual`,
+      `/api/admin/events/${eventId}/registrations`,
       postJson(payload),
     );
     const body = await failure(response);
@@ -162,7 +162,7 @@ describe("admin manual registration API", () => {
   ])("rejects a manual registration with $label", async ({ overrides, field }, { api }) => {
     const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
     const response = await api.request(
-      `/api/admin/events/${eventId}/registrations/manual`,
+      `/api/admin/events/${eventId}/registrations`,
       postJson(manualBody("Oversize Payload", `${field}-oversize@example.com`, overrides)),
     );
     const body = await failure(response);
@@ -180,7 +180,7 @@ describe("admin manual registration API", () => {
   ] as const)("checks the phone number %s", async ([phone, stored], { api }) => {
     const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
     const response = await api.request(
-      `/api/admin/events/${eventId}/registrations/manual`,
+      `/api/admin/events/${eventId}/registrations`,
       postJson({
         fullName: "Phone Check",
         consent: true,
@@ -208,7 +208,7 @@ describe("admin manual registration API", () => {
   test("stores contact details in one format", async ({ api }) => {
     const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
     const response = await api.request(
-      `/api/admin/events/${eventId}/registrations/manual`,
+      `/api/admin/events/${eventId}/registrations`,
       postJson({
         fullName: "Mixed Formats",
         consent: true,
@@ -246,7 +246,7 @@ describe("admin manual registration API", () => {
     const email = "manual-then-public@example.com";
 
     const manualResponse = await api.request(
-      `/api/admin/events/${eventId}/registrations/manual`,
+      `/api/admin/events/${eventId}/registrations`,
       postJson({
         fullName: "Manual First",
         email,
@@ -294,7 +294,7 @@ describe("admin manual registration API", () => {
   ])("rejects a malformed manual registration payload ($label)", async ({ body }, { api }) => {
     const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
     const response = await api.request(
-      `/api/admin/events/${eventId}/registrations/manual`,
+      `/api/admin/events/${eventId}/registrations`,
       postJson(body),
     );
     const error = await failure(response);
@@ -307,7 +307,7 @@ describe("admin manual registration API", () => {
     const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
     await refuseWrites(api.db, "INSERT ON registrations");
     const response = await api.request(
-      `/api/admin/events/${eventId}/registrations/manual`,
+      `/api/admin/events/${eventId}/registrations`,
       postJson(manualBody("Refused Write", "refused.write@example.com")),
     );
 
@@ -316,7 +316,7 @@ describe("admin manual registration API", () => {
 
   test("returns 404 when creating a manual registration for an unknown event", async ({ api }) => {
     const response = await api.request(
-      `/api/admin/events/${UNKNOWN_EVENT_ID}/registrations/manual`,
+      `/api/admin/events/${UNKNOWN_EVENT_ID}/registrations`,
       postJson(manualBody("Orphan Manual", "orphan.manual@example.com")),
     );
     const body = await failure(response);
@@ -509,7 +509,7 @@ describe("admin registration QR API", () => {
   test("falls back to the event currency for a registration without tickets", async ({ api }) => {
     const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
     const created = await api.request(
-      `/api/admin/events/${eventId}/registrations/manual`,
+      `/api/admin/events/${eventId}/registrations`,
       postJson(manualBody("No Ticket Holder", "no.ticket@example.com")),
     );
     const createdBody = await success<{ registration: { id: string } }>(created);
@@ -656,7 +656,7 @@ describe("admin payment recording API", () => {
       tickets: [{ key: "general", quantity: 1 }],
     });
     const manual = await api.request(
-      `/api/admin/events/${eventId}/registrations/manual`,
+      `/api/admin/events/${eventId}/registrations`,
       postJson(person),
     );
     const created = await success<{ registration: { id: string } }>(manual);
@@ -679,7 +679,7 @@ describe("admin payment recording API", () => {
     const { id: eventId } = await seededEvent(api.db, "summer-picnic-2027");
     const person = manualBody("Nothing Owed", "nothing.owed@example.com");
     const manual = await api.request(
-      `/api/admin/events/${eventId}/registrations/manual`,
+      `/api/admin/events/${eventId}/registrations`,
       postJson(person),
     );
     const created = await success<{ registration: { id: string } }>(manual);

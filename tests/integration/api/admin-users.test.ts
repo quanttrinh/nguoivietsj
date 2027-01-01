@@ -148,7 +148,7 @@ describe("staff changes", () => {
     await api.signIn(ADMIN);
 
     expect(await sessionCount(api, id)).toBe(2);
-    expect(await statusOf(send(api, "POST", `/${id}/sign-out`))).toBe(200);
+    expect(await statusOf(send(api, "DELETE", `/${id}/sessions`))).toBe(200);
     expect(await sessionCount(api, id)).toBe(0);
   });
 
@@ -278,7 +278,7 @@ describe("staff permissions", () => {
     ["GET", ""],
     ["POST", ""],
     ["PATCH", "/any"],
-    ["POST", "/any/sign-out"],
+    ["DELETE", "/any/sessions"],
     ["DELETE", "/any"],
   ] as const;
 

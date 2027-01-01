@@ -132,13 +132,10 @@ fcTest.prop([anyEventId, query], FUZZ_PARAMS)(
 );
 
 fcTest.prop([anyEventId, apiJsonBody], FUZZ_PARAMS)(
-  "POST /api/admin/events/:eventId/registrations/manual rejects junk without a 500 or a partial write",
+  "POST /api/admin/events/:eventId/registrations rejects junk without a 500 or a partial write",
   async (eventId, body) => {
     await checkMutation(() =>
-      api.request(
-        `/api/admin/events/${eventId}/registrations/manual`,
-        fuzzInit({ method: "POST", body }),
-      ),
+      api.request(`/api/admin/events/${eventId}/registrations`, fuzzInit({ method: "POST", body })),
     );
   },
 );

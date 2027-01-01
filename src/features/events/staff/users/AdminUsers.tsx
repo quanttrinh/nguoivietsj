@@ -115,13 +115,10 @@ export default function AdminUsers(): JSX.Element {
     const title = `${t("engineAdmin.userSignOut")}: ${name}`;
 
     if (await confirm({ title, message: t("engineAdmin.userSignOutConfirm") })) {
-      await change(
-        async () => readApiJson(await userApi["sign-out"].$post({ param: { userId } })),
-        {
-          done: t("engineAdmin.userSignedOut"),
-          failed: t("engineAdmin.userSignOutFailed"),
-        },
-      );
+      await change(async () => readApiJson(await userApi.sessions.$delete({ param: { userId } })), {
+        done: t("engineAdmin.userSignedOut"),
+        failed: t("engineAdmin.userSignOutFailed"),
+      });
     }
   }
 
