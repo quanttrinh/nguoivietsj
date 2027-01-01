@@ -36,7 +36,6 @@
     "attendeesExportAction": "Đã tải hoặc in danh sách người tham dự",
     "authRequired": "Cần đăng nhập",
     "authRequiredMessage": "Đăng nhập để truy cập khu vực quản trị.",
-    "breadcrumbs": "Đường dẫn trang",
     "builder": "Trình tạo",
     "cancelRegistration": "Hủy đăng ký",
     "cancelRegistrationHelp": "Vé sẽ được trả lại, mã QR ngừng hoạt động và người đăng ký sẽ nhận được email.",
@@ -63,7 +62,6 @@
     "defaultLocale": "Ngôn ngữ mặc định",
     "defaultLocaleHelp": "Dùng khi thiếu bản dịch. Ngôn ngữ được chọn phải có tiêu đề.",
     "defaultQuantity": "Số lượng mặc định",
-    "deleteUser": "Xóa người dùng",
     "deleteUserConfirm": "Xóa người dùng này? Thao tác này cũng xóa các phiên đăng nhập.",
     "downloadCsv": "Tải bảng tính (CSV)",
     "dueSoon": "Đến hạn trong 2 ngày",
@@ -94,9 +92,7 @@
     "extendDays": "Số ngày thêm",
     "extendPayment": "Thêm thời gian thanh toán",
     "extendPaymentHelp": "Số ngày được cộng vào hạn thanh toán hiện tại. Không gửi email.",
-    "form": "Biểu mẫu",
     "formEditor": "Trình sửa biểu mẫu",
-    "formEditorCopyNotice": "Bản nháp có thể sửa cho đến khi xuất bản. Phiên bản đã xuất bản không bao giờ thay đổi; khi lưu sẽ tạo phiên bản mới.",
     "formEditorIntro": "Sửa biểu mẫu, lưu bản nháp hoặc xuất bản.",
     "formPublishAction": "Đã xuất bản biểu mẫu",
     "formSaveAction": "Đã lưu bản nháp biểu mẫu",
@@ -116,7 +112,6 @@
     "invalidPayload": "Một số giá trị không hợp lệ. Vui lòng kiểm tra lại.",
     "jsonUnreadable": "JSON có lỗi. Hãy sửa trong thẻ JSON trước.",
     "language": "Ngôn ngữ",
-    "languageHelp": "Ngôn ngữ của nội dung bạn sửa và xem trước.",
     "loadFailed": "Không thể tải sự kiện.",
     "loading": "Đang tải…",
     "localizedContent": "Nội dung đa ngôn ngữ",
@@ -133,7 +128,6 @@
     "maxLength": "Độ dài tối đa (ký tự)",
     "maxPerRegistration": "Tối đa mỗi đăng ký",
     "maxTicketsPerRegistration": "Số vé tối đa mỗi đăng ký",
-    "maxTotal": "Tổng tối đa",
     "maxTotalTickets": "Tổng vé tối đa",
     "maximum": "Số lớn nhất",
     "messageAll": "Tất cả người đã đăng ký",
@@ -521,7 +515,6 @@
     "paymentInstructions": "Hướng dẫn thanh toán",
     "qrHelp": "Xuất trình mã này tại cửa vào sự kiện.",
     "qrPending": "Mã QR sẽ xuất hiện sau khi nhân viên xác nhận thanh toán.",
-    "qrTitle": "Mã QR điểm danh",
     "requestCode": "Gửi mã xác minh",
     "saveContact": "Lưu thay đổi",
     "verifyCode": "Mở trang trạng thái"
@@ -534,11 +527,8 @@
       "title": "Người Việt SJ"
     },
     "next": {
-      "cta": "Sự kiện sắp tới",
-      "title": "Sự kiện tiếp theo.",
-      "wip": "Thông tin sự kiện đang được chuẩn bị. Hãy quay lại sớm."
-    },
-    "wipLabel": "Đang thực hiện"
+      "cta": "Sự kiện sắp tới"
+    }
   },
   "inAppBrowser": {
     "title": "Mở trang này trong trình duyệt",

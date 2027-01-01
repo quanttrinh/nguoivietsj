@@ -58,73 +58,41 @@ function EventTabs({ eventId }: { eventId: string }) {
   const locale = useLocale();
   const can = useCan();
   const { path } = useLocation();
-  const overviewHref = eventUrl(locale, eventId);
-  const tabs = [
-    { href: overviewHref, label: t("shared.overview"), active: path === overviewHref },
-    ...(can("checkIn")
-      ? [
-          {
-            href: eventUrl(locale, eventId, "check-in"),
-            label: t("shared.checkIn"),
-            active: path === eventUrl(locale, eventId, "check-in"),
-          },
-        ]
-      : []),
-    ...(can("registrations")
-      ? [
-          {
-            href: eventUrl(locale, eventId, "registrations"),
-            label: t("shared.registrations"),
-            active: path.startsWith(eventUrl(locale, eventId, "registrations")),
-          },
-        ]
-      : []),
-    ...(can("attendeeExport")
-      ? [
-          {
-            href: eventUrl(locale, eventId, "attendees"),
-            label: t("shared.attendees"),
-            active: path === eventUrl(locale, eventId, "attendees"),
-          },
-        ]
-      : []),
-    ...(can("messages")
-      ? [
-          {
-            href: eventUrl(locale, eventId, "messages"),
-            label: t("shared.messages"),
-            active: path === eventUrl(locale, eventId, "messages"),
-          },
-        ]
-      : []),
-    ...(can("events")
-      ? [
-          {
-            href: eventUrl(locale, eventId, "form"),
-            label: t("shared.form"),
-            active: path === eventUrl(locale, eventId, "form"),
-          },
-        ]
-      : []),
-    ...(can("registrations")
-      ? [
-          {
-            href: eventUrl(locale, eventId, "activity"),
-            label: t("shared.activity"),
-            active: path === eventUrl(locale, eventId, "activity"),
-          },
-        ]
-      : []),
-  ];
+  const entries = [
+    { suffix: undefined, label: t("shared.overview"), show: true, prefix: false },
+    { suffix: "check-in", label: t("shared.checkIn"), show: can("checkIn"), prefix: false },
+    {
+      suffix: "registrations",
+      label: t("shared.registrations"),
+      show: can("registrations"),
+      prefix: true,
+    },
+    {
+      suffix: "attendees",
+      label: t("shared.attendees"),
+      show: can("attendeeExport"),
+      prefix: false,
+    },
+    { suffix: "messages", label: t("shared.messages"), show: can("messages"), prefix: false },
+    { suffix: "form", label: t("shared.form"), show: can("events"), prefix: false },
+    { suffix: "activity", label: t("shared.activity"), show: can("registrations"), prefix: false },
+  ] as const;
 
   return (
     <div class={styles.eventTabs}>
       <qui-nav orientation="horizontal" accessibleLabel={t("shared.event")}>
-        {tabs.map((tab) => (
-          <a key={tab.href} href={tab.href} aria-current={tab.active ? "page" : undefined}>
-            {tab.label}
-          </a>
-        ))}
+        {entries
+          .filter((entry) => entry.show)
+          .map(({ label, prefix, suffix }) => {
+            const href = eventUrl(locale, eventId, suffix);
+            const active = prefix ? path.startsWith(href) : path === href;
+
+            return (
+              <a key={href} href={href} aria-current={active ? "page" : undefined}>
+                {label}
+              </a>
+            );
+          })}
       </qui-nav>
     </div>
   );

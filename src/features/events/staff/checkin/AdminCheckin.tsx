@@ -1,6 +1,6 @@
 import type { InferResponseType } from "hono/client";
 import type { JSX } from "preact";
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { css, cva } from "styled-system/css";
 import { hstack } from "styled-system/patterns";
 
@@ -99,8 +99,15 @@ export default function AdminCheckin({ eventId }: { eventId: string }): JSX.Elem
   const locale = useLocale();
   const canTakePayment = useCan()("payments");
   const [search, setSearch] = useState("");
-  const [timer, setTimer] = useState<ReturnType<typeof setTimeout>>();
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+
+  useEffect(
+    () => () => {
+      clearTimeout(searchTimerRef.current);
+    },
+    [],
+  );
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const checkIns = useQuery(staffQueries.checkIns(eventId, search));
   const event = checkIns.data?.event;
@@ -244,12 +251,10 @@ export default function AdminCheckin({ eventId }: { eventId: string }): JSX.Elem
             autocomplete="off"
             maxLength={LIMITS.search.query}
             onvaluechange={({ detail }) => {
-              clearTimeout(timer);
-              setTimer(
-                setTimeout(() => {
-                  setSearch(detail.value.trim());
-                }, SEARCH_DELAY_MS),
-              );
+              clearTimeout(searchTimerRef.current);
+              searchTimerRef.current = setTimeout(() => {
+                setSearch(detail.value.trim());
+              }, SEARCH_DELAY_MS);
             }}
           />
         </qui-field>

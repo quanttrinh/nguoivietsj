@@ -15,9 +15,8 @@ declare global {
 let loader: Promise<Event> | null = null;
 
 async function loadTurnstile(): Promise<TurnstileApi> {
-  const { promise, reject, resolve } = Promise.withResolvers<Event>();
-
   if (loader === null) {
+    const { promise, reject, resolve } = Promise.withResolvers<Event>();
     loader = promise;
     const script = document.createElement("script");
     script.src = TURNSTILE_SCRIPT_URL;

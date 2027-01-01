@@ -4,7 +4,7 @@ Tracks the plan, decisions and progress for the backend and infrastructure rebui
 
 - **Branch:** `refactor/backend` (local, push only when asked)
 - **Started:** 2026-12-30
-- **Status:** qui upgrade, theme and staff sign-in done. Next is moving events to the new database
+- **Status:** Ready for PR (backend overhaul, Warm Editorial x Tactile Pass UI, D1 batching, Pages CMS, style rules, and 730 unit/integration tests passing).
 - **Constraints:** there is no live production data, so the schema and databases can be replaced freely. Everything must run on the Workers free plan
 
 ## Releases
@@ -60,12 +60,12 @@ Move one area at a time, with its tests. Each area holds its routes, rules and q
 - [x] Registrations and search
   - [x] Register in two database trips: load the event, tickets and form, then save. The unique indexes replace the duplicate check
 - [x] Payments
-  - [x] Reminder, automatic cancellation and "I've sent payment" as database functions
+  - [x] Reminder and automatic cancellation as database functions
   - [x] Set the pay-by date at registration, and show it in emails and on the status page
   - [x] Record, change and remove payments
   - [x] Refund payments
   - [x] Staff actions: extend, cancel and restore
-  - [x] Staff lists: due soon, to confirm, partly paid and refund due
+  - [x] Staff lists: due soon, partly paid and refund due
   - [x] Schedule reminders and cancellation, every 5 minutes
 - [x] Check-ins
 - [x] Status page
@@ -339,8 +339,8 @@ Each person has a list of permissions. There are no roles.
 | Staff accounts            | Add people and choose their permissions, which amounts to full access |               |
 
 - **Stored** as a JSON list on the person, and read on every request, so changes apply at once. A new permission needs no migration.
-- **Checked on the server only**, with [CASL](https://casl.js.org/v7/en/guide/intro). Its aliases say what each permission includes, in `src/features/auth/server/ability.ts`.
-- **Screens get a plain list** of what the person can do, to show or hide buttons. CASL never reaches the browser.
+- **Checked on the server only**, with a plain `Set<Access>` (`Ability<TAction>`) in `src/features/auth/server/ability.ts`.
+- **Screens get a plain list** of what the person can do, to show or hide buttons. Permission evaluation never reaches the browser.
 - **Nobody can change their own permissions** or remove themselves, so someone can always manage staff.
 - **Pages CMS has its own list of people.** Invite blog writers there too, and remove them there when they leave.
 
@@ -351,7 +351,7 @@ Tasks:
 - [x] Test what every permission allows, and which one each route needs
 - [x] Record permission changes in `staff_audit_log`
 
-Left out: limits per event, and rules that depend on the data, such as "only their own events". CASL supports both on the server if they are needed.
+Left out: limits per event, and rules that depend on the data, such as "only their own events".
 
 ## Decisions
 
@@ -362,7 +362,7 @@ Left out: limits per event, and rules that depend on the data, such as "only the
 | Any number of payments per registration, in their own table                | Leaves room for deposits, part payments, refunds and online payments                                          |
 | Payment methods checked only by the app                                    | A new method needs no migration                                                                               |
 | Unpaid registrations are held for 7 days, then cancelled                   | Set per event, and can be turned off. The deadline is at least a day before the event                         |
-| "I've sent payment" or any part payment stops automatic cancellation       | Payments are confirmed by hand, so the app can't tell late payment from late confirmation                     |
+| Any recorded payment stops automatic cancellation                          | Payments are confirmed by hand, so the app can't tell late payment from late confirmation                     |
 | One email, phone and address per registration                              | The public form never sends more                                                                              |
 | Event status is draft, published or archived                               | "Upcoming" and "active" behaved the same                                                                      |
 | Remove event type and edition year                                         | Only used in admin screens and one uniqueness rule                                                            |

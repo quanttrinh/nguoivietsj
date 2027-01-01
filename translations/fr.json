@@ -36,7 +36,6 @@
     "attendeesExportAction": "Liste des participants téléchargée ou imprimée",
     "authRequired": "Connexion requise",
     "authRequiredMessage": "Connectez-vous pour accéder à l'espace d'administration.",
-    "breadcrumbs": "Fil d'Ariane",
     "builder": "Éditeur",
     "cancelRegistration": "Annuler l'inscription",
     "cancelRegistrationHelp": "Les billets seront libérés, le code QR ne fonctionnera plus et la personne recevra un courriel.",
@@ -63,7 +62,6 @@
     "defaultLocale": "Langue par défaut",
     "defaultLocaleHelp": "Utilisée lorsqu'une traduction manque. La langue choisie doit avoir un titre.",
     "defaultQuantity": "Quantité par défaut",
-    "deleteUser": "Supprimer l'utilisateur",
     "deleteUserConfirm": "Supprimer cet utilisateur ? Cela supprime aussi ses sessions.",
     "downloadCsv": "Télécharger le tableur (CSV)",
     "dueSoon": "À payer d'ici 2 jours",
@@ -94,9 +92,7 @@
     "extendDays": "Jours supplémentaires",
     "extendPayment": "Accorder plus de temps pour payer",
     "extendPaymentHelp": "Les jours s'ajoutent à la date limite actuelle. Aucun courriel n'est envoyé.",
-    "form": "Formulaire",
     "formEditor": "Éditeur de formulaire",
-    "formEditorCopyNotice": "Un brouillon peut être modifié jusqu'à sa publication. Une version publiée ne change jamais; l'enregistrer crée une nouvelle version.",
     "formEditorIntro": "Modifiez le formulaire, enregistrez-le comme brouillon ou publiez-le.",
     "formPublishAction": "Formulaire publié",
     "formSaveAction": "Brouillon du formulaire enregistré",
@@ -116,7 +112,6 @@
     "invalidPayload": "Certaines valeurs sont invalides. Vérifiez le formulaire.",
     "jsonUnreadable": "Le JSON contient une erreur. Corrigez-la d'abord dans l'onglet JSON.",
     "language": "Langue",
-    "languageHelp": "Langue du texte à modifier et de l'aperçu.",
     "loadFailed": "Impossible de charger les événements.",
     "loading": "Chargement…",
     "localizedContent": "Contenu localisé",
@@ -133,7 +128,6 @@
     "maxLength": "Réponse la plus longue (caractères)",
     "maxPerRegistration": "Max par inscription",
     "maxTicketsPerRegistration": "Billets max. par inscription",
-    "maxTotal": "Total maximum",
     "maxTotalTickets": "Total de billets max.",
     "maximum": "Nombre maximal",
     "messageAll": "Toutes les personnes inscrites",
@@ -524,7 +518,6 @@
     "paymentInstructions": "Instructions de paiement",
     "qrHelp": "Présentez ce code à l'entrée de l'événement.",
     "qrPending": "Votre code QR apparaîtra après confirmation du paiement par l'équipe.",
-    "qrTitle": "Code QR de pointage",
     "requestCode": "Envoyer le code",
     "saveContact": "Enregistrer les modifications",
     "verifyCode": "Ouvrir le statut"
@@ -537,11 +530,8 @@
       "title": "Người Việt SJ"
     },
     "next": {
-      "cta": "Événements à venir",
-      "title": "Le prochain événement.",
-      "wip": "Les détails du prochain événement sont en préparation. Revenez bientôt."
-    },
-    "wipLabel": "En cours"
+      "cta": "Événements à venir"
+    }
   },
   "inAppBrowser": {
     "title": "Ouvrez cette page dans votre navigateur",

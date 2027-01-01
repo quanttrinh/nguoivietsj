@@ -135,8 +135,7 @@ export async function readBody(response: Response): Promise<unknown> {
  * Universal safety properties: a fuzzed request must produce a real HTTP
  * response with a parseable body, and never an unhandled 500.
  */
-// oxlint-disable-next-line typescript/require-await -- async API keeps property callbacks uniform.
-export async function expectSafeResponse(response: Response, _body: unknown): Promise<void> {
+export function expectSafeResponse(response: Response, _body: unknown): void {
   expect(Number.isInteger(response.status)).toBe(true);
   expect(response.status).toBeGreaterThanOrEqual(200);
   expect(response.status).toBeLessThan(600);
@@ -151,8 +150,8 @@ export async function expectSafeResponse(response: Response, _body: unknown): Pr
 }
 
 /** Hono API routes all return the standard { status, data|error } envelope. */
-export async function expectApiEnvelope(response: Response, body: unknown): Promise<void> {
-  await expectSafeResponse(response, body);
+export function expectApiEnvelope(response: Response, body: unknown): void {
+  expectSafeResponse(response, body);
 
   // Hono can short-circuit with plain-text 404/405 before our routes run.
   if (typeof body !== "object" || body === null) {
@@ -168,7 +167,6 @@ export async function expectApiEnvelope(response: Response, body: unknown): Prom
       "error" in body &&
       typeof body.error === "object" &&
       body.error !== null &&
-      "code" in body.error &&
       "code" in body.error
     ) {
       expect(typeof body.error.code).toBe("string");
@@ -257,12 +255,12 @@ export function withQuery(path: string, rawQuery: string): string {
 
 /** Read + assert the standard Hono API envelope in one call. */
 export async function expectApiResponse(response: Response): Promise<void> {
-  await expectApiEnvelope(response, await readBody(response));
+  expectApiEnvelope(response, await readBody(response));
 }
 
 /** Read + assert the universal safety properties in one call. */
 export async function expectSafeApiResponse(response: Response): Promise<void> {
-  await expectSafeResponse(response, await readBody(response));
+  expectSafeResponse(response, await readBody(response));
 }
 
 /** Assert that a rejected request left the committed database unchanged. */

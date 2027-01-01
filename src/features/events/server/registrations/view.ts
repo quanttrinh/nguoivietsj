@@ -77,9 +77,9 @@ function registrationViewQueries(db: DrizzleD1Database, eventId: string, registr
   ] as const;
 }
 
-type ViewBatchResult = Awaited<ReturnType<typeof dbBatchHelper>>;
+type ViewBatchResult = Awaited<ReturnType<typeof runRegistrationViewBatch>>;
 
-function dbBatchHelper(db: DrizzleD1Database, eventId: string, registrationId: string) {
+function runRegistrationViewBatch(db: DrizzleD1Database, eventId: string, registrationId: string) {
   return db.batch([...registrationViewQueries(db, eventId, registrationId)]);
 }
 
@@ -131,7 +131,7 @@ export async function loadRegistrationView(
   eventId: string,
   registrationId: string,
 ): Promise<RegistrationView | "event_not_found" | "registration_not_found"> {
-  const results = await db.batch([...registrationViewQueries(db, eventId, registrationId)]);
+  const results = await runRegistrationViewBatch(db, eventId, registrationId);
 
   return buildRegistrationView(results);
 }

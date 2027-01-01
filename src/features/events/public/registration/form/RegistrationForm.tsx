@@ -57,6 +57,54 @@ interface FormNotice {
   issues?: ApiIssue[] | undefined;
 }
 
+function MobileRegistrationBar({
+  currency,
+  form,
+  formBelowFold,
+  submitLabel,
+  submitting,
+  total,
+}: {
+  currency: string;
+  form: PublicForm;
+  formBelowFold: boolean;
+  submitLabel: string;
+  submitting: boolean;
+  total: number;
+}): JSX.Element {
+  const t = useT();
+  const locale = useLocale();
+  const prices = form.tickets.map(({ priceMinor }) => priceMinor / 100);
+  const priceRange = prices.some((price) => price > 0)
+    ? moneyFormatter(locale, currency).formatRange(Math.min(...prices), Math.max(...prices))
+    : t("engineRegistration.event.free");
+
+  return (
+    <div class={styles.stickyBar}>
+      {formBelowFold ? (
+        <>
+          <span class={cx(text.strong, text.tabular)}>{priceRange}</span>
+          <qui-button href="#registration" variant="filled">
+            {t("shared.register")}
+          </qui-button>
+        </>
+      ) : (
+        <>
+          <div class={layout.tight}>
+            <span class={text.caption}>{t("engineRegistration.form.total")}</span>
+            <output class={cx(text.strong, text.tabular)}>
+              {formatMoney(total, locale, currency)}
+            </output>
+          </div>
+          <qui-button type="submit" variant="filled" disabled={submitting}>
+            {submitting ? t("engineRegistration.form.submitting") : submitLabel}
+          </qui-button>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function RegistrationForm({
   form,
   preview,
@@ -302,9 +350,13 @@ export function RegistrationForm({
           <p class={text.body}>{t("engineRegistration.form.noscript")}</p>
         </noscript>
 
-        {form.form.sections.map((section) => (
+        {form.form.sections.map((section, index) => (
           <Section
-            key={JSON.stringify(section)}
+            key={
+              section.questions
+                .map((question) => ("key" in question ? question.key : question.type))
+                .join(",") || `section-${index}`
+            }
             section={section}
             publicForm={form}
             visible={visible}
@@ -339,35 +391,14 @@ export function RegistrationForm({
         </div>
 
         {!preview && (formBelowFold || submitBelowFold) ? (
-          <div class={styles.stickyBar}>
-            {formBelowFold ? (
-              <>
-                <span class={cx(text.strong, text.tabular)}>
-                  {form.tickets.some(({ priceMinor }) => priceMinor > 0)
-                    ? moneyFormatter(locale, currency).formatRange(
-                        Math.min(...form.tickets.map(({ priceMinor }) => priceMinor / 100)),
-                        Math.max(...form.tickets.map(({ priceMinor }) => priceMinor / 100)),
-                      )
-                    : t("engineRegistration.event.free")}
-                </span>
-                <qui-button href="#registration" variant="filled">
-                  {t("shared.register")}
-                </qui-button>
-              </>
-            ) : (
-              <>
-                <div class={layout.tight}>
-                  <span class={text.caption}>{t("engineRegistration.form.total")}</span>
-                  <output class={cx(text.strong, text.tabular)}>
-                    {formatMoney(total, locale, currency)}
-                  </output>
-                </div>
-                <qui-button type="submit" variant="filled" disabled={submitting}>
-                  {submitting ? t("engineRegistration.form.submitting") : submitLabel()}
-                </qui-button>
-              </>
-            )}
-          </div>
+          <MobileRegistrationBar
+            currency={currency}
+            form={form}
+            formBelowFold={formBelowFold}
+            submitLabel={submitLabel()}
+            submitting={submitting}
+            total={total}
+          />
         ) : null}
       </form>
       {confirmDialog}

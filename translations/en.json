@@ -36,7 +36,6 @@
     "attendeesExportAction": "Attendee list downloaded or printed",
     "authRequired": "Sign in required",
     "authRequiredMessage": "Sign in to access the administration area.",
-    "breadcrumbs": "Page links",
     "builder": "Builder",
     "cancelRegistration": "Cancel registration",
     "cancelRegistrationHelp": "This frees the tickets, stops the QR code and emails the attendee.",
@@ -63,7 +62,6 @@
     "defaultLocale": "Default locale",
     "defaultLocaleHelp": "Used when a translation is missing. The selected locale must have a title.",
     "defaultQuantity": "Default quantity",
-    "deleteUser": "Delete user",
     "deleteUserConfirm": "Delete this user? This also removes their sessions.",
     "downloadCsv": "Download spreadsheet (CSV)",
     "dueSoon": "Due within 2 days",
@@ -94,9 +92,7 @@
     "extendDays": "Extra days",
     "extendPayment": "Give more time to pay",
     "extendPaymentHelp": "The days are added to the current date to pay by. No email is sent.",
-    "form": "Form",
     "formEditor": "Form editor",
-    "formEditorCopyNotice": "A draft can be edited until it is published. A published version never changes; saving makes a new version from it.",
     "formEditorIntro": "Edit the form, save it as a draft, or publish it.",
     "formPublishAction": "Form published",
     "formSaveAction": "Form draft saved",
@@ -116,7 +112,6 @@
     "invalidPayload": "Some values are invalid. Review the form and try again.",
     "jsonUnreadable": "The JSON has a mistake. Fix it in the JSON tab first.",
     "language": "Language",
-    "languageHelp": "Language of the text you edit and preview.",
     "loadFailed": "Could not load events.",
     "loading": "Loading…",
     "localizedContent": "Localized content",
@@ -133,7 +128,6 @@
     "maxLength": "Longest answer (characters)",
     "maxPerRegistration": "Max per registration",
     "maxTicketsPerRegistration": "Max tickets per registration",
-    "maxTotal": "Max total",
     "maxTotalTickets": "Max total tickets",
     "maximum": "Largest number",
     "messageAll": "Everyone registered",
@@ -521,7 +515,6 @@
     "paymentInstructions": "Payment instructions",
     "qrHelp": "Show this code at the event entrance.",
     "qrPending": "Your QR code will appear after payment is confirmed by staff.",
-    "qrTitle": "Check-in QR code",
     "requestCode": "Send verification code",
     "saveContact": "Save changes",
     "verifyCode": "Open status page"
@@ -534,11 +527,8 @@
       "title": "Người Việt SJ"
     },
     "next": {
-      "cta": "Upcoming events",
-      "title": "The next event.",
-      "wip": "Details for the next event are being prepared. Check back soon."
-    },
-    "wipLabel": "WIP"
+      "cta": "Upcoming events"
+    }
   },
   "inAppBrowser": {
     "title": "Open this page in your browser",

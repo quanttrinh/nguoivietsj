@@ -44,7 +44,7 @@ fcTest.prop([query], FUZZ_PARAMS)(
     const response = await api.request(withQuery("/api/health", rawQuery));
     const body = await readBody(response);
 
-    await expectSafeResponse(response, body);
+    expectSafeResponse(response, body);
     expect(response.status).toBe(200);
     expect(body).toMatchObject({ ok: true });
   },
@@ -61,7 +61,7 @@ fcTest.prop([locale, locale], FUZZ_PARAMS)(
     });
     const body = await readBody(response);
 
-    await expectSafeResponse(response, body);
+    expectSafeResponse(response, body);
     expect(response.status).toBe(200);
     expect(body).toMatchObject({ ok: true });
   },
@@ -95,7 +95,7 @@ fcTest.prop([apiJsonBody, locale, locale], FUZZ_PARAMS)(
     const response = await api.request("/api/events/status/verify", { ...init, headers });
     const parsed = await readBody(response);
 
-    await expectApiEnvelope(response, parsed);
+    expectApiEnvelope(response, parsed);
 
     if (response.status === 400) {
       expect(isRecord(parsed)).toBe(true);

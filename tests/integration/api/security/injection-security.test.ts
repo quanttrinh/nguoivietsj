@@ -134,7 +134,7 @@ describe("SQL injection through query parameters and identifiers", () => {
       expect(response.status).toBeLessThan(500);
       expectSafeJsonResponse(response);
       const body = await jsonBody<{ users?: { email: string }[] }>(response);
-      await expectApiEnvelope(response, body);
+      expectApiEnvelope(response, body);
       expect(body).toMatchObject({ status: "success" });
 
       const emails = body.data?.users?.map((user) => user.email) ?? [];
@@ -142,10 +142,7 @@ describe("SQL injection through query parameters and identifiers", () => {
       // No row from another table, and no SQL error text, can surface here.
       expect(serialized).not.toContain("registration");
       expect(serialized).not.toContain("sqlite");
-      // An injected `OR 1=1` would return every account; no SQL metacharacter
-      // string may match anything. A leading NUL byte makes Better Auth's
-      // third-party `contains` filter a no-op on this admin-only endpoint, but
-      // the result is still limited to the seeded admin accounts.
+      // A leading NUL byte is ignored by the search filter; results stay limited to seeded accounts.
       expect(emails.every((email) => ADMIN_EMAILS.has(email))).toBe(true);
       if (!hasControlBytes(payload)) {
         expect(emails).toEqual([]);
@@ -166,7 +163,7 @@ describe("SQL injection through query parameters and identifiers", () => {
       expect(response.status).toBeLessThan(500);
       expectSafeJsonResponse(response);
       const body = await readBody(response);
-      await expectApiEnvelope(response, body);
+      expectApiEnvelope(response, body);
       expectCountsPreserved(before, await countSnapshot(api));
     },
   );
@@ -183,7 +180,7 @@ describe("SQL injection through query parameters and identifiers", () => {
       expect(response.status).toBe(400);
       expectSafeJsonResponse(response);
       const body = await readBody(response);
-      await expectApiEnvelope(response, body);
+      expectApiEnvelope(response, body);
       expectCountsPreserved(before, await countSnapshot(api));
     },
   );
@@ -201,7 +198,7 @@ describe("SQL injection through query parameters and identifiers", () => {
       expect(response.status).toBeLessThan(500);
       expectSafeJsonResponse(response);
       const body = await jsonBody<{ registrations?: { fullName: string }[] }>(response);
-      await expectApiEnvelope(response, body);
+      expectApiEnvelope(response, body);
       expect(body).toMatchObject({ status: "success" });
       expect(
         (body.data?.registrations ?? []).every((entry) => !entry.fullName.includes("DROP TABLE")),
@@ -223,7 +220,7 @@ describe("SQL injection through query parameters and identifiers", () => {
       expect(response.status).toBe(400);
       expectSafeJsonResponse(response);
       const body = await readBody(response);
-      await expectApiEnvelope(response, body);
+      expectApiEnvelope(response, body);
       expectCountsPreserved(before, await countSnapshot(api));
     },
   );
@@ -242,7 +239,7 @@ describe("SQL injection through query parameters and identifiers", () => {
       expect(response.status).toBeGreaterThanOrEqual(400);
       expectSafeJsonResponse(response);
       const body = await jsonBody(response);
-      await expectApiEnvelope(response, body);
+      expectApiEnvelope(response, body);
       expect(body).toMatchObject({ status: "error" });
       expect(body.error?.code).toBeTruthy();
       expectCountsPreserved(before, await countSnapshot(api));
@@ -379,7 +376,7 @@ describe("HTML and script injection", () => {
       expect(response.status).toBe(200);
       expectSafeJsonResponse(response);
       const body = await jsonBody<{ event?: { title?: Record<string, string> } }>(response);
-      await expectApiEnvelope(response, body);
+      expectApiEnvelope(response, body);
       expect(body.data?.event?.title?.en).toBe(payload);
 
       const row = await api.db
@@ -432,7 +429,7 @@ describe("HTML and script injection", () => {
       expect(response.status).toBe(400);
       expectSafeJsonResponse(response);
       const body = await jsonBody<{ error?: { code?: string; message?: string } }>(response);
-      await expectApiEnvelope(response, body);
+      expectApiEnvelope(response, body);
       expect(body).toMatchObject({ status: "error", error: { code: "bad_request" } });
       expect(body.error?.message).toBeTruthy();
 
@@ -463,7 +460,7 @@ describe("header injection through locale headers", () => {
       expect(response.status).toBe(400);
       expectSafeJsonResponse(response);
       const body = await jsonBody<{ error?: { code?: string; message?: string } }>(response);
-      await expectApiEnvelope(response, body);
+      expectApiEnvelope(response, body);
       expect(body).toMatchObject({ status: "error", error: { code: "bad_request" } });
 
       const setCookie = response.headers.get("set-cookie");
@@ -497,7 +494,7 @@ describe("path traversal in slugs and identifiers", () => {
       expect([400, 404]).toContain(response.status);
       expectSafeJsonResponse(response);
       const body = await readBody(response);
-      await expectApiEnvelope(response, body);
+      expectApiEnvelope(response, body);
 
       const serialized = JSON.stringify(body);
       expect(serialized).not.toContain("etc/passwd");
@@ -519,7 +516,7 @@ describe("path traversal in slugs and identifiers", () => {
       expect([400, 404]).toContain(response.status);
       expectSafeJsonResponse(response);
       const body = await readBody(response);
-      await expectApiEnvelope(response, body);
+      expectApiEnvelope(response, body);
 
       const serialized = JSON.stringify(body);
       expect(serialized).not.toContain("etc/passwd");

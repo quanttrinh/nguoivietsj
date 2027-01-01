@@ -155,9 +155,7 @@ export const eventStatus = new Hono<HonoEnv>()
     },
   )
   .get("/link", async (ctx) => {
-    // The emailed magic link lands here so the token never appears in the
-    // rendered page URL or the browser history. Invalid links still reach the
-    // view page, which shows its own invalid-link state.
+    // Magic links land here so the token never appears in the rendered page URL or history.
     const token = ctx.req.query("token");
     const destination = statusViewPath(ctx.req.query("locale"));
 
@@ -165,8 +163,7 @@ export const eventStatus = new Hono<HonoEnv>()
       const access = await findStatusAccess(getDb(ctx), token);
 
       if (access !== null) {
-        // Emailed registration links live far longer than an OTP session, so
-        // scope the cookie to the token's own remaining lifetime.
+        // Emailed links live longer than OTP sessions, so scope the cookie to the token's remaining lifetime.
         const remainingSeconds = (access.expiresAt.getTime() - Date.now()) / 1000;
         setCookie(
           ctx,

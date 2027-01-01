@@ -65,15 +65,13 @@ export function requireTurnstile(expectedAction?: string): MiddlewareHandler<Hon
       return challengeRequired(ctx);
     }
 
-    // Cloudflare test keys return no matching action or hostname, so skip
-    // those checks only for local dev and preview builds.
+    // Cloudflare test keys omit action and hostname, so skip those checks in dev and preview.
     const allowTestKey = import.meta.env.DEV || import.meta.env.MODE === "preview";
     if (expectedAction !== undefined && !allowTestKey && result.action !== expectedAction) {
       return apiError(ctx, "turnstile_failed", 403);
     }
 
-    // A token solved for this widget on another hostname must not be reusable
-    // here. Cloudflare always returns the hostname on successful verification.
+    // Bind the solved token to this hostname so tokens from another host cannot be replayed here.
     const requestHostname = URL.parse(ctx.req.url)?.hostname ?? null;
     if (!allowTestKey && (requestHostname === null || result.hostname !== requestHostname)) {
       return apiError(ctx, "turnstile_failed", 403);
