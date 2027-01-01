@@ -55,16 +55,17 @@ const {
 }: Props = Astro.props;
 const link = new URL(canonical, Astro.site).href;
 const locale = getLocale(Astro.url);
-const capitalize = (value: string): string =>
-  value.charAt(0).toLocaleUpperCase(locale) + value.slice(1);
+function capitalize(value: string): string {
+  return value.charAt(0).toLocaleUpperCase(locale) + value.slice(1);
+}
 const pathWithoutLocale = getPathWithoutLocale(Astro.url.pathname);
 const currentSearch = Astro.url.search;
-const languageHref = (item: string): string => {
+function languageHref(item: string): string {
   const localized = getLocalizedUrl(pathWithoutLocale, item);
   const path = localized.endsWith("/") ? localized : `${localized}/`;
 
   return `${path}${currentSearch}`;
-};
+}
 const copyrightYear = new Date().getUTCFullYear();
 
 const styles = {

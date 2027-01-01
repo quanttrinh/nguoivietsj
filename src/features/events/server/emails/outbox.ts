@@ -131,7 +131,9 @@ export async function countUnsentEmails(
     .innerJoin(registrations, eq(registrations.id, emails.registrationId))
     .where(and(eq(registrations.eventId, eventId), inArray(emails.status, ["pending", "failed"])))
     .groupBy(emails.status);
-  const totalOf = (status: string) => rows.find((row) => row.status === status)?.total ?? 0;
+  function totalOf(status: string) {
+    return rows.find((row) => row.status === status)?.total ?? 0;
+  }
 
   return { waiting: totalOf("pending"), failed: totalOf("failed") };
 }

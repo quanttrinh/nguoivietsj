@@ -13,8 +13,10 @@ This file records rules learned the hard way on this repo. Read it before changi
 - **Never use `!` non-null assertions or unsafe `as` casts.** Narrow with type guards
   (`isObject`, `isNode`, `isLeaf`, `isArray`, `Map.get()` checks, optional chaining + `undefined`
   checks). Index signatures should be `Record<string, unknown>`, not fake precise interfaces.
-- Lint uses oxlint's `correctness`, `suspicious`, `pedantic` and `perf` categories plus
-  typescript-eslint's strict rules. Formatting uses oxfmt's defaults. Turn a rule off only with a
+- Lint uses oxlint's `correctness`, `suspicious`, `pedantic` and `perf` categories,
+  typescript-eslint's strict rules, and style consistency rules (`func-style: declaration`,
+  `curly: all`, `object-shorthand`, `prefer-template`, `array-type`, `consistent-type-definitions`,
+  `consistent-type-imports`). Formatting uses oxfmt's defaults. Turn a rule off only with a
   one-line reason in `oxlint.config.ts`; unused suppressions are errors.
 - All new code must pass `mise run check`, `mise run test` and `mise run build`.
 - One `tsconfig.json` covers everything, tests included, and `astro check` is the type check.
@@ -154,6 +156,7 @@ https://docs.astro.build/en/reference/integrations-reference/, https://rolldown.
   groups. `keys.ts` lists the groups each one gets.
 - `~/platform/i18n` re-exports `localeCodes as locales`, so consumers use an array.
 - Blog fields are listed twice, in `src/content.config.ts` and `.pages.yml`. Change both together.
+  `draft` is per-language; `date`, `author`, `category`, `cover`, and `event` stay shared across translations.
 - `.astro` files read the locale with `getLocale(Astro.url)`. `useLocale()` is a hook for components.
 - **ArkType AOT trap:** do **not** define `type("string").narrow(isLocale)` in a shared module
   imported by `.astro` files (e.g. `src/platform/i18n/index.ts`). `astro build` fails with
@@ -188,10 +191,16 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
 - **[P1] DON'T** let features import each other unless `layers` in `oxlint.config.ts` allows
   it; imports go app → features → platform. Browser code (`ui/`, `client/`) and `server/` can't
   import each other, except for types. `no-restricted-imports` enforces both by folder.
+- **[P1] DO** prefer native Web/JS/platform APIs (`URL.parse`, `Map.groupBy`,
+  `Uint8Array.toHex`/`toBase64`/`fromBase64`, `AbortSignal.timeout`, cached `Intl.*` in
+  `~/platform/utils/format`) over ad-hoc regexes or extra dependencies.
+- **[P1] DO** name reusable interfaces and helpers generically (`Ability<TAction>`, `Column<TRow>`,
+  `indexBy<TItem, TKey>`).
 - **[P1] DON'T** write comments that restate code or types. Use `/** JSDoc */` for exported APIs
   and `//` for non-obvious _why_.
-- **[P2] DO** use `const` by default, `===`/`!==` (repo permits `== null`), `new Error(...)`, named
-  top-level function declarations.
+- **[P2] DO** use `const` by default, `===`/`!==` (repo permits `== null`), `new Error(...)`, and
+  named `function` declarations (`oxlint` enforces `func-style`, `curly`, `object-shorthand`,
+  `prefer-template`, `array-type`, `consistent-type-definitions`, and `consistent-type-imports`).
 
 ### Hono (`src/**/server/api/**`, middleware)
 
@@ -214,7 +223,16 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
 - **[P1] DO** use `loadEvent` from `server/api/admin/shared.ts` on staff routes that need the event,
   after the validators. It answers 404, and `ctx.get("event")` is never null.
 - **[P1] DO** guard staff routes with `requirePermission()`, and add them to `tests/integration/api/permissions.test.ts`.
-  What a permission includes is in `auth/server/ability.ts`. Screens use `useCan()`; CASL stays on the server.
+  What a permission includes is in `auth/server/ability.ts`. Screens use `useCan()`; permission evaluation stays on the server.
+- **[P1] DO** use `getDb(ctx)` from `~/platform/server/db/context` in routes and middleware (one
+  Drizzle wrapper per D1 binding). Use `drizzle(env.DB.withSession("first-unconstrained"))` on
+  public read-only routes to hit D1 read replicas.
+- **[P0] DO** batch independent D1 reads/writes with `db.batch([...])` to minimize round trips, and
+  **never** put `.innerJoin()` queries whose tables share column names inside `db.batch()` (D1
+  batches mix up identically-named columns).
+- **[P1] DO** normalize inputs inside ArkType schemas at the HTTP boundary (e.g. `emailSchema` in
+  `~/platform/server/email/schema` applies `string.trim` + `string.lower`) instead of ad-hoc
+  normalization helpers, and keep ArkType schemas out of attendee-downloaded modules.
 - **[P1] DO** answer with the helpers in `~/platform/server/api/responses`, and limit routes with `rateLimit(policy)`.
   New public routes that cost something also go in `rate_limited_paths` in `infra/cloudflare/main.tf`.
 - **[P0] DO** write only the fields a request changed. Saving a whole record puts back what someone else just removed.
@@ -244,6 +262,17 @@ test-smell literature. **P0** = correctness/security, **P1** = readability, **P2
 - **[P1] DON'T** use `<style is:global>` or inline `style={{...}}` by default — this repo uses
   Panda CSS tokens/recipes with `no-dynamic-styling`, `prefer-token`, `no-physical-properties`.
 - **[P1] DO** verify `client:only="preact"` islands explicitly (§1).
+
+### UI & design direction
+
+- Committed direction in `DESIGN.md`: **Warm Editorial × Tactile Pass** (light mode only — warm
+  cream ground `#fffaf3`, white bordered cards, terracotta primary `#b63817`, jade success, gold
+  warning, `Literata` display serif + system sans, `tabular-nums` for numbers and prices).
+- **[P1] DO** prefer `@quanttrinh/qui` components (`qui-button`, `qui-card`, `qui-menu`,
+  `qui-tabs`, `qui-dialog`, `qui-disclosure`, `qui-input`, etc.) over inventing custom primitives.
+  Use `ActionMenu` for row/item action menus and `DataTable` for tables.
+- **[P1] DO** style with Panda CSS tokens and recipes (`src/platform/ui/recipes.ts`) using logical
+  CSS properties only.
 
 ### Preact components
 

@@ -11,8 +11,8 @@ interface SessionBody {
   data: { user: { email: string; allowed: string[] } | null };
 }
 
-const post = (api: ApiHarness, path: string, body: unknown): Promise<Response> =>
-  api.request(path, {
+function post(api: ApiHarness, path: string, body: unknown): Promise<Response> {
+  return api.request(path, {
     method: "POST",
     headers: {
       ...JSON_HEADERS,
@@ -20,6 +20,7 @@ const post = (api: ApiHarness, path: string, body: unknown): Promise<Response> =
     },
     body: JSON.stringify(body),
   });
+}
 
 /** Ask for a code and return the one that was emailed. */
 async function emailedCode(api: ApiHarness, email: string): Promise<string> {
@@ -30,7 +31,9 @@ async function emailedCode(api: ApiHarness, email: string): Promise<string> {
   return expectRow(/"code":"(?<code>\d{6})"/u.exec(api.sentEmails.at(-1) ?? "")?.groups?.code);
 }
 
-const otherCode = (code: string): string => String((Number(code) + 1) % 1_000_000).padStart(6, "0");
+function otherCode(code: string): string {
+  return String((Number(code) + 1) % 1_000_000).padStart(6, "0");
+}
 
 async function sessionFor(api: ApiHarness, cookie: string): Promise<SessionBody["data"]["user"]> {
   const response = await api.request("/api/auth/session", { headers: { cookie } });
@@ -90,7 +93,7 @@ describe("staff sign-in", () => {
   test("gives known and unknown emails the same answers", async ({ api }) => {
     const code = await emailedCode(api, ADMIN);
     const sent = api.sentEmails.length;
-    const answers = async (email: string) => {
+    async function answers(email: string) {
       const responses = [
         await post(api, "/api/auth/code", { email }),
         await post(api, "/api/auth/sign-in", { email, code: otherCode(code) }),
@@ -103,7 +106,7 @@ describe("staff sign-in", () => {
           body: await response.text(),
         })),
       );
-    };
+    }
 
     expect(await answers("nobody@example.com")).toEqual(await answers(ADMIN));
     expect(api.sentEmails).toHaveLength(sent);

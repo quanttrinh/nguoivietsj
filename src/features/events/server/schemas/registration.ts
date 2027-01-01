@@ -1,22 +1,27 @@
 import { type } from "arktype";
 
+import { DEFAULT_COUNTRY } from "~/features/events/domain/defaults";
 import { LIMITS } from "~/features/events/domain/limits";
-import { unknownRecordSchema } from "~/features/events/domain/schemas/common";
-import { isLocale } from "~/platform/i18n";
+import { localeSchema, unknownRecordSchema } from "~/features/events/domain/schemas/common";
 import { emailSchema } from "~/platform/server/email/schema";
 
 import { ticketKeySchema } from "./tickets";
 
-/** The language someone registers in, for their emails and status page. */
-const localeSchema = type("string").narrow((locale): boolean => isLocale(locale));
-
 const addressSchema = type({
-  line1: type(`1 <= string <= ${LIMITS.text.addressLine}`),
-  "line2?": type(`1 <= string <= ${LIMITS.text.addressLine} | null`),
-  city: type(`2 <= string <= ${LIMITS.text.city}`),
-  province: type(`2 <= string <= 2`),
-  postalCode: type(`3 <= string <= ${LIMITS.text.postalCode}`),
-  "country?": type(`2 <= string <= 2`),
+  line1: type("string.trim").to(`1 <= string <= ${LIMITS.text.addressLine}`),
+  line2: type("string.trim")
+    .to(`1 <= string <= ${LIMITS.text.addressLine}`)
+    .or(type("null"))
+    .default(null),
+  city: type("string.trim").to(`2 <= string <= ${LIMITS.text.city}`),
+  province: type("string.trim").pipe(type("string.upper")).to("2 <= string <= 2"),
+  postalCode: type("string.trim")
+    .pipe(type("string.upper"))
+    .to(`3 <= string <= ${LIMITS.text.postalCode}`),
+  country: type("string.trim")
+    .pipe(type("string.upper"))
+    .to("2 <= string <= 2")
+    .default(DEFAULT_COUNTRY),
 });
 export type AddressInput = typeof addressSchema.infer;
 
@@ -32,32 +37,18 @@ const ticketSelectionSchema = type({
 });
 export type TicketSelection = typeof ticketSelectionSchema.infer;
 
-const registrationPayloadSchema = type({
+export const registrationSchema = type({
   fullName: type(`1 <= string <= ${LIMITS.text.fullName}`),
   ...contactFields,
   tickets: ticketSelectionSchema.array().atLeastLength(1).atMostLength(LIMITS.event.ticketTypes),
   consent: type("true"),
-  "formVersion?": type(`1 <= number.integer <= ${LIMITS.registration.maxFormVersion} | null`),
-  "answers?": unknownRecordSchema,
+  formVersion: type(`1 <= number.integer <= ${LIMITS.registration.maxFormVersion} | null`).default(
+    null,
+  ),
+  answers: unknownRecordSchema.default(() => ({})),
   "locale?": localeSchema,
 });
-
-export const registrationSchema = registrationPayloadSchema.pipe((value) => ({
-  ...value,
-  formVersion: value.formVersion ?? null,
-  answers: value.answers ?? {},
-}));
 export type RegistrationInput = typeof registrationSchema.infer;
-
-const manualRegistrationPayloadSchema = type({
-  fullName: type(`1 <= string <= ${LIMITS.text.fullName}`),
-  ...contactFields,
-  "tickets?": ticketSelectionSchema.array().atMostLength(LIMITS.event.ticketTypes),
-  "consent?": type("boolean"),
-  "formVersion?": type(`1 <= number.integer <= ${LIMITS.registration.maxFormVersion} | null`),
-  "answers?": unknownRecordSchema,
-  "locale?": localeSchema,
-});
 
 export const attendeeListSchema = type({ "+": "reject", format: "'csv' | 'print'" });
 
@@ -67,10 +58,18 @@ export const attendeeListSchema = type({ "+": "reject", format: "'csv' | 'print'
  * Business checks such as registration-window, capacity, duplicate, and form
  * validation are intentionally skipped, so this schema only validates shape.
  */
-export const manualRegistrationSchema = manualRegistrationPayloadSchema.pipe((value) => ({
-  ...value,
-  tickets: value.tickets ?? [],
-  formVersion: value.formVersion ?? null,
-  answers: value.answers ?? {},
-}));
+export const manualRegistrationSchema = type({
+  fullName: type(`1 <= string <= ${LIMITS.text.fullName}`),
+  ...contactFields,
+  tickets: ticketSelectionSchema
+    .array()
+    .atMostLength(LIMITS.event.ticketTypes)
+    .default(() => []),
+  "consent?": type("boolean"),
+  formVersion: type(`1 <= number.integer <= ${LIMITS.registration.maxFormVersion} | null`).default(
+    null,
+  ),
+  answers: unknownRecordSchema.default(() => ({})),
+  "locale?": localeSchema,
+});
 export type ManualRegistrationInput = typeof manualRegistrationSchema.infer;

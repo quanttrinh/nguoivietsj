@@ -35,7 +35,7 @@ export function NoteBlockFields({
 
   const link = block.type === "link" ? block : null;
 
-  const renderEditor = (): JSX.Element | null => {
+  function renderEditor(): JSX.Element | null {
     switch (block.type) {
       case "paragraph": {
         return (
@@ -100,7 +100,7 @@ export function NoteBlockFields({
         return null;
       }
     }
-  };
+  }
 
   return (
     <div class={panel({ size: "sm" })} data-note-block data-note-type={block.type}>

@@ -50,8 +50,8 @@ function TicketTypeFormBody({
   const detailUrl = eventUrl(locale, eventId);
 
   /** Save, then go back to the event. */
-  const save = (send: () => Promise<unknown>, failed: string) =>
-    run(
+  function save(send: () => Promise<unknown>, failed: string) {
+    return run(
       async () => {
         await send();
         refreshEvent(eventId);
@@ -59,6 +59,7 @@ function TicketTypeFormBody({
       },
       { failed, describe: apiFieldsMessage },
     );
+  }
 
   function submit(form: HTMLFormElement) {
     if (saving) {
@@ -104,13 +105,13 @@ function TicketTypeFormBody({
     }
   }
 
-  const submitLabel = (): string => {
+  function submitLabel(): string {
     if (saving) {
       return t("shared.saving");
     }
 
     return mode === "create" ? t("engineAdmin.addTicketType") : t("engineAdmin.save");
-  };
+  }
 
   return (
     <>

@@ -69,12 +69,13 @@ export default function AdminUsers(): JSX.Element {
     }
   }
 
-  const change = (send: () => Promise<unknown>, messages: { done: string; failed: string }) =>
-    run(async () => {
+  function change(send: () => Promise<unknown>, messages: { done: string; failed: string }) {
+    return run(async () => {
       await send();
       setEditing(null);
       refreshUsers();
     }, messages);
+  }
 
   async function saveUser(json: UserDraft): Promise<void> {
     const failed = t("engineAdmin.userSaveFailed");

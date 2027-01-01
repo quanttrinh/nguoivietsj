@@ -2,17 +2,19 @@ import { expect, test } from "vitest";
 
 import { groupPosts, inLanguage } from "~/features/blog/group-posts";
 
-const post = (id: string, day: number, changes: { author?: string; draft?: boolean } = {}) => ({
-  id,
-  data: {
-    date: new Date(Date.UTC(2027, 0, day)),
-    author: "Author",
-    category: "news" as const,
-    cover: { src: "/cover.jpg" },
-    draft: false,
-    ...changes,
-  },
-});
+function post(id: string, day: number, changes: { author?: string; draft?: boolean } = {}) {
+  return {
+    id,
+    data: {
+      date: new Date(Date.UTC(2027, 0, day)),
+      author: "Author",
+      category: "news" as const,
+      cover: { src: "/cover.jpg" },
+      draft: false,
+      ...changes,
+    },
+  };
+}
 
 test("translations share one post, newest first", () => {
   const posts = groupPosts([post("en/old", 1), post("vi/new", 2), post("en/new", 2)]);

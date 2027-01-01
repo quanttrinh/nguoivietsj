@@ -62,8 +62,9 @@ interface ErrorOptions {
 }
 
 /** The words for a code, in the reader's language. */
-const messageFor = (code: ApiCode, locale: string): string =>
-  dictionaries[isLocale(locale) ? locale : defaultLocale][code];
+function messageFor(code: ApiCode, locale: string): string {
+  return dictionaries[isLocale(locale) ? locale : defaultLocale][code];
+}
 
 export function apiError<TStatus extends ErrorStatus>(
   ctx: Context,
@@ -80,15 +81,19 @@ export function apiError<TStatus extends ErrorStatus>(
   );
 }
 
-export const notFound = (ctx: Context): JsonResponse<ErrorBody, 404> =>
-  apiError(ctx, "not_found", 404);
+export function notFound(ctx: Context): JsonResponse<ErrorBody, 404> {
+  return apiError(ctx, "not_found", 404);
+}
 
-export const forbidden = (ctx: Context): JsonResponse<ErrorBody, 403> =>
-  apiError(ctx, "forbidden", 403);
+export function forbidden(ctx: Context): JsonResponse<ErrorBody, 403> {
+  return apiError(ctx, "forbidden", 403);
+}
 
-export const internalServerError = (ctx: Context): JsonResponse<ErrorBody, 500> =>
-  apiError(ctx, "internal_server_error", 500);
+export function internalServerError(ctx: Context): JsonResponse<ErrorBody, 500> {
+  return apiError(ctx, "internal_server_error", 500);
+}
 
 /** Every rate limiter counts over one minute. */
-export const rateLimited = (ctx: Context): JsonResponse<ErrorBody, 429> =>
-  apiError(ctx, "rate_limited", 429, { headers: { "retry-after": "60" } });
+export function rateLimited(ctx: Context): JsonResponse<ErrorBody, 429> {
+  return apiError(ctx, "rate_limited", 429, { headers: { "retry-after": "60" } });
+}

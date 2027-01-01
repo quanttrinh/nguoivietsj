@@ -67,9 +67,11 @@ export async function readApiJson<TData>(
 }
 
 /** The data of a successful response, for callers that don't need its `meta`. */
-export const readApiData = async <TData>(
+export async function readApiData<TData>(
   response: SuccessJsonResponse<{ data: TData }> | ErrorJsonResponse,
-): Promise<TData> => (await readApiJson(response)).data;
+): Promise<TData> {
+  return (await readApiJson(response)).data;
+}
 
 /** Read the exact pagination block from a paginated endpoint's server meta. */
 export function requirePagination(meta: ApiMeta): ApiPagination {

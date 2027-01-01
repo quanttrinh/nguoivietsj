@@ -12,12 +12,13 @@ export function visibleQuestions(form: Form, { answers, tickets }: FormAnswers):
   const given = new Map<string, readonly unknown[]>();
   const visible = new Set<Question>();
 
-  const matches = (rule: ShowRule) =>
-    "ticket" in rule
+  function matches(rule: ShowRule) {
+    return "ticket" in rule
       ? selected.has(rule.ticket)
       : (given.get(rule.question) ?? []).some((value) =>
           rule.is.some((wanted) => wanted === value),
         );
+  }
 
   // One pass is enough, because a rule can only use questions above it.
   for (const question of questionsOf(form)) {

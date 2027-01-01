@@ -6,12 +6,13 @@ import { dateTimeFormatter } from "~/platform/utils/format";
 
 const getEvents = apiClient.api.events.$get;
 
-const publicEventsQuery = () =>
-  queryStore("public-events", async () => {
+function publicEventsQuery() {
+  return queryStore("public-events", async () => {
     const { data } = await readApiJson(await getEvents());
 
     return data.events;
   });
+}
 
 export function formatEventStart(event: PublicEventSummary, locale: string): string | null {
   if (event.startsAt === null) {

@@ -45,7 +45,9 @@ interface TicketState {
   draft: TicketTypeDraft;
 }
 
-const newTicket = (draft: TicketTypeDraft): TicketState => ({ id: crypto.randomUUID(), draft });
+function newTicket(draft: TicketTypeDraft): TicketState {
+  return { id: crypto.randomUUID(), draft };
+}
 
 function TicketsPanel({
   tickets,
@@ -130,8 +132,8 @@ function EventFormBody({
     });
   }
 
-  const save = (json: EventPayload) =>
-    run(
+  function save(json: EventPayload) {
+    return run(
       async () => {
         const { data } = await readApiJson(
           editing === null
@@ -150,6 +152,7 @@ function EventFormBody({
         describe: apiFieldsMessage,
       },
     );
+  }
 
   return (
     <form

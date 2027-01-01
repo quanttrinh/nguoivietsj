@@ -22,16 +22,20 @@ import { answerFieldsFromSchema } from "~/features/events/server/services/regist
 
 import { inEvent, toRegistration, type RegistrationRow } from "./store";
 
-export const isPaid = (row: RegistrationRow) => row.paidMinor >= row.amountDueMinor;
+export function isPaid(row: RegistrationRow) {
+  return row.paidMinor >= row.amountDueMinor;
+}
 
 /** Only a paid registration that still stands gets a check-in code. */
-export const canCheckIn = ({ paid, registration }: RegistrationView) =>
-  paid && registration.state !== "cancelled";
+export function canCheckIn({ paid, registration }: RegistrationView) {
+  return paid && registration.state !== "cancelled";
+}
 
-export const toCheckin = (row: RegistrationRow): CheckinRecord | null =>
-  row.checkedInAt === null
+export function toCheckin(row: RegistrationRow): CheckinRecord | null {
+  return row.checkedInAt === null
     ? null
     : { registrationId: row.id, checkedInAt: row.checkedInAt.toISOString() };
+}
 
 /** Everything the staff and attendee pages show about one registration. */
 export interface RegistrationView {
@@ -45,8 +49,8 @@ export interface RegistrationView {
   paid: boolean;
 }
 
-const registrationViewQueries = (db: DrizzleD1Database, eventId: string, registrationId: string) =>
-  [
+function registrationViewQueries(db: DrizzleD1Database, eventId: string, registrationId: string) {
+  return [
     ...eventQueries(db, eventId),
     db
       .select({ total: sql<number>`count(*)` })
@@ -71,6 +75,7 @@ const registrationViewQueries = (db: DrizzleD1Database, eventId: string, registr
         ),
       ),
   ] as const;
+}
 
 type ViewBatchResult = Awaited<ReturnType<typeof dbBatchHelper>>;
 

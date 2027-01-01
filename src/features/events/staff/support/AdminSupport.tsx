@@ -75,13 +75,14 @@ function SupportPager({ data, keyset }: { data: SupportData; keyset: SupportKeys
   const t = useStaffT();
   const locale = useLocale();
   const { checkin, payment, query } = data.filters;
-  const page = (cursors: Pick<AdminSupportFilters, "after" | "before">) =>
-    eventUrl(
+  function page(cursors: Pick<AdminSupportFilters, "after" | "before">) {
+    return eventUrl(
       locale,
       data.event.id,
       "registrations",
       filterParams({ query, payment: payment ?? "", checkin: checkin ?? "", ...cursors }),
     );
+  }
 
   return (
     <div class={layout.row}>
@@ -139,7 +140,9 @@ function RegistrationResults({
   const editingPayment =
     editingRegistration === null ? null : (paymentsById.get(editingRegistration.id) ?? null);
 
-  const registrationUrl = (id: string) => eventUrl(locale, eventId, `registrations/${id}`);
+  function registrationUrl(id: string) {
+    return eventUrl(locale, eventId, `registrations/${id}`);
+  }
 
   return (
     <>

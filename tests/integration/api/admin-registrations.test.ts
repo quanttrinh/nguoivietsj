@@ -372,14 +372,14 @@ describe("admin check-in API", () => {
 
   test("lists arrivals, and what someone still owes, for the door", async ({ api }) => {
     const { eventId } = await seededRegistration(api.db, "Dorothy Vaughan");
-    const list = async (search = "") => {
+    async function list(search = "") {
       const response = await api.request(`/api/admin/events/${eventId}/check-ins${search}`);
       expect(response.status).toBe(200);
       return success<{
         counts: { sold: number; arrived: number };
         arrivals: { fullName: string; amountOwed: number; checkedInAt: string | null }[];
       }>(response);
-    };
+    }
 
     const recent = await list();
     expect(recent.data.arrivals.every(({ checkedInAt }) => checkedInAt !== null)).toBe(true);

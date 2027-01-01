@@ -17,8 +17,12 @@ export function toFormVersion(row: typeof formVersions.$inferSelect): FormVersio
   };
 }
 
-export const publishedForm = (eventId: string | SQL) =>
-  and(eq(formVersions.eventId, eventId), eq(formVersions.status, FORM_VERSION_STATUS.published));
+export function publishedForm(eventId: string | SQL) {
+  return and(
+    eq(formVersions.eventId, eventId),
+    eq(formVersions.status, FORM_VERSION_STATUS.published),
+  );
+}
 
 export async function listForms(
   db: DrizzleD1Database,

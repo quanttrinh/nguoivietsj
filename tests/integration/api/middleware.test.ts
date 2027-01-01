@@ -41,15 +41,17 @@ async function withFetch<TResult>(
 describe("isRateLimited", () => {
   unitTest("counts each scope and id separately, up to the limit", async () => {
     const keys: string[] = [];
-    const counting = (success: boolean): RateLimitPolicy => ({
-      scope: "test",
-      limiter: () => ({
-        limit: ({ key }) => {
-          keys.push(key);
-          return Promise.resolve({ success });
-        },
-      }),
-    });
+    function counting(success: boolean): RateLimitPolicy {
+      return {
+        scope: "test",
+        limiter: () => ({
+          limit: ({ key }) => {
+            keys.push(key);
+            return Promise.resolve({ success });
+          },
+        }),
+      };
+    }
 
     await expect(isRateLimited(testEnv(), counting(true), "a")).resolves.toBe(false);
     await expect(isRateLimited(testEnv(), counting(false), "b")).resolves.toBe(true);

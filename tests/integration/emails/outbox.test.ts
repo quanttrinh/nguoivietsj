@@ -16,7 +16,9 @@ const LABEL = { en: "Event" };
 let dispose: () => Promise<void>;
 let db: DrizzleD1Database;
 
-const minute = (count: number) => new Date(START.getTime() + count * MINUTE_MS);
+function minute(count: number) {
+  return new Date(START.getTime() + count * MINUTE_MS);
+}
 const acceptAll: SendEmails = (batch) => Promise.resolve(batch.map(() => true));
 const rejectAll: SendEmails = (batch) => Promise.resolve(batch.map(() => false));
 

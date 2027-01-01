@@ -12,8 +12,9 @@ export interface RateLimitPolicy {
 }
 
 /** Cloudflare always sets the address. Only local development can be without it. */
-export const clientAddress = (request: Request): string =>
-  request.headers.get("cf-connecting-ip")?.trim() ?? "unknown";
+export function clientAddress(request: Request): string {
+  return request.headers.get("cf-connecting-ip")?.trim() ?? "unknown";
+}
 
 /** Count one request against a policy, and tell whether it is over the limit. */
 export async function isRateLimited(
@@ -38,7 +39,8 @@ export async function isRateLimited(
 }
 
 /** Limit how often one address can call a route. */
-export const rateLimit = (policy: RateLimitPolicy): MiddlewareHandler<HonoEnv> =>
-  defineMiddleware<HonoEnv>(async (ctx, next) =>
+export function rateLimit(policy: RateLimitPolicy): MiddlewareHandler<HonoEnv> {
+  return defineMiddleware<HonoEnv>(async (ctx, next) =>
     (await isRateLimited(ctx.env, policy, clientAddress(ctx.req.raw))) ? rateLimited(ctx) : next(),
   );
+}

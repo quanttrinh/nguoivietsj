@@ -34,12 +34,13 @@ const cancelRegistration = apiClient.api.events.status.cancel.$post;
 type StatusPayload = InferResponseType<typeof getStatus, 200>["data"];
 type RegistrationState = StatusPayload["registration"]["state"];
 
-const statusQuery = () =>
-  queryStore("status", async () => {
+function statusQuery() {
+  return queryStore("status", async () => {
     const { data } = await readApiJson(await getStatus());
 
     return data;
   });
+}
 
 const styles = {
   header: grid({
@@ -148,9 +149,9 @@ const stepItem = cva({
   },
 });
 
-const refresh = () => {
+function refresh() {
   statusQuery().revalidate();
-};
+}
 
 function ProgressSteps({ state }: { state: RegistrationState }) {
   const t = useT();

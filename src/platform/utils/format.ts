@@ -17,8 +17,11 @@ function remembered<Formatter>(create: (locale: string, detail?: string) => Form
   };
 }
 
-const dates = (options: Intl.DateTimeFormatOptions) =>
-  remembered((locale, timeZone) => new Intl.DateTimeFormat(locale, { ...options, timeZone }));
+function dates(options: Intl.DateTimeFormatOptions) {
+  return remembered(
+    (locale, timeZone) => new Intl.DateTimeFormat(locale, { ...options, timeZone }),
+  );
+}
 
 export const dateFormatter = dates({ dateStyle: "medium" });
 export const timeFormatter = dates({ timeStyle: "short" });
@@ -37,8 +40,9 @@ export const moneyFormatter = remembered(
   (locale, currency) => new Intl.NumberFormat(locale, { style: "currency", currency }),
 );
 
-export const formatMoney = (amountMinor: number, locale: string, currency: string): string =>
-  moneyFormatter(locale, currency).format(amountMinor / 100);
+export function formatMoney(amountMinor: number, locale: string, currency: string): string {
+  return moneyFormatter(locale, currency).format(amountMinor / 100);
+}
 
 export const disjunctionFormatter = remembered(
   (locale) => new Intl.ListFormat(locale, { type: "disjunction" }),

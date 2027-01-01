@@ -28,8 +28,9 @@ const previewQuerySchema = type({
 
 const formVersionParamSchema = eventParamSchema.merge({ version: previewVersionSchema });
 
-const formWarnings = (problems: readonly FormProblem[]) =>
-  problems.map((problem) => ({ code: "form_problem", ...problem }));
+function formWarnings(problems: readonly FormProblem[]) {
+  return problems.map((problem) => ({ code: "form_problem", ...problem }));
+}
 
 /** Drafts may have problems, as long as the document can be read. */
 function checkFormInput(

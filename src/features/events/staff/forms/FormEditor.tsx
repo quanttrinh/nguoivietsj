@@ -48,7 +48,9 @@ const styles = {
 
 type Status = "draft" | "published";
 
-const toJson = (value: unknown) => JSON.stringify(value, null, 2);
+function toJson(value: unknown) {
+  return JSON.stringify(value, null, 2);
+}
 
 /** Null when the text isn't JSON at all. */
 function readJson(source: string): ReturnType<typeof parseForm> | null {
@@ -102,8 +104,8 @@ function FormEditorBody({
   const preview =
     form === null ? null : publicForm(event, { version: nextVersion, schema: form }, language);
 
-  const save = (schema: Form, status: Status) =>
-    run(
+  function save(schema: Form, status: Status) {
+    return run(
       async () => {
         const { data } = await readApiJson(
           editsDraft
@@ -123,6 +125,7 @@ function FormEditorBody({
       },
       { failed: t("engineAdmin.saveFailed") },
     );
+  }
 
   function submit(status: Status) {
     setRefused([]);

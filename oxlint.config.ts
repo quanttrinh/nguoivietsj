@@ -72,6 +72,18 @@ export default defineConfig({
     "@pandacss/no-shorthand-longhand-mix": "error",
     "@pandacss/prefer-text-style": "error",
 
+    // Consistent coding style across the codebase.
+    "eslint/curly": ["error", "all"],
+    "eslint/func-style": ["error", "declaration", { allowTypeAnnotation: true }],
+    "eslint/object-shorthand": "error",
+    "eslint/prefer-template": "error",
+    "typescript/array-type": ["error", { default: "array" }],
+    "typescript/consistent-type-definitions": ["error", "interface"],
+    "typescript/consistent-type-imports": [
+      "error",
+      { fixStyle: "inline-type-imports", disallowTypeAnnotations: false },
+    ],
+
     // The type-aware version replaces this one, as in the strict preset.
     "eslint/require-await": "off",
     // `consistent-return` asks for the opposite.

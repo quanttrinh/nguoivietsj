@@ -10,9 +10,13 @@ import { fromEventLocal } from "./event-date-time";
 
 export type EventPayload = InferRequestType<typeof apiClient.api.admin.events.$post>["json"];
 
-const orNull = (value: string): string | null => (value === "" ? null : value);
+function orNull(value: string): string | null {
+  return value === "" ? null : value;
+}
 
-const numberOrNull = (value: string): number | null => (value === "" ? null : Number(value));
+function numberOrNull(value: string): number | null {
+  return value === "" ? null : Number(value);
+}
 
 /** The event in the form, or null when a value can't be used. */
 export function readEventForm(
@@ -20,17 +24,23 @@ export function readEventForm(
   parts: { slug: string | null; notes: EventNotes; ticketTypes: TicketTypeInput[] },
 ): EventPayload | null {
   const data = new FormData(form);
-  const value = (name: string): string => readFormValue(data, name).trim();
-  const checked = (name: string): boolean => readFormChecked(data, name);
-  const translations = (name: string): Record<string, string> =>
-    Object.fromEntries(
+  function value(name: string): string {
+    return readFormValue(data, name).trim();
+  }
+  function checked(name: string): boolean {
+    return readFormChecked(data, name);
+  }
+  function translations(name: string): Record<string, string> {
+    return Object.fromEntries(
       locales
         .map((language) => [language, value(`${name}-${language}`)] as const)
         .filter(([, translation]) => translation !== ""),
     );
+  }
   const timezone = value("timezone");
-  const dateTime = (name: string): string | null =>
-    fromEventLocal({ date: value(`${name}-date`), time: value(`${name}-time`) }, timezone);
+  function dateTime(name: string): string | null {
+    return fromEventLocal({ date: value(`${name}-date`), time: value(`${name}-time`) }, timezone);
+  }
 
   const title = translations("title");
   const status = Object.values(EVENT_STATUS).find((option) => option === value("status"));

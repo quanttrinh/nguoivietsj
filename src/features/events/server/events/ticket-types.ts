@@ -15,8 +15,9 @@ export function toTicketType({ sold, ...row }: typeof ticketTypes.$inferSelect):
   };
 }
 
-const byKey = (eventId: string, key: string) =>
-  and(eq(ticketTypes.eventId, eventId), eq(ticketTypes.key, key));
+function byKey(eventId: string, key: string) {
+  return and(eq(ticketTypes.eventId, eventId), eq(ticketTypes.key, key));
+}
 
 export async function findTicketType(
   db: DrizzleD1Database,

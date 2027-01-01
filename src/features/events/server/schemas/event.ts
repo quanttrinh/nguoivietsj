@@ -8,17 +8,16 @@ import {
   MAX_PAYMENT_HOLD_DAYS,
 } from "~/features/events/domain/limits";
 import {
+  localeSchema,
   localizedTextSchema,
   nullableTimestampSchema,
   urlSchema,
 } from "~/features/events/domain/schemas/common";
-import { defaultLocale, isLocale } from "~/platform/i18n";
+import { defaultLocale } from "~/platform/i18n";
 import { emailSchema } from "~/platform/server/email/schema";
 
 import { eventNotesSchema } from "./notes";
 import { ticketTypeSchema } from "./tickets";
-
-const localeSchema = type("string").narrow(isLocale);
 
 export const eventSlugSchema = type(`1 <= string <= ${LIMITS.event.slug}`).matching(
   /^[a-z0-9]+(?:-[a-z0-9]+)*$/u,
@@ -33,34 +32,26 @@ const locationSchema = type({
 export type EventLocation = typeof locationSchema.infer;
 
 const etransferPaymentSchema = type({
-  "enabled?": type("boolean"),
-  "email?": emailSchema.or(type("null")),
+  enabled: type("boolean").default(false),
+  email: emailSchema.or(type("null")).default(null),
 });
 
 const cashPaymentSchema = type({
-  "enabled?": type("boolean"),
-  "address?": type(`string <= ${LIMITS.event.cashAddress}`).or(type("null")),
-  "mapUrl?": urlSchema.or(type("null")),
-  "mapEmbedUrl?": urlSchema.or(type("null")),
+  enabled: type("boolean").default(false),
+  address: type(`string <= ${LIMITS.event.cashAddress}`).or(type("null")).default(null),
+  mapUrl: urlSchema.or(type("null")).default(null),
+  mapEmbedUrl: urlSchema.or(type("null")).default(null),
 });
 
-const paymentsPayloadSchema = type({
-  "etransfer?": etransferPaymentSchema,
-  "cash?": cashPaymentSchema,
+const paymentsSchema = type({
+  etransfer: etransferPaymentSchema.default(() => ({ enabled: false, email: null })),
+  cash: cashPaymentSchema.default(() => ({
+    enabled: false,
+    address: null,
+    mapUrl: null,
+    mapEmbedUrl: null,
+  })),
 });
-
-const paymentsSchema = paymentsPayloadSchema.pipe((value) => ({
-  etransfer: {
-    enabled: value.etransfer?.enabled ?? false,
-    email: value.etransfer?.email ?? null,
-  },
-  cash: {
-    enabled: value.cash?.enabled ?? false,
-    address: value.cash?.address ?? null,
-    mapUrl: value.cash?.mapUrl ?? null,
-    mapEmbedUrl: value.cash?.mapEmbedUrl ?? null,
-  },
-}));
 export type EventPayments = typeof paymentsSchema.infer;
 
 const limitsSchema = type({
@@ -74,49 +65,35 @@ export type EventTicketLimits = typeof limitsSchema.infer;
 
 const paymentHoldDaysSchema = type(`1 <= number.integer <= ${MAX_PAYMENT_HOLD_DAYS} | null`);
 
-const eventCreatePayloadSchema = type({
+export const eventCreateSchema = type({
   slug: eventSlugSchema,
-  "defaultLocale?": localeSchema,
-  "aliases?": eventSlugSchema.array().atMostLength(LIMITS.event.aliases),
+  defaultLocale: localeSchema.default(defaultLocale),
+  aliases: eventSlugSchema
+    .array()
+    .atMostLength(LIMITS.event.aliases)
+    .default(() => []),
   title: localizedTextSchema,
-  "summary?": localizedTextSchema,
-  "startsAt?": nullableTimestampSchema,
-  "endsAt?": nullableTimestampSchema,
-  "timezone?": type(`1 <= string <= ${LIMITS.event.timezone}`),
-  "status?": type.valueOf(EVENT_STATUS),
-  "registrationOpen?": type("boolean"),
+  summary: localizedTextSchema.default(() => ({})),
+  startsAt: nullableTimestampSchema.default(null),
+  endsAt: nullableTimestampSchema.default(null),
+  timezone: type(`1 <= string <= ${LIMITS.event.timezone}`).default(DEFAULT_TIMEZONE),
+  status: type.valueOf(EVENT_STATUS).default(EVENT_STATUS.draft),
+  registrationOpen: type("boolean").default(false),
   limits: limitsSchema,
-  "paymentHoldDays?": paymentHoldDaysSchema,
-  "location?": locationSchema,
-  "payments?": paymentsSchema,
-  "notes?": eventNotesSchema,
-  ticketTypes: ticketTypeSchema.array().atLeastLength(1).atMostLength(LIMITS.event.ticketTypes),
-});
-
-export const eventCreateSchema = eventCreatePayloadSchema.pipe((value) => ({
-  ...value,
-  defaultLocale: value.defaultLocale ?? defaultLocale,
-  aliases: value.aliases ?? [],
-  summary: value.summary ?? {},
-  startsAt: value.startsAt ?? null,
-  endsAt: value.endsAt ?? null,
-  timezone: value.timezone ?? DEFAULT_TIMEZONE,
-  status: value.status ?? EVENT_STATUS.draft,
-  registrationOpen: value.registrationOpen ?? false,
-  location: value.location ?? {
+  paymentHoldDays: paymentHoldDaysSchema.default(DEFAULT_PAYMENT_HOLD_DAYS),
+  location: locationSchema.default(() => ({
     name: "",
     address: "",
     mapUrl: null,
     mapEmbedUrl: null,
-  },
-  payments: value.payments ?? {
+  })),
+  payments: paymentsSchema.default(() => ({
     etransfer: { enabled: false, email: null },
     cash: { enabled: false, address: null, mapUrl: null, mapEmbedUrl: null },
-  },
-  notes: value.notes ?? {},
-  paymentHoldDays:
-    value.paymentHoldDays === undefined ? DEFAULT_PAYMENT_HOLD_DAYS : value.paymentHoldDays,
-}));
+  })),
+  notes: eventNotesSchema.default(() => ({})),
+  ticketTypes: ticketTypeSchema.array().atLeastLength(1).atMostLength(LIMITS.event.ticketTypes),
+});
 export type EventCreateInput = typeof eventCreateSchema.infer;
 
 export const eventUpdateSchema = type({

@@ -1,10 +1,5 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 
-/** Normalize short codes (province, postal code, country) to trimmed uppercase. */
-export function normalizeUppercaseCode(value: string): string {
-  return value.trim().toUpperCase();
-}
-
 /** Normalize names for duplicate checks and staff search. */
 export function normalizeFullName(value: string): string {
   return (

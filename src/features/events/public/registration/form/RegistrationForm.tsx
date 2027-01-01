@@ -85,8 +85,9 @@ export function RegistrationForm({
   const [submitBelowFold, setSubmitBelowFold] = useState(false);
   const [success, setSuccess] = useState<RegistrationSuccess | null>(initialSuccess ?? null);
   const showTurnstile = !preview && !staff && TURNSTILE_SITE_KEY.length > 0;
-  const quantity = (key: string) =>
-    answers.tickets.find((ticket) => ticket.key === key)?.quantity ?? 0;
+  function quantity(key: string) {
+    return answers.tickets.find((ticket) => ticket.key === key)?.quantity ?? 0;
+  }
   const count = form.tickets.reduce((sum, { key }) => sum + quantity(key), 0);
   const total = form.tickets.reduce(
     (sum, { key, priceMinor }) => sum + quantity(key) * priceMinor,
@@ -106,13 +107,16 @@ export function RegistrationForm({
     let frame = 0;
 
     // Several events can come from one change, so read the form once per frame.
-    const sync = (): void => {
+    function sync(): void {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        setAnswers(readAnswers(form, new FormData(formElement)));
+        if (formRef.current === null) {
+          return;
+        }
+        setAnswers(readAnswers(form, new FormData(formRef.current)));
         setErrors((current) => (Object.keys(current).length === 0 ? current : {}));
       });
-    };
+    }
 
     for (const change of ["input", "change", "valuechange", "checkedchange"]) {
       formElement.addEventListener(change, sync, { signal: closing.signal });
@@ -162,10 +166,7 @@ export function RegistrationForm({
     }
   }, [success]);
 
-  const submit = async (
-    formElement: HTMLFormElement,
-    payload: RegistrationPayload,
-  ): Promise<void> => {
+  async function submit(formElement: HTMLFormElement, payload: RegistrationPayload): Promise<void> {
     setSubmitting(true);
     const result = staff
       ? await postStaffRegistration(form.event.id, payload, t)
@@ -191,9 +192,9 @@ export function RegistrationForm({
     }
 
     setSubmitting(false);
-  };
+  }
 
-  const onSubmit = async (event: SubmitEvent): Promise<void> => {
+  async function onSubmit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     const formElement = formRef.current;
 
@@ -231,9 +232,9 @@ export function RegistrationForm({
     }
 
     await submit(formElement, payload);
-  };
+  }
 
-  const submitLabel = () => {
+  function submitLabel() {
     const [before = "", after = ""] = t.list("engineRegistration.form.registerManyParts");
 
     if (count === 0) {
@@ -241,9 +242,9 @@ export function RegistrationForm({
     }
 
     return count === 1 ? t("engineRegistration.form.registerOne") : `${before}${count}${after}`;
-  };
+  }
 
-  const onReset = (): void => {
+  function onReset(): void {
     setErrors({});
     setNotice(null);
     requestAnimationFrame(() => {
@@ -253,7 +254,7 @@ export function RegistrationForm({
         setAnswers(readAnswers(form, new FormData(formElement)));
       }
     });
-  };
+  }
 
   if (success !== null) {
     return (

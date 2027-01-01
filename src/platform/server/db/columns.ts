@@ -5,15 +5,24 @@ import { integer, snakeCase, text } from "drizzle-orm/sqlite-core";
 export const defineTable = snakeCase.table;
 
 /** A UTC instant stored as epoch milliseconds, matching the auth tables. */
-export const instant = () => integer({ mode: "timestamp_ms" });
+export function instant() {
+  return integer({ mode: "timestamp_ms" });
+}
 
-export const createdAt = () =>
-  instant()
+export function createdAt() {
+  return instant()
     .notNull()
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`);
+}
 
-export const updatedAt = () => createdAt().$onUpdate(() => new Date());
+export function updatedAt() {
+  return createdAt().$onUpdate(() => new Date());
+}
 
-export const flag = () => integer({ mode: "boolean" }).notNull().default(false);
+export function flag() {
+  return integer({ mode: "boolean" }).notNull().default(false);
+}
 
-export const json = <Value>() => text({ mode: "json" }).$type<Value>();
+export function json<Value>() {
+  return text({ mode: "json" }).$type<Value>();
+}

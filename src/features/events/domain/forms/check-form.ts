@@ -11,8 +11,9 @@ export interface FormProblem {
 const ONCE = ["name", "email", "tickets", "consent"] as const;
 const AT_MOST_ONCE = ["phone", "address"] as const;
 
-const isEmpty = (text: Record<string, string> | undefined) =>
-  text !== undefined && Object.keys(text).length === 0;
+function isEmpty(text: Record<string, string> | undefined) {
+  return text !== undefined && Object.keys(text).length === 0;
+}
 
 /** Answers a rule can look for, or null when the question can't be used in a rule. */
 function ruleAnswers(question: Question): readonly (string | boolean)[] | null {
@@ -56,7 +57,7 @@ export function checkForm(form: Form, ticketKeys: readonly string[]): FormProble
   const above = new Map<string, Question>();
   const counts = new Map<string, number>();
 
-  const ruleProblem = (rule: ShowRule): string | null => {
+  function ruleProblem(rule: ShowRule): string | null {
     if ("ticket" in rule) {
       if (!counts.has("tickets")) {
         return "needs the tickets question above it";
@@ -78,7 +79,7 @@ export function checkForm(form: Form, ticketKeys: readonly string[]): FormProble
     const unknown = rule.is.find((answer) => !possible.includes(answer));
 
     return unknown === undefined ? null : `uses an answer that doesn't exist: ${String(unknown)}`;
-  };
+  }
 
   for (const [sectionIndex, section] of form.sections.entries()) {
     for (const [index, question] of section.questions.entries()) {
@@ -125,13 +126,13 @@ export function checkForm(form: Form, ticketKeys: readonly string[]): FormProble
   return problems;
 }
 
-const formPath = (path: readonly PropertyKey[]) => {
+function formPath(path: readonly PropertyKey[]) {
   const joined = path
     .map((part) => (typeof part === "number" ? `[${part}]` : `.${String(part)}`))
     .join("");
 
   return (joined.startsWith(".") ? joined.slice(1) : joined) || "form";
-};
+}
 
 /** Read a form document, or explain what is wrong with it. */
 export function parseForm(input: unknown): { form: Form } | { problems: FormProblem[] } {

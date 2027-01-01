@@ -75,8 +75,9 @@ export async function undoCheckIn(
   return changed.length === 1;
 }
 
-const checkedInTo = (eventId: string) =>
-  and(eq(registrations.eventId, eventId), isNotNull(registrations.checkedInAt));
+function checkedInTo(eventId: string) {
+  return and(eq(registrations.eventId, eventId), isNotNull(registrations.checkedInAt));
+}
 
 /** The last people checked in, newest first. */
 export async function recentCheckIns(

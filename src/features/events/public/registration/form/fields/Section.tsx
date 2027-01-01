@@ -34,8 +34,9 @@ export function Section({
   errors,
 }: SectionProps): JSX.Element | null {
   const { event, locale, tickets } = publicForm;
-  const text = (value: LocalizedText | undefined) =>
-    localized(value, locale, "", event.defaultLocale) || undefined;
+  function text(value: LocalizedText | undefined) {
+    return localized(value, locale, "", event.defaultLocale) || undefined;
+  }
   const title = text(section.title);
   const description = text(section.description);
   const shown = section.questions.some((question) => visible.has(question));

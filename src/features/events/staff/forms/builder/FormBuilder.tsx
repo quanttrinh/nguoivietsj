@@ -50,13 +50,13 @@ const styles = {
 };
 
 /** Follows a question when it moves, so it stays open. */
-const questionId = (question: Question, position: string) => {
+function questionId(question: Question, position: string) {
   if ("key" in question) {
     return `custom-${question.key}`;
   }
 
   return question.type === "info" ? `info-${position}` : question.type;
-};
+}
 
 function BuilderActionMenu({
   isFirst,
@@ -161,9 +161,9 @@ function SectionEditor({
   const t = useStaffT();
   const labels = useTypeLabels();
   const before = form.sections.slice(0, index).flatMap(({ questions }) => questions);
-  const update = (next: Section) => {
+  function update(next: Section) {
     onChange(replaceSection(form, index, next));
-  };
+  }
 
   return (
     <Panel

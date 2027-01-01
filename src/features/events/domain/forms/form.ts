@@ -6,7 +6,10 @@ export type Question = typeof questionSchema.infer;
 export type ShowRule = typeof showRuleSchema.infer;
 export type CustomQuestion = Extract<Question, { key: string }>;
 
-export const isCustom = (question: Question): question is CustomQuestion => "key" in question;
+export function isCustom(question: Question): question is CustomQuestion {
+  return "key" in question;
+}
 
-export const questionsOf = (form: Form): Question[] =>
-  form.sections.flatMap((section) => section.questions);
+export function questionsOf(form: Form): Question[] {
+  return form.sections.flatMap((section) => section.questions);
+}

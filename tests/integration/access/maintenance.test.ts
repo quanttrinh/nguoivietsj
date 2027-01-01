@@ -10,7 +10,9 @@ import { createSession } from "~/platform/server/access/sessions";
 
 import { startDatabase } from "../helpers/d1";
 
-const later = (ms: number) => new Date(Date.now() + ms);
+function later(ms: number) {
+  return new Date(Date.now() + ms);
+}
 
 test("removes sessions and codes only once they are too old to matter", async () => {
   const database = await startDatabase();

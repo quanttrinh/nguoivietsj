@@ -3,8 +3,8 @@ import { index, integer, text, type AnySQLiteColumn } from "drizzle-orm/sqlite-c
 import { createdAt, defineTable, instant } from "~/platform/server/db/columns";
 
 /** Emailed codes for one kind of subject, removed with the subject. */
-export const defineCodes = (name: string, subject: () => AnySQLiteColumn) =>
-  defineTable(
+export function defineCodes(name: string, subject: () => AnySQLiteColumn) {
+  return defineTable(
     name,
     {
       id: text().primaryKey(),
@@ -17,10 +17,11 @@ export const defineCodes = (name: string, subject: () => AnySQLiteColumn) =>
     },
     (table) => [index(`${name}_subject`).on(table.subjectId, table.createdAt)],
   );
+}
 
 /** Signed-in sessions for one kind of subject, removed with the subject. */
-export const defineSessions = (name: string, subject: () => AnySQLiteColumn) =>
-  defineTable(
+export function defineSessions(name: string, subject: () => AnySQLiteColumn) {
+  return defineTable(
     name,
     {
       tokenHash: text().primaryKey(),
@@ -30,6 +31,7 @@ export const defineSessions = (name: string, subject: () => AnySQLiteColumn) =>
     },
     (table) => [index(`${name}_subject`).on(table.subjectId)],
   );
+}
 
 export type CodesTable = ReturnType<typeof defineCodes>;
 export type SessionsTable = ReturnType<typeof defineSessions>;

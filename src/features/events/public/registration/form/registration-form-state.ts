@@ -9,6 +9,7 @@ import type { PublicForm } from "~/features/events/domain/forms/public-form";
 import { type FormAnswers, visibleQuestions } from "~/features/events/domain/forms/visibility";
 import type { AddressInput } from "~/features/events/domain/types";
 import { focusControl } from "~/platform/client/form-controls";
+import { defaultLocale, isLocale, type Locale } from "~/platform/i18n/locales";
 
 export interface RegistrationPayload {
   fullName: string;
@@ -20,11 +21,13 @@ export interface RegistrationPayload {
   formVersion: number;
   turnstileToken: string;
   answers: Record<string, unknown>;
-  locale: string;
+  locale: Locale;
 }
 
 /** Each choice of a "choose several" question is its own checkbox. */
-export const choiceName = (key: string, value: string) => `${answerRef(key)}.${value}`;
+export function choiceName(key: string, value: string) {
+  return `${answerRef(key)}.${value}`;
+}
 
 function readText(data: FormData, name: string): string {
   const value = data.get(name);
@@ -63,13 +66,17 @@ export function readAnswers({ form, tickets }: PublicForm, data: FormData): Form
 }
 
 /** Answers before the page has any fields to read. */
-export const initialAnswers = ({ tickets }: PublicForm): FormAnswers => ({
-  answers: {},
-  tickets: tickets.map(({ defaultQuantity, key }) => ({ key, quantity: defaultQuantity })),
-});
+export function initialAnswers({ tickets }: PublicForm): FormAnswers {
+  return {
+    answers: {},
+    tickets: tickets.map(({ defaultQuantity, key }) => ({ key, quantity: defaultQuantity })),
+  };
+}
 
 function readAddress(data: FormData): AddressInput | null {
-  const part = (name: string) => readText(data, addressRef(name));
+  function part(name: string) {
+    return readText(data, addressRef(name));
+  }
   const parts = ["addressLine1", "addressLine2", "city", "province", "postalCode"];
 
   return parts.every((name) => part(name) === "")
@@ -102,7 +109,7 @@ export function buildPayload(publicForm: PublicForm, data: FormData): Registrati
     formVersion: publicForm.formVersion,
     turnstileToken: readText(data, "turnstileToken"),
     answers: Object.fromEntries(answers),
-    locale: publicForm.locale,
+    locale: isLocale(publicForm.locale) ? publicForm.locale : defaultLocale,
   };
 }
 

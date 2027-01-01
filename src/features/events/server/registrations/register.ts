@@ -1,7 +1,6 @@
 import { type as ark } from "arktype";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
-import { DEFAULT_COUNTRY } from "~/features/events/domain/defaults";
 import { parseForm } from "~/features/events/domain/forms/check-form";
 import {
   type AnswerIssue,
@@ -20,11 +19,7 @@ import type {
 } from "~/features/events/domain/types";
 import { brokenRule, type DatabaseRule } from "~/features/events/server/db/errors";
 import type { registrations } from "~/features/events/server/db/registrations";
-import {
-  normalizeUppercaseCode,
-  normalizeFullName,
-  parsePhone,
-} from "~/features/events/server/normalize";
+import { normalizeFullName, parsePhone } from "~/features/events/server/normalize";
 import type { ManualRegistrationInput } from "~/features/events/server/schemas/registration";
 import { STATUS_LINK_POLICY } from "~/features/events/server/status/access";
 import { newSession } from "~/platform/server/access/sessions";
@@ -92,8 +87,9 @@ export const FAILURE_BY_RULE: Record<DatabaseRule, RegistrationFailureCode> = {
   unique: REGISTRATION_FAILURE.registrationFailed,
 };
 
-const invalidPayload = (field: string) =>
-  new RegistrationFailureError(REGISTRATION_FAILURE.invalidPayload, { fields: [field] });
+function invalidPayload(field: string) {
+  return new RegistrationFailureError(REGISTRATION_FAILURE.invalidPayload, { fields: [field] });
+}
 
 type RegistrationValues = typeof registrations.$inferInsert;
 function preparePhone(input: string): string {
@@ -117,17 +113,7 @@ export function prepareContact({
   return {
     email: email ?? null,
     phone: phone == null ? null : preparePhone(phone),
-    address:
-      address == null
-        ? null
-        : {
-            line1: address.line1.trim(),
-            line2: address.line2?.trim() ?? null,
-            city: address.city.trim(),
-            province: normalizeUppercaseCode(address.province),
-            postalCode: normalizeUppercaseCode(address.postalCode),
-            country: normalizeUppercaseCode(address.country ?? DEFAULT_COUNTRY),
-          },
+    address: address ?? null,
   };
 }
 

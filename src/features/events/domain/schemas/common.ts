@@ -2,6 +2,9 @@ import { type } from "arktype";
 
 import { LIMITS } from "~/features/events/domain/limits";
 import { isLocale } from "~/platform/i18n";
+import { localeCodes } from "~/platform/i18n/locales";
+
+export const localeSchema = type.enumerated(...localeCodes);
 
 /** A JSON object with bounded keys and arbitrary values. */
 export const unknownRecordSchema = type

@@ -19,7 +19,7 @@ export const unpaid = and(
 );
 
 /** Pay-by date for a registration made or restored now. */
-export const holdUntil = (event: EventDetail, amountDueMinor: number, now: Date) => {
+export function holdUntil(event: EventDetail, amountDueMinor: number, now: Date) {
   const { paymentHoldDays: holdDays, startsAt } = event;
 
   return paymentDeadline({
@@ -28,7 +28,7 @@ export const holdUntil = (event: EventDetail, amountDueMinor: number, now: Date)
     startsAt: startsAt === null ? null : new Date(startsAt),
     now,
   });
-};
+}
 
 /** Email everyone whose payment is due within two days, once each. */
 export async function remindUnpaid(db: DrizzleD1Database, now: Date): Promise<void> {

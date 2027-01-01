@@ -50,13 +50,15 @@ export function isEmailConfigured(env: EmailSettings): boolean {
   );
 }
 
-const toPayload = (env: EmailSettings, { from, to, content, attachments }: EmailMessage) => ({
-  from: { email: `${from.local}@${env.MAILTRAP_FROM_DOMAIN}`, name: from.name },
-  to: [{ email: to }],
-  template_uuid: env.MAILTRAP_TEMPLATE,
-  template_variables: content,
-  ...(attachments === undefined ? {} : { attachments }),
-});
+function toPayload(env: EmailSettings, { from, to, content, attachments }: EmailMessage) {
+  return {
+    from: { email: `${from.local}@${env.MAILTRAP_FROM_DOMAIN}`, name: from.name },
+    to: [{ email: to }],
+    template_uuid: env.MAILTRAP_TEMPLATE,
+    template_variables: content,
+    ...(attachments === undefined ? {} : { attachments }),
+  };
+}
 
 async function post(env: EmailSettings, url: string, body: unknown): Promise<unknown> {
   if (!isEmailConfigured(env)) {

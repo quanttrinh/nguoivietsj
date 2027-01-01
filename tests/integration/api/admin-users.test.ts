@@ -22,11 +22,12 @@ interface ListBody {
   meta: { pagination: { page: number; total: number; totalPages: number } };
 }
 
-const send = (api: ApiHarness, method: string, path = "", body?: unknown): Promise<Response> =>
-  api.request(`/api/admin/users${path}`, {
+function send(api: ApiHarness, method: string, path = "", body?: unknown): Promise<Response> {
+  return api.request(`/api/admin/users${path}`, {
     method,
     ...(body === undefined ? {} : { headers: JSON_HEADERS, body: JSON.stringify(body) }),
   });
+}
 
 async function list(api: ApiHarness, query = ""): Promise<ListBody> {
   const response = await send(api, "GET", query);

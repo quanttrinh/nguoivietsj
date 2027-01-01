@@ -17,12 +17,15 @@ interface NoteDraft {
 
 export type NoteDrafts = Record<string, NoteDraft[]>;
 
-const newDraft = (block: EventNoteBlock): NoteDraft => ({ id: crypto.randomUUID(), block });
+function newDraft(block: EventNoteBlock): NoteDraft {
+  return { id: crypto.randomUUID(), block };
+}
 
-export const noteDrafts = (notes: EventNotes): NoteDrafts =>
-  Object.fromEntries(
+export function noteDrafts(notes: EventNotes): NoteDrafts {
+  return Object.fromEntries(
     locales.map((language) => [language, (notes[language] ?? []).map((block) => newDraft(block))]),
   );
+}
 
 /** The note without extra spaces, or null when it has nothing to show. */
 function cleanBlock(block: EventNoteBlock): EventNoteBlock | null {
@@ -74,11 +77,11 @@ function LanguageNotes({
     { label: t("engineAdmin.addLink"), empty: { type: "link", label: "", href: "" } },
   ];
 
-  const move = (note: NoteDraft, by: -1 | 1) => {
+  function move(note: NoteDraft, by: -1 | 1) {
     const others = notes.filter(({ id }) => id !== note.id);
 
     onChange(others.toSpliced(Math.max(notes.indexOf(note) + by, 0), 0, note));
-  };
+  }
 
   return (
     <div class={layout.stack}>

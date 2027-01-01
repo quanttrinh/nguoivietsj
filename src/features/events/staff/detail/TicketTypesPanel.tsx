@@ -12,13 +12,16 @@ import { formatMoney } from "~/platform/utils/format";
 const getOverview = apiClient.api.admin.events[":eventId"].overview.$get;
 type EventDetail = InferResponseType<typeof getOverview, 200>["data"]["event"];
 
-const orUnlimited = (value: number | null) => value ?? "∞";
+function orUnlimited(value: number | null) {
+  return value ?? "∞";
+}
 
 export function TicketTypesPanel({ current }: { current: EventDetail }): JSX.Element {
   const t = useStaffT();
   const locale = useLocale();
-  const editHref = (key: string): string =>
-    eventUrl(locale, current.id, `ticket-types/${encodeURIComponent(key)}/edit`);
+  function editHref(key: string): string {
+    return eventUrl(locale, current.id, `ticket-types/${encodeURIComponent(key)}/edit`);
+  }
 
   return (
     <Panel

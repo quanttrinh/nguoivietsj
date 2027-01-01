@@ -12,5 +12,6 @@ function toCell(value: CsvCell): string {
 }
 
 /** Build a CSV file. The mark at the start makes Excel read accents correctly. */
-export const toCsv = (rows: readonly (readonly CsvCell[])[]): string =>
-  `\uFEFF${rows.map((row) => row.map((cell) => toCell(cell)).join(",")).join("\r\n")}\r\n`;
+export function toCsv(rows: readonly (readonly CsvCell[])[]): string {
+  return `\uFEFF${rows.map((row) => row.map((cell) => toCell(cell)).join(",")).join("\r\n")}\r\n`;
+}

@@ -146,12 +146,12 @@ describe("public events API", () => {
       .bind(eventId)
       .first<{ starts_at: number | null; ends_at: number | null }>();
 
-    const listedSlugs = async () => {
+    async function listedSlugs() {
       const response = await api.request("/api/events");
       const body = await parseJson<{ data: { events: { slug: string }[] } }>(response);
 
       return body.data.events.map((event) => event.slug);
-    };
+    }
 
     try {
       // Undated event stays listed.

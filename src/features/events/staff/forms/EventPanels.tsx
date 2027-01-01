@@ -122,8 +122,9 @@ export function ContentPanel({
   const t = useStaffT();
   const mainLocale = source?.defaultLocale ?? defaultLocale;
   const [tab, setTab] = useState<string>(mainLocale);
-  const help = (language: string): string | undefined =>
-    language === mainLocale ? undefined : t("engineAdmin.optionalTranslation");
+  function help(language: string): string | undefined {
+    return language === mainLocale ? undefined : t("engineAdmin.optionalTranslation");
+  }
 
   return (
     <Panel title={t("engineAdmin.localizedContent")} description={intro}>

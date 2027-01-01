@@ -19,12 +19,13 @@ const app = new Hono()
     apiSuccess(ctx, ctx.req.valid("json").person.age),
   );
 
-const send = (body: unknown) =>
-  app.request("/validate", {
+function send(body: unknown) {
+  return app.request("/validate", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
+}
 
 test("answers with data that isn't cached", async () => {
   const response = await app.request("/success");

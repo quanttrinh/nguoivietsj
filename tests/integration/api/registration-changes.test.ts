@@ -127,12 +127,13 @@ describe("changing a registration", () => {
 
   test("lists every attendee for an admin only, and records it", async ({ api }) => {
     const id = await add(api);
-    const list = (format: string, headers?: Record<string, string>) =>
-      api.request(`/api/admin/events/${EVENT}/attendees`, {
+    function list(format: string, headers?: Record<string, string>) {
+      return api.request(`/api/admin/events/${EVENT}/attendees`, {
         method: "POST",
         headers: { "content-type": "application/json", ...headers },
         body: JSON.stringify({ format }),
       });
+    }
     const response = await list("csv");
     const body = await response.json<{
       data: { attendees: { id: string; tickets: Record<string, number> }[] };
@@ -216,7 +217,9 @@ describe("changing a registration", () => {
   test("lets the attendee cancel until they pay", async ({ api }) => {
     const id = await add(api);
     const headers = await openStatus(api);
-    const cancel = () => api.request("/api/events/status/cancel", { method: "POST", headers });
+    function cancel() {
+      return api.request("/api/events/status/cancel", { method: "POST", headers });
+    }
 
     expect(await cancel()).toMatchObject({ status: 200 });
     await api.settle();
@@ -235,21 +238,23 @@ describe("changing a registration", () => {
     const id = await add(api);
     const old = await openStatus(api);
     const asked = { registrationId: id, email: `payer-${people}@example.com` };
-    const verify = (code: string) =>
-      api.request("/api/events/status/verify", {
+    function verify(code: string) {
+      return api.request("/api/events/status/verify", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ registrationId: id, code }),
       });
+    }
     const opened = await verify(await requestStatusCode(api, asked));
     const oldCode = await requestStatusCode(api, asked);
     const headers = { cookie: statusSessionCookie(opened), "content-type": "application/json" };
-    const save = (json: Record<string, unknown>) =>
-      api.request("/api/events/status/contact", {
+    function save(json: Record<string, unknown>) {
+      return api.request("/api/events/status/contact", {
         method: "POST",
         headers,
         body: JSON.stringify(json),
       });
+    }
 
     expect(await save({ email: "not an email" })).toMatchObject({ status: 400 });
     expect(await save({ email: "Fixed@Example.com", phone: "506 555 0001" })).toMatchObject({
@@ -279,12 +284,13 @@ describe("changing a registration", () => {
   test("sends a message to the chosen attendees and shows how far it got", async ({ api }) => {
     const id = await add(api);
     const path = `/api/admin/events/${EVENT}/messages`;
-    const write = (json: Record<string, unknown>) =>
-      api.request(path, {
+    function write(json: Record<string, unknown>) {
+      return api.request(path, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(json),
       });
+    }
     const message = { subject: "Parking", body: "Use lot B.\n\nSee you.", audience: "unpaid" };
 
     expect(await write({ ...message, subject: "  " })).toMatchObject({ status: 400 });

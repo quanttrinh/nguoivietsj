@@ -23,8 +23,9 @@ interface Source {
   answers: { value: string | boolean; label: string }[];
 }
 
-const sourceId = (rule: ShowRule) =>
-  "ticket" in rule ? `ticket:${rule.ticket}` : `question:${rule.question}`;
+function sourceId(rule: ShowRule) {
+  return "ticket" in rule ? `ticket:${rule.ticket}` : `question:${rule.question}`;
+}
 
 /** Rules that decide when a question is shown. Every rule must match. */
 export function RulesSetting({

@@ -6,8 +6,9 @@ export interface RegistrationSuccess {
   emailQueued: boolean;
 }
 
-const storageKey = (staff: boolean, eventId: string) =>
-  `engine-registration-success:${staff ? "staff" : "public"}:${eventId}`;
+function storageKey(staff: boolean, eventId: string) {
+  return `engine-registration-success:${staff ? "staff" : "public"}:${eventId}`;
+}
 
 /** Read a completed registration from this tab, or null when there is none. */
 export function readRegistrationSuccess(

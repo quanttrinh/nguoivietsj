@@ -11,13 +11,16 @@ const TICKETS = ["general"];
 const BUILT_IN: Question[] = [{ type: "name" }, { type: "email" }, { type: "tickets" }];
 
 /** A form with the required questions around the given ones. */
-const formWith = (...questions: Question[]): Form => ({
-  version: 5,
-  sections: [{ questions: [...BUILT_IN, ...questions, { type: "consent" }] }],
-});
+function formWith(...questions: Question[]): Form {
+  return {
+    version: 5,
+    sections: [{ questions: [...BUILT_IN, ...questions, { type: "consent" }] }],
+  };
+}
 
-const problems = (...questions: Question[]) =>
-  checkForm(formWith(...questions), TICKETS).map((problem) => problem.message);
+function problems(...questions: Question[]) {
+  return checkForm(formWith(...questions), TICKETS).map((problem) => problem.message);
+}
 
 function check(form: Form, answers: Record<string, unknown>, changes?: Partial<RegistrationInput>) {
   return checkRegistration(form, {
@@ -72,11 +75,13 @@ describe("form documents", () => {
 
   test("only lets a rule use earlier questions, real choices and real tickets", () => {
     const text: Question = { type: "text", key: "note", label: LABEL };
-    const after = (rule: ShowRule): Question => ({
-      ...VOLUNTEER,
-      key: "last",
-      showWhen: [rule],
-    });
+    function after(rule: ShowRule): Question {
+      return {
+        ...VOLUNTEER,
+        key: "last",
+        showWhen: [rule],
+      };
+    }
 
     expect(problems(VOLUNTEER, SHIFT)).toEqual([]);
     expect(problems(SHIFT, VOLUNTEER)).toEqual(["can only use a question above it: volunteer"]);

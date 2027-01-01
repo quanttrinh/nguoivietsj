@@ -37,7 +37,9 @@ export default function AdminActivity({ eventId }: { eventId: string }): JSX.Ele
     [AUDIT_ACTION.checkIn, t("engineAdmin.checkInAction")],
     [AUDIT_ACTION.checkInUndo, t("engineAdmin.checkInUndoAction")],
   ]);
-  const actionLabel = (action: string) => actionLabels.get(action) ?? action;
+  function actionLabel(action: string) {
+    return actionLabels.get(action) ?? action;
+  }
 
   const activity = useQuery(staffQueries.activity(eventId));
 

@@ -82,26 +82,28 @@ async function cancel(
   return results[2].length === 1;
 }
 
-export const cancelRegistration = (
+export function cancelRegistration(
   db: DrizzleD1Database,
   { actorId, eventId, registrationId }: StaffAction,
   now: Date,
-) =>
-  cancel(
+) {
+  return cancel(
     db,
     inEvent(eventId, registrationId),
     { action: AUDIT_ACTION.registrationCancel, actorId, reason: "staff" },
     now,
   );
+}
 
 /** Attendees can cancel only until they pay or say they did. */
-export const cancelOwnRegistration = (db: DrizzleD1Database, registrationId: string, now: Date) =>
-  cancel(
+export function cancelOwnRegistration(db: DrizzleD1Database, registrationId: string, now: Date) {
+  return cancel(
     db,
     and(eq(registrations.id, registrationId), unpaid),
     { action: AUDIT_ACTION.registrationCancelSelf, actorId: null, reason: "attendee" },
     now,
   );
+}
 
 /** Restore with a new pay-by date. The database refuses when no tickets are left. */
 export async function restoreRegistration(

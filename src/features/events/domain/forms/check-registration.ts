@@ -19,25 +19,32 @@ export interface AnswerIssue {
   code: (typeof ANSWER_PROBLEMS)[number];
 }
 
-export const answerRef = (key: string) => `answers.${key}`;
-export const ticketRef = (key: string) => `tickets.${key}`;
-export const addressRef = (part: string) => `address.${part}`;
+export function answerRef(key: string) {
+  return `answers.${key}`;
+}
+export function ticketRef(key: string) {
+  return `tickets.${key}`;
+}
+export function addressRef(part: string) {
+  return `address.${part}`;
+}
 
 const POSTAL_CODE = /^[A-Z]\d[A-Z] \d[A-Z]\d$/u;
 
 /** The longest answer a text question takes. */
-export const textLimit = ({
-  type,
-  maxLength,
-}: Extract<CustomQuestion, { type: `text${string}` }>) =>
-  maxLength ?? LIMITS.form[type === "text" ? "shortText" : "answerText"];
+export function textLimit({ type, maxLength }: Extract<CustomQuestion, { type: `text${string}` }>) {
+  return maxLength ?? LIMITS.form[type === "text" ? "shortText" : "answerText"];
+}
 
-const isAnswered = (value: unknown) =>
-  value !== undefined &&
-  value !== null &&
-  value !== false &&
-  value !== "" &&
-  !(Array.isArray(value) && value.length === 0);
+function isAnswered(value: unknown) {
+  return (
+    value !== undefined &&
+    value !== null &&
+    value !== false &&
+    value !== "" &&
+    !(Array.isArray(value) && value.length === 0)
+  );
+}
 
 /** Check one given answer, or return null when it is fine. */
 function answerProblem(question: CustomQuestion, value: unknown): AnswerIssue["code"] | null {

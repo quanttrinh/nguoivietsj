@@ -153,14 +153,15 @@ function StaffActions() {
   const users = usersUrl(locale);
   const eventId = eventIdFromPath(path);
 
-  const leave = () =>
-    run(
+  function leave() {
+    return run(
       async () => {
         await signOut();
         globalThis.location.assign(`/${locale}/login`);
       },
       { failed: t("engineAdmin.actionFailed") },
     );
+  }
 
   return (
     <>

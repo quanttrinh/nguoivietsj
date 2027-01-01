@@ -88,9 +88,11 @@ async function paid(id: string): Promise<number | undefined> {
 }
 
 /** Match the database rule that rejected a write. */
-const brokenRule = (name: string) => ({
-  cause: { message: expect.stringContaining(name) as unknown },
-});
+function brokenRule(name: string) {
+  return {
+    cause: { message: expect.stringContaining(name) as unknown },
+  };
+}
 
 async function sold(): Promise<number | undefined> {
   const [row] = await db.select({ sold: ticketTypes.sold }).from(ticketTypes);

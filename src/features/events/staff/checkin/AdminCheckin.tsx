@@ -182,13 +182,14 @@ export default function AdminCheckin({ eventId }: { eventId: string }): JSX.Elem
     }
   });
 
-  const people = ({ tickets }: Person): string =>
-    tickets
+  function people({ tickets }: Person): string {
+    return tickets
       .map(
         ({ key, label, quantity }) =>
           `${quantity} × ${localized(label, locale, key, event?.defaultLocale)}`,
       )
       .join(", ");
+  }
 
   return (
     <Screen

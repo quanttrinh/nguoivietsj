@@ -36,8 +36,9 @@ export function attendeeCsv(
   },
 ): string {
   const date = dateFormatter(event.timezone);
-  const text = (value: Record<string, string>, fallback: string) =>
-    localized(value, locale, fallback, event.defaultLocale);
+  function text(value: Record<string, string>, fallback: string) {
+    return localized(value, locale, fallback, event.defaultLocale);
+  }
   const methods = {
     cash: t("shared.cash"),
     eTransfer: t("shared.eTransfer"),

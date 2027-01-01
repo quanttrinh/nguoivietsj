@@ -78,8 +78,9 @@ export async function sendMessage(
   ]);
 }
 
-const countOf = (status: (typeof emails.$inferSelect)["status"]) =>
-  sql<number>`count(*) FILTER (WHERE ${emails.status} = ${status})`.mapWith(Number);
+function countOf(status: (typeof emails.$inferSelect)["status"]) {
+  return sql<number>`count(*) FILTER (WHERE ${emails.status} = ${status})`.mapWith(Number);
+}
 
 /** Every message for an event, newest first, with how far each one got. */
 export function listMessages(db: DrizzleD1Database, eventId: string) {

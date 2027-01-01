@@ -14,11 +14,15 @@ const requireSameOrigin = defineMiddleware<HonoEnv>(async (ctx, next) =>
   ctx.req.header("origin") === new URL(ctx.req.url).origin ? next() : forbidden(ctx),
 );
 
-const connect = (
+function connect(
   { env, req }: Pick<Context<HonoEnv>, "env" | "req">,
   eventId: string,
   registrationId?: string,
-) => env.EVENT_CHANNEL.getByName(eventId).fetch(new Request(channelUrl(registrationId), req.raw));
+) {
+  return env.EVENT_CHANNEL.getByName(eventId).fetch(
+    new Request(channelUrl(registrationId), req.raw),
+  );
+}
 
 /** WebSocket upgrades. Separate from the API, whose response headers would break them. */
 export const live = new Hono<HonoEnv>()

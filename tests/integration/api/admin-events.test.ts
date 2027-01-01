@@ -469,7 +469,7 @@ describe("admin event form versions", () => {
 
   test("changes a draft, then publishes it and never changes it again", async ({ api }) => {
     const eventId = await eventIdBySlug(api.db, TEST_EVENT_SLUG);
-    const save = async (schema: unknown, status: string) => {
+    async function save(schema: unknown, status: string) {
       const response = await api.request(
         `/api/admin/events/${eventId}/form-versions/2`,
         jsonRequest("PUT", { schema, status }),
@@ -477,7 +477,7 @@ describe("admin event form versions", () => {
       const body = await response.json<{ error?: { code?: string } | null }>();
 
       return [response.status, body.error?.code];
-    };
+    }
     const schema = await formSchemaByVersion(api, eventId, 1);
 
     expect(await save(INCOMPLETE_FORM_SCHEMA, "draft")).toEqual([200, undefined]);

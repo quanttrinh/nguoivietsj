@@ -48,8 +48,9 @@ export function groupPosts<Post extends Entry>(entries: readonly Post[]) {
     .toSorted((left, right) => dateOf(right.translations) - dateOf(left.translations));
 }
 
-const dateOf = (translations: ReadonlyMap<Locale, Entry>) =>
-  Math.max(...[...translations.values()].map(({ data }) => data.date.getTime()));
+function dateOf(translations: ReadonlyMap<Locale, Entry>) {
+  return Math.max(...[...translations.values()].map(({ data }) => data.date.getTime()));
+}
 
 /** The post in this language, or in another one when it isn't translated. */
 export function inLanguage<Post>(translations: ReadonlyMap<Locale, Post>, locale: Locale) {

@@ -20,8 +20,9 @@ const CUSTOM = [
 export type QuestionType = Question["type"];
 type BuiltIn = (typeof BUILT_IN)[number];
 
-export const isBuiltIn = (type: QuestionType): type is BuiltIn =>
-  BUILT_IN.some((builtIn) => builtIn === type);
+export function isBuiltIn(type: QuestionType): type is BuiltIn {
+  return BUILT_IN.some((builtIn) => builtIn === type);
+}
 
 /** Copy with one setting changed, or removed when it is undefined. */
 export function withSetting<Target extends object, Key extends keyof Target>(
@@ -52,8 +53,9 @@ export function withText(
 }
 
 /** Leaves out text that has no language yet. */
-export const textOrNone = (text: LocalizedText): LocalizedText | undefined =>
-  Object.keys(text).length === 0 ? undefined : text;
+export function textOrNone(text: LocalizedText): LocalizedText | undefined {
+  return Object.keys(text).length === 0 ? undefined : text;
+}
 
 const RESERVED = ["constructor", "prototype"];
 const MAX_NAME = 40;
@@ -95,16 +97,19 @@ export function newChoice(label: string, locale: string, others: readonly Choice
   };
 }
 
-const keysOf = (form: Form) =>
-  questionsOf(form)
+function keysOf(form: Form) {
+  return questionsOf(form)
     .filter((question) => isCustom(question))
     .map(({ key }) => key);
+}
 
 /** The same question with its own key. */
-export const copyQuestion = (form: Form, question: CustomQuestion): CustomQuestion => ({
-  ...question,
-  key: nameFrom(question.key.replace(/\d+$/u, ""), keysOf(form), "question"),
-});
+export function copyQuestion(form: Form, question: CustomQuestion): CustomQuestion {
+  return {
+    ...question,
+    key: nameFrom(question.key.replace(/\d+$/u, ""), keysOf(form), "question"),
+  };
+}
 
 /** A question of any type, labelled with what staff typed. */
 export function newQuestion(
@@ -136,12 +141,16 @@ export function availableTypes(form: Form): QuestionType[] {
   return [...CUSTOM, "info", ...BUILT_IN.filter((type) => !used.has(type))];
 }
 
-export const isFull = (section: Section) => section.questions.length >= LIMITS.form.questions;
+export function isFull(section: Section) {
+  return section.questions.length >= LIMITS.form.questions;
+}
 
-export const replaceSection = (form: Form, index: number, section: Section): Form => ({
-  ...form,
-  sections: form.sections.with(index, section),
-});
+export function replaceSection(form: Form, index: number, section: Section): Form {
+  return {
+    ...form,
+    sections: form.sections.with(index, section),
+  };
+}
 
 /** Move an item one place, or return the same list when it is already at that end. */
 export function moved<Item>(items: readonly Item[], index: number, by: -1 | 1): Item[] {

@@ -83,7 +83,9 @@ function deleteStatement(table: SQLiteTable, where: SQL) {
   return toSqlStatement(db.delete(table).where(where));
 }
 
-const at = (value: string) => new Date(value);
+function at(value: string) {
+  return new Date(value);
+}
 
 function eventRows(event: SeedEvent, createdAt: Date) {
   const id = eventId(event);

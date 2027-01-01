@@ -39,7 +39,7 @@ export function useQrCamera(onCode: (code: string) => void): QrCamera {
       let logged = false;
       let last = { code: "", seenAt: 0 };
 
-      const read = async (): Promise<void> => {
+      async function read(): Promise<void> {
         if (reading) {
           return;
         }
@@ -66,7 +66,7 @@ export function useQrCamera(onCode: (code: string) => void): QrCamera {
         } finally {
           reading = false;
         }
-      };
+      }
 
       const cancel = frameLoop(() => void read(), player);
       signal.addEventListener("abort", () => {

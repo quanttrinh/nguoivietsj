@@ -26,7 +26,7 @@ Defined in `panda.config.ts` under `html:root` (overriding `@quanttrinh/qui` def
 
 ## Component Conventions
 
-- **Status badges:** `success` (jade) for confirmed/checked-in/open, `warning` (gold) for awaiting payment/reported/partly paid, `neutral` for cancelled/closed, `error` for failures.
+- **Status badges:** `success` (jade) for confirmed/checked-in/open, `warning` (gold) for awaiting payment/partly paid, `neutral` for cancelled/closed, `error` for failures.
 - **Payment & confirmation:** one-tap `CopyButton` for e-Transfer email and registration reference; primary action above the fold on phones.
 - **QR pass:** terracotta header band, dashed ticket divider, high-contrast white QR frame, attendee name and ticket count beneath.
 - **Browser surfaces:** themed text selection (`primaryContainer`), terracotta caret, logical CSS properties only.

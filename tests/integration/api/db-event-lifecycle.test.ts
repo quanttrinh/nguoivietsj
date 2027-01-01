@@ -140,8 +140,11 @@ test.beforeAll(async ({ api }) => {
   await api.signIn("admin@example.com");
 });
 
-const questionKeys = (body: PublicDetailBody) =>
-  body.data?.form?.form?.sections.flatMap(({ questions }) => questions.map(({ key }) => key));
+function questionKeys(body: PublicDetailBody) {
+  return body.data?.form?.form?.sections.flatMap(({ questions }) =>
+    questions.map(({ key }) => key),
+  );
+}
 
 describe("admin create writes every child row to D1", () => {
   test("commits a new event with its addresses, limits and ticket types", async ({ api }) => {

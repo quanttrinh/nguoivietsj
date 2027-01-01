@@ -18,12 +18,18 @@ function useI18n() {
   return i18n;
 }
 
-export const useLocale = (): Locale => useI18n().locale;
+export function useLocale(): Locale {
+  return useI18n().locale;
+}
 
-export const useT = (): Translator => useI18n().t;
+export function useT(): Translator {
+  return useI18n().t;
+}
 
 /** Can also read the staff translations, which public pages don't have. */
-export const useStaffT = (): Translator<StaffKey> => useI18n().t;
+export function useStaffT(): Translator<StaffKey> {
+  return useI18n().t;
+}
 
 /** Give a component rendered by Astro its translations. Pass `publicI18n` or `staffI18n`. */
 export function withI18n(Component: ComponentType): ComponentType<{ i18n: IslandI18n }> {

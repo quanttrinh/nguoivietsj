@@ -24,8 +24,9 @@ export interface TicketTypeDraft extends Record<IntegerField, string> {
   active: boolean;
 }
 
-const formatPriceMajor = (priceMinor: number): string =>
-  priceMinor % 100 === 0 ? String(priceMinor / 100) : (priceMinor / 100).toFixed(2);
+function formatPriceMajor(priceMinor: number): string {
+  return priceMinor % 100 === 0 ? String(priceMinor / 100) : (priceMinor / 100).toFixed(2);
+}
 
 function parsePriceMinor(value: string): number | null {
   const trimmed = value.trim();
@@ -139,31 +140,33 @@ export function TicketTypeFields({
   const [languageTab, setLanguageTab] = useState<string>(defaultLocale);
   const [keyTouched, setKeyTouched] = useState(() => keyReadOnly === true || draft.key !== "");
 
-  const update = (patch: Partial<TicketTypeDraft>): void => {
+  function update(patch: Partial<TicketTypeDraft>): void {
     onChange({ ...draft, ...patch });
-  };
+  }
 
-  const number = (
+  function number(
     field: IntegerField,
     label: string,
     options: { help?: string; optional?: boolean } = {},
-  ) => (
-    <qui-field required={options.optional !== true}>
-      <qui-field-label>{label}</qui-field-label>
-      <qui-number-input
-        value={draft[field]}
-        integer
-        step={1}
-        min={0}
-        onvaluechange={(event) => {
-          update({ [field]: event.detail.value });
-        }}
-      />
-      {options.help === undefined ? null : (
-        <qui-field-helper-text>{options.help}</qui-field-helper-text>
-      )}
-    </qui-field>
-  );
+  ) {
+    return (
+      <qui-field required={options.optional !== true}>
+        <qui-field-label>{label}</qui-field-label>
+        <qui-number-input
+          value={draft[field]}
+          integer
+          step={1}
+          min={0}
+          onvaluechange={(event) => {
+            update({ [field]: event.detail.value });
+          }}
+        />
+        {options.help === undefined ? null : (
+          <qui-field-helper-text>{options.help}</qui-field-helper-text>
+        )}
+      </qui-field>
+    );
+  }
   const noLimit = { help: t("engineAdmin.noLimit"), optional: true };
 
   return (

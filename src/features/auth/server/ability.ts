@@ -34,5 +34,6 @@ export function abilityFor(permissions: readonly Permission[]): StaffAbility {
 }
 
 /** The full list, for screens. */
-export const allowedActions = (ability: StaffAbility): Access[] =>
-  ACCESS.filter((access) => ability.can(access));
+export function allowedActions(ability: StaffAbility): Access[] {
+  return ACCESS.filter((access) => ability.can(access));
+}

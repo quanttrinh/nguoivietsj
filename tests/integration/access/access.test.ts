@@ -23,9 +23,15 @@ const POLICY = { ttlMs: 7 * DAY_MS, renewEveryMs: DAY_MS };
 let dispose: () => Promise<void>;
 let db: DrizzleD1Database;
 
-const issue = () => issueCode(db, staffCodes, SECRET, STAFF);
-const verify = (code: string) => verifyCode(db, staffCodes, SECRET, STAFF, code);
-const wait = (ms: number) => vi.setSystemTime(Date.now() + ms);
+function issue() {
+  return issueCode(db, staffCodes, SECRET, STAFF);
+}
+function verify(code: string) {
+  return verifyCode(db, staffCodes, SECRET, STAFF, code);
+}
+function wait(ms: number) {
+  return vi.setSystemTime(Date.now() + ms);
+}
 
 async function issued(): Promise<string> {
   const code = await issue();

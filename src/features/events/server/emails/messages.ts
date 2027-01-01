@@ -8,7 +8,7 @@ import { events } from "~/features/events/server/db/events";
 import {
   messages,
   registrations,
-  registrationTickets,
+  type registrationTickets,
 } from "~/features/events/server/db/registrations";
 import { statusSessions } from "~/features/events/server/db/status";
 import { completedPaymentsQuery, latestPayments } from "~/features/events/server/payments/store";
@@ -57,7 +57,9 @@ function kindContent(
   { event, message, payment, registration, tickets }: EmailFacts,
   { eventTitle, locale, text }: { eventTitle: string; locale: Locale; text: EventEmailText },
 ): KindContent | null {
-  const money = (amountMinor: number) => formatMoney(amountMinor, locale, registration.currency);
+  function money(amountMinor: number) {
+    return formatMoney(amountMinor, locale, registration.currency);
+  }
   const id = { label: text.registrationId, value: registration.id };
   const instructions = paymentInstructions(text, event.paymentOptions);
   const payBy =

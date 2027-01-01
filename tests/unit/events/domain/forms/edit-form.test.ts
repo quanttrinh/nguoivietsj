@@ -14,16 +14,19 @@ import {
 import type { Form, Question } from "~/features/events/domain/forms/form";
 import { EXAMPLE_FORM, STARTER_FORM } from "~/features/events/domain/forms/starter";
 
-const types = (form: Form) =>
-  form.sections.map(({ questions }) => questions.map(({ type }) => type));
-const form = (...sections: Question["type"][][]): Form => ({
-  version: 5,
-  sections: sections.map((questions) => ({
-    questions: questions.map((type) =>
-      newQuestion(STARTER_FORM, type, { label: type, locale: "en" }),
-    ),
-  })),
-});
+function types(document: Form) {
+  return document.sections.map(({ questions }) => questions.map(({ type }) => type));
+}
+function form(...sections: Question["type"][][]): Form {
+  return {
+    version: 5,
+    sections: sections.map((questions) => ({
+      questions: questions.map((type) =>
+        newQuestion(STARTER_FORM, type, { label: type, locale: "en" }),
+      ),
+    })),
+  };
+}
 
 describe("keys", () => {
   test.each([

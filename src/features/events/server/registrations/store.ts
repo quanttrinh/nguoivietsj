@@ -36,14 +36,15 @@ import { newId } from "~/platform/utils/uuid";
 export type RegistrationRow = typeof registrations.$inferSelect;
 type TicketRow = typeof registrationTickets.$inferSelect;
 
-const toTickets = (tickets: readonly TicketRow[], currency: string): RegistrationTicketRecord[] =>
-  tickets.map((ticket) => ({
+function toTickets(tickets: readonly TicketRow[], currency: string): RegistrationTicketRecord[] {
+  return tickets.map((ticket) => ({
     key: ticket.ticketTypeKey,
     quantity: ticket.quantity,
     unitPriceMinor: ticket.unitPriceMinor,
     currency,
     label: ticket.label,
   }));
+}
 
 function toSummary(row: RegistrationRow, tickets: readonly TicketRow[]): RegistrationSummary {
   return {
@@ -65,13 +66,16 @@ function toSummary(row: RegistrationRow, tickets: readonly TicketRow[]): Registr
   };
 }
 
-export const toRegistration = (
+export function toRegistration(
   row: RegistrationRow,
   tickets: readonly TicketRow[],
-): RegistrationRecord => ({ ...toSummary(row, tickets), answers: row.answers });
+): RegistrationRecord {
+  return { ...toSummary(row, tickets), answers: row.answers };
+}
 
-export const inEvent = (eventId: string, id: string) =>
-  and(eq(registrations.eventId, eventId), eq(registrations.id, id));
+export function inEvent(eventId: string, id: string) {
+  return and(eq(registrations.eventId, eventId), eq(registrations.id, id));
+}
 
 export interface NewRegistration {
   values: Omit<typeof registrations.$inferInsert, "id">;
@@ -151,8 +155,9 @@ function matchesQuery(query: string): SQL | undefined {
   );
 }
 
-const toCursor = (row: RegistrationRow | undefined): RegistrationCursor | null =>
-  row === undefined ? null : { createdAt: row.createdAt.toISOString(), id: row.id };
+function toCursor(row: RegistrationRow | undefined): RegistrationCursor | null {
+  return row === undefined ? null : { createdAt: row.createdAt.toISOString(), id: row.id };
+}
 
 const DUE_SOON_MS = 2 * 24 * 60 * 60_000;
 const active = isNull(registrations.cancelledAt);

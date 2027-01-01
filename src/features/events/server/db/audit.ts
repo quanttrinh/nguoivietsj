@@ -35,16 +35,17 @@ export function auditRegistrationWhen(
 }
 
 /** Record a form change only while the form can still be changed. */
-export const auditFormWhen = (
+export function auditFormWhen(
   db: DrizzleD1Database,
   { actorId, action, details, eventId }: AuditEntry,
   condition: SQL,
-) =>
-  db.run(sql`
+) {
+  return db.run(sql`
     INSERT INTO ${auditLog} (id, event_id, actor_id, action, details, created_at)
     SELECT ${newId()}, ${eventId}, ${actorId}, ${action}, ${JSON.stringify(details ?? null)}, ${Date.now()}
     WHERE ${condition}
   `);
+}
 
 export async function listAudit(db: DrizzleD1Database, eventId: string, limit: number) {
   const rows = await db

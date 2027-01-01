@@ -15,9 +15,9 @@ export function loadAnalytics(token: string): Promise<void> {
     script.defer = true;
     script.src = BEACON_URL;
     script.dataset.cfBeacon = JSON.stringify({ token });
-    const loaded = () => {
+    function loaded() {
       resolve();
-    };
+    }
     script.addEventListener("load", loaded);
     script.addEventListener("error", loaded);
     // oxlint-disable-next-line unicorn/prefer-dom-node-append -- Workers types shadow the DOM append signature.

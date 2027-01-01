@@ -46,7 +46,7 @@ export default function AdminAttendees({ eventId }: { eventId: string }): JSX.El
     }
   }, [list]);
 
-  const open = async (format: AttendeeListFormat): Promise<void> => {
+  async function open(format: AttendeeListFormat): Promise<void> {
     setLoading(format);
     setError(null);
 
@@ -71,7 +71,7 @@ export default function AdminAttendees({ eventId }: { eventId: string }): JSX.El
     } finally {
       setLoading(null);
     }
-  };
+  }
 
   const expected = list?.attendees.filter(({ state }) => state !== "cancelled") ?? [];
 

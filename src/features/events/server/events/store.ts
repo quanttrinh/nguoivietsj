@@ -23,7 +23,9 @@ import { toTicketType } from "./ticket-types";
 type EventRow = typeof events.$inferSelect;
 type SlugRow = typeof eventSlugs.$inferSelect;
 
-const toDate = (value: string | null) => (value === null ? null : new Date(value));
+function toDate(value: string | null) {
+  return value === null ? null : new Date(value);
+}
 
 function toEvent(row: EventRow, slugs: readonly SlugRow[], ticketsTotal: number): EventRecord {
   return {
@@ -50,8 +52,9 @@ function toEvent(row: EventRow, slugs: readonly SlugRow[], ticketsTotal: number)
   };
 }
 
-export const activeRegistrations = (eventId: SQL | string) =>
-  and(eq(registrations.eventId, eventId), isNull(registrations.cancelledAt));
+export function activeRegistrations(eventId: SQL | string) {
+  return and(eq(registrations.eventId, eventId), isNull(registrations.cancelledAt));
+}
 
 export async function listEvents(
   db: DrizzleD1Database,
@@ -95,7 +98,7 @@ export async function listEvents(
 
 const UNENDED_EVENT_GRACE_MS = 24 * 60 * 60 * 1000;
 
-const isPublic = (now: Date) => {
+function isPublic(now: Date) {
   const startCutoff = new Date(now.getTime() - UNENDED_EVENT_GRACE_MS);
 
   return and(
@@ -105,7 +108,7 @@ const isPublic = (now: Date) => {
       and(isNull(events.endsAt), or(isNull(events.startsAt), gt(events.startsAt, startCutoff))),
     ),
   );
-};
+}
 
 export async function listPublicEvents(
   db: DrizzleD1Database,
@@ -163,8 +166,8 @@ export async function findEventPreview(
 }
 
 /** The reads that make up one event, for a batch. */
-export const eventQueries = (db: DrizzleD1Database, id: string | SQL, visible?: SQL) =>
-  [
+export function eventQueries(db: DrizzleD1Database, id: string | SQL, visible?: SQL) {
+  return [
     db
       .select()
       .from(events)
@@ -176,6 +179,7 @@ export const eventQueries = (db: DrizzleD1Database, id: string | SQL, visible?: 
       .where(eq(ticketTypes.eventId, id))
       .orderBy(asc(ticketTypes.sortOrder), asc(ticketTypes.key)),
   ] as const;
+}
 
 export function toEventDetail(
   row: EventRow,

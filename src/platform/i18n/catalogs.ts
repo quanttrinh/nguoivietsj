@@ -8,12 +8,14 @@ import { createT, type Messages, type Translator } from "./translate";
 
 const catalogs: Record<Locale, Catalog> = { en, fr, vi };
 
-const localeOf = (locale: string | undefined): Locale =>
-  locale !== undefined && isLocale(locale) ? locale : defaultLocale;
+function localeOf(locale: string | undefined): Locale {
+  return locale !== undefined && isLocale(locale) ? locale : defaultLocale;
+}
 
 /** Translator for Astro files. */
-export const getT = (locale: string | undefined): Translator<TranslationKey> =>
-  createT(catalogs[localeOf(locale)]);
+export function getT(locale: string | undefined): Translator<TranslationKey> {
+  return createT(catalogs[localeOf(locale)]);
+}
 
 export interface IslandI18n {
   locale: Locale;
